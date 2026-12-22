@@ -204,7 +204,7 @@ test("an update replaces the agent's part and keeps the reviewer's", () => {
     lines: [4, 4],
     code: [['+', null, 4, 'three']],
   })
-  assert.deepEqual(json(file), was)
+  assert.deepEqual(json(file), { overallUpdated: '', sends: [], ...was })
   assert.equal(second.title, 'Second')
   assert.equal(second.created, first.created)
   assert.ok(second.updated > first.updated)

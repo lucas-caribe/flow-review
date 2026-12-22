@@ -75,6 +75,8 @@ export type ReadRequests = {
   'review.show': { id: string }
   /** A `Feedback`: what the reviewer added to a review. */
   'review.feedback': { id: string }
+  /** A `SendDocument`: what a send of the review would hold. */
+  'review.sendPreview': { root: string; id: string }
   /** `Row[]`: one file of a stored diff. `rows` is the name the file list gives it. Fails with
    * `conflict` when an update has removed the diff. */
   'review.rows': { id: string; diff: string; rows: string }
@@ -146,6 +148,98 @@ export type PlaceResult = {
 /** `review.openFile` opens line `line` of a file of review `id` in Orca's editor. */
 export type OpenFileInput = { id: string; path: string; line: number }
 export type OpenFileResult = { opened: true }
+
+/* Agents in Orca: where a prompt can go (src/send.ts, src/deliver.ts). */
+
+/** What a new agent starts as. */
+export type Surface = 'chat' | 'terminal'
+/** A chat of the workspace that takes a prompt, or a new agent there. `wrote`: the chat wrote the
+ * review. */
+export type Target =
+  | {
+      kind: 'chat'
+      key: string
+      sessionId: string
+      agent: string
+      state: 'idle' | 'working'
+      workspaceId: string
+      workspace: string
+      label: string
+      wrote?: true
+    }
+  | {
+      kind: 'new'
+      key: string
+      agent: string
+      agentName: string
+      workspaceId: string
+      workspace: string
+      label: string
+    }
+/** `review.targets` answers where the comments of review `id` can go, in the workspace at `root`.
+ * `chatError`: why its chats could not be read. `surface` and `agent` are the last picks for a new
+ * agent. `canChat`: Orca's command-line tool is there, which starts chats. `terminals`: an agent
+ * runs in a terminal of the workspace, where nothing is typed. */
+export type TargetsInput = { root: string; id: string }
+export type TargetsResult = {
+  targets: Target[]
+  chatError: string | null
+  surface: Surface
+  agent: string | null
+  canChat: boolean
+  terminals: boolean
+}
+/** `review.setSurface` remembers what a new agent starts as. */
+export type SetSurfaceInput = { surface: Surface }
+export type SetSurfaceResult = { surface: Surface }
+
+/** How a prompt fared. `delivered`: Orca handed it over. `pending`: Orca hands it to the new terminal
+ * and does not confirm it. `unconfirmed`: Orca could not confirm it. `unknown`: it may have gone.
+ * `not-delivered`: the agent started without it. */
+export type Delivery = 'delivered' | 'pending' | 'unconfirmed' | 'unknown' | 'not-delivered'
+/** What became of a prompt to `target`. `surface` is what a new agent started as, and `why` Orca's
+ * reason for a terminal when a chat was asked for. `note` is more to know, in words. */
+export type Sent = {
+  target: Target
+  delivery: Delivery
+  surface?: Surface
+  why?: string
+  note?: string
+}
+
+/* Sending a review's comments and failed tests to an agent (src/sends.ts). */
+
+export type SendScope = 'new' | 'all'
+/** What one scope of a send holds: `text` is what the agent reads. All empty when there is nothing. */
+export type SendView = { key: string; text: string; comments: number; tests: number; note: boolean }
+/** What `review.sendPreview` answers, in parts: the id the send takes, the line the agent is given,
+ * and what it reads for each scope. */
+export type SendDocument = { send: string; prompt: string } & Record<SendScope, SendView>
+/** `review.send` sends what the preview `send` showed for `scope`; `key` is that view's. `extra` goes
+ * after the prompt. A failure means that nothing was sent. */
+export type SendInput = {
+  root: string
+  id: string
+  send: string
+  scope: SendScope
+  key: string
+  target: { kind: 'chat'; sessionId: string } | { kind: 'new'; agent: string }
+  surface?: Surface
+  extra?: string
+}
+/** `changed`: the review holds something else than the preview, and nothing was sent. */
+export type SendResult = { changed: true } | (Sent & { changed?: undefined })
+
+/** The state of the agent a send went to. `starting`: a new one Orca does not list yet. `closed`: it
+ * is gone. `unknown`: Orca did not say. */
+export type AgentState = 'working' | 'needs-you' | 'finished' | 'starting' | 'closed' | 'unknown'
+/** `review.agent` asks for the state of the agent `send` of review `id` went to. `show`: its terminal
+ * can be brought forward with `review.showAgent`. */
+export type AgentInput = { root: string; id: string; send: string }
+export type AgentResult = { state: AgentState; show: boolean }
+export type ShowAgentResult = { focused: boolean }
+/** Posted to the pages: the agent of a send changed its state. */
+export type AgentPost = AgentInput & AgentResult
 
 /* The stored review, as docs/store.md describes it. */
 
@@ -241,11 +335,46 @@ export type TestEntry = {
   diff: string
   updated: string
 }
+/** Who a send went to: a chat by its session, a terminal by its id, or a terminal Orca's command-line
+ * tool named by a handle of its own. `started`: the send started it. */
+export type SentTo = {
+  kind: 'chat' | 'terminal'
+  chat?: string
+  terminal?: string
+  handle?: string
+  workspace?: string
+  agent?: string
+  label?: string
+  started?: boolean
+}
+/** A send. `comments` and `tests` hold the `updated` each entry had, and `overall` the
+ * `overallUpdated` of the note when it went along. */
+export type Send = {
+  id: string
+  at: string
+  outcome: 'sending' | Exclude<Delivery, 'not-delivered'>
+  to: SentTo
+  comments: Record<string, string>
+  tests: Record<string, string>
+  overall?: string
+}
+/** The Orca session that wrote a review. */
+export type Session = {
+  kind: 'chat' | 'terminal'
+  chat?: string
+  terminal?: string
+  pane?: string
+  worktree?: string
+}
 export type Feedback = {
   overall: string
+  /** When the overall note was changed last; empty when that is not known. */
+  overallUpdated: string
   comments: Comment[]
   tests: Record<string, TestEntry>
   reviewed: Record<string, Record<string, { diff: string; at: string }>>
+  /** Oldest first. */
+  sends: Send[]
 }
 
 /** One review of `flow-review list --json`: the fields the pages use. */

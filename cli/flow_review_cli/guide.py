@@ -92,15 +92,20 @@ and marks stay, and follow their code.
 
 ## Work through the comments
 
-1. `{cmd} feedback <id>` prints the reviewer's overall note, comments and
-   failed tests, with their code. Without an id from the user, take the newest review of `list` that has any.
+1. Read what the reviewer sent. When you were sent here with a command, run it as it was given:
+   `{cmd} feedback <id> --send <send id>` prints that send, with everything
+   the reviewer saw in it, whatever they changed since. Without one, `{cmd} feedback <id>`
+   prints the overall note, comments and failed tests of now; without an id, take the newest review of
+   `list` that has any. The text says how many comments and failed checks it holds: when your tool cuts
+   the output, write it to a file in a temporary folder and read all of that.
 2. Go through them one by one. Make the change a comment asks for, answer its question, or say why the code
    should stay as it is. For a failed test, find the cause and fix it, or say why the result is right.
    Change only what they ask for.
 3. Check your changes the way the project does: its tests, linters and types.
 4. When you changed code, update the review, so that it shows the code as it is now. Leave the reviewer's
    comments and results in place: they are theirs to remove, and `answer` is not for you.
-5. Reply to each by its number (1, 2, F1): what you changed, or your answer.
+5. Reply to each by its number in the text you read (1, 2, F1): what you changed, or your answer. Each send
+   counts from 1 again.
 
 ## The format
 

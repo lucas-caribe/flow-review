@@ -1,7 +1,7 @@
 // Keeps tests away from the user's own files. Importing this module, before anything else in a test
 // file, points HOME, the XDG folders and FLOW_REVIEW_HOME at fresh temporary folders for the whole
-// test process, and drops git's variables and the user's git config, so no test, and no program a
-// test starts, reads or writes ~/.local/share/flow-review or ~/.gitconfig.
+// test process, and drops git's and Orca's variables and the user's git config, so no test, and no
+// program a test starts, reads or writes ~/.local/share/flow-review or ~/.gitconfig.
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -17,7 +17,9 @@ export const temp = (): string => realpathSync(mkdtempSync(join(tmpdir(), 'flow-
 export const TEST_HOME = temp()
 export const TEST_STORE = join(TEST_HOME, 'store')
 
-for (const name of Object.keys(process.env)) if (name.startsWith('GIT_')) delete process.env[name]
+// A test run inside an Orca session is no part of it either.
+for (const name of Object.keys(process.env))
+  if (/^(GIT_|ORCA_|CLAUDE_CODE_SESSION_ID$)/.test(name)) delete process.env[name]
 Object.assign(process.env, {
   HOME: TEST_HOME,
   XDG_CONFIG_HOME: join(TEST_HOME, '.config'),

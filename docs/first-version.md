@@ -10,7 +10,7 @@ It is a product of its own. It starts from the code of Hercilio's `flow-review` 
 - **Sidebar:** three tabs. **Overview** has the requirement coverage and the lines in no flow; **Flows** has the flows with their charts and the selected step with its code references; **Tests** has the manual tests, passed or failed with what happened. Beside them: the focused workspace's reviews, **New review**, and a button that opens the tab.
 - **Reviewed marks:** a step is marked as reviewed in the tab or the sidebar, or with `r`. The chart shows a check on it and each flow how many of its steps are done. A mark counts until the step's own code changes.
 - **One selection for both:** a review, flow, step or reference chosen in the sidebar or the tab shows in the other. Choosing a step or reference opens the tab when it is not in view, and the tab has a **Show flows** button when the sidebar is not. The tab keeps to its own workspace; the sidebar follows the focused one.
-- **Send to agent:** sends the comments and failed tests to a chat in the workspace or to a new agent, after a preview.
+- **Send to agent:** sends the comments, failed tests and overall note to an open chat of the review's workspace or to a new agent, after a preview of what the agent reads. The chat that wrote the review is picked first. A second send holds what is new or edited, with a switch to send everything, and what went is marked "Sent". Nothing is typed into an agent that already runs in a terminal.
 - **Light and dark themes**, with text at WCAG 2.2 AA contrast in both.
 
 ## Built on Orca
@@ -20,7 +20,7 @@ The plugin uses what Orca offers before building its own. Being part of Orca is 
 - **Open in Orca:** a step, comment or diff line opens the real file in Orca's editor at that line.
 - **Sidebar panel:** the flows and charts sit in Orca's own sidebar, beside the tab or on the other side of the window, at the width you give it.
 - **Editor font:** the diff uses the font, size and line height set in Orca's editor, and follows changes to them.
-- **Live agent status:** the pages show whether the agent is writing the review, working through the comments or waiting on you.
+- **Live agent status:** the pages show whether the agent is writing the review, working through the comments or waiting on you. The state of the agent the comments went to sits in the tab's header, also when it has finished or is closed, and leads to an agent in a terminal. Orca offers no way to bring a chat into view.
 - **Notifications:** a desktop notification when a review is ready, and when the agent finishes the comments it was sent.
 
 Orca has no plugin access to its own diff view: a plugin cannot embed it or add comments to it, and `orca file diff` covers only staged or unstaged changes. The tab therefore draws its own diff.

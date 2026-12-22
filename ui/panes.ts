@@ -81,11 +81,13 @@ export function headHtml(
   several: boolean,
   updated: string,
   tabs?: ViewTabs,
+  /** The way to an agent: its state and the button. */
+  agent = '',
 ): string {
   const title = several
     ? `<h1 class="head-name"><button class="picker" type="button" data-menu="reviews" aria-haspopup="listbox" aria-expanded="false" title="${esc(review.title)}"><span class="picker-label">${esc(review.title)}</span>${ICON.chevron}</button></h1>`
     : `<h1 class="head-title" title="${esc(review.title)}"><span class="picker-label">${esc(review.title)}</span></h1>`
-  return `${title}${tabs ? viewTabsHtml(tabs) : ''}<span class="head-change" title="${esc(changeText(review))}">${ICON.branch}<span>${esc(changeText(review))}</span></span><span class="head-sum" title="${esc(review.summary ?? '')}">${esc(review.summary ?? '')}</span><span class="head-time">Updated ${esc(updated)}</span>`
+  return `${title}${tabs ? viewTabsHtml(tabs) : ''}<span class="head-change" title="${esc(changeText(review))}">${ICON.branch}<span>${esc(changeText(review))}</span></span><span class="head-sum" title="${esc(review.summary ?? '')}">${esc(review.summary ?? '')}</span><span class="head-time">Updated ${esc(updated)}</span>${agent ? `<span class="head-agent">${agent}</span>` : ''}`
 }
 
 /** The line over the code: the selected flow, which is a menu of them all, and its step, with the way

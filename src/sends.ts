@@ -1,0 +1,205 @@
+// Sends the comments and failed tests of a review to an agent, and follows that agent. The prompt is
+// one line that names the send; the text the agent reads is stored with it before it goes
+// (docs/store.md, "Sends"), so it is the text the preview showed.
+import { randomBytes } from 'node:crypto'
+import type { OrcaWorkerApi } from 'orca/worker'
+import type { DeliveryApi, Handed } from './deliver'
+import { chatState, stateOf, terminalState } from './live'
+import type {
+  AgentInput,
+  AgentPost,
+  AgentResult,
+  AgentState,
+  FeedbackPost,
+  Part,
+  SendInput,
+  SendResult,
+  SentTo,
+  ShowAgentResult,
+  TargetsResult,
+} from './protocol'
+import { refuse, reviewId, type Reads } from './reviews'
+import { withExtra, type Ws } from './send'
+import { rootOf } from './shown'
+
+const SEND_ID = /^s-[0-9a-f]{16}$/
+/** The sends whose agent this worker knows. */
+const KNOWN = 200
+
+/** The line an agent is given. Only values the worker made go in, never a text of the review: a
+ * session that dropped to a shell runs nothing of it. `command` is how a shell calls the command. */
+export const sendPrompt = (command: string, id: string, send: string): string =>
+  `Flow review ${id}: run ${command} feedback ${id} --send ${send} and work through what it prints, as "Work through the comments" in ${command} guide says.`
+
+const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e))
+
+export function createSends(
+  orca: OrcaWorkerApi,
+  reads: Reads,
+  delivery: DeliveryApi,
+  host: {
+    entryAt: (root: string) => Promise<Ws>
+    /** The command as the prompt names it. */
+    command: () => string
+  },
+) {
+  const known = new Map<string, AgentInput & { at: number; to: SentTo }>()
+  const sending = new Set<string>()
+
+  /** The review a page names, which must be of the workspace the page is of. */
+  async function reviewAt(input: unknown) {
+    const asked = (input ?? {}) as Partial<SendInput>
+    const root = rootOf(asked.root)
+    const id = reviewId(asked.id)
+    const review = await reads.sending(id)
+    if (review.root !== root) throw refuse(`Review ${id} is not of the workspace at ${root}`)
+    return { root, id, review }
+  }
+
+  /** The send a page names, with who it went to. */
+  async function sendAt(input: unknown) {
+    const { root, id, send } = (input ?? {}) as Partial<AgentInput>
+    if (typeof send !== 'string' || !SEND_ID.test(send)) throw refuse('Invalid send id')
+    const have = known.get(send)
+    if (have && have.root === root && have.id === id) return have
+    const at = await reviewAt(input)
+    const found = at.review.sends.find((s) => s.id === send)
+    if (!found) throw refuse(`Review ${at.id} has no send ${send}`)
+    const got = { root: at.root, id: at.id, send, at: Date.parse(found.at) || 0, to: found.to }
+    // One on its way can still learn who it went to.
+    if (found.outcome !== 'sending') {
+      known.set(send, got)
+      for (const old of known.keys()) if (known.size > KNOWN) known.delete(old)
+    }
+    return got
+  }
+
+  const answer = (to: SentTo, state: AgentState): AgentResult => ({
+    state,
+    show: !!to.terminal && state !== 'closed',
+  })
+
+  async function terminalNow(to: SentTo, age: number): Promise<AgentState> {
+    const workspaceId = to.workspace
+    if (!workspaceId) return 'unknown'
+    try {
+      const { agents } = await orca.host.call('agents.list', { workspaceId })
+      const listed = agents.some((a) => a.terminalId === to.terminal)
+      const open = listed
+        ? true
+        : await orca.host.call('terminal.list', { workspaceId }).then(
+            ({ terminals, truncated }) =>
+              terminals.some((t) => t.id === to.terminal) || (truncated ? null : false),
+            () => null,
+          )
+      return terminalState(to, agents, open, age)
+    } catch (e) {
+      // The host refuses a workspace it does not have.
+      const { workspaces, truncated } = await orca.host.call('workspace.list')
+      if (!truncated && !workspaces.some((w) => w.id === workspaceId)) return 'closed'
+      throw e
+    }
+  }
+
+  orca.events.on('agent.status.changed', (e) => {
+    if (!e.terminalId) return
+    for (const { root, id, send, to } of known.values())
+      if ((to.terminal ?? to.handle) === e.terminalId)
+        orca.panels.post('review.agentChanged', {
+          root,
+          id,
+          send,
+          ...answer(to, stateOf(e.state)),
+        } satisfies AgentPost)
+  })
+
+  /** Records what became of a send. Answers why it could not, or null. */
+  async function finish(root: string, id: string, send: string, step: object) {
+    try {
+      await reads.recordSend(id, { do: 'finish', send, ...step })
+      return null
+    } catch (e) {
+      orca.log(`send ${send} of ${id} was not recorded: ${messageOf(e)}`)
+      return messageOf(e)
+    } finally {
+      orca.panels.post('review.feedback', { root, id } satisfies FeedbackPost)
+    }
+  }
+
+  return {
+    async preview(input: unknown): Promise<Part> {
+      const { root, id } = (input ?? {}) as { root?: unknown; id?: unknown }
+      const review = reviewId(id)
+      if ((input as { part?: unknown })?.part === 0) await reviewAt({ root, id })
+      return reads.sendPreview(review, input, () => {
+        const send = `s-${randomBytes(8).toString('hex')}`
+        return { send, prompt: sendPrompt(host.command(), review, send) }
+      })
+    },
+
+    async targets(input: unknown): Promise<TargetsResult> {
+      const { root, review } = await reviewAt(input)
+      return delivery.targets(await host.entryAt(root), review.session)
+    },
+
+    async send(input: unknown): Promise<SendResult> {
+      const asked = (input ?? {}) as Partial<SendInput>
+      const { send, scope, key } = asked
+      if (typeof send !== 'string' || !SEND_ID.test(send)) throw refuse('Invalid send id')
+      const { root, id } = await reviewAt(input)
+      const text = withExtra(sendPrompt(host.command(), id, send), asked.extra)
+      const workspace = await host.entryAt(root)
+      if (sending.has(id))
+        throw new Error('Another send of this review is on its way. Nothing was sent.')
+      sending.add(id)
+      let stored = false
+      let handed: Handed | null
+      try {
+        handed = await delivery.send(
+          workspace,
+          { target: asked.target, surface: asked.surface },
+          text,
+          async (to) =>
+            (stored = await reads.recordSend(id, { do: 'start', send, scope, key, to })),
+        )
+        if (!handed) return { changed: true }
+        const { sent, to } = handed
+        orca.log(`send ${send} of ${id} to ${sent.target.key}: ${sent.delivery}`)
+        const problem = await finish(root, id, send, {
+          outcome: sent.delivery === 'not-delivered' ? 'failed' : sent.delivery,
+          to,
+        })
+        if (!problem) return sent
+        const note = `Flow Review could not record it, so nothing shows as sent: ${problem}`
+        return { ...sent, note: sent.note ? `${sent.note} ${note}` : note }
+      } catch (e) {
+        if (stored) await finish(root, id, send, { outcome: 'failed' })
+        throw e
+      } finally {
+        sending.delete(id)
+      }
+    },
+
+    async agent(input: unknown): Promise<AgentResult> {
+      const { at, to } = await sendAt(input)
+      const age = Date.now() - at
+      try {
+        const state =
+          to.kind === 'chat'
+            ? chatState(to, await delivery.listed(), age)
+            : await terminalNow(to, age)
+        return answer(to, state)
+      } catch (e) {
+        orca.log(`agent of a send: ${messageOf(e)}`)
+        return answer(to, 'unknown')
+      }
+    },
+
+    async showAgent(input: unknown): Promise<ShowAgentResult> {
+      const { to } = await sendAt(input)
+      if (!to.terminal) throw refuse('Orca can bring only an agent in a terminal forward')
+      const { focused } = await orca.host.call('terminal.focus', { terminalId: to.terminal })
+      return { focused }
+    },
+  }
+}

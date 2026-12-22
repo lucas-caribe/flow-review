@@ -25,7 +25,12 @@ export type CommentMarks = {
   open: boolean
   /** The reader asked to delete it and has not answered. */
   confirming: boolean
+  /** An agent was sent it as it is now. */
+  sent: boolean
 }
+/** Marks what an agent was sent. */
+export const sentTag = (): string =>
+  '<span class="tag is-sent" title="Sent to an agent as it is now">Sent</span>'
 function actionsHtml(c: Comment, m: CommentMarks): string {
   if (m.confirming)
     return `<span class="note-confirm"><span>Delete this comment?</span><button class="btn ghost" type="button" data-act="keep">Keep</button><button class="btn outline is-danger" type="button" data-act="delete">Delete</button></span>`
@@ -41,7 +46,7 @@ const contextHtml = (c: Comment) =>
 
 /** A saved comment under its lines. */
 export function commentHtml(c: Comment, m: CommentMarks): string {
-  return `<div class="note"><div class="note-head"><span class="note-where">${esc(linesLabel(c.code))}</span>${contextHtml(c)}${actionsHtml(c, m)}</div><p class="note-body">${esc(c.text)}</p></div>`
+  return `<div class="note"><div class="note-head"><span class="note-where">${esc(linesLabel(c.code))}</span>${m.sent ? sentTag() : ''}${contextHtml(c)}${actionsHtml(c, m)}</div><p class="note-body">${esc(c.text)}</p></div>`
 }
 
 function snippetHtml(code: readonly Row[], most: number): string {
@@ -65,7 +70,7 @@ export type ListMarks = CommentMarks & {
 /** A comment in the Comments view: where it is and its code, which lead there, then its text. With
  * `editor` that takes the text's place. */
 export function entryHtml(c: Comment, m: ListMarks, editor = ''): string {
-  const inner = `<span class="note-where">${m.current ? '' : 'was '}${esc(linesLabel(c.code))}</span>${m.current ? '' : outdatedTag('This code changed since the comment was made')}${contextHtml(c)}`
+  const inner = `<span class="note-where">${m.current ? '' : 'was '}${esc(linesLabel(c.code))}</span>${m.current ? '' : outdatedTag('This code changed since the comment was made')}${m.sent ? sentTag() : ''}${contextHtml(c)}`
   const where = m.current
     ? `<button class="note-goto" type="button" data-act="goto" title="Go to these lines">${inner}</button>`
     : `<span class="note-goto">${inner}</span>`

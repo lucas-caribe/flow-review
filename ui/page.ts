@@ -18,7 +18,9 @@ export function fillIcons(): void {
 /** The page is out of view. */
 export const hidden = () => document.hidden || !innerWidth
 
-export const ask = patient((name, input) => orca.plugin.request(name, input as never))
+export const ask = patient((name, input, timeoutMs) =>
+  orca.plugin.request(name, input as never, timeoutMs ? { timeoutMs } : undefined),
+)
 
 /** Tells a screen reader. */
 export const say = (text: string) => {

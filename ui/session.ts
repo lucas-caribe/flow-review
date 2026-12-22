@@ -11,8 +11,8 @@ import type {
   Row,
 } from '../src/protocol'
 
-/** Sends a request to the worker (`orca.plugin.request`). */
-export type Ask = (name: string, input?: unknown) => Promise<unknown>
+/** Sends a request to the worker (`orca.plugin.request`), waiting `timeoutMs` for its answer. */
+export type Ask = (name: string, input?: unknown, timeoutMs?: number) => Promise<unknown>
 
 const codeOf = (e: unknown) => (e as { code?: unknown } | null)?.code
 export const messageOf = (e: unknown): string =>
@@ -23,10 +23,10 @@ const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 /** `ask` that waits and asks again when Orca says there were too many requests (it takes 120 in 10
  * seconds from a page). */
 export function patient(ask: Ask, pause: (ms: number) => Promise<unknown> = wait): Ask {
-  return async (name, input) => {
+  return async (name, input, timeoutMs) => {
     for (let left = 5; ; left--) {
       try {
-        return await ask(name, input)
+        return await ask(name, input, timeoutMs)
       } catch (e) {
         if (codeOf(e) !== 'rate_limited' || !left) throw e
         await pause(Math.min(Number((e as { retryAfterMs?: number }).retryAfterMs) || 1000, 10_000))

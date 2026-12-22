@@ -63,26 +63,30 @@ const blankless = (text: string) => (text.trim() ? text : '')
 export const newId = (): string =>
   `c-${[...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join('')}`
 
+/** The `updated` of an entry whose change is on its way: no send holds that version. */
+const JUST_NOW = 'just now'
+
 /** How a change that reached the store shows before the feedback is read again. */
 function applied(change: Change): Apply {
   return (data) => {
     switch (change.do) {
       case 'overall':
-        return { ...data, overall: blankless(change.text) }
+        return { ...data, overall: blankless(change.text), overallUpdated: JUST_NOW }
       case 'comment-edit':
         return {
           ...data,
           comments: data.comments.map((c) =>
-            c.id === change.id ? { ...c, text: change.text } : c,
+            c.id === change.id ? { ...c, text: change.text, updated: JUST_NOW } : c,
           ),
         }
       case 'comment-remove':
         return { ...data, comments: data.comments.filter((c) => c.id !== change.id) }
       case 'test': {
         const have = data.tests[change.test]
-        const entry: TestEntry = have
-          ? { ...have }
-          : { result: null, note: '', diff: change.diff ?? '', updated: '' }
+        const entry: TestEntry = {
+          ...(have ?? { result: null, note: '', diff: change.diff ?? '' }),
+          updated: JUST_NOW,
+        }
         if (change.result !== undefined) {
           entry.result = change.result
           entry.diff = change.diff ?? entry.diff

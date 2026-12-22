@@ -93,7 +93,7 @@
     <main class="sheet" id="comments-view" role="tabpanel" aria-labelledby="view-comments" hidden>
       <div class="sheet-in">
         <section class="overall">
-          <label class="label" for="overall">Overall note</label>
+          <label class="label" for="overall">Overall note<span id="overall-sent"></span></label>
           <div class="field">
             <textarea
               class="input"
@@ -133,6 +133,23 @@
         <div class="dlg-body" id="outdated-body">
           <div class="notes" id="outdated-list"></div>
         </div>
+      </div>
+    </div>
+    <div class="dialog" id="send" hidden>
+      <div class="dialog-backdrop" id="send-backdrop"></div>
+      <div
+        class="dialog-box is-wide"
+        id="send-box"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="send-title"
+        tabindex="-1"
+      >
+        <div class="dlg-head">
+          <h2 class="dlg-title" id="send-title">Send to agent</h2>
+        </div>
+        <div class="dlg-body send-body" id="send-body"></div>
+        <div class="dlg-foot" id="send-foot"></div>
       </div>
     </div>
     <div class="menu-sr" id="said" role="status"></div>

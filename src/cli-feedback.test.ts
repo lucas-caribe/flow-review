@@ -110,15 +110,16 @@ test('comments and failed tests print as a prompt, in file order, with their cod
   assert.deepEqual([listed.comments, listed.failedTests], [2, 2])
 })
 
-test('a long comment is cut in the prompt and says so', () => {
+test('a comment on many lines arrives whole', () => {
   const { store, id, diff, write } = reviewed()
-  const code = Array.from({ length: 35 }, (_, i) => ['+', null, i + 1, `x${i}`])
+  const code = Array.from({ length: 400 }, (_, i) => ['+', null, i + 1, `x${i}`])
   write({
-    comments: [{ id: 'c', diff, file: 'a.py', side: 'new', lines: [1, 35], code, text: 'T' }],
+    comments: [{ id: 'c', diff, file: 'a.py', side: 'new', lines: [1, 400], code, text: 'T' }],
   })
   const { out } = cli(store, ['feedback', id])
-  assert.ok(out.includes('... 5 more lines'))
-  assert.ok(!out.includes('x30'))
+  for (const [, , line, text] of code)
+    assert.ok(out.includes(`${String(line).padStart(5)} + ${text}\n`), String(text))
+  assert.ok(out.includes('\nBelow: 1 comment.\n'), out)
 })
 
 test('a malformed feedback.json is named, and an update still leaves it alone', () => {

@@ -1,47 +1,13 @@
 // Runs Orca's command-line tool for what the host API does not do: open a file of a review at a line
 // (`editor.open` takes none), and show the review panel in the sidebar. The page names the review, the
 // path and the line; all three are checked here.
-import { execFile } from 'node:child_process'
-import { accessSync, constants, realpathSync, statSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { realpathSync, statSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, sep } from 'node:path'
-import { promisify } from 'node:util'
+import { runOrca } from './orca'
 import type { Review } from './protocol'
-import { refuse, searchPath } from './reviews'
+import { refuse } from './reviews'
 
-const run = promisify(execFile)
 const TIMEOUT_MS = 20_000
-
-const SCREEN_READERS = ['/usr/bin/orca', '/bin/orca']
-function executable(p: string): boolean {
-  try {
-    accessSync(p, constants.X_OK)
-    return statSync(p).isFile()
-  } catch {
-    return false
-  }
-}
-
-/** Orca's command-line tool, found where Orca installs it and never on the PATH: on Linux
- * `/usr/bin/orca` is the GNOME screen reader. */
-export function findOrcaCli(
-  env: Record<string, string | undefined> = process.env,
-  home: string = homedir(),
-  platform: string = process.platform,
-  usable: (p: string) => boolean = executable,
-): string | null {
-  const candidates = [
-    env.ORCA_CLI_COMMAND,
-    env.ORCA_CLI_BIN_DIR && join(env.ORCA_CLI_BIN_DIR, 'orca'),
-    platform === 'linux' &&
-      env.ORCA_USER_DATA_PATH &&
-      join(env.ORCA_USER_DATA_PATH, 'linux-orca-cli-shim', 'orca'),
-    platform === 'linux' && join(home, '.config', 'orca', 'linux-orca-cli-shim', 'orca'),
-  ]
-  for (const c of candidates)
-    if (c && isAbsolute(c) && !SCREEN_READERS.includes(c) && usable(c)) return c
-  return null
-}
 
 /** The working tree's file at `path` of a review, as an absolute path. A path that leaves the
  * review's root, by `..`, as an absolute path or through a symlink, is refused. */
@@ -86,30 +52,18 @@ export const openArgs = (file: string, line: number): string[] => [
 ]
 
 /** Runs Orca's command-line tool. `what` names what failed, in the error the page shows. */
-async function runOrca(bin: string | null, args: string[], what: string, cwd?: string) {
+async function opens(bin: string | null, args: string[], what: string, cwd?: string) {
   if (!bin) throw new Error(`Orca's command-line tool was not found, so ${what} cannot be opened`)
-  // Orca's CLI reads another server's address and a calling agent's identity from the environment.
-  // Only the variable that names this Orca's profile stays.
-  const env = Object.fromEntries(
-    Object.entries({ ...process.env, PATH: searchPath() }).filter(
-      ([name]) => !name.startsWith('ORCA_') || name === 'ORCA_USER_DATA_PATH',
-    ),
-  )
   try {
-    await run(bin, args, { cwd, env, timeout: TIMEOUT_MS })
+    await runOrca(bin, args, TIMEOUT_MS, cwd)
   } catch (raw) {
-    const e = raw as Error & { stderr?: string; stdout?: string; killed?: boolean }
-    const said = String(e.stderr ?? '').trim() || String(e.stdout ?? '').trim()
-    throw new Error(
-      `Orca could not open ${what}: ${said || (e.killed ? `no answer in ${TIMEOUT_MS / 1000} s` : e.message)}`,
-      { cause: raw },
-    )
+    throw new Error(`Orca could not open ${what}: ${(raw as Error).message}`, { cause: raw })
   }
 }
 
 /** Runs the command for `file`, from the file's own folder: Orca finds the workspace by it. */
 export const openInOrca = (file: string, line: number, bin: string | null): Promise<void> =>
-  runOrca(bin, openArgs(file, line), 'the file', dirname(file))
+  opens(bin, openArgs(file, line), 'the file', dirname(file))
 
 const PLUGIN_ID = 'flow-review'
 /** The key Orca knows this copy of the plugin by. Orca does not tell the worker, so it is read from
@@ -126,4 +80,4 @@ export function pluginKey(folder: string): string {
 
 /** Shows the review panel in Orca's sidebar. */
 export const openPanel = (folder: string, bin: string | null): Promise<void> =>
-  runOrca(bin, ['plugin', 'open', pluginKey(folder), '--panel', 'review'], 'the review panel')
+  opens(bin, ['plugin', 'open', pluginKey(folder), '--panel', 'review'], 'the review panel')

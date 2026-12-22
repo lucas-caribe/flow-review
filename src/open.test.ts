@@ -4,7 +4,8 @@ import { chmodSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync
 import { join } from 'node:path'
 import { assert, mockHost, mountWorker, test } from 'orca/testing'
 import activate from './worker'
-import { findOrcaCli, pluginKey } from './open'
+import { pluginKey } from './open'
+import { findOrcaCli } from './orca'
 import { reviewOf, save } from './testreview'
 
 /** A saved review and a worker whose Orca CLI is `script`. `ran` answers what it was run with: its

@@ -3,13 +3,19 @@
 // `flow-review show --json` answers for example/, with the rows of its files.
 import { readFileSync } from 'node:fs'
 import type {
+  AgentResult,
   AgentsState,
   Comment,
   Feedback,
   FileEntry,
   Review,
   Row,
+  Send,
+  SendDocument,
+  Sent,
   StepKind,
+  Target,
+  TargetsResult,
   TestEntry,
 } from '../../src/protocol'
 import {
@@ -25,7 +31,7 @@ import {
 } from '../../ui/comments'
 import * as agents from '../../ui/agents'
 import { bareEnds, columns, itemsHtml, itemsOf, noRows, rulerHtml, type Drawn } from '../../ui/diff'
-import { menuListHtml } from '../../ui/menu'
+import { menuFooterHtml, menuListHtml, menuNoteHtml } from '../../ui/menu'
 import {
   baseName,
   filesOf,
@@ -38,8 +44,10 @@ import {
   type Range,
 } from '../../ui/model'
 import * as panes from '../../ui/panes'
+import * as send from '../../ui/send'
 import * as sheets from '../../ui/sheets'
 import type { Stale } from '../../ui/stale'
+import * as target from '../../ui/target'
 import { treeOf, treeRows } from '../../ui/tree'
 import { errorHtml, esc, noReviewsHtml } from '../../ui/view'
 
@@ -118,9 +126,22 @@ type Shown = {
   stale?: Stale
   /** The dialog of the file's outdated comments is open. */
   outdated?: boolean
+  /** The state of the agent the last send went to. */
+  agent?: AgentResult
+  /** The dialog that sends to an agent. */
+  sending?: send.Sending
+  /** Its target menu is open. */
+  targets?: boolean
 }
 
-const none = (): Feedback => ({ overall: '', comments: [], tests: {}, reviewed: {} })
+const none = (): Feedback => ({
+  overall: '',
+  overallUpdated: '',
+  comments: [],
+  tests: {},
+  reviewed: {},
+  sends: [],
+})
 
 /** A comment's box to write in, with its text and state, which the page sets on the real one. */
 function editor(
@@ -194,13 +215,17 @@ export function tabPage(shell: string, stored: Stored, s: Shown): string {
   const steps = new Map<string, number>()
   for (const x of view.steps) for (const p of filesOf(x)) steps.set(p, (steps.get(p) ?? 0) + 1)
 
+  const last = send.followed(fb)
   let html = swap(
     shell,
     /<h1 class="head-title">Flow Review<\/h1>/,
-    panes.headHtml(review, !!s.several, '09:30', {
-      on: s.view ?? 'code',
-      comments: fb.comments.length,
-    }),
+    panes.headHtml(
+      review,
+      !!s.several,
+      '09:30',
+      { on: s.view ?? 'code', comments: fb.comments.length },
+      `${last && s.agent ? send.agentHtml(last, s.agent) : ''}${send.sendButtonHtml(fb)}`,
+    ),
   )
   html = swap(
     html,
@@ -259,7 +284,11 @@ export function tabPage(shell: string, stored: Stored, s: Shown): string {
             s.editing.text,
             s.editing.problem,
           )
-        : sheets.commentHtml(c, { open: true, confirming: s.confirming === c.id }),
+        : sheets.commentHtml(c, {
+            open: true,
+            confirming: s.confirming === c.id,
+            sent: send.wasSent(fb, 'comments', c.id, c),
+          }),
     )
   }
   if (notes.length && !instead) {
@@ -291,6 +320,7 @@ export function tabPage(shell: string, stored: Stored, s: Shown): string {
     const cards = lost.map((c) => entry(c, stored, s, sheets.OUTDATED_ROWS))
     html = fill(html, 'outdated-list', cards.join(''))
   }
+  if (s.sending) html = sendDialog(html, s.sending, fb, !!s.targets)
   if (s.focus)
     html = swap(
       html,
@@ -304,7 +334,13 @@ export function tabPage(shell: string, stored: Stored, s: Shown): string {
 function entry(c: Comment, { review }: Stored, s: Shown, rows?: number): string {
   const current = isCurrent(c, review)
   const there = review.files.some((f) => f.path === c.file && f.status !== 'deleted')
-  const marks = { open: current && there, confirming: s.confirming === c.id, current, rows }
+  const marks = {
+    open: current && there,
+    confirming: s.confirming === c.id,
+    sent: send.wasSent(s.feedback ?? none(), 'comments', c.id, c),
+    current,
+    rows,
+  }
   const box =
     s.editing?.id === c.id
       ? editor(c.id, 'Save', whereOf(c), s.editing.text, s.editing.problem)
@@ -330,6 +366,7 @@ function commentsSheet(shell: string, { review, rows }: Stored, s: Shown): strin
     'overall-state',
     sheets.statusHtml({ status: field.status, error: field.error ?? null }),
   )
+  if (send.noteSent(fb)) html = fill(html, 'overall-sent', sheets.sentTag())
   const cards = byFile(fb.comments).flatMap(([file, comments]) => [
     `<div data-card="file">${sheets.fileGroupHtml(file)}</div>`,
     ...comments.map((c) => entry(c, { review, rows }, s)),
@@ -582,6 +619,8 @@ function colorsHtml(): string {
 }
 
 const CHARGE = 'app/payments/charge.py'
+/** When everything of the demo's reviewer was made. */
+const MADE = '2026-01-31T09:30:00.000Z'
 /** Comments, results and marks on the demo review. */
 function answers(stored: Stored, long = false): Feedback {
   const { review, rows } = stored
@@ -598,17 +637,19 @@ function answers(stored: Stored, long = false): Feedback {
       code,
       context: 'Declined card at checkout › charge(): paid or declined?',
       text,
-      created: '2026-01-31T09:30:00.000Z',
-      updated: '2026-01-31T09:30:00.000Z',
+      created: MADE,
+      updated: MADE,
     }
   }
   const earlier = {
     ...note('earlier', CHARGE, 11, 12, 'The old call had no key: was a double charge possible?'),
     diff: '0'.repeat(16),
   }
-  const at = (diff = review.diff) => ({ diff, at: '2026-01-31T09:30:00.000Z' })
+  const at = (diff = review.diff) => ({ diff, at: MADE })
   return {
     overall: long ? `${LONG}\n\n${LONG} ${LONG}` : 'The retry reads well. One question below.',
+    overallUpdated: MADE,
+    sends: [],
     comments: [
       note(
         'a',
@@ -638,7 +679,7 @@ function results(stored: Stored): Record<string, TestEntry> {
     note,
     title,
     diff: made,
-    updated: '2026-01-31T09:30:00.000Z',
+    updated: MADE,
   })
   return {
     soft: of('fail', 'The order stayed unpaid and no retry was queued.\nThe log shows nothing.'),
@@ -646,6 +687,237 @@ function results(stored: Stored): Record<string, TestEntry> {
     hard: of('pass'),
     gone: of('fail', 'It charged twice.', diff, 'A refund goes back to the card'),
   }
+}
+
+/** Opens the dialog that sends to an agent, the way ui/review.ts draws it. */
+function sendDialog(shell: string, s: send.Sending, fb: Feedback, open: boolean): string {
+  let html = swap(shell, 'class="dialog" id="send" hidden', 'class="dialog" id="send"')
+  if (s.sent) {
+    html = fill(html, 'send-body', `<div>${target.receiptHtml(s.sent)}</div>`)
+    return fill(html, 'send-foot', target.receiptFootHtml())
+  }
+  const parts = send
+    .sendParts(s, send.doubtful(fb), 0)
+    .map(({ key, html: part }) =>
+      key === 'extra' ? swap(part, '></textarea>', `>${esc(s.extra)}</textarea>`) : part,
+    )
+  html = fill(html, 'send-body', parts.map((p) => `<div>${p}</div>`).join(''))
+  html = fill(html, 'send-foot', target.footHtml('Ctrl', send.canSend(s), s.busy))
+  if (!open || !s.picker) return html
+  const menu = target.pickerMenu(s.picker, { pick: () => {}, surface: () => {} })
+  const pop = `<div class="menu-pop" style="left:50%;top:210px;width:440px;translate:-50%">${menuListHtml('target', menu, 1)}${menu.footer ? menuFooterHtml(menu.footer) : ''}${menuNoteHtml(menu.note)}</div>`
+  return swap(html, '<div class="menu-sr" id="said"', `${pop}<div class="menu-sr" id="said"`)
+}
+
+/** The tab's states of sending: the button, the dialog, the agent and what was sent. */
+function sendStates(shell: string): TabState[] {
+  const one = { flow: 'checkout', step: 'charge', file: CHARGE }
+  const stored = demo()
+  const fresh: Feedback = { ...answers(stored), tests: results(stored) }
+  const to = {
+    kind: 'chat' as const,
+    chat: 'one',
+    label: 'Retry soft declines at checkout',
+  }
+  const sentAs = (outcome: Send['outcome']): Send => ({
+    id: 's-1',
+    at: MADE,
+    outcome,
+    to,
+    comments: { a: MADE, b: MADE, earlier: MADE },
+    tests: { soft: MADE },
+    overall: MADE,
+  })
+  const after = { ...fresh, sends: [sentAs('delivered')] }
+  const done = {
+    ...fresh,
+    sends: [
+      sentAs('delivered'),
+      { ...sentAs('delivered'), comments: { c: MADE }, tests: { gone: MADE } },
+    ],
+  }
+  const at = { workspaceId: 'w', workspace: 'demo' }
+  const chat = (key: string, label: string, more: object = {}): Target => ({
+    kind: 'chat',
+    key,
+    sessionId: key,
+    agent: 'claude',
+    state: 'idle',
+    label,
+    ...at,
+    ...more,
+  })
+  const agent = (id: string, name: string): Target => ({
+    kind: 'new',
+    key: `new:${id}`,
+    agent: id,
+    agentName: name,
+    label: `New ${name} agent`,
+    ...at,
+  })
+  const got: TargetsResult = {
+    targets: [
+      chat('one', 'Retry soft declines at checkout', { wrote: true }),
+      chat('two', 'Look into the flaky payment tests', { state: 'working' }),
+      agent('claude', 'Claude'),
+      agent('gemini', 'Gemini'),
+    ],
+    chatError: null,
+    surface: 'chat',
+    agent: 'claude',
+    canChat: true,
+    terminals: true,
+  }
+  const picker = target.pickerOf(got)
+  const text = (n: number) =>
+    `Please work through my code review of the uncommitted changes in \`/home/me/demo\` (branch \`feature/retry\`). Each comment is pinned to a file and a line range (new-side line numbers; "old" means removed lines), with the code I selected.\n\nFor each comment, either:\n- address it: make the change, then say in one line what you changed; or\n- reply to it: explain why the code should stay as it is, or ask what you need to know.\n\nAnswer per comment, by its number. Change only what the comments ask for.\n\nBelow: ${n} comment${n === 1 ? '' : 's'} and 1 failed check.\n\n---\n\n### 1. \`${CHARGE}\` L23-24\n_Flow: Declined card at checkout › charge(): paid or declined?_\n\n\`\`\`python\n   23 +     if result.soft:\n   24 +         schedule_retry(order)\n\`\`\`\n\n**Comment:** Why is the key fixed?\n`
+  const view = (n: number, note = true) => ({
+    key: `k${n}`,
+    text: text(n),
+    comments: n,
+    tests: 1,
+    note,
+  })
+  const doc: SendDocument = {
+    send: 's-1f0c9a2b7d3e4f50',
+    prompt:
+      'Flow review 20260131-3fa9c1: run ~/.local/share/flow-review/bin/flow-review feedback 20260131-3fa9c1 --send s-1f0c9a2b7d3e4f50 and work through what it prints, as "Work through the comments" in ~/.local/share/flow-review/bin/flow-review guide says.',
+    new: view(4),
+    all: view(4),
+  }
+  const second = { ...doc, new: { ...view(1, false), key: 'n' } }
+  const nothing = { ...doc, new: { key: '', text: '', comments: 0, tests: 0, note: false } }
+  const base: send.Sending = {
+    root: '/demo',
+    id: stored.review.id,
+    loading: false,
+    busy: false,
+    doc,
+    scope: 'new',
+    picker,
+    extra: '',
+    error: '',
+    changed: false,
+    sent: null,
+  }
+  const started = { ...picker, choice: 'new:claude' }
+  const wide = { width: 1130, height: 880 }
+  const narrow = { width: 680, height: 760 }
+  const small = { width: 400, height: 700 }
+  const tab = (name: string, key: string, s: Shown, size = wide, of = stored): TabState => ({
+    name: `review-${name}`,
+    ...size,
+    key,
+    html: tabPage(shell, of, { feedback: fresh, ...one, ...s }),
+  })
+  const dialog = (name: string, key: string, s: Partial<send.Sending>, size = wide, more = {}) =>
+    tab(`send-${name}`, key, { sending: { ...base, ...s }, ...more }, size)
+  const receipt = (name: string, key: string, sent: Partial<Sent>) =>
+    dialog(`receipt-${name}`, key, {
+      sent: { target: got.targets[0], delivery: 'delivered', ...sent },
+    })
+  const claude = got.targets[2]
+  const states: [string, AgentResult][] = [
+    ['working', { state: 'working', show: false }],
+    ['needs-you', { state: 'needs-you', show: true }],
+    ['finished', { state: 'finished', show: false }],
+    ['starting', { state: 'starting', show: true }],
+    ['closed', { state: 'closed', show: false }],
+    ['unknown', { state: 'unknown', show: false }],
+  ]
+  return [
+    tab('send-none', 'data-action="send"', { feedback: none() }),
+    tab('send-some', '<span class="n">7</span>', {}),
+    tab('send-focus', 'data-focus', { focus: '[data-action="send"]' }),
+    tab(
+      'send-button-narrow',
+      'class="head-agent"',
+      { feedback: after, agent: states[1][1] },
+      narrow,
+    ),
+    tab('send-button-small', 'class="head-agent"', { feedback: after, agent: states[1][1] }, small),
+    tab(
+      'send-button-long',
+      'class="head-agent"',
+      {
+        feedback: { ...longComments(), sends: [sentAs('delivered')] },
+        agent: states[1][1],
+        file: undefined,
+        step: 'step',
+        flow: undefined,
+        several: true,
+      },
+      small,
+      long(),
+    ),
+    ...states.map(([name, agent]) =>
+      tab(`agent-${name}`, `data-state="${name}"`, { feedback: after, agent }),
+    ),
+    tab('agent-focus', 'data-focus', {
+      feedback: done,
+      agent: states[1][1],
+      focus: '[data-action="agent"]',
+    }),
+    tab('sent-code', 'is-sent', { feedback: after, agent: states[0][1] }),
+    tab('sent-comments', 'is-sent', {
+      feedback: after,
+      agent: states[2][1],
+      view: 'comments',
+    }),
+    tab('sent-small', 'is-sent', { feedback: after, view: 'comments', agent: states[0][1] }, small),
+    dialog('loading', 'aria-busy="true"', { loading: true, doc: null, picker: null }),
+    dialog('chat', 'wrote this review', {}),
+    dialog('menu', 'class="menu-pop"', {}, wide, { targets: true }),
+    dialog('new-agent', 'New Claude agent', {
+      picker: started,
+      extra: 'Start with the failed test.',
+    }),
+    dialog('terminal', 'Opens in a terminal', {
+      picker: { ...started, surface: 'terminal', canChat: false },
+    }),
+    dialog('no-target', 'No agent to send to', {
+      picker: { ...picker, targets: [], choice: '', chatError: null },
+    }),
+    dialog('new', 'aria-pressed="true"', { doc: second }, wide, { feedback: after }),
+    dialog('all', 'sent before', { doc: second, scope: 'all' }, wide, { feedback: after }),
+    dialog('nothing-new', 'Nothing is new', { doc: nothing }, wide, { feedback: after }),
+    dialog('long', LONG.slice(0, 20), {
+      doc: {
+        ...doc,
+        new: { ...doc.new, text: `${doc.new.text}\n${`${LONG.replace(/ /g, '_')}\n`.repeat(40)}` },
+      },
+      picker: { ...picker, targets: [chat('one', LONG, { wrote: true })] },
+      extra: `${LONG}\n`.repeat(12),
+    }),
+    dialog('busy', 'class="spinner"', { busy: true, picker: started }),
+    dialog('error', 'role="alert"', {
+      error: 'That chat is closed or waits on you now. Nothing was sent: pick again.',
+    }),
+    dialog('failed', 'data-action="retry"', {
+      doc: null,
+      picker: null,
+      error: 'another command held the store for 30s; nothing was changed, try again',
+    }),
+    dialog('changed', 'Nothing was sent: the comments changed', { changed: true }),
+    dialog('doubtful', 'may have arrived', {}, wide, {
+      feedback: { ...fresh, sends: [sentAs('unknown')] },
+      agent: states[5][1],
+    }),
+    dialog('small', 'wrote this review', { doc: second }, small, { feedback: after }),
+    dialog('low', 'wrote this review', {}, { width: 680, height: 420 }),
+    receipt('chat', 'Sent to', {}),
+    receipt('terminal', 'Started', { target: claude, delivery: 'pending', surface: 'terminal' }),
+    receipt('unknown', 'may have reached', {
+      delivery: 'unknown',
+      note: 'Orca did not answer in time.',
+    }),
+    receipt('undelivered', 'without the prompt', {
+      target: claude,
+      delivery: 'not-delivered',
+      surface: 'terminal',
+      why: 'Chat is not available for Claude here',
+    }),
+  ]
 }
 
 /** The tab's states of what the reviewer adds. */
@@ -1202,6 +1474,7 @@ export function tabStates(shell: string): TabState[] {
       html: tabPage(shell, long(), { panel: true }),
     },
     ...reviewerStates(shell),
+    ...sendStates(shell),
     ...changedStates(shell),
     {
       name: 'code-colors',

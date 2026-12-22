@@ -49,6 +49,13 @@ export const GRAPHICS: readonly {
   { selector: '.shape, .shape-line, .edge', paint: 'stroke', on: 'behind' },
   { selector: '.flow-dot, .flow-num, .node-num, .ruler i', paint: 'background', on: 'behind' },
   { selector: '.row.held .gut', paint: 'shadow', on: 'own' },
+  {
+    selector: '.agent-state:not([data-state="closed"], [data-state="unknown"]) .agent-dot',
+    paint: 'background',
+    on: 'behind',
+  },
+  { selector: '[data-state="closed"] .agent-dot', paint: 'shadow', on: 'behind' },
+  { selector: '[data-state="unknown"] .agent-dot', paint: 'shadow', on: 'behind' },
   { selector: '.tr-steps', paint: 'shadow', on: 'behind' },
 ]
 

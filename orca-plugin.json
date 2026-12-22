@@ -15,6 +15,7 @@
   "pluginApi": 1,
   "main": "src/worker.ts",
   "contributes": {
+    "events": [{ "on": "agent.status.changed" }],
     "panels": [
       {
         "id": "review",
@@ -41,6 +42,8 @@
   "capabilities": [
     { "kind": "workspace:read" },
     { "kind": "workspace:write" },
-    { "kind": "storage:own" }
+    { "kind": "storage:own" },
+    { "kind": "agent:launch" },
+    { "kind": "agent:read" }
   ]
 }

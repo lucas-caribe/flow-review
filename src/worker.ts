@@ -1,9 +1,9 @@
 // The plugin's worker: opens the review tab on a placeholder file in the focused workspace, reads the
 // stored reviews for it (src/reviews.ts) and saves what the reviewer adds, both through the command,
 // keeps what the tab and the sidebar show the same (src/shown.ts), opens files in Orca (src/open.ts),
-// writes the launcher of the `flow-review` CLI into the review store when it starts, and turns the
-// skill for agents on and off (src/agents.ts). It runs in Node with the user's access, which the
-// sandboxed pages do not have.
+// writes the launcher of the `flow-review` CLI into the review store when it starts, turns the skill for
+// agents on and off (src/agents.ts), and sends a review's comments to an agent (src/sends.ts). It runs
+// in Node with the user's access, which the sandboxed pages do not have.
 import { randomBytes } from 'node:crypto'
 import {
   lstatSync,
@@ -18,8 +18,10 @@ import { isAbsolute, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { OrcaWorkerApi } from 'orca/worker'
 import { createAgents } from './agents'
+import { createDelivery } from './deliver'
 import { launcherPath, writeLauncher } from './launcher'
-import { findOrcaCli, lineNumber, openInOrca, openPanel, workingFile } from './open'
+import { lineNumber, openInOrca, openPanel, workingFile } from './open'
+import { findOrcaCli } from './orca'
 import type {
   AnswerInput,
   AnswerResult,
@@ -33,9 +35,13 @@ import type {
   OpenTabResult,
   RefreshInput,
   RefreshResult,
+  SetSurfaceInput,
+  SetSurfaceResult,
   StampResult,
 } from './protocol'
 import { createReads, reviewId } from './reviews'
+import { promptPath } from './send'
+import { createSends } from './sends'
 import { createShown, rootOf } from './shown'
 
 /** The tab placeholder: `<folder>/.flow-review/Flow Review` (the manifest's customEditors
@@ -109,7 +115,7 @@ export const findCli = (): string => fileURLToPath(new URL('../cli/flow-review',
 /** The folder this copy of the plugin runs from. */
 const pluginFolder = (): string => fileURLToPath(new URL('..', import.meta.url))
 
-type Entry = { id: string; path: string; hostId: string | null }
+type Entry = { id: string; name: string; path: string; hostId: string | null }
 /** `hostId` is `local`, or null for a folder Orca records no host for. */
 const isLocal = (w: Entry): boolean => w.hostId === null || w.hostId === 'local'
 const NOT_LOCAL = 'Reviews are local only: this workspace is on another host'
@@ -157,7 +163,10 @@ export default function activate(
     if (at(focused)) return focused!
     const { workspaces } = await orca.host.call('workspace.list')
     const found = workspaces.find(at)
-    if (!found) throw new Error(`Orca has no workspace at ${root}`)
+    if (!found) {
+      if (workspaces.some((w) => !isLocal(w) && w.path === root)) throw new Error(NOT_LOCAL)
+      throw new Error(`Orca has no workspace at ${root}`)
+    }
     return found
   }
 
@@ -230,6 +239,26 @@ export default function activate(
     return { refreshed: true }
   })
   orca.panels.handle('review.place', (input) => reads.place(input))
+
+  const delivery = createDelivery(orca, orcaCli)
+  /** The command as a prompt names it: the launcher knows its store, the plugin's own copy is told. */
+  const promptCommand = (): string => {
+    const path = command()
+    const store = storeFolder()
+    const named = path === cli && store !== storeFolder({})
+    return `${named ? `FLOW_REVIEW_HOME=${promptPath(store, '')} ` : ''}${promptPath(path)}`
+  }
+  const sends = createSends(orca, reads, delivery, { entryAt, command: promptCommand })
+  orca.panels.handle('review.sendPreview', (input) => sends.preview(input))
+  orca.panels.handle('review.targets', (input) => sends.targets(input))
+  orca.panels.handle('review.setSurface', async (input): Promise<SetSurfaceResult> => {
+    const { surface } = (input ?? {}) as Partial<SetSurfaceInput>
+    return { surface: await delivery.setSurface(surface) }
+  })
+  orca.panels.handle('review.send', (input) => sends.send(input))
+  orca.panels.handle('review.agent', (input) => sends.agent(input))
+  orca.panels.handle('review.showAgent', (input) => sends.showAgent(input))
+
   orca.panels.handle('review.openFile', async (input): Promise<OpenFileResult> => {
     const asked = (input ?? {}) as Partial<OpenFileInput>
     const line = lineNumber(asked.line)

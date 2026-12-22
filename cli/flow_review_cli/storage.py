@@ -88,12 +88,16 @@ def dumps(data, indent=None):
 
 
 def write_json(path, data, indent=2):
+    write_text(path, dumps(data, indent) + "\n")
+
+
+def write_text(path, text):
     """Replaces `path` in one rename, with the content on disk first (mkstemp makes it 0600)."""
     folder = os.path.dirname(path)
     fd, tmp = tempfile.mkstemp(dir=folder, prefix=WRITING)
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(dumps(data, indent) + "\n")
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
+            f.write(text)
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, path)
@@ -131,7 +135,15 @@ def read_list(path):
 
 
 def empty_feedback():
-    return {"format": FORMAT, "overall": "", "comments": [], "tests": {}, "reviewed": {}}
+    return {
+        "format": FORMAT,
+        "overall": "",
+        "overallUpdated": "",
+        "comments": [],
+        "tests": {},
+        "reviewed": {},
+        "sends": [],
+    }
 
 
 def is_row(row):
@@ -153,18 +165,36 @@ def is_comment(c):
     )
 
 
+def is_send(s):
+    return (
+        isinstance(s, dict)
+        and all(isinstance(s.get(k), str) for k in ("id", "at", "outcome"))
+        and all(isinstance(s.get(k), dict) for k in ("to", "comments", "tests"))
+    )
+
+
 def read_feedback(folder):
     path = os.path.join(folder, "feedback.json")
     if not os.path.lexists(path):
         return empty_feedback()
     data = {**empty_feedback(), **read_json(path)}
-    shape = {"overall": str, "comments": list, "tests": dict, "reviewed": dict}
+    shape = {
+        "overall": str,
+        "overallUpdated": str,
+        "comments": list,
+        "tests": dict,
+        "reviewed": dict,
+        "sends": list,
+    }
     for key, kind in shape.items():
         if not isinstance(data[key], kind):
             raise Refused(f'cannot read {path}: "{key}" is malformed')
     for number, comment in enumerate(data["comments"], 1):
         if not is_comment(comment):
             raise Refused(f"cannot read {path}: comment number {number} is malformed")
+    for number, send in enumerate(data["sends"], 1):
+        if not is_send(send):
+            raise Refused(f"cannot read {path}: send number {number} is malformed")
     for key in ("tests", "reviewed"):
         for name, value in data[key].items():
             if not isinstance(value, dict):

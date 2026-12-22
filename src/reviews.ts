@@ -7,7 +7,18 @@ import { constants } from 'node:fs'
 import { open, readdir, realpath, stat } from 'node:fs/promises'
 import { isAbsolute, join, sep } from 'node:path'
 import { promisify } from 'node:util'
-import type { Listing, Part, PlaceInput, PlaceResult, Review } from './protocol'
+import { withoutSession } from './env'
+import type {
+  Feedback,
+  Listing,
+  Part,
+  PlaceInput,
+  PlaceResult,
+  Review,
+  Send,
+  SendDocument,
+  Session,
+} from './protocol'
 
 const run = promisify(execFile)
 
@@ -17,10 +28,6 @@ export const PART_BYTES = 720 * 1024
 const CLI_TIMEOUT_MS = 45_000
 /** Documents of several parts kept for the parts still to come. */
 const KEPT = 4
-
-/** Orca hands a plugin a thin PATH when it is started from the desktop. */
-export const searchPath = (): string =>
-  `${process.env.PATH ?? ''}:/opt/homebrew/bin:/usr/local/bin:/usr/bin`
 
 const REVIEW_ID = /^[0-9]{8}-[0-9a-f]{6}$/
 const DIFF_ID = /^[0-9a-f]{16}$/
@@ -58,7 +65,7 @@ export function createReads(cli: string, store: () => string) {
   ): Promise<{ stdout: string; stderr: string }> {
     try {
       const running = run('python3', ['-I', cli, ...args], {
-        env: { ...process.env, PATH: searchPath() },
+        env: withoutSession(),
         timeout: CLI_TIMEOUT_MS,
         maxBuffer: 512 * 1024 * 1024,
       })
@@ -108,8 +115,19 @@ export function createReads(cli: string, store: () => string) {
   /** The review and its file list, of the same moment. */
   async function show(id: string): Promise<Review> {
     const { stdout } = await command(['show', id, '--json'])
-    const { feedback: _f, folder: _d, ...review } = JSON.parse(stdout)
+    const { feedback: _f, folder: _d, session: _s, ...review } = JSON.parse(stdout)
     return review
+  }
+
+  /** What sending needs to know of a review: its workspace, who wrote it and what was sent. */
+  async function sending(id: string): Promise<{ root: string; session?: Session; sends: Send[] }> {
+    const { stdout } = await command(['show', id, '--json'])
+    const { root, session, feedback } = JSON.parse(stdout) as {
+      root: string
+      session?: Session
+      feedback: Feedback
+    }
+    return { root, session, sends: feedback.sends }
   }
 
   /** A hash that changes when the file `name` of any review does. */
@@ -151,6 +169,25 @@ export function createReads(cli: string, store: () => string) {
     async answer(id: string, change: unknown): Promise<void> {
       if (!change || typeof change !== 'object') throw refuse('Invalid change')
       await command(['answer', id], JSON.stringify(change))
+    },
+
+    sending,
+    /** What a send would hold now, with what `frame` adds: the command to name in the prompt. */
+    async sendPreview(
+      id: string,
+      input: unknown,
+      frame: () => Pick<SendDocument, 'send' | 'prompt'>,
+    ): Promise<Part> {
+      return cut(`send ${id}`, input, async (): Promise<SendDocument> => {
+        const { stdout } = await command(['send', id, '--preview'])
+        return { ...JSON.parse(stdout), ...frame() }
+      })
+    },
+    /** Records a step of a send (`flow-review send`). False when what it names is not what the review
+     * holds now, and then nothing is stored. */
+    async recordSend(id: string, step: object): Promise<boolean> {
+      const { stdout } = await command(['send', id], JSON.stringify(step))
+      return stdout.trim() !== 'changed'
     },
 
     /** Whether the code differs from the review's diff. Pages that ask at once share one answer. */
@@ -230,3 +267,4 @@ export function createReads(cli: string, store: () => string) {
     },
   }
 }
+export type Reads = ReturnType<typeof createReads>

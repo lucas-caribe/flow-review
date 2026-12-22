@@ -5,9 +5,10 @@ import json
 import os
 import sys
 
-from . import coverage, feedback, gitdiff, guide, refresh, spec, storage
+from . import coverage, feedback, gitdiff, guide, refresh, sends, spec, storage
 from .answers import apply as apply_change, place as place_rows
 from .errors import Refused
+from .session import caller_session
 
 ABOUT = """\
 Stores code reviews that explain a change by the runtime flows it touches, and reads back what the
@@ -169,7 +170,8 @@ def cmd_save(args):
         lines = "\n".join(f"  {p}" for p in problems)
         raise Refused(f"nothing was saved, {count(len(problems), 'problem')}:\n{lines}")
     written.setdefault("title", about["branch"] or os.path.basename(root))
-    review = {**about, "coverage": covered, **written}
+    session = caller_session(os.environ)
+    review = {**about, **({"session": session} if session else {}), "coverage": covered, **written}
     if args.update is None:
         review = storage.create(review, storage.pack_diff(files))
     else:
@@ -274,6 +276,9 @@ def cmd_show(args):
 
 
 def cmd_feedback(args):
+    if args.send is not None:
+        print(sends.text(args.id, args.send), end="")
+        return 0
     _, review, _, answers = storage.read_whole(args.id)
     found = feedback.gather(review, answers)
     if args.json:
@@ -289,6 +294,14 @@ def cmd_feedback(args):
 def cmd_answer(args):
     changed = apply_change(args.id, read_input("-"))
     print("saved" if changed else "nothing to change")
+    return 0
+
+
+def cmd_send(args):
+    if args.preview:
+        print_json(sends.preview(args.id))
+    else:
+        print("saved" if sends.apply(args.id, read_input("-")) else "changed")
     return 0
 
 
@@ -342,6 +355,19 @@ the change's JSON, one object; "do" says which change, and no other field is tak
   flow   With step, the context of a comment; both can be left out.
   test   Takes "result", "note" or both; only what is given changes. "diff" goes with a result and
          with a test's first entry.
+"""
+
+
+SEND = """\
+the step's JSON, one object:
+  {"do": "start", "send": "s-1f0c9a2b", "scope": "new|all", "key": "<key of the preview>",
+   "to": {"kind": "chat|terminal", "chat": "...", "terminal": "...", "workspace": "...",
+          "agent": "claude", "label": "...", "started": true}}
+  {"do": "finish", "send": "s-1f0c9a2b", "to": {...},
+   "outcome": "delivered|pending|unconfirmed|unknown|failed"}
+
+  scope    new: what no send that went holds as it is now. all: everything.
+  outcome  delivered and pending went; unconfirmed and unknown may have; a failed one is removed.
 """
 
 
@@ -436,7 +462,13 @@ def parser():
         "print a review's comments and failed tests, as a prompt to work through",
     )
     p.add_argument("id")
-    p.add_argument("--json", action="store_true", help="print them as JSON")
+    how = p.add_mutually_exclusive_group()
+    how.add_argument("--json", action="store_true", help="print them as JSON")
+    how.add_argument(
+        "--send",
+        metavar="SEND",
+        help="print what this send to an agent holds, as it was when it was sent",
+    )
 
     p = command(
         "answer",
@@ -446,6 +478,22 @@ def parser():
         CHANGE,
     )
     p.add_argument("id")
+
+    p = command(
+        "send",
+        cmd_send,
+        "record a send of a review's comments and failed tests to an agent",
+        "It sends nothing itself: Flow\n"
+        "Review does, in Orca. The step to record is read as JSON from standard input. It prints\n"
+        '"saved", or "changed" when a send is not what the review holds now, and then stores nothing.',
+        SEND,
+    )
+    p.add_argument("id")
+    p.add_argument(
+        "--preview",
+        action="store_true",
+        help="store nothing and read nothing; print what a send would hold, as JSON",
+    )
 
     p = command(
         "refresh",

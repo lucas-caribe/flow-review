@@ -146,12 +146,15 @@ test('what a page adds is stored, edited, removed, and read by a new worker and 
   await again.result('t1', all.diff, null)
   await again.removeTest('t1')
   await again.mark('f', 's', all.diff, false)
-  assert.deepEqual(all.stored(), {
+  const { overallUpdated, ...left } = all.stored()
+  assert.ok(overallUpdated)
+  assert.deepEqual(left, {
     format: 1,
     overall: '',
     comments: [],
     tests: {},
     reviewed: {},
+    sends: [],
   })
   await all.close()
 })

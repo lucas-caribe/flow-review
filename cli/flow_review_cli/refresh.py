@@ -156,7 +156,9 @@ def update(review_id, review, files):
             moved = present
             if present:
                 moved = moved_feedback(finder, present, places, packed[0], before, review["flows"])
-            head = {k: before[k] for k in ("format", "id", "created")}
+            # A save outside a session says nothing of who wrote the review.
+            kept = ("format", "id", "created", "session")
+            head = {k: before[k] for k in kept if k in before}
             after = {**head, "updated": before["updated"], "diff": packed[0], **review}
             return storage.replace(folder, before, after, packed, present, moved, always=True)[0]
 

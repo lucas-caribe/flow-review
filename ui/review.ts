@@ -2,7 +2,16 @@
 // file names, with the files and the diff. The flows are in the sidebar (ui/sidebar.ts), and
 // ui/follow.ts keeps both on the same step. The markup comes from ui/panes.ts and ui/diff.ts; this
 // file puts it on the page and answers the keyboard and the pointer.
-import type { Comment, FileEntry, OpenFileInput, Review, Row } from '../src/protocol'
+import type {
+  AgentInput,
+  AgentPost,
+  Comment,
+  FileEntry,
+  OpenFileInput,
+  Review,
+  Row,
+  ShowAgentResult,
+} from '../src/protocol'
 import { reconcile, setHtml, setValue, type Card } from './cards'
 import {
   byFile,
@@ -62,6 +71,18 @@ import {
   walkKey,
 } from './page'
 import * as panes from './panes'
+import {
+  agentHtml,
+  canSend,
+  createAgentWatch,
+  createSender,
+  doubtful,
+  followed,
+  noteSent,
+  sendButtonHtml,
+  sendParts,
+  wasSent,
+} from './send'
 import { messageOf, STALE, type State } from './session'
 import {
   commentHtml,
@@ -70,9 +91,11 @@ import {
   fileGroupHtml,
   noCommentsHtml,
   OUTDATED_ROWS,
+  sentTag,
   statusHtml,
 } from './sheets'
 import { createWatch } from './stale'
+import { footHtml, needsReading, pickerMenu, receiptFootHtml, receiptHtml } from './target'
 import { treeOf, treeRows, type Folder } from './tree'
 import { followTypography, ROW_HEIGHT } from './typography'
 import { errorHtml, noReviewsHtml } from './view'
@@ -89,6 +112,8 @@ fillIcons()
 const code = $('code')
 const space = $('code-space')
 const lines = $('code-rows')
+// Before the page's own key handlers: a Tab that leaves a menu goes on from its button.
+const menus = createMenus()
 
 let here: Follower | null = null
 let review: Review | null = null
@@ -282,6 +307,10 @@ const fileOpens = (path: string) => {
   const file = fileAt(path)
   return !!file && file.status !== 'deleted'
 }
+const isSent = (c: Comment) => {
+  const data = here?.feedback.data
+  return !!data && wasSent(data, 'comments', c.id, c)
+}
 const commentById = (id: string) => here?.feedback.data?.comments.find((c) => c.id === id)
 
 function placesIn(l: Loaded, path: string): Map<string, Range> {
@@ -390,7 +419,11 @@ function noteCard(key: string): Card {
   const comment = commentById(key.slice(2))!
   const edit = here!.feedback.edits.get(comment.id)
   if (edit) return editCard(key, edit)
-  const marks = { open: fileOpens(comment.file), confirming: confirming === comment.id }
+  const marks = {
+    open: fileOpens(comment.file),
+    confirming: confirming === comment.id,
+    sent: isSent(comment),
+  }
   return {
     key,
     html: `<div class="note-in" role="gridcell">${commentHtml(comment, marks)}</div>`,
@@ -707,8 +740,11 @@ function drawHead(): void {
   const data = here!.feedback.data
   const tabs = { on: tabView, comments: data?.comments.length ?? 0 }
   const time = panes.timeText(state.review.updated)
+  const last = followed(data)
+  const agent = last && agentWatch.state
+  const toAgent = `${last && agent ? agentHtml(last, agent) : ''}${sendButtonHtml(data)}`
   keepingFocus(() =>
-    setHtml($('head'), panes.headHtml(state.review!, state.list.length > 1, time, tabs)),
+    setHtml($('head'), panes.headHtml(state.review!, state.list.length > 1, time, tabs, toAgent)),
   )
   menus.sync()
 }
@@ -774,6 +810,7 @@ function entryCard(c: Comment, rows?: number): Card {
     // An outdated comment's lines are not those of the file any more.
     open: current && fileOpens(c.file),
     confirming: confirming === c.id,
+    sent: isSent(c),
     current,
     rows,
   }
@@ -791,6 +828,8 @@ function drawComments(): void {
   setValue($<HTMLTextAreaElement>('overall'), field.value)
   $<HTMLTextAreaElement>('overall').readOnly = !data
   setHtml($('overall-state'), statusHtml(field))
+  const noted = !!data && noteSent(data) && field.status === 'saved'
+  setHtml($('overall-sent'), noted ? sentTag() : '')
   if (!data) return void reconcile($('comment-list'), [])
   reconcile(
     $('list-drafts'),
@@ -871,12 +910,13 @@ $('outdated').addEventListener('click', (e) => {
 document.addEventListener(
   'keydown',
   (e) => {
-    if ($('outdated').hidden) return
-    const box = $('outdated-box')
+    const open = ['outdated', 'send'].find((id) => !$(id).hidden)
+    if (!open) return
+    const box = $(`${open}-box`)
     const at = document.activeElement as HTMLElement | null
-    const does = modalKey(e.key, e.ctrlKey || e.metaKey || e.altKey, box.contains(at))
+    const does = modalKey(e.key, e.ctrlKey || e.metaKey || e.altKey, $(open).contains(at))
     if (does === 'tab') {
-      const all = [...box.querySelectorAll<HTMLElement>('button, textarea')].filter(
+      const all = [...box.querySelectorAll<HTMLElement>('button, textarea, [tabindex="0"]')].filter(
         (el) => el.offsetParent && !(el as HTMLButtonElement).disabled,
       )
       const next = trapTab(all.length, all.indexOf(at!), e.shiftKey)
@@ -887,7 +927,7 @@ document.addEventListener(
       e.preventDefault()
       e.stopPropagation()
     } else if (at === box) {
-      const body = $('outdated-body')
+      const body = $(`${open}-body`)
       const by = pagingKey(e.key, body.clientHeight)
       if (by === null) return
       body.scrollTop = by === 'start' ? 0 : by === 'end' ? body.scrollHeight : body.scrollTop + by
@@ -919,6 +959,8 @@ function noted(): void {
       drawOutdated()
     } else drawComments()
   })
+  drawSend()
+  lookAtAgent()
   const { failure, error } = here.feedback
   setHtml(
     $('failure'),
@@ -1205,7 +1247,10 @@ $('failure').addEventListener('click', (e) => {
 
 $('head').addEventListener('click', (e) => {
   const view = attr(e, 'view')
+  const action = attr(e, 'action')
   if (view) setView(view as panes.TabView)
+  else if (action === 'send') void openSend()
+  else if (action === 'agent') void showAgent()
 })
 $('head').addEventListener('keydown', (e) => {
   if (!attr(e, 'view')) return
@@ -1404,6 +1449,134 @@ function draw(state: State, fresh: boolean): void {
     )
 }
 
+/* Sending the comments and failed tests to an agent, and that agent's state. */
+
+const shown = () => here && { root: here.root, review: here.review, feedback: here.feedback }
+const sender = createSender(ask, shown, () => drawSend())
+const following = (): AgentInput | null => {
+  const last = followed(here?.feedback.data ?? null)
+  return here?.review && last ? { root: here.root, id: here.review.id, send: last.id } : null
+}
+const agentWatch = createAgentWatch(ask, following, () => drawHead())
+const lookAtAgent = (soon = false) => {
+  if (!hidden()) void agentWatch.look(soon)
+}
+setInterval(() => lookAtAgent(), 1000)
+document.addEventListener('visibilitychange', () => lookAtAgent(true))
+addEventListener('focus', () => lookAtAgent(true))
+orca.plugin.on('review.agentChanged', (post) => agentWatch.posted(post as unknown as AgentPost))
+
+const MOD = /mac/i.test(navigator.platform) ? '⌘' : 'Ctrl'
+const sendControl = (selector: string) => $('send').querySelector<HTMLElement>(selector)
+/** Draws the dialog. Its parts stay the same elements, so a redraw keeps the field being typed in and
+ * the place in the text. */
+function drawSend(): void {
+  const s = sender.state
+  if (!s) return
+  if (!s.busy && here?.review?.id !== s.id) return closeSend()
+  if (s.sent) {
+    reconcile($('send-body'), [{ key: 'receipt', html: receiptHtml(s.sent) }])
+    setHtml($('send-foot'), receiptFootHtml())
+    return
+  }
+  const feedback = here?.feedback
+  const drafts = [...(feedback?.edits.values() ?? [])].length
+  const writing = drafts + (feedback?.draft?.text.trim() ? 1 : 0)
+  const parts = sendParts(s, doubtful(feedback?.data ?? null), writing)
+  reconcile(
+    $('send-body'),
+    parts.map(({ key, html }) => ({
+      key,
+      html,
+      patch:
+        key === 'extra'
+          ? (el) => {
+              const field = el.querySelector('textarea')!
+              setValue(field, s.extra)
+              field.readOnly = s.busy
+            }
+          : undefined,
+    })),
+  )
+  setHtml($('send-foot'), footHtml(MOD, canSend(s), s.busy))
+  menus.sync()
+}
+async function openSend(): Promise<void> {
+  if (sender.state || !here?.review) return
+  closeOutdated()
+  const loaded = sender.open()
+  $('send').hidden = false
+  $('send-body').scrollTop = 0
+  drawSend()
+  $('send-box').focus({ preventScroll: true })
+  await loaded
+  if (document.activeElement === $('send-box')) sendControl('[data-act="target"]')?.focus()
+}
+function closeSend(): void {
+  if (!sender.close()) return
+  const held = $('send').contains(document.activeElement)
+  $('send').hidden = true
+  reconcile($('send-body'), [])
+  if (held) $('head').querySelector<HTMLElement>('[data-action="send"]')?.focus()
+}
+/** A receipt with no more to say than that it went closes by itself after this long. */
+const RECEIPT_MS = 4000
+async function sendNow(): Promise<void> {
+  const s = sender.state
+  if (!s || !canSend(s)) return
+  // The buttons are off while it sends, and one that is off cannot hold the focus.
+  $('send-box').focus({ preventScroll: true })
+  const went = await sender.send()
+  if (sender.state !== s) return
+  if (document.activeElement === $('send-box') || document.activeElement === document.body)
+    sendControl(went ? '[data-act="cancel"]' : '[data-act="target"]')?.focus()
+  if (!went || !s.sent || needsReading(s.sent)) return
+  const close = () => {
+    if (sender.state !== s) return
+    if ($('send-box').matches(':hover')) setTimeout(close, RECEIPT_MS)
+    else closeSend()
+  }
+  setTimeout(close, RECEIPT_MS)
+}
+$('send').addEventListener('click', (e) => {
+  const on = attr(e, 'act')
+  const action = attr(e, 'action')
+  if (on === 'cancel' || backdropCloses(e.target === $('send-backdrop'), false)) closeSend()
+  else if (on === 'send') void sendNow()
+  else if (on === 'scope-new' || on === 'scope-all')
+    sender.scope(on === 'scope-all' ? 'all' : 'new')
+  else if (action === 'dismiss') sender.dismiss()
+  else if (action === 'retry') void sender.retry()
+})
+$('send').addEventListener('input', (e) => {
+  const field = e.target as HTMLTextAreaElement
+  if (field.id === 'extra') sender.type(field.value)
+})
+$('send').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || !sender.state || sender.state.sent) return
+  e.preventDefault()
+  void sendNow()
+})
+menus.define('target', () => {
+  const s = sender.state
+  if (!s?.picker || s.loading || s.busy) return null
+  return pickerMenu(s.picker, {
+    pick: (key) => sender.pick(key),
+    surface: (to) => sender.surface(to),
+  })
+})
+async function showAgent(): Promise<void> {
+  const at = following()
+  if (!at) return
+  try {
+    const { focused } = (await ask('review.showAgent', at)) as ShowAgentResult
+    if (!focused) showOpenError('Orca did not bring the agent forward')
+  } catch (e) {
+    showOpenError(messageOf(e))
+    lookAtAgent(true)
+  }
+}
+
 /* The strip that tells the code has changed, and Refresh. */
 
 const watch = createWatch(
@@ -1432,7 +1605,6 @@ $('stale').addEventListener('click', async (e) => {
   ;(button ?? (tabView === 'code' ? code : $(`view-${tabView}`))).focus({ preventScroll: true })
 })
 
-const menus = createMenus()
 menus.define('reviews', () => {
   const list = here?.state.list ?? []
   if (!list.length) return null
@@ -1687,6 +1859,10 @@ document.addEventListener('keydown', (e) => {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !here || !review) return
   if (!$('outdated').hidden) {
     if (e.key === 'Escape') closeOutdated()
+    return
+  }
+  if (!$('send').hidden) {
+    if (e.key === 'Escape') closeSend()
     return
   }
   if (tabView !== 'code' || inField(e.target)) return

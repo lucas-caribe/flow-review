@@ -1079,6 +1079,10 @@ kbd {
   cursor: default;
 }
 
+.menu-seg-opt .n {
+  color: inherit;
+}
+
 .menu-seg-opt[aria-pressed='true']:focus-visible {
   box-shadow:
     inset 0 0 0 1px var(--fg-3),
@@ -2927,6 +2931,11 @@ main#reviews {
   background: color-mix(in srgb, var(--st-review) 16%, var(--bg));
 }
 
+.tag.is-sent {
+  flex: none;
+  background: color-mix(in srgb, var(--st-done) 14%, var(--bg));
+}
+
 .step-title {
   font-size: 13px;
   font-weight: 600;
@@ -3521,6 +3530,249 @@ button.note-goto:hover .note-where {
   height: 56px;
 }
 
+/* The way to an agent, at the right of the header: the state of the one the last send went to, and
+   the button. */
+.head-agent {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.agent-state {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--agent) 12%, var(--bg));
+  color: var(--fg);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  --agent: var(--fg-3);
+}
+
+button.agent-state:hover {
+  background: color-mix(in srgb, var(--agent) 22%, var(--bg));
+}
+
+.agent-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--agent);
+}
+
+.agent-state[data-state='working'],
+.agent-state[data-state='starting'] {
+  --agent: var(--st-progress);
+}
+
+.agent-state[data-state='needs-you'] {
+  --agent: var(--danger);
+}
+
+.agent-state[data-state='finished'] {
+  --agent: var(--st-done);
+}
+
+/* A ring, for an agent that is gone or not known. */
+.agent-state[data-state='closed'] .agent-dot,
+.agent-state[data-state='unknown'] .agent-dot {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--agent);
+}
+
+.agent-state[data-state='working'] .agent-dot,
+.agent-state[data-state='starting'] .agent-dot {
+  animation: agent-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes agent-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* The dialog that hands a prompt to an agent: who takes it, what it reads, the prompt and the
+   words added to it. */
+.send-body > div + div:not(:empty) {
+  margin-top: 16px;
+}
+
+.send-body {
+  display: block;
+}
+
+/* The body scrolls in a short window: the line keeps its text apart from the buttons. */
+.send-body + .dlg-foot {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.target {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 8px;
+  border-radius: var(--radius);
+  background: var(--well);
+}
+
+button.target:hover:not(:disabled),
+.target[aria-expanded='true'] {
+  background: var(--active);
+}
+
+.target svg.i {
+  width: 14px;
+  height: 14px;
+  color: var(--fg-2);
+}
+
+.target-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.target-name,
+.target-place {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.target-name {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.target-place {
+  color: var(--fg-2);
+  font-size: 11px;
+}
+
+.target.is-still .target-place {
+  white-space: normal;
+}
+
+.target .sk-line {
+  width: 60%;
+}
+
+.target-surface {
+  display: grid;
+  flex: none;
+}
+
+.reads-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-bottom: 8px;
+}
+
+.reads-head .label {
+  margin: 0;
+}
+
+.reads-sum {
+  color: var(--fg-2);
+  font-size: 11px;
+}
+
+.reads-head .menu-seg {
+  margin-left: auto;
+}
+
+/* The text as the agent gets it, in a well that scrolls by itself. */
+.send-text {
+  display: block;
+  max-height: 240px;
+  margin: 0;
+  padding: 8px calc(12px - var(--scrollbar)) 8px 12px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  border-radius: var(--radius);
+  background: var(--well);
+  color: var(--fg);
+  font: 11.5px/1.55 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.send-text.is-none {
+  color: var(--fg-2);
+  font: 12.5px/1.5 var(--font);
+}
+
+.send-text.is-prompt {
+  max-height: none;
+}
+
+.send-text .sk {
+  display: block;
+  margin: 4px 0 8px;
+}
+
+.send-body .input {
+  field-sizing: content;
+  min-height: 52px;
+}
+
+.send-body .error {
+  margin: 0;
+}
+
+.send-notices {
+  display: grid;
+  gap: 8px;
+}
+
+/* What became of a prompt, or what to know before one goes. */
+.sent {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--well);
+  color: var(--fg-2);
+  font-size: 12px;
+}
+
+.sent > svg.i {
+  width: 14px;
+  height: 14px;
+  color: var(--st-done);
+  translate: 0 2px;
+}
+
+.sent.is-warn > svg.i {
+  color: var(--st-progress);
+}
+
+.sent-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sent-name {
+  color: var(--fg);
+  font-weight: 500;
+}
+
 @media (max-width: 900px) {
   .walk-mark .earlier span {
     display: none;
@@ -3561,8 +3813,14 @@ button.note-goto:hover .note-where {
   .file-notes,
   .walk-at,
   .walk-mark .mark-name,
+  .send-name,
   .head-change {
     display: none;
+  }
+
+  .send-button {
+    gap: 4px;
+    padding: 0 8px;
   }
 
   .surface-tab .head {
@@ -3571,6 +3829,10 @@ button.note-goto:hover .note-where {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .agent-dot {
+    animation: none !important;
+  }
+
   *,
   *::before,
   *::after {

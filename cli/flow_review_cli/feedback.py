@@ -2,7 +2,6 @@
 
 import re
 
-SNIPPET_ROWS = 30
 LANGUAGES = {
     "php": "php",
     "py": "python",
@@ -63,10 +62,7 @@ def label(comment):
 
 
 def snippet(rows):
-    out = [f"{r[1] if r[2] is None else r[2]:>5} {r[0]} {r[3]}" for r in rows[:SNIPPET_ROWS]]
-    if len(rows) > SNIPPET_ROWS:
-        out.append(f"      ... {len(rows) - SNIPPET_ROWS} more lines")
-    return "\n".join(out)
+    return "\n".join(f"{r[1] if r[2] is None else r[2]:>5} {r[0]} {r[3]}" for r in rows)
 
 
 def fenced(path, body):
@@ -74,6 +70,13 @@ def fenced(path, body):
     ticks = max((len(run) for run in re.findall("`+", body)), default=0)
     fence = "`" * max(3, ticks + 1)
     return f"{fence}{LANGUAGES.get(path.rpartition('.')[2], '')}\n{body}\n{fence}"
+
+
+def total(found):
+    """How much the prompt holds, so that a reader whose tool cut it can tell."""
+    parts = [(len(found["comments"]), "comment"), (len(found["failedTests"]), "failed check")]
+    said = [f"{n} {what}{'' if n == 1 else 's'}" for n, what in parts if n]
+    return f"\nBelow: {' and '.join(said)}.\n" if said else ""
 
 
 def prompt(review, found):
@@ -95,6 +98,7 @@ def prompt(review, found):
             "\nThen look into each failed manual check (F1, F2, ...): find the cause and fix it, "
             "or say why the result is expected.\n"
         )
+    out.append(total(found))
     if found["overall"].strip():
         out.append(f"\n**Overall:** {found['overall'].strip()}\n")
     for number, c in enumerate(found["comments"], 1):

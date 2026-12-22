@@ -69,6 +69,7 @@ In a stored review a reference can be outdated: it has a `diff`, the id of the s
   reviews/<review id>/
     review.json                    what the agent wrote, and what it was written against
     feedback.json                  what the reviewer added
+    sends/<send id>.md             the text of one send to an agent
     diffs/<diff id>/
       index.json                   the changed files, without their code
       files/00001.json             the rows of one file
@@ -89,6 +90,7 @@ The agent's fields as above, with the defaults filled in (`kind`, `change`, `sid
 | `head` | The HEAD commit when the diff was read, or null. |
 | `diff` | The id of the diff the review is about. |
 | `previous` | The id of the diff before that one, absent until there was one. It stays in the store for the comments that pages still open on it send. |
+| `session` | The Orca session `save` ran in. A chat: `{"kind": "chat", "chat": <its id>}`. An agent in a terminal: `{"kind": "terminal", "terminal": <its handle>}`, with `pane` and `worktree` when Orca gives them. Absent when it was saved outside Orca. An update outside Orca keeps the one there, and a refresh never changes it. The worker keeps it from the pages. |
 | `coverage` | `changed`: the number of added and deleted lines. `inFlows`: how many of them a reference takes. `leftOut`: the others, as references. |
 
 ### diffs/&lt;diff id&gt;/index.json
@@ -121,6 +123,7 @@ The type is `" "`, `"+"` or `"-"`, and the side a line is not on is null. The ro
 {
   "format": 1,
   "overall": "The overall comment.",
+  "overallUpdated": "2026-01-31T09:30:00.000Z",
   "comments": [
     {
       "id": "c-5d1f", "diff": "22fcad7ebcf32e62",
@@ -134,16 +137,25 @@ The type is `" "`, `"+"` or `"-"`, and the side a line is not on is null. The ro
     "t1": { "result": "fail", "note": "What happened.", "title": "A soft decline retries",
             "diff": "22fcad7ebcf32e62", "updated": "2026-01-31T09:30:00.000Z" }
   },
-  "reviewed": { "checkout": { "charge": { "diff": "22fcad7ebcf32e62", "at": "2026-01-31T09:30:00.000Z" } } }
+  "reviewed": { "checkout": { "charge": { "diff": "22fcad7ebcf32e62", "at": "2026-01-31T09:30:00.000Z" } } },
+  "sends": [
+    { "id": "s-1f0c9a2b7d3e4f50", "at": "2026-01-31T09:40:00.000Z", "outcome": "delivered",
+      "to": { "kind": "chat", "chat": "5b0e", "label": "Retry soft declines" },
+      "comments": { "c-5d1f": "2026-01-31T09:30:00.000Z" },
+      "tests": { "t1": "2026-01-31T09:30:00.000Z" },
+      "overall": "2026-01-31T09:30:00.000Z" }
+  ]
 }
 ```
 
 - **comments:** `file`, `side`, `lines`, `code` and `text` are required. `code` is the selected rows. `side` is `new` when any of them has a new line, and `lines` is the first and last line on that side. `context` names the flow and step, and is optional. In a comment that was found in a later diff, `code` can skip a line deleted between its rows since.
 - **tests:** by test id. `result` is `pass`, `fail`, or null when cleared with its note kept. `title` is the test's, so a result still reads after an update drops the test.
 - **reviewed:** by flow id, then step id. A step that is not marked is absent.
-- **diff:** on every entry, the diff it was made on. An entry is current when it equals the `diff` in `review.json`. A comment that is not current is outdated: its file, lines and code are those of its own diff. A mark that is not current was made on an earlier version of the step.
+- **overallUpdated:** when the overall note last changed. Empty while it never did.
+- **sends:** what went to an agent, oldest first. See [Sends](#sends).
+- **diff:** on every comment, test and mark, the diff it was made on. An entry is current when it equals the `diff` in `review.json`. A comment that is not current is outdated: its file, lines and code are those of its own diff. A mark that is not current was made on an earlier version of the step.
 
-A save creates this file empty. `flow-review answer` writes the reviewer's changes to it; a refresh and an update write only the places of comments and the diffs of marks. Entries can name flows, steps and tests the review does not have any more.
+A save creates this file empty. `flow-review answer` writes the reviewer's changes to it, and `flow-review send` the sends; a refresh and an update write only the places of comments and the diffs of marks. Entries can name flows, steps and tests the review does not have any more.
 
 ## Finding the code again
 
@@ -165,6 +177,33 @@ One copy left is no proof: it can be another blank line or brace, or the same ca
 
 **A mark** takes the new `diff` when every reference of its step was found and takes the same rows as before, in the review as it is now. Any other mark stays on its diff. **Test results** stay as they are.
 
+## Sends
+
+A send hands the reviewer's comments, failed tests and overall note to an agent. The prompt the agent gets holds none of them: it names the send, and the agent reads its text with `flow-review feedback <id> --send <send id>`.
+
+The text is stored when the send starts, in `sends/<send id>.md`, and never changes. The command prints it byte for byte, so the agent reads what the preview showed, whatever was edited, removed or refreshed since. A send id is `s-` and 8 to 32 hex digits, made by the plugin's worker.
+
+| Field of a send | Holds |
+| --- | --- |
+| `id`, `at` | The send's id, and when it started. |
+| `outcome` | `sending`: on its way, or cut short. `delivered`: Orca took the prompt. `pending`: Orca hands it over as the new agent starts. `unconfirmed` and `unknown`: it may have arrived. |
+| `to` | Who it went to: `kind` (`chat` or `terminal`), `chat` (a chat's session id), `terminal` or `handle` (a terminal's, as the host and as the command-line tool name it), `workspace`, `agent`, `label` (its name for the reader), and `started`: true for an agent the send started. |
+| `comments`, `tests` | By id, the `updated` of each comment and failed test it holds. |
+| `overall` | The `overallUpdated` of the note, when it holds the note. |
+
+**What counts as sent.** An entry is sent when a send whose outcome is `delivered` or `pending` holds it with its present `updated`. An edit gives an entry another `updated`, so it is new again; a refresh that moves a comment does not. The command (`cli/flow_review_cli/sends.py`) and the tab (`ui/send.ts`) both work it out from the sends: nothing on an entry says that it was sent.
+
+**The two scopes.** `new` holds what is not sent, `all` everything there is. `flow-review send <id> --preview` prints both as `{"new": view, "all": view}`. A view has the `text`, the numbers `comments` and `tests`, whether it has the `note`, and a `key` made from the text and the versions in it. A view that holds nothing has an empty `key`.
+
+**The two steps.** `flow-review send <id>` reads one JSON object from standard input:
+
+| `do` | Fields | What it does |
+| --- | --- | --- |
+| `start` | `send`, `scope`, `key`, `to` | Stores the text and a record with the outcome `sending`. When `key` is not the present one of that scope, the feedback changed after the preview: it stores nothing and prints `changed`. |
+| `finish` | `send`, `outcome`, `to`? | Records what became of it: `delivered`, `pending`, `unconfirmed` or `unknown`. `failed` means that nothing went, and removes the record and the text. |
+
+The prompt goes out between the two, so an agent that reads at once finds the text.
+
 ## Reading
 
 Use the command when it answers the question:
@@ -177,6 +216,8 @@ Use the command when it answers the question:
 | `flow-review refresh <id> --check` | Whether a refresh would load other code: `changed` or `same`. |
 | `flow-review place <id>` | Where rows of a stored diff are in the review's: `{diff, file, rows}` on standard input, the same with `code` as the answer, or null. |
 | `flow-review feedback <id> --json` | `overall`, `comments` in file order with `current`, and `failedTests` with the test's fields, `note`, `inReview` and `current`. Without `--json`, the prompt an agent works through. |
+| `flow-review feedback <id> --send <send id>` | The text of one send, as its preview showed it. |
+| `flow-review send <id> --preview` | What a send would hold now, for both scopes. See [Sends](#sends). |
 
 Read a file's rows directly, from `<folder>/diffs/<diff>/<rows>`. Rows of a stored diff never change, so they can be cached by diff id. When the file is gone, a refresh or an update has replaced the diff: run `show` again.
 

@@ -143,7 +143,7 @@ def set_overall(folder, review, feedback, change):
     text = kept_text(text_of(change, "text"))
     if feedback["overall"] == text:
         return False
-    feedback["overall"] = text
+    feedback.update(overall=text, overallUpdated=storage.now())
     return True
 
 
