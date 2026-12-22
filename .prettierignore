@@ -1,0 +1,12 @@
+node_modules/
+.orca/
+.preview/
+.agent-kanban/
+.flow-review/
+.claude/worktrees/
+package-lock.json
+ui/fonts/
+*.md
+viewer.html
+docs/
+example/

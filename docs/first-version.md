@@ -1,0 +1,70 @@
+# Flow Review plugin: first version
+
+An Orca plugin for reviewing a change by the runtime flows it touches. An agent writes the review, you read it in a tab, and your comments go back to an agent without copy and paste.
+
+It is a product of its own. It starts from the code of Hercilio's `flow-review` skill (MIT, his copyright notice is kept) but shares no viewer, file format or release with it.
+
+## Included
+
+- **Review tab:** a full tab, opened from the sidebar the way Agent Kanban opens its board. It holds the overview with requirement coverage, the flow charts beside the diff, the manual tests and the line comments.
+- **Sidebar:** the focused workspace's reviews, **New review**, and a button that opens the tab.
+- **Send to agent:** sends the comments and failed tests to a chat in the workspace or to a new agent, after a preview.
+- **Light and dark themes**, with text at WCAG 2.2 AA contrast in both.
+
+## Built on Orca
+
+The plugin uses what Orca offers before building its own. Being part of Orca is its main advantage over a standalone page.
+
+- **Open in Orca:** a step, comment or diff line opens the real file in Orca's editor at that line.
+- **Editor font:** the diff uses the font, size and line height set in Orca's editor, and follows changes to them.
+- **Live agent status:** the pages show whether the agent is writing the review, working through the comments or waiting on you.
+- **Notifications:** a desktop notification when a review is ready, and when the agent finishes the comments it was sent.
+
+Orca has no plugin access to its own diff view: a plugin cannot embed it or add comments to it, and `orca file diff` covers only staged or unstaged changes. The tab therefore draws its own diff.
+
+## Left out
+
+- A status bar item, fixing comments in a separate workspace, and scheduled reviews.
+- Posting to GitHub, and reviewing a pull request that is not checked out.
+- Reviews that start on their own.
+- Agent runs hidden inside the plugin: every review is written in a chat or terminal you can see.
+- The standalone HTML page.
+
+## Visual style
+
+The pages look like Agent Kanban's, which follows Orca's own interface. `ui/app.css` in the Agent Kanban repo is the reference; `viewer.html` is not one for looks.
+
+- **Colors** come from Orca's theme variables (`--orca-*`), with light and dark fallbacks. Diff, code and flow step colors are added to that palette, not taken from the VS Code look of `viewer.html`.
+- **Type** is Geist, and Geist Mono for code.
+- **Controls** match Agent Kanban's: buttons, menus, dialogs, fields, borders, corner radius, spacing, hover states and focus rings.
+- **Icons** are the same line icons, with no emoji in the interface or on flows.
+
+## Starting a review
+
+Two ways, one skill:
+
+- Ask an agent in a chat.
+- Press **New review**, pick uncommitted changes or a base branch, and send the prompt to a chat or a new agent.
+
+The agent reads the diff, writes the review as JSON and runs `flow-review save`. The command checks every code reference, reports the changed lines no flow covers, and stores the review. The open tab then updates.
+
+## Where reviews live
+
+- Reviews are kept in `~/.local/share/flow-review`, outside the repos. Each one holds its flows, its own copy of the diff, and the comments, test results and reviewed marks.
+- Orca opens tabs only on files inside a workspace, so the tab opens on a small placeholder, `.flow-review/Flow Review`, which keeps itself out of git.
+- An answer from the worker to a page is capped at 1 MiB, so the tab loads the diff file by file, and a large file in parts.
+
+## When the code changes
+
+- A review keeps showing the diff it was written for, and says when the code has changed since.
+- **Refresh** loads the new diff and finds each comment by its code, not its row.
+- A comment whose code is gone, or matches several places equally well, is marked "outdated" and keeps its original lines. It is never moved on a guess or dropped.
+- Flow steps are marked "outdated" the same way, until an agent updates the review. An update keeps the comments, test results and reviewed marks.
+
+## What carries over
+
+| From | What |
+| --- | --- |
+| `viewer.html` | What each view holds and how it behaves, chart drawing, code highlighting and the prompt's wording, ported to TypeScript. The look and saving are redone. |
+| `build.py` | Diff parsing, reference checks and coverage, still Python with the standard library only. |
+| Agent Kanban | The visual style, fonts and icons, Send to agent, the launcher and skill installer, answers in parts, the tab placeholder, the preview checks for layout and contrast, CI and releases. The code is copied, not shared as a package. |

@@ -1,0 +1,148 @@
+// Every state of the plugin's pages, built as static HTML from the real render functions in
+// ui/view.ts and ui/menu.ts and the real shells in ui/*.html, plus a page that shows every control
+// of ui/app.css. `npm run preview` photographs them; the test renders them without a browser.
+import { readFileSync } from 'node:fs'
+import { menuFooterHtml, menuListHtml, menuNoteHtml, type MenuGroup } from '../../ui/menu'
+import * as v from '../../ui/view'
+
+export type Page = {
+  name: string
+  width: number
+  height: number
+  /** A string the page's markup must contain: the element the state exists to show. */
+  key: string
+  html: string
+  /** Pixels the page is scrolled down when shot. */
+  scroll?: number
+}
+
+const ui = (file: string) => readFileSync(new URL(`../../ui/${file}`, import.meta.url), 'utf8')
+
+// Orca's theme variables. Orca passes these to a plugin's frames; the stand-in values are the
+// `:root` (light) and `.dark` blocks of Orca's renderer stylesheet (--background, --foreground,
+// --muted-foreground, --border, --ring, --primary, --primary-foreground). Compare them with
+// those blocks when Orca's theme changes. The CSS fallbacks (--fb-*) apply only outside Orca.
+const THEME =
+  '<style>html.dark{--orca-background:#0a0a0a;--orca-foreground:#f0f0f0;--orca-muted-foreground:#acacac;--orca-border:#ffffff12;--orca-ring:#737373;--orca-primary:#e5e5e5;--orca-primary-foreground:#171717}html.light{--orca-background:#fff;--orca-foreground:#0a0a0a;--orca-muted-foreground:#696969;--orca-border:#e5e5e5;--orca-ring:#a1a1a1;--orca-primary:#171717;--orca-primary-foreground:#fafafa}</style>'
+
+/** Focuses the element the body's `data-focus` names, so the shot shows its ring. */
+const FOCUS_SCRIPT = `<script>addEventListener('load',()=>{const id=document.body.dataset.focus;if(id)document.getElementById(id).focus({focusVisible:true})})</script>`
+
+/** Replaces one piece of a shell, failing when the shell no longer has it. */
+function swap(html: string, from: string, to: string): string {
+  if (!html.includes(from)) throw new Error(`the page has no ${from}`)
+  return html.replace(from, () => to)
+}
+
+/** Puts `inner` in the element with `id`. */
+function fill(html: string, id: string, inner: string): string {
+  const re = new RegExp(`(<[a-z]+ id="${id}"[^>]*>)`)
+  if (!re.test(html)) throw new Error(`the page has no #${id}`)
+  return html.replace(re, (_, open: string) => open + inner)
+}
+
+const options: MenuGroup[] = [
+  {
+    label: 'Recent',
+    items: [
+      { value: 'a', label: 'Current option', detail: 'A second, muted line', icon: v.ICON.file },
+      { value: 'b', label: 'Another option', badge: 'New', icon: v.ICON.chat },
+      { value: 'c', label: 'Disabled option', disabled: true, icon: v.ICON.terminal },
+    ],
+  },
+]
+
+/** A menu as ui/menu.ts draws it, laid out in the flow of the page. */
+const menu = () =>
+  `<div class="menu-pop" style="position:static;width:280px">${menuListHtml('m', { label: 'Options', groups: options, current: 'a' }, 1)}${menuFooterHtml(
+    {
+      label: 'Open in',
+      value: 'one',
+      set: () => {},
+      options: [
+        { value: 'one', label: 'One', icon: v.ICON.chat },
+        { value: 'two', label: 'Two' },
+        { value: 'three', label: 'Off', disabled: true },
+      ],
+    },
+  )}${menuNoteHtml('A note under the menu.')}</div>`
+
+const iconButtons = Object.values(v.ICON)
+  .map(
+    (icon) =>
+      `<button class="icon-btn" type="button" aria-label="Icon" style="display:inline-grid">${icon}</button>`,
+  )
+  .join('')
+
+/** Every control of ui/app.css, one block each. */
+const controls = () =>
+  [
+    `<header class="head"><h1 class="head-title">${v.ICON.file}Controls</h1><div class="head-actions"><button class="picker" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="picker-label">Picker</span>${v.ICON.chevron}</button><button class="icon-btn" type="button" aria-label="Search" aria-pressed="true">${v.ICON.search}</button><button class="icon-btn sm" type="button" aria-label="Close">${v.ICON.close}</button><button class="icon-btn" type="button" aria-label="Refresh" disabled>${v.ICON.refresh}</button></div></header>`,
+    `<p><button id="focused" class="btn primary" type="button">${v.ICON.check}Primary</button> <button class="btn success" type="button">Success</button> <button class="btn ghost" type="button">Ghost</button> <button class="btn outline" type="button">Outline</button> <button class="link-btn" type="button">Link</button></p>`,
+    `<p><button class="btn primary" type="button" disabled>Primary</button> <button class="btn success" type="button" disabled>Success</button> <button class="btn ghost" type="button" disabled>Ghost</button> <button class="btn outline" type="button" disabled><span class="spinner"></span>Outline</button></p>`,
+    `<div>${iconButtons}</div>`,
+    `<label class="search">${v.ICON.search}<input type="search" placeholder="Search" aria-label="Search" /><kbd>/</kbd></label>`,
+    `<label class="search">${v.ICON.search}<input type="search" value="Typed text" aria-label="Search" /></label>`,
+    `<div><label class="label" for="f1">Field <span class="n">optional</span></label><div class="field"><textarea class="input" id="f1" rows="2" placeholder="Placeholder"></textarea></div></div>`,
+    `<div class="field"><textarea class="input" aria-label="Read only" rows="2" readonly>Read only text</textarea></div>`,
+    `<p><span class="hint"><span class="nw"><kbd>Enter</kbd> to confirm<span class="sep" aria-hidden="true">·</span></span><span class="nw"><kbd>Esc</kbd> to cancel</span></span></p>`,
+    `<div class="toolbar"><div class="tabs" role="tablist" aria-label="Show"><button class="tab" type="button" role="tab" aria-selected="true">Selected<span class="n">3</span></button><button class="tab" type="button" role="tab" aria-selected="false">Other<span class="n">0</span></button></div></div>`,
+    `<p><label class="toggle"><input type="checkbox" /><span class="toggle-track" aria-hidden="true"></span>Off</label> <label class="toggle"><input type="checkbox" checked /><span class="toggle-track" aria-hidden="true"></span>On</label> <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Off"></button> <button class="switch" type="button" role="switch" aria-checked="true" aria-label="On"></button> <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Disabled" disabled></button></p>`,
+    menu(),
+    `<div class="dialog-box"><div class="dlg-head"><h2 class="dlg-title">Dialog</h2></div><div class="dlg-body"><p class="dlg-text">What the dialog asks.</p>${v.errorHtml('An error in a dialog.', 'dismiss')}</div><div class="dlg-foot"><span class="hint"><kbd>Esc</kbd> to cancel</span><span class="dlg-actions"><button class="btn ghost" type="button">Cancel</button><button class="btn primary" type="button">Confirm</button></span></div></div>`,
+    v.errorHtml('Something failed.', 'retry'),
+    `<div class="empty">${v.ICON.inbox}<p class="empty-title">Nothing here</p><p class="empty-sub">A second line about it.</p><button class="btn outline" type="button">Action</button></div>`,
+    v.skeletonHtml('Loading'),
+  ].join('')
+
+export function renderPages(cssUrl: string): Page[] {
+  const shell = (name: string) =>
+    ui(`${name}.html`)
+      .replace('<html lang="en">', '<html lang="en" class="dark">')
+      .replace('href="./app.css" />', () => `href="${cssUrl}" />${THEME}`)
+      .replace(/<script type="module"[^>]*><\/script>/, '')
+      .replace(/<span data-icon="(\w+)"><\/span>/g, (_, k: keyof typeof v.ICON) => v.ICON[k])
+
+  const blank = shell('sidebar').replace(
+    /<main class="app">[\s\S]*<\/main>/,
+    () => '<main id="controls" class="app" style="display:grid;gap:16px"></main>',
+  )
+  const pages: Page[] = [
+    { name: 'sidebar', width: 320, height: 320, key: 'id="open-tab"', html: shell('sidebar') },
+    {
+      name: 'sidebar-error',
+      width: 320,
+      height: 320,
+      key: 'role="alert"',
+      html: fill(
+        shell('sidebar'),
+        'error-slot',
+        v.errorHtml('Reviews are local only: this workspace is on another host', 'dismiss'),
+      ),
+    },
+    {
+      name: 'review-empty',
+      width: 900,
+      height: 500,
+      key: 'No reviews yet',
+      html: fill(shell('review'), 'reviews', v.noReviewsHtml()),
+    },
+    {
+      name: 'controls',
+      width: 480,
+      height: 1720,
+      key: 'class="menu-pop"',
+      html: swap(
+        fill(blank, 'controls', controls()),
+        '<body class="surface-sidebar"',
+        '<body class="surface-sidebar" data-focus="focused"',
+      ),
+    },
+  ]
+  return pages
+    .map((p) => ({ ...p, html: swap(p.html, '</body>', `${FOCUS_SCRIPT}</body>`) }))
+    .flatMap((p) => [
+      p,
+      { ...p, name: `${p.name}-light`, html: swap(p.html, 'class="dark"', 'class="light"') },
+    ])
+}

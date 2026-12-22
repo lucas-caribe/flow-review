@@ -1,0 +1,42 @@
+{
+  "name": "flow-review",
+  "private": true,
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "22.20.8",
+    "axe-core": "4.14.1",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "10.2.0",
+    "globals": "17.15.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.0",
+    "playwright-core": "1.66.0",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.76.0"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "check": "npm run lint && npm run format:check && npm run types && npm run shellcheck && npm run test",
+    "preview": "scripts/preview.sh",
+    "lint": "eslint . && ruff check",
+    "lint:fix": "eslint . --fix && ruff check --fix",
+    "format": "prettier --write . && ruff format",
+    "format:check": "prettier --check . && ruff format --check",
+    "types": "tsc --noEmit",
+    "shellcheck": "shellcheck -x scripts/*.sh",
+    "test": "\"${ORCA_CLI:-$HOME/.config/orca/linux-orca-cli-shim/orca}\" plugin test ."
+  },
+  "lint-staged": {
+    "*.ts": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{css,html,json,mjs}": "prettier --write",
+    "*.py": [
+      "ruff check --force-exclude --fix",
+      "ruff format --force-exclude"
+    ],
+    "scripts/*.sh": "shellcheck -x"
+  }
+}

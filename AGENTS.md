@@ -1,0 +1,137 @@
+# Flow Review: working on the plugin's code
+
+An Orca plugin (id `flow-review`) for reviewing a change by the runtime flows it touches. It has a sidebar panel
+with one button, **Open review tab**, and a review tab that says there are no reviews yet. `docs/first-version.md` is
+the spec of the first version. Orca transpiles the TypeScript when it loads, so there is no build step.
+
+The repository also holds the `flow-review` Claude Code skill (`SKILL.md`, `build.py`, `viewer.html`, `example/`,
+described in `README.md`). The plugin does not load it, and the formatters and linters leave those files and `docs/`
+alone.
+
+## Layout
+
+| Path | What it holds |
+|---|---|
+| `orca-plugin.json` | The manifest: the sidebar panel, the custom editor for files named `Flow Review`, the capabilities. |
+| `src/worker.ts` | The worker: the request `review.openTab`, which writes the tab's placeholder and opens it. It runs in Node with the user's access. |
+| `src/protocol.ts` | Types shared by the worker and the pages. |
+| `ui/` | The sandboxed pages: the sidebar (`sidebar.html`, `sidebar.ts`) and the tab (`review.html`, `review.ts`), with `app.css`, `view.ts` (markup as strings, `esc`, the `ICON` set), `menu.ts` (the popover menu), `modal.ts` (a modal's keys, focus trap, backdrop and paging) and the fonts. |
+| `icons/` | The tab icon. The panel icon is an SVG path in the manifest. |
+| `scripts/` | `preview.sh` and `preview/`: every page state rendered, screenshotted and checked for layout and contrast (`pages.ts` builds them, `shoot.mjs` shoots them with Playwright core, `layout.ts` and `contrast.ts` measure); `chrome.sh`, the Chromium lookup. |
+| `.orca/`, `node_modules/` | Generated (`orca plugin types .`, `npm install`) and ignored. Dev tools only: the plugin needs neither at runtime. |
+
+Tests sit beside the code as `*.test.ts`.
+
+## Commands
+
+Use the Orca CLI shim, `~/.config/orca/linux-orca-cli-shim/orca`. `/usr/bin/orca` is the GNOME screen reader.
+`npm run test` and `npm run check` use the shim (`ORCA_CLI` overrides its path).
+
+```sh
+npm install              # dev tools and the pre-commit hook (husky, lint-staged)
+orca plugin types .      # .orca/, which the type check needs
+npm run check            # lint, format check, types, shellcheck, orca plugin test .
+npm run format           # Prettier and ruff format, in place
+npm run lint:fix         # ESLint and ruff, with fixes
+npm run preview [name]   # every page state, as PNGs in .preview/ (gitignored), with its layout and contrast problems
+orca plugin validate . && orca plugin check .
+```
+
+`npm run check` needs `ruff` and `shellcheck` on PATH.
+
+`npm run preview` shoots each state in dark and light (`-light`) with one Chromium (`PREVIEW_CHROME`, then Playwright's
+headless shell, then `chromium` or Chrome on PATH). Below each shot's path it prints the layout problems (sideways
+scrolling, elements past the window's edge, uneven insets around a vertical scroller) and the contrast problems (text by
+axe-core; icons, switches, pressed options, the focus ring and placeholders by measure). It exits 1 when there is any.
+The exceptions are listed, each with its reason, in `scripts/preview/layout.ts` and `contrast.ts`. The states are the
+sidebar (idle and with an error), the tab's empty state, and `controls`, which shows every control of `app.css`. A new
+page state or control goes into `scripts/preview/pages.ts`.
+
+## Conventions
+
+- No dashes in prose (em or en); use a comma, colon, parentheses or a new sentence.
+- Tests use temporary folders and a stand-in host, never a real workspace.
+- A page asks the worker through `orca.plugin.request`; request and answer types live in `src/protocol.ts`. A request
+  that fails shows its message in the page (`errorHtml`).
+- Text from outside the plugin goes into markup through `esc`.
+- No write in a workspace follows a symlink (`writePlaceholder` in `src/worker.ts`).
+- Before calling a UI change done, run `npm run preview`, look at the shots of every state it touches, fix each layout
+  or contrast problem it prints, then delete `.preview/`.
+
+## Built on Orca
+
+Use what Orca offers before building our own: being part of Orca is the plugin's main advantage over a standalone page.
+Before adding a feature, look for it in the host API (the typings in `.orca/types/`) and in the CLI (`orca --help`,
+`orca plugin --help`). Build our own only when neither covers the need, and say what is missing in the pull request.
+"Built on Orca" in `docs/first-version.md` lists what the first version takes from Orca (opening files in its editor,
+the editor's font, live agent status, notifications) and the known gap: a plugin cannot embed Orca's diff view or add
+comments to it, so the tab draws its own diff. A new capability goes into the manifest with the feature that needs it,
+and into the grants table below.
+
+## Visual style
+
+The pages follow Orca's own interface. All styles are in `ui/app.css`; `viewer.html` is not a reference for looks.
+
+**Colors** come from Orca's theme variables (`--orca-*`), with light and dark fallbacks (`--fb-*`). Orca sets the
+`light` or `dark` class on `<html>`. Rules use these variables, never a literal theme color.
+
+| Variables | Use |
+|---|---|
+| `--bg`, `--fg`, `--fg-2` | Background, text, muted text. |
+| `--fg-3` | Icons and marks only, never text. |
+| `--placeholder` | Placeholders only. |
+| `--border`, `--border-strong` | Hairlines and boxes; a focused field, an outlined control. |
+| `--hover`, `--active`, `--well` | Hover fill, pressed or selected fill, a segmented control's track. |
+| `--menu`, `--menu-border`, `--float-shadow` | Menus. |
+| `--float`, `--float-hover`, `--float-border` | A control that floats over content. |
+| `--primary`, `--primary-fg`, `--success`, `--danger` | The main button, a confirming button (white text), errors. |
+| `--st-pending`, `--st-progress`, `--st-review`, `--st-blocked`, `--st-done`, `--st-archived` | Status colors. |
+| `--ring`, `--radius`, `--scrollbar`, `--font`, `--mono` | Focus ring, corner radius, scrollbar width, fonts. |
+
+**Type** is Geist, and Geist Mono (`--mono`) for code and paths, both from `ui/fonts/`. The body is 13px/1.45. Titles:
+14px/600 in the sidebar header, 15px/600 in the tab header and dialogs. Controls: 12px buttons and labels, 12.5px
+tabs, fields and menu items. Secondary: 11px hints, menu headers and details; 10px to 10.5px keys and badges. Weights
+are 400 text, 500 controls, 600 titles.
+
+**Spacing** sits on a 4px grid (0, 2 for hairlines, or a multiple of 4), which `ui/spacing.test.ts` checks. The content
+edge is 12px in the sidebar and 20px in the tab. Bordered boxes pad their content 8px; an icon and its label are 8px
+apart, 4px in segmented controls and label counts. Controls are 28px high, 32px for fields and lone buttons, 24px for
+small icon buttons.
+
+**Corner radius** is `--radius` (6px) on controls, 4px on keys, small links and segmented options, 5px on menu items,
+8px on menus, field boxes and error boxes, 12px on dialogs, and fully round on switches and badges.
+
+**Focus ring:** `box-shadow: 0 0 0 2px var(--ring)` on `:focus-visible`. A text field draws none of its own: the box
+around it (`.search`, `.field`) takes the ring.
+
+**Controls** to reuse: `.head`, `.head-title`, `.picker`; `.btn` (`primary`, `success`, `ghost`, `outline`),
+`.link-btn`, `.icon-btn` (`sm`); `.search`, `.label`, `.field` with `.input`, `.hint` with `kbd`; `.tabs`, `.tab`;
+`.toggle`, `.switch`; the menu (`ui/menu.ts`); `.dialog`; `.empty`, `.error`, `.sk`, `.spinner`. Hover fills with
+`--hover`; a selected or pressed state fills with `--active`. Disabled controls fade and stay legible.
+
+**Icons** are line icons on a 16px grid, stroke 1.4, in the current text color (`ICON` in `ui/view.ts`). No emoji.
+
+**Contrast** meets WCAG 2.2 AA in both themes: 4.5:1 for text (3:1 at 24px, or 18.66px bold), 3:1 for icons that carry
+meaning, marks that show a state and focus rings. Placeholders stay lighter than typed text, at 3:1 or more. A field's
+border stays at the theme's border, since a label, placeholder, icon or button identifies the field. Disabled controls
+are exempt.
+
+## Loading the plugin in Orca
+
+```sh
+orca plugin dev load <folder>              # once; prints the --approve command with its fingerprint
+orca plugin dev reload <folder>            # after a change
+orca plugin dev reload <folder> --approve  # when the manifest asks for new access
+orca plugin logs local.flow-review
+```
+
+Orca asks the user to approve the access first (fingerprints look like `ap1-...`). The manifest holds these grants:
+
+| Grant | Used for |
+|---|---|
+| `trusted-worker` | The worker runs in Node with the user's access: it writes the tab's placeholder in the focused workspace. |
+| `workspace:read` | `workspace.readContext` and `workspace.list`: the focused workspace and its folder. |
+| `workspace:write` | `editor.open`: opening the review tab on the placeholder. |
+
+The tab opens on `.flow-review/Flow Review` in the focused workspace's folder, a self-ignoring placeholder that names
+the workspace root. A workspace on another host is refused.

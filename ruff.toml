@@ -1,0 +1,16 @@
+line-length = 100
+target-version = "py312"
+extend-exclude = ["*.md", "build.py", "example"]
+
+[lint]
+# pycodestyle, pyflakes, mccabe, isort
+select = ["E", "F", "W", "C90", "I"]
+ignore = ["E501", "F405"]
+
+[lint.mccabe]
+max-complexity = 18
+
+[lint.isort]
+combine-as-imports = true
+section-order = ["future", "standard-library", "third-party", "first-party", "local-folder"]
+default-section = "third-party"
