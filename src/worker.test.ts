@@ -147,3 +147,46 @@ test('a review.openTab request after focus moved opens its own workspace', async
   assert.deepEqual(host.callsOf('editor.open'), [opened('a'), opened('b')])
   await worker.deactivate()
 })
+
+test('review.here names the root of the focused workspace as its placeholder does', async () => {
+  const dir = temp()
+  const link = join(temp(), 'link')
+  symlinkSync(dir, link)
+  let focus: string | null = 'w'
+  const { worker } = await mounted(
+    [
+      { id: 'w', path: link, hostId: 'local' },
+      { id: 'far', path: dir, hostId: 'ssh:box' },
+    ],
+    () => focus,
+  )
+  assert.deepEqual(await worker.request('review.here'), { root: dir })
+  await worker.request('review.openTab')
+  assert.equal(rootIn(join(dir, '.flow-review', 'Flow Review')), dir)
+  focus = 'far'
+  const far = (await worker.request('review.here')) as { root: null; refused: string }
+  assert.equal(far.root, null)
+  assert.match(far.refused, /another host/)
+  focus = null
+  assert.deepEqual(await worker.request('review.here'), { root: null })
+  await worker.deactivate()
+})
+
+test('review.openTab with a root opens that workspace, whichever has the focus', async () => {
+  const a = temp()
+  const b = temp()
+  const { host, worker } = await mounted(
+    [
+      { id: 'a', path: a, hostId: 'local' },
+      { id: 'b', path: b, hostId: 'local' },
+      { id: 'b2', path: b, hostId: 'local' },
+    ],
+    () => 'b2',
+  )
+  await worker.request('review.openTab', { root: a })
+  await worker.request('review.openTab', { root: b })
+  assert.deepEqual(host.callsOf('editor.open'), [opened('a'), opened('b2')])
+  await assert.rejects(() => worker.request('review.openTab', { root: '/nowhere' }), /no workspace/)
+  await assert.rejects(() => worker.request('review.openTab', { root: 'a' }), /Invalid/)
+  await worker.deactivate()
+})

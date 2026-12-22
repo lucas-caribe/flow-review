@@ -1,5 +1,6 @@
 // The markup both surfaces draw, as HTML strings. Pure functions, so the tests read them in Node;
 // sidebar.ts and review.ts put them on the page. Text from outside always goes through `esc`.
+import type { StepKind } from '../src/protocol'
 
 const ESC: Record<string, string> = {
   '&': '&amp;',
@@ -71,8 +72,58 @@ export const ICON = {
   ),
   arrowUp: svg('<path d="M8 12.75v-9.5M4.5 6.75 8 3.25l3.5 3.5"/>'),
   arrowDown: svg('<path d="M8 3.25v9.5M4.5 9.25 8 12.75l3.5-3.5"/>'),
+  unfold: svg('<path d="M5 5.5 8 2.5l3 3M5 10.5l3 3 3-3M3 8h10"/>'),
+  panel: svg('<rect x="2.5" y="3" width="11" height="10" rx="1.75"/><path d="M9.5 3v10"/>'),
+  sidebar: svg('<rect x="2.5" y="3" width="11" height="10" rx="1.75"/><path d="M6.5 3v10"/>'),
+  branch: svg(
+    '<circle cx="5" cy="4" r="1.5"/><circle cx="5" cy="12" r="1.5"/><circle cx="11" cy="4" r="1.5"/><path d="M5 5.5v5M11 5.5c0 2.75-6 1.75-6 4.5"/>',
+  ),
+  entry: svg(
+    '<path d="M9 3h2.5A1.5 1.5 0 0 1 13 4.5v7a1.5 1.5 0 0 1-1.5 1.5H9"/><path d="M2.5 8H9M6.5 5.25 9.25 8 6.5 10.75"/>',
+  ),
+  step: svg('<rect x="3" y="4.5" width="10" height="7" rx="1.75"/>'),
+  decision: svg('<path d="M8 2.75 13.25 8 8 13.25 2.75 8z"/>'),
+  data: svg(
+    '<ellipse cx="8" cy="4.25" rx="4.75" ry="1.75"/><path d="M3.25 4.25v7.5c0 1 2.1 1.75 4.75 1.75s4.75-.75 4.75-1.75v-7.5M3.25 8c0 1 2.1 1.75 4.75 1.75S12.75 9 12.75 8"/>',
+  ),
+  config: svg(
+    '<path d="M2.75 5h5.5M11.25 5h2M2.75 11h2M7.75 11h5.5"/><circle cx="9.75" cy="5" r="1.5"/><circle cx="6.25" cy="11" r="1.5"/>',
+  ),
+  output: svg(
+    '<path d="M7 3H4.5A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13H7"/><path d="M6.5 8h7M10.75 5.25 13.5 8l-2.75 2.75"/>',
+  ),
+  test: svg(
+    '<path d="M6.25 2.75v4L3.4 11.6a1.1 1.1 0 0 0 1 1.65h7.2a1.1 1.1 0 0 0 1-1.65L9.75 6.75v-4M5.25 2.75h5.5M5 9.75h6"/>',
+  ),
+  partial: svg('<circle cx="8" cy="8" r="5.75"/><path d="M5.5 8h5"/>'),
+  missing: svg('<circle cx="8" cy="8" r="5.75"/><path d="m6 6 4 4m0-4-4 4"/>'),
+  later: svg('<circle cx="8" cy="8" r="5.75"/><path d="M8 4.75V8l2.25 1.5"/>'),
   filter: svg('<path d="M2.5 4.5h11M4.5 8h7M6.5 11.5h3"/>'),
 }
+
+/** The kinds of a flow's step. */
+export const KIND: Record<StepKind, { icon: string; name: string }> = {
+  entry: { icon: ICON.entry, name: 'Entry' },
+  step: { icon: ICON.step, name: 'Step' },
+  decision: { icon: ICON.decision, name: 'Decision' },
+  data: { icon: ICON.data, name: 'Data' },
+  config: { icon: ICON.config, name: 'Config' },
+  output: { icon: ICON.output, name: 'Output' },
+  test: { icon: ICON.test, name: 'Test' },
+}
+
+/** Review text: `code` and **bold**, the rest escaped. */
+export const richHtml = (text: string): string =>
+  text
+    .split(/(`[^`]+`|\*\*[^*]+\*\*)/)
+    .map((piece, i) =>
+      i % 2 === 0
+        ? esc(piece)
+        : piece[0] === '`'
+          ? `<code>${esc(piece.slice(1, -1))}</code>`
+          : `<b>${richHtml(piece.slice(2, -2))}</b>`,
+    )
+    .join('')
 
 export function errorHtml(message: string, action: 'retry' | 'dismiss'): string {
   const button =

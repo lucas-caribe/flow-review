@@ -1,0 +1,486 @@
+{
+  "review": {
+    "format": 1,
+    "id": "20260131-3fa9c1",
+    "created": "2026-01-31T09:30:00.000Z",
+    "updated": "2026-01-31T09:30:00.000Z",
+    "diff": "22fcad7ebcf32e62",
+    "root": "/home/you/shop",
+    "branch": "master",
+    "base": { "ref": "HEAD", "commit": "e04f48ce1113aed1c69d6cb81b4b53e1ba651e8d" },
+    "head": "e04f48ce1113aed1c69d6cb81b4b53e1ba651e8d",
+    "coverage": { "changed": 93, "inFlows": 93, "leftOut": [] },
+    "title": "Checkout: retry soft declines once",
+    "summary": "A soft card decline now queues one retry 10 minutes later, and the order waits as payment_pending.",
+    "overview": {
+      "source": "story SHOP-42 (made up for this demo)",
+      "built": [
+        "A **soft decline** (like `insufficient_funds`) no longer fails the order. It queues one retry for 10 minutes later.",
+        "While it waits, the order is `payment_pending` and checkout answers `202` with `retry_in`.",
+        "A **hard decline** (like `stolen_card`) still fails at once with `402`."
+      ],
+      "requirements": [
+        {
+          "id": "AC1",
+          "title": "Retry soft declines once",
+          "text": "A soft decline is retried one time, 10 minutes later.",
+          "example": "`insufficient_funds` → retry. If it declines again → order failed.",
+          "status": "covered",
+          "flows": ["checkout", "retry"]
+        },
+        {
+          "id": "AC2",
+          "title": "Show the order as pending",
+          "text": "The order has a pending status while the retry waits.",
+          "status": "covered",
+          "flows": ["checkout"]
+        },
+        {
+          "id": "AC3",
+          "title": "Hard declines fail at once",
+          "example": "`stolen_card` → `402`, no retry queued.",
+          "status": "covered",
+          "flows": ["checkout"]
+        },
+        {
+          "id": "AC4",
+          "title": "Email the customer",
+          "text": "Tell the customer their payment is being retried.",
+          "note": "Nothing in this diff sends an email.",
+          "status": "missing",
+          "flows": []
+        }
+      ]
+    },
+    "flows": [
+      {
+        "id": "checkout",
+        "name": "Declined card at checkout",
+        "why": "A decline used to fail the order. Now a soft decline parks it as pending and queues one retry.",
+        "steps": [
+          {
+            "id": "entry",
+            "label": "POST /checkout",
+            "note": "Keeps the charge result now, because a decline can come back as a value instead of an error.",
+            "kind": "entry",
+            "change": "changed",
+            "refs": [{ "file": "app/api/checkout.py", "side": "new", "lines": [1, 12] }]
+          },
+          {
+            "id": "charge",
+            "label": "charge(): paid or declined?",
+            "note": "A paid charge returns as before. The idempotency key is now `<order>:charge`.",
+            "check": "Both tries send the same key. Will the gateway replay the first decline instead of charging again?",
+            "example": "Many gateways cache the response per key → the retry gets the same `insufficient_funds`.",
+            "kind": "step",
+            "change": "changed",
+            "refs": [{ "file": "app/payments/charge.py", "side": "new", "lines": [1, 22] }]
+          },
+          {
+            "id": "soft",
+            "label": "First try and a soft decline?",
+            "note": "Only the codes in `RETRYABLE` get a second try, and only on attempt 1.",
+            "example": "`issuer_unavailable` → retry. `stolen_card` → fail now.",
+            "kind": "decision",
+            "change": "new",
+            "refs": [
+              { "file": "app/payments/charge.py", "side": "new", "lines": [23, 23] },
+              { "file": "app/payments/codes.py", "side": "new", "lines": [1, 12] }
+            ]
+          },
+          {
+            "id": "pending",
+            "label": "Order → payment_pending",
+            "note": "A new status, saved before the retry is queued.",
+            "kind": "data",
+            "change": "new",
+            "refs": [
+              { "file": "app/orders/models.py", "side": "new", "lines": [1, 19] },
+              { "file": "app/payments/charge.py", "side": "new", "lines": [24, 24] }
+            ]
+          },
+          {
+            "id": "queue",
+            "label": "Queue the retry (+10 min)",
+            "note": "Sends the order id and the card token to the worker and returns `Declined(retrying=True)`.",
+            "check": "Is a card token safe to keep in the queue for 10 minutes?",
+            "kind": "step",
+            "change": "new",
+            "refs": [{ "file": "app/payments/charge.py", "side": "new", "lines": [25, 26] }]
+          },
+          {
+            "id": "accepted",
+            "label": "202 with retry_in",
+            "note": "The client learns that the payment is pending, not failed.",
+            "kind": "output",
+            "change": "new",
+            "refs": [{ "file": "app/api/checkout.py", "side": "new", "lines": [13, 15] }]
+          },
+          {
+            "id": "hard",
+            "label": "Hard decline → 402",
+            "note": "The old path, now only for hard declines and second tries.",
+            "kind": "output",
+            "change": "same",
+            "refs": [{ "file": "app/payments/charge.py", "side": "new", "lines": [27, 27] }]
+          }
+        ],
+        "edges": [
+          ["entry", "charge"],
+          ["charge", "soft", "declined"],
+          ["soft", "pending", "yes"],
+          ["pending", "queue"],
+          ["queue", "accepted"],
+          ["soft", "hard", "no"]
+        ]
+      },
+      {
+        "id": "retry",
+        "name": "The retry, 10 minutes later",
+        "why": "A worker task charges the card one more time, unless the order moved on meanwhile.",
+        "steps": [
+          {
+            "id": "task",
+            "label": "retry_charge(order, token)",
+            "note": "Runs on the worker and loads the order fresh.",
+            "kind": "entry",
+            "change": "new",
+            "refs": [{ "file": "app/payments/tasks.py", "side": "new", "lines": [1, 10] }]
+          },
+          {
+            "id": "still",
+            "label": "Still pending?",
+            "note": "If the order was paid or cancelled meanwhile, the task does nothing.",
+            "kind": "decision",
+            "change": "new",
+            "refs": [{ "file": "app/payments/tasks.py", "side": "new", "lines": [11, 13] }]
+          },
+          {
+            "id": "again",
+            "label": "charge(attempt=2)",
+            "note": "Attempt 2 never queues another retry.",
+            "kind": "step",
+            "change": "new",
+            "refs": [{ "file": "app/payments/tasks.py", "side": "new", "lines": [14, 15] }]
+          },
+          {
+            "id": "fail",
+            "label": "Declined again → failed",
+            "note": "Uses the old fail path, unchanged.",
+            "kind": "output",
+            "change": "same",
+            "refs": [
+              { "file": "app/payments/tasks.py", "side": "new", "lines": [16, 17] },
+              { "file": "app/orders/service.py", "side": "new", "lines": [1, 4] }
+            ]
+          },
+          {
+            "id": "tests",
+            "label": "Tests: retry path",
+            "note": "Soft → one retry; hard → fail now; both tries share one key.",
+            "check": "The key test proves the bug in step 2 is real, not that it's fine.",
+            "kind": "test",
+            "change": "new",
+            "refs": [{ "file": "tests/payments/test_retry.py", "side": "new", "lines": [1, 25] }]
+          }
+        ],
+        "edges": [
+          ["task", "still"],
+          ["still", "again", "yes"],
+          ["again", "fail", "declined"],
+          ["fail", "tests"]
+        ]
+      }
+    ],
+    "tests": [
+      {
+        "id": "soft",
+        "title": "A soft decline retries",
+        "flow": "checkout",
+        "setup": "Test card `4000 0000 0000 9995` (insufficient funds).",
+        "expect": "Checkout answers `202` with `retry_in: 600`. The order is `payment_pending`.",
+        "covers": ["AC1", "AC2"],
+        "steps": ["Check out with that card.", "Open the order in the admin."]
+      },
+      {
+        "id": "retry-ok",
+        "title": "The retry can succeed",
+        "flow": "retry",
+        "setup": "The same card, with funds added before the 10 minutes pass.",
+        "expect": "The order is `paid`, with one charge on the card.",
+        "example": "If it stays `failed`, look at step 2 of the checkout flow: the idempotency key.",
+        "covers": ["AC1"],
+        "steps": ["Wait for the worker to run `retry_charge`."]
+      },
+      {
+        "id": "hard",
+        "title": "A hard decline fails at once",
+        "flow": "checkout",
+        "setup": "Test card `4000 0000 0000 9979` (stolen card).",
+        "expect": "`402` with the reason. Nothing is queued.",
+        "covers": ["AC3"],
+        "steps": ["Check out with that card."]
+      },
+      {
+        "id": "cancel",
+        "title": "Cancelling stops the retry",
+        "flow": "retry",
+        "expect": "No new charge attempt, and the order stays cancelled.",
+        "covers": ["AC1"],
+        "steps": ["Trigger a soft decline.", "Cancel the order in the admin.", "Wait 10 minutes."]
+      }
+    ],
+    "files": [
+      {
+        "path": "app/api/checkout.py",
+        "old": null,
+        "status": "modified",
+        "oldMode": "100644",
+        "newMode": "100644",
+        "binary": false,
+        "noFinalNewline": [],
+        "added": 4,
+        "removed": 2,
+        "rowCount": 17,
+        "rows": "files/00001.json"
+      },
+      {
+        "path": "app/orders/models.py",
+        "old": null,
+        "status": "modified",
+        "oldMode": "100644",
+        "newMode": "100644",
+        "binary": false,
+        "noFinalNewline": [],
+        "added": 6,
+        "removed": 1,
+        "rowCount": 20,
+        "rows": "files/00002.json"
+      },
+      {
+        "path": "app/orders/service.py",
+        "old": null,
+        "status": "unchanged",
+        "oldMode": "100644",
+        "newMode": "100644",
+        "binary": false,
+        "noFinalNewline": [],
+        "added": 0,
+        "removed": 0,
+        "rowCount": 4,
+        "rows": "files/00003.json"
+      },
+      {
+        "path": "app/payments/charge.py",
+        "old": null,
+        "status": "modified",
+        "oldMode": "100644",
+        "newMode": "100644",
+        "binary": false,
+        "noFinalNewline": [],
+        "added": 20,
+        "removed": 6,
+        "rowCount": 33,
+        "rows": "files/00004.json"
+      },
+      {
+        "path": "app/payments/codes.py",
+        "old": null,
+        "status": "added",
+        "oldMode": null,
+        "newMode": "100644",
+        "binary": false,
+        "noFinalNewline": [],
+        "added": 12,
+        "removed": 0,
+        "rowCount": 12,
+        "rows": "files/00005.json"
+      },
+      {
+        "path": "app/payments/tasks.py",
+        "old": null,
+        "status": "added",
+        "oldMode": null,
+        "newMode": "100644",
+        "binary": false,
+        "noFinalNewline": [],
+        "added": 17,
+        "removed": 0,
+        "rowCount": 17,
+        "rows": "files/00006.json"
+      },
+      {
+        "path": "tests/payments/test_retry.py",
+        "old": null,
+        "status": "added",
+        "oldMode": null,
+        "newMode": "100644",
+        "binary": false,
+        "noFinalNewline": [],
+        "added": 25,
+        "removed": 0,
+        "rowCount": 25,
+        "rows": "files/00007.json"
+      }
+    ]
+  },
+  "rows": {
+    "app/api/checkout.py": [
+      [" ", 1, 1, "from app.orders.models import Order"],
+      [" ", 2, 2, "from app.orders import service"],
+      ["-", 3, null, "from app.payments.charge import charge, PaymentError"],
+      ["+", null, 3, "from app.payments.charge import charge, Declined, PaymentError"],
+      [" ", 4, 4, ""],
+      [" ", 5, 5, ""],
+      [" ", 6, 6, "def post_checkout(request):"],
+      [" ", 7, 7, "    order = Order.from_cart(request.cart)"],
+      [" ", 8, 8, "    try:"],
+      ["-", 9, null, "        charge(order, request.card)"],
+      ["+", null, 9, "        result = charge(order, request.card)"],
+      [" ", 10, 10, "    except PaymentError as err:"],
+      [" ", 11, 11, "        service.fail(order, reason=str(err))"],
+      [" ", 12, 12, "        return {\"status\": \"failed\", \"reason\": str(err)}, 402"],
+      ["+", null, 13, "    if isinstance(result, Declined):"],
+      [
+        "+",
+        null,
+        14,
+        "        return {\"status\": order.status, \"order\": order.id, \"retry_in\": 600}, 202"
+      ],
+      [" ", 13, 15, "    return {\"status\": order.status, \"order\": order.id}, 201"]
+    ],
+    "app/orders/models.py": [
+      [" ", 1, 1, "class Order:"],
+      [" ", 2, 2, "    NEW = \"new\""],
+      ["+", null, 3, "    PAYMENT_PENDING = \"payment_pending\""],
+      [" ", 3, 4, "    PAID = \"paid\""],
+      [" ", 4, 5, "    FAILED = \"failed\""],
+      ["-", 5, null, "    STATUSES = (NEW, PAID, FAILED)"],
+      ["+", null, 6, "    STATUSES = (NEW, PAYMENT_PENDING, PAID, FAILED)"],
+      [" ", 6, 7, ""],
+      [" ", 7, 8, "    def __init__(self, id, total, status=NEW):"],
+      [" ", 8, 9, "        self.id = id"],
+      [" ", 9, 10, "        self.total = total"],
+      [" ", 10, 11, "        self.status = status"],
+      [" ", 11, 12, ""],
+      [" ", 12, 13, "    def mark_paid(self, payment_id):"],
+      [" ", 13, 14, "        self.payment_id = payment_id"],
+      [" ", 14, 15, "        self.status = self.PAID"],
+      ["+", null, 16, ""],
+      ["+", null, 17, "    def mark_pending(self):"],
+      ["+", null, 18, "        self.status = self.PAYMENT_PENDING"],
+      ["+", null, 19, "        self.save()"]
+    ],
+    "app/orders/service.py": [
+      [" ", 1, 1, "def fail(order, reason):"],
+      [" ", 2, 2, "    order.status = order.FAILED"],
+      [" ", 3, 3, "    order.failure_reason = reason"],
+      [" ", 4, 4, "    order.save()"]
+    ],
+    "app/payments/charge.py": [
+      ["+", null, 1, "from dataclasses import dataclass"],
+      ["+", null, 2, ""],
+      ["+", null, 3, "from app.payments.codes import is_retryable"],
+      [" ", 1, 4, "from app.payments.gateway import gateway"],
+      ["+", null, 5, "from app.payments.tasks import retry_charge"],
+      [" ", 2, 6, ""],
+      [" ", 3, 7, ""],
+      [" ", 4, 8, "class PaymentError(Exception):"],
+      [" ", 5, 9, "    pass"],
+      [" ", 6, 10, ""],
+      [" ", 7, 11, ""],
+      ["-", 8, null, "def charge(order, card):"],
+      ["-", 9, null, "    result = gateway.charge(card, order.total, key=order.id)"],
+      ["-", 10, null, "    if result.declined:"],
+      ["-", 11, null, "        raise PaymentError(result.code)"],
+      ["-", 12, null, "    order.mark_paid(result.id)"],
+      ["-", 13, null, "    return result"],
+      ["+", null, 12, "@dataclass"],
+      ["+", null, 13, "class Declined:"],
+      ["+", null, 14, "    code: str"],
+      ["+", null, 15, "    retrying: bool"],
+      ["+", null, 16, ""],
+      ["+", null, 17, ""],
+      ["+", null, 18, "def charge(order, card, attempt=1):"],
+      ["+", null, 19, "    result = gateway.charge(card, order.total, key=f\"{order.id}:charge\")"],
+      ["+", null, 20, "    if not result.declined:"],
+      ["+", null, 21, "        order.mark_paid(result.id)"],
+      ["+", null, 22, "        return result"],
+      ["+", null, 23, "    if attempt == 1 and is_retryable(result.code):"],
+      ["+", null, 24, "        order.mark_pending()"],
+      ["+", null, 25, "        retry_charge.apply_async((order.id, card.token), countdown=600)"],
+      ["+", null, 26, "        return Declined(result.code, retrying=True)"],
+      ["+", null, 27, "    raise PaymentError(result.code)"]
+    ],
+    "app/payments/codes.py": [
+      [
+        "+",
+        null,
+        1,
+        "\"\"\"Gateway decline codes worth one more try: the card is fine, the moment was not.\"\"\""
+      ],
+      ["+", null, 2, ""],
+      ["+", null, 3, "RETRYABLE = {"],
+      ["+", null, 4, "    \"insufficient_funds\","],
+      ["+", null, 5, "    \"issuer_unavailable\","],
+      ["+", null, 6, "    \"processing_error\","],
+      ["+", null, 7, "    \"try_again_later\","],
+      ["+", null, 8, "}"],
+      ["+", null, 9, ""],
+      ["+", null, 10, ""],
+      ["+", null, 11, "def is_retryable(code):"],
+      ["+", null, 12, "    return code in RETRYABLE"]
+    ],
+    "app/payments/tasks.py": [
+      ["+", null, 1, "from app.orders.models import Order"],
+      ["+", null, 2, "from app.orders import service"],
+      ["+", null, 3, "from app.payments.cards import Card"],
+      ["+", null, 4, "from app.worker import task"],
+      ["+", null, 5, ""],
+      ["+", null, 6, ""],
+      ["+", null, 7, "@task"],
+      ["+", null, 8, "def retry_charge(order_id, card_token):"],
+      ["+", null, 9, "    from app.payments.charge import charge, PaymentError"],
+      ["+", null, 10, ""],
+      ["+", null, 11, "    order = Order.get(order_id)"],
+      ["+", null, 12, "    if order.status != Order.PAYMENT_PENDING:"],
+      ["+", null, 13, "        return  # paid or cancelled meanwhile"],
+      ["+", null, 14, "    try:"],
+      ["+", null, 15, "        charge(order, Card.from_token(card_token), attempt=2)"],
+      ["+", null, 16, "    except PaymentError as err:"],
+      ["+", null, 17, "        service.fail(order, reason=str(err))"]
+    ],
+    "tests/payments/test_retry.py": [
+      ["+", null, 1, "from app.orders.models import Order"],
+      ["+", null, 2, "from app.payments.charge import charge, Declined, PaymentError"],
+      ["+", null, 3, "import pytest"],
+      ["+", null, 4, ""],
+      ["+", null, 5, ""],
+      [
+        "+",
+        null,
+        6,
+        "def test_soft_decline_schedules_one_retry(gateway, retry_queue, order, card):"
+      ],
+      ["+", null, 7, "    gateway.decline_next(\"insufficient_funds\")"],
+      ["+", null, 8, "    result = charge(order, card)"],
+      ["+", null, 9, "    assert isinstance(result, Declined) and result.retrying"],
+      ["+", null, 10, "    assert order.status == Order.PAYMENT_PENDING"],
+      ["+", null, 11, "    assert retry_queue.countdowns == [600]"],
+      ["+", null, 12, ""],
+      ["+", null, 13, ""],
+      ["+", null, 14, "def test_hard_decline_fails_now(gateway, retry_queue, order, card):"],
+      ["+", null, 15, "    gateway.decline_next(\"stolen_card\")"],
+      ["+", null, 16, "    with pytest.raises(PaymentError):"],
+      ["+", null, 17, "        charge(order, card)"],
+      ["+", null, 18, "    assert retry_queue.countdowns == []"],
+      ["+", null, 19, ""],
+      ["+", null, 20, ""],
+      ["+", null, 21, "def test_the_retry_uses_the_same_idempotency_key(gateway, order, card):"],
+      ["+", null, 22, "    gateway.decline_next(\"insufficient_funds\")"],
+      ["+", null, 23, "    charge(order, card)"],
+      ["+", null, 24, "    charge(order, card, attempt=2)"],
+      ["+", null, 25, "    assert len(set(gateway.keys)) == 1"]
+    ]
+  }
+}

@@ -1,6 +1,8 @@
-// The plugin's worker: opens the review tab on a placeholder file in the focused workspace, and
-// writes the launcher of the `flow-review` CLI into the review store when it starts. It runs in Node
-// with the user's access, which the sandboxed pages do not have.
+// The plugin's worker: opens the review tab on a placeholder file in the focused workspace, reads the
+// stored reviews for it (src/reviews.ts), keeps what the tab and the sidebar show the same
+// (src/shown.ts), opens files in Orca (src/open.ts), and writes the launcher of the `flow-review` CLI
+// into the review store when it starts. It runs in Node with the user's access, which the sandboxed
+// pages do not have.
 import { randomBytes } from 'node:crypto'
 import {
   lstatSync,
@@ -15,7 +17,17 @@ import { isAbsolute, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { OrcaWorkerApi } from 'orca/worker'
 import { writeLauncher } from './launcher'
-import type { OpenTabResult } from './protocol'
+import { findOrcaCli, lineNumber, openInOrca, openPanel, workingFile } from './open'
+import type {
+  HereResult,
+  OpenFileInput,
+  OpenFileResult,
+  OpenTabInput,
+  OpenTabResult,
+  StampResult,
+} from './protocol'
+import { createReads, reviewId } from './reviews'
+import { createShown, rootOf } from './shown'
 
 /** The tab placeholder: `<folder>/.flow-review/Flow Review` (the manifest's customEditors
  * filename), in a folder whose .gitignore keeps it out of git. It holds the root of the workspace
@@ -85,8 +97,21 @@ export function storeFolder(env: Record<string, string | undefined> = process.en
  * on the PATH or taken from a page. */
 export const findCli = (): string => fileURLToPath(new URL('../cli/flow-review', import.meta.url))
 
-/** `cli` is for tests only: Orca calls activate(orca), so the bundled CLI is the launcher's. */
-export default function activate(orca: OrcaWorkerApi, cli: string = findCli()): void {
+/** The folder this copy of the plugin runs from. */
+const pluginFolder = (): string => fileURLToPath(new URL('..', import.meta.url))
+
+type Entry = { id: string; path: string; hostId: string | null }
+/** `hostId` is `local`, or null for a folder Orca records no host for. */
+const isLocal = (w: Entry): boolean => w.hostId === null || w.hostId === 'local'
+const NOT_LOCAL = 'Reviews are local only: this workspace is on another host'
+
+/** `cli` and `orcaCli` are for tests only: Orca calls activate(orca), so the bundled CLI is the
+ * launcher's, and Orca's own CLI opens the files. */
+export default function activate(
+  orca: OrcaWorkerApi,
+  cli: string = findCli(),
+  orcaCli: () => string | null = findOrcaCli,
+): void {
   // Written on every start, so the launcher runs this copy of the CLI. The tab works without it.
   try {
     const store = storeFolder()
@@ -96,19 +121,28 @@ export default function activate(orca: OrcaWorkerApi, cli: string = findCli()): 
   }
 
   /** The focused workspace, as `workspace.list` names it (it holds the path); null when none is. */
-  async function focusedEntry() {
+  async function focusedEntry(): Promise<Entry | null> {
     const ctx = await orca.host.call('workspace.readContext')
     if (!ctx?.workspaceId) return null
     const { workspaces } = await orca.host.call('workspace.list')
     return workspaces.find((w) => w.id === ctx.workspaceId) ?? null
   }
 
-  async function openTab(): Promise<OpenTabResult> {
-    const workspace = await focusedEntry()
+  /** The local workspace at `root`: the focused one when it is there, as two can share a folder. */
+  async function entryAt(root: string): Promise<Entry> {
+    const at = (w: Entry | null) => !!w && isLocal(w) && real(w.path) === root
+    const focused = await focusedEntry()
+    if (at(focused)) return focused!
+    const { workspaces } = await orca.host.call('workspace.list')
+    const found = workspaces.find(at)
+    if (!found) throw new Error(`Orca has no workspace at ${root}`)
+    return found
+  }
+
+  async function openTab(asked?: string): Promise<OpenTabResult> {
+    const workspace = asked === undefined ? await focusedEntry() : await entryAt(asked)
     if (!workspace) throw new Error('No workspace is focused')
-    // `hostId` is `local`, or null for a folder Orca records no host for.
-    if (workspace.hostId !== null && workspace.hostId !== 'local')
-      throw new Error('Reviews are local only: this workspace is on another host')
+    if (!isLocal(workspace)) throw new Error(NOT_LOCAL)
     const root = real(workspace.path)
     writePlaceholder(root, root)
     await orca.host.call('editor.open', {
@@ -121,9 +155,43 @@ export default function activate(orca: OrcaWorkerApi, cli: string = findCli()): 
   // Requests run one after another, each resolving the focused workspace when its turn comes, so a
   // request made after focus moved opens its own workspace.
   let opening: Promise<unknown> = Promise.resolve()
-  orca.panels.handle('review.openTab', () => {
-    const run = opening.then(openTab, openTab)
+  const queueTab = (root?: string) => {
+    const run = opening.then(() => openTab(root))
     opening = run.catch(() => undefined)
     return run
+  }
+  orca.panels.handle('review.openTab', (input) => {
+    const { root } = (input ?? {}) as OpenTabInput
+    return queueTab(root === undefined ? undefined : rootOf(root))
+  })
+  orca.panels.handle('review.here', async (): Promise<HereResult> => {
+    const workspace = await focusedEntry()
+    if (workspace && !isLocal(workspace)) return { root: null, refused: NOT_LOCAL }
+    return { root: workspace && real(workspace.path) }
+  })
+  orca.panels.handle('review.openPanel', async () => {
+    await openPanel(pluginFolder(), orcaCli())
+    return null
+  })
+
+  const shown = createShown((event, payload) => orca.panels.post(event, payload), queueTab)
+  orca.panels.handle('review.choose', (input) => shown.choose(input))
+  orca.panels.handle('review.reveal', (input) => shown.reveal(input))
+  orca.panels.handle('review.seen', (input) => shown.seen(input))
+
+  const reads = createReads(cli, storeFolder)
+  orca.panels.handle('review.stamp', async (input): Promise<StampResult> => {
+    const met = shown.meet(input)
+    return { stamp: await reads.stamp(), ...met }
+  })
+  orca.panels.handle('review.list', (input) => reads.list(input))
+  orca.panels.handle('review.show', (input) => reads.review(input))
+  orca.panels.handle('review.rows', (input) => reads.rows(input))
+  orca.panels.handle('review.openFile', async (input): Promise<OpenFileResult> => {
+    const asked = (input ?? {}) as Partial<OpenFileInput>
+    const line = lineNumber(asked.line)
+    const file = workingFile(await reads.show(reviewId(asked.id)), asked.path)
+    await openInOrca(file, line, orcaCli())
+    return { opened: true }
   })
 }

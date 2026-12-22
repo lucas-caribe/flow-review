@@ -1,0 +1,84 @@
+// src/shown.ts: what the worker accepts as a selection, and when it opens the tab.
+import './testenv'
+import { assert, test } from 'orca/testing'
+import type { Selection, WhoPost } from './protocol'
+import { createShown } from './shown'
+
+const selection = (step: string, more: Partial<Selection> = {}): Selection => ({
+  review: '20260131-3fa9c1',
+  newest: 'n',
+  flow: 'f',
+  step,
+  file: 'a.txt',
+  ref: null,
+  picked: true,
+  ...more,
+})
+
+function made() {
+  const posts: [string, unknown][] = []
+  const opened: string[] = []
+  const clock = { now: 1000 }
+  const shown = createShown(
+    (event, payload) => posts.push([event, payload]),
+    async (root) => opened.push(root),
+    () => clock.now,
+  )
+  return { shown, posts, opened, clock }
+}
+
+test('a choice always counts, a quiet one only when nothing newer is known', () => {
+  const { shown, posts } = made()
+  const first = shown.choose({ root: '/w', selection: selection('a'), known: 0 }).shown
+  const second = shown.choose({ root: '/w', selection: selection('b'), known: 0 }).shown
+  assert.ok(second.rev > first.rev)
+  const quiet = { root: '/w', selection: selection('c'), known: first.rev, quiet: true }
+  assert.equal(shown.choose(quiet).shown, second)
+  assert.equal(shown.choose({ ...quiet, selection: selection('b') }).shown, second)
+  assert.equal(posts.length, 2)
+  assert.equal(shown.choose({ ...quiet, known: second.rev }).shown.step, 'c')
+  // A page that saw a later number than the clock gives still gets a higher one.
+  const ahead = shown.choose({ root: '/v', selection: selection('a'), known: 9_000_000 }).shown
+  assert.equal(ahead.rev, 9_000_001)
+})
+
+test('the worker learns the latest selection from the pages', () => {
+  const { shown } = made()
+  const mine = (step: string, rev: number) => ({
+    on: 'tab',
+    root: '/w',
+    mine: { ...selection(step), rev },
+  })
+  assert.equal(shown.meet(mine('a', 5)).shown?.step, 'a')
+  assert.equal(shown.meet(mine('b', 7)).shown?.step, 'b')
+  assert.equal(shown.meet(mine('a', 5)).shown?.step, 'b')
+  assert.equal(shown.meet({ on: 'tab', root: '/other' }).shown, null)
+})
+
+test('what is not a selection is refused', () => {
+  const { shown, posts } = made()
+  const good = { root: '/w', selection: selection('a'), known: 0 }
+  for (const bad of [
+    null,
+    { ...good, root: 'w' },
+    { ...good, root: '/w\0' },
+    { ...good, known: 1.5 },
+    { ...good, selection: selection('a', { review: '../x' }) },
+    { ...good, selection: selection('x'.repeat(5000)) },
+    { ...good, selection: selection('a', { ref: -1 }) },
+    { ...good, selection: { ...selection('a'), step: undefined } },
+  ])
+    assert.throws(() => shown.choose(bad), /Invalid/)
+  assert.throws(() => shown.meet({ root: '/w' }), /Invalid/)
+  assert.deepEqual(posts, [])
+})
+
+test('the tab opens only when none in view answers', async () => {
+  const { shown, posts, opened } = made()
+  const asked = shown.reveal({ root: '/w' })
+  shown.seen({ ask: (posts[0][1] as WhoPost).ask })
+  assert.deepEqual(await asked, { opened: false })
+  assert.deepEqual(opened, [])
+  assert.deepEqual(await shown.reveal({ root: '/w' }), { opened: true })
+  assert.deepEqual(opened, ['/w'])
+})

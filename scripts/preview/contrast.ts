@@ -16,6 +16,10 @@ export const CONTRAST_BY_DESIGN: readonly { selector: string; why: string }[] = 
     selector: '.menu-pop .menu-note',
     why: 'the open menu\u2019s last line can sit over a text field, whose box axe counts as another element behind it; its text is --fg-2 on the menu\u2019s --menu fill, which passes AA when the field is not behind it',
   },
+  {
+    selector: '.show-files .diff',
+    why: 'in a narrow window the file list opens over the code; the same code is measured with the list closed',
+  },
 ]
 
 /** Elements drawn over other text on purpose. Text they cover is hidden, so axe's review of it is
@@ -25,11 +29,28 @@ export const COVERS: readonly { selector: string; why: string }[] = [
     selector: '.menu-pop',
     why: 'a menu drawn open covers what lies under it, which the closed-menu states measure',
   },
+  {
+    selector: '.panel .step',
+    why: 'a chart node scrolled partly out of the chart\u2019s box counts as under the step below it; the other states measure it in view',
+  },
 ]
 
 /** Marks whose non-text contrast is not checked, each for its reason. An element is left out when it
  * matches a selector itself. */
 export const MARKS_BY_DESIGN: readonly { selector: string; why: string }[] = []
+
+/** Drawn marks that carry meaning: what paints each, and whether it lies on its own fill (a stripe on
+ * a row) or on what is behind it. A `shadow` is the color of its box shadow. */
+export const GRAPHICS: readonly {
+  selector: string
+  paint: 'stroke' | 'background' | 'shadow'
+  on: 'own' | 'behind'
+}[] = [
+  { selector: '.shape, .shape-line, .edge', paint: 'stroke', on: 'behind' },
+  { selector: '.flow-dot, .flow-num, .node-num, .ruler i', paint: 'background', on: 'behind' },
+  { selector: '.row.held .gut', paint: 'shadow', on: 'own' },
+  { selector: '.tr-steps', paint: 'shadow', on: 'behind' },
+]
 
 /** Field boxes: the element that draws a text field's ring while the field has focus. */
 export const FIELDS = '.search, .field'
@@ -169,9 +190,9 @@ export function contrastProblems(s: AxeSummary): string[] {
 /** A colour as the browser computes it, and its alpha after the opacity of it and its ancestors. */
 export type Paint = { color: string; opacity: number }
 
-/** One mark: an icon, a switch's knob, a pressed toggle's ring, a focus ring, or a placeholder. */
+/** One mark: an icon, a drawn mark (`GRAPHICS`), a switch's knob, a pressed toggle's ring, a focus ring, or a placeholder. */
 export type Mark = {
-  kind: 'icon' | 'switch' | 'pressed' | 'ring' | 'placeholder'
+  kind: 'icon' | 'graphic' | 'switch' | 'pressed' | 'ring' | 'placeholder'
   /** A short selector: the tag, then the id or the classes, and the nearest named ancestor. */
   name: string
   /** The icon's stroke, the knob, the ring, or the placeholder; its
@@ -184,9 +205,11 @@ export type Mark = {
 /** Measures the page's icons, switches, pressed toggles, focus ring and placeholders. Runs in the page: it must not use anything outside its body. */
 export function collectMarks({
   fields,
+  graphics,
   skip,
 }: {
   fields: string
+  graphics: typeof GRAPHICS
   skip: readonly string[]
 }): Mark[] {
   const skipAny = skip.join(',')
@@ -235,6 +258,23 @@ export function collectMarks({
       behind: behind(el.parentElement),
     })
   }
+  for (const g of graphics)
+    for (const el of document.querySelectorAll(g.selector)) {
+      if (!shown(el) || exempt(el)) continue
+      const cs = getComputedStyle(el)
+      const color =
+        g.paint === 'stroke'
+          ? cs.stroke
+          : g.paint === 'background'
+            ? cs.backgroundColor
+            : (/^(rgba?\([^)]*\)|color\([^)]*\))/.exec(cs.boxShadow)?.[1] ?? '')
+      marks.push({
+        kind: 'graphic',
+        name: named(el),
+        paint: { color, opacity: opacity(el) },
+        behind: behind(g.on === 'own' ? el : el.parentElement),
+      })
+    }
   // A switch's knob, whose place shows whether it is on, against its track.
   for (const el of document.querySelectorAll('.switch, .toggle-track')) {
     if (!shown(el) || exempt(el)) continue

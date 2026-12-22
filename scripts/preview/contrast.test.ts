@@ -129,6 +129,17 @@ test('a picked option’s ring is measured against its track, and a missing ring
   ])
 })
 
+test('a drawn mark needs 3:1 like an icon', () => {
+  const edge = mark({
+    kind: 'graphic',
+    name: 'path.edge in svg',
+    paint: { color: 'rgb(170, 170, 170)', opacity: 1 },
+  })
+  assert.deepEqual(markProblems([edge]), [
+    'path.edge in svg: graphic contrast 2.32:1, needs 3:1 (#aaaaaa on #ffffff)',
+  ])
+})
+
 test('a colour that cannot be parsed is reported as unmeasured', () => {
   const ring = mark({
     kind: 'ring',

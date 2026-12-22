@@ -1,0 +1,92 @@
+// What both pages do with the DOM: icons, the focus across a redraw, the keys of a flow, and following
+// the worker while the page is in view.
+import type { ShownPost, WhoPost } from '../src/protocol'
+import type { Follower } from './follow'
+import { patient } from './session'
+import { ICON } from './view'
+
+export const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
+  document.getElementById(id) as T
+const POLL_MS = 2000
+
+export function fillIcons(): void {
+  for (const slot of document.querySelectorAll<HTMLElement>('[data-icon]'))
+    slot.innerHTML = ICON[slot.dataset.icon as keyof typeof ICON]
+}
+
+export const ask = patient((name, input) => orca.plugin.request(name, input as never))
+
+/** Tells a screen reader. */
+export const say = (text: string) => {
+  $('said').textContent = text
+}
+export function sayStep(at: Follower): void {
+  const { view, step } = at
+  if (view && step)
+    say(`Step ${view.steps.indexOf(step) + 1} of ${view.steps.length}: ${step.label}`)
+}
+
+export const attr = (e: Event, name: string) =>
+  (e.target as Element).closest<HTMLElement>(`[data-${name}]`)?.getAttribute(`data-${name}`)
+
+const NAMED = [
+  'step',
+  'flow',
+  'file',
+  'folder',
+  'move',
+  'ref',
+  'openRef',
+  'menu',
+  'action',
+] as const
+/** Runs `draw`, which replaces markup. The control that had the focus gives it to the one that took
+ * its place. */
+export function keepingFocus(draw: () => void): void {
+  const was = document.activeElement as HTMLElement | null
+  const box = was?.closest<HTMLElement>('[id]:not([data-step])')
+  const key = was && NAMED.find((k) => was.dataset[k] !== undefined)
+  draw()
+  if (!was || !key || !box || was.isConnected) return
+  const name = `data-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`
+  $(box.id)
+    ?.querySelector<HTMLElement>(`[${name}="${CSS.escape(was.dataset[key]!)}"]`)
+    ?.focus({ preventScroll: true })
+}
+
+/** The keys that walk the flows, on both pages: arrows, j and k for the steps, 1 to 9 for the flows.
+ * True when the key was one of them. */
+export function walkKey(e: KeyboardEvent, at: Follower): boolean {
+  if (e.key === 'ArrowRight' || e.key === 'j') at.moveStep(1)
+  else if (e.key === 'ArrowLeft' || e.key === 'k') at.moveStep(-1)
+  else {
+    const v = /^[1-9]$/.test(e.key) ? at.views[Number(e.key) - 1] : undefined
+    if (!v || v.leftOut) return false
+    at.selectFlow(v.id)
+  }
+  return true
+}
+
+const hidden = () => document.hidden || !innerWidth
+
+/** Asks the worker what is new while the page is in view, and hears what the other page chose.
+ * `now` answers the workspace on screen. The tab says it is in view when the worker asks. */
+export function follow(on: 'tab' | 'sidebar', now: () => Follower | null): void {
+  let was = hidden()
+  const poll = () => {
+    const is = hidden()
+    if (!is || !was) void now()?.poll(is)
+    was = is
+  }
+  setInterval(poll, POLL_MS)
+  document.addEventListener('visibilitychange', poll)
+  addEventListener('resize', () => {
+    if (was !== hidden()) poll()
+  })
+  orca.plugin.on('review.shown', (post) => now()?.heard(post as unknown as ShownPost))
+  if (on === 'tab')
+    orca.plugin.on('review.who', (post) => {
+      const { root, ask: n } = post as unknown as WhoPost
+      if (root === now()?.root && !hidden()) void ask('review.seen', { ask: n }).catch(() => {})
+    })
+}

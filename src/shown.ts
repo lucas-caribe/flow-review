@@ -1,0 +1,146 @@
+// What the tab and the sidebar show, kept in one place so that both show the same. A page says what the
+// reader picked, the worker gives it a number and posts it to every page, and each page follows the
+// highest number it has seen. The worker keeps nothing on disk: after a restart it learns the
+// selection from the pages, which send theirs with every `review.stamp`.
+import { isAbsolute } from 'node:path'
+import type {
+  ChooseInput,
+  ChooseResult,
+  RevealResult,
+  Selection,
+  Shown,
+  ShownPost,
+  StampInput,
+  WhoPost,
+} from './protocol'
+import { refuse, reviewId } from './reviews'
+
+/** Workspaces whose selection is kept. */
+const KEPT = 50
+const TEXT_MAX = 4096
+/** A tab in view answers a question within this time, or it is opened. */
+const SEEN_MS = 600
+/** A sidebar in view asks every 2 s. */
+const PANEL_MS = 5000
+
+const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object'
+
+export function rootOf(value: unknown): string {
+  if (
+    typeof value !== 'string' ||
+    !isAbsolute(value) ||
+    value.includes('\0') ||
+    value.length > TEXT_MAX
+  )
+    throw refuse('Invalid workspace folder')
+  return value
+}
+function textOf(value: unknown): string | null {
+  if (value === null) return null
+  if (typeof value !== 'string' || value.length > TEXT_MAX) throw refuse('Invalid selection')
+  return value
+}
+const whole = (n: unknown): n is number =>
+  typeof n === 'number' && Number.isSafeInteger(n) && n >= 0
+
+function selectionOf(value: unknown): Selection {
+  if (!isRecord(value) || typeof value.picked !== 'boolean') throw refuse('Invalid selection')
+  if (value.ref !== null && !whole(value.ref)) throw refuse('Invalid selection')
+  return {
+    review: reviewId(value.review),
+    newest: textOf(value.newest) ?? '',
+    flow: textOf(value.flow),
+    step: textOf(value.step),
+    file: textOf(value.file),
+    ref: value.ref,
+    picked: value.picked,
+  }
+}
+function shownOf(value: unknown): Shown | null {
+  if (value === undefined || value === null) return null
+  if (!isRecord(value) || !whole(value.rev)) throw refuse('Invalid selection')
+  return { ...selectionOf(value), rev: value.rev }
+}
+
+const FIELDS = ['review', 'newest', 'flow', 'step', 'file', 'ref'] as const
+const same = (a: Selection, b: Selection) => FIELDS.every((k) => a[k] === b[k])
+
+export type Post = (event: 'review.shown' | 'review.who', payload: ShownPost | WhoPost) => void
+
+/** `openTab` opens the tab of the workspace at a root. */
+export function createShown(
+  post: Post,
+  openTab: (root: string) => Promise<unknown>,
+  now: () => number = Date.now,
+) {
+  const shown = new Map<string, Shown>()
+  const started = now()
+  /** When the sidebar last asked; null before it ever did. */
+  let panelAt: number | null = null
+  let asks = 0
+  const asked = new Map<number, () => void>()
+
+  function keep(root: string, next: Shown): Shown {
+    shown.delete(root)
+    shown.set(root, next)
+    for (const old of shown.keys()) if (shown.size > KEPT) shown.delete(old)
+    post('review.shown', { root, shown: next })
+    return next
+  }
+
+  return {
+    choose(input: unknown): ChooseResult {
+      const asking = (isRecord(input) ? input : {}) as Partial<ChooseInput>
+      const root = rootOf(asking.root)
+      const next = selectionOf(asking.selection)
+      const known = asking.known
+      if (!whole(known)) throw refuse('Invalid selection')
+      const have = shown.get(root)
+      if (asking.quiet && have && (have.rev > known || same(have, next))) return { shown: have }
+      // The clock orders a choice after the ones of an earlier worker too. A page that chose nothing
+      // only counts on from what it knows: another page may hold a choice this worker has yet to hear.
+      const rev = Math.max(asking.quiet ? 0 : now(), known + 1, (have?.rev ?? 0) + 1)
+      return { shown: keep(root, { ...next, rev }) }
+    },
+
+    /** What a page should show, given what it shows (`review.stamp`), and whether the sidebar is in
+     * view. */
+    meet(input: unknown): { shown: Shown | null; sidebar: boolean | null } {
+      const asking = (isRecord(input) ? input : {}) as Partial<StampInput>
+      if (asking.on !== 'tab' && asking.on !== 'sidebar') throw refuse('Invalid page')
+      if (asking.on === 'sidebar') panelAt = asking.hidden ? -Infinity : now()
+      const sidebar =
+        panelAt === null && now() - started < PANEL_MS
+          ? null
+          : now() - (panelAt ?? -Infinity) < PANEL_MS
+      if (asking.root === null) return { shown: null, sidebar }
+      const root = rootOf(asking.root)
+      const mine = shownOf(asking.mine)
+      const have = shown.get(root)
+      if (mine && (!have || mine.rev > have.rev)) return { shown: keep(root, mine), sidebar }
+      return { shown: have ?? null, sidebar }
+    },
+
+    /** Opens the tab of a root, unless one in view answers. */
+    async reveal(input: unknown): Promise<RevealResult> {
+      const root = rootOf(isRecord(input) ? input.root : undefined)
+      const ask = ++asks
+      const seen = await new Promise<boolean>((done) => {
+        const late = setTimeout(() => done(false), SEEN_MS)
+        asked.set(ask, () => {
+          clearTimeout(late)
+          done(true)
+        })
+        post('review.who', { root, ask })
+      })
+      asked.delete(ask)
+      if (!seen) await openTab(root)
+      return { opened: !seen }
+    },
+
+    seen(input: unknown): null {
+      if (isRecord(input) && typeof input.ask === 'number') asked.get(input.ask)?.()
+      return null
+    },
+  }
+}

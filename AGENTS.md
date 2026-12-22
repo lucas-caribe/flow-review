@@ -1,9 +1,10 @@
 # Flow Review: working on the plugin's code
 
-An Orca plugin (id `flow-review`) for reviewing a change by the runtime flows it touches. It has a sidebar panel
-with one button, **Open review tab**, and a review tab that says there are no reviews yet. Reviews are kept in a store
-outside the repositories, written by the `flow-review` command. `docs/first-version.md` is the spec of the first
-version. Orca transpiles the TypeScript when it loads, so there is no build step.
+An Orca plugin (id `flow-review`) for reviewing a change by the runtime flows it touches. A review shows on two pages
+that share one selection: the sidebar panel has the overview with the requirements, the flows as charts and the
+selected step; the review tab has the files and the diff, with the selected step's lines highlighted. Reviews are kept
+in a store outside the repositories, written by the `flow-review` command. `docs/first-version.md` is the spec of the
+first version. Orca transpiles the TypeScript when it loads, so there is no build step.
 
 The repository also holds the `flow-review` Claude Code skill (`SKILL.md`, `build.py`, `viewer.html`, `example/`,
 described in `README.md`). The plugin does not load it, and the formatters and linters leave those files and `docs/`
@@ -16,12 +17,16 @@ alone.
 | `orca-plugin.json` | The manifest: the sidebar panel, the custom editor for files named `Flow Review`, the capabilities. |
 | `cli/` | The `flow-review` command: the entry point `flow-review` and the package `flow_review_cli/` (`gitdiff.py` reads the change, `spec.py` checks the review, `coverage.py` its references, `storage.py` the store, `feedback.py` the reviewer's part, `cli.py` the commands). Python 3.9 or later, standard library only. |
 | `docs/store.md` | The review's JSON and the store's files: the contract between the command, the worker, the tab and the skill. A change to either goes in both. |
-| `src/worker.ts` | The worker: writes the launcher when it starts, and answers the request `review.openTab`, which writes the tab's placeholder and opens it. It runs in Node with the user's access. |
+| `src/worker.ts` | The worker: writes the launcher when it starts, and answers the pages' requests: `review.here` names the focused workspace's root, `review.openTab` writes the tab's placeholder and opens it, `review.openPanel` shows the sidebar panel, `review.choose`, `review.reveal` and `review.seen` share the selection, `review.stamp`, `review.list`, `review.show` and `review.rows` read the store, `review.openFile` opens a file in Orca. It runs in Node with the user's access. |
+| `src/reviews.ts` | Reads the store for the tab, through the command and from the rows' files, and cuts each answer into parts under Orca's 1 MiB cap. |
+| `src/shown.ts` | The selection both pages show, one for each workspace root: numbers each choice, posts it as `review.shown`, and knows whether the sidebar is in view. |
+| `src/open.ts` | Runs Orca's command-line tool: opens a file of a review at a line, and shows the sidebar panel. |
 | `src/launcher.ts` | The launcher `<store>/bin/flow-review`, the path agents call the command by. |
 | `src/protocol.ts` | Types shared by the worker and the pages. |
 | `ui/` | The sandboxed pages: the sidebar (`sidebar.html`, `sidebar.ts`) and the tab (`review.html`, `review.ts`), with `app.css`, `view.ts` (markup as strings, `esc`, the `ICON` set), `menu.ts` (the popover menu), `modal.ts` (a modal's keys, focus trap, backdrop and paging) and the fonts. |
+| `ui/` (the review's parts) | `review.ts` wires the tab and `sidebar.ts` the sidebar, both with `page.ts` (shared page helpers) and `follow.ts` (keeps a page on the shared selection). `session.ts` follows the workspace's reviews, `model.ts` works out rows, flows and the lines in no flow, `panes.ts` draws the panes, `diff.ts` the code, `highlight.ts` its colors, `layout.ts` places a chart's steps, `tree.ts` the file list, `typography.ts` follows the editor's font. All but `review.ts`, `sidebar.ts` and `page.ts` run in Node. |
 | `icons/` | The tab icon. The panel icon is an SVG path in the manifest. |
-| `scripts/` | `preview.sh` and `preview/`: every page state rendered, screenshotted and checked for layout and contrast (`pages.ts` builds them, `shoot.mjs` shoots them with Playwright core, `layout.ts` and `contrast.ts` measure); `chrome.sh`, the Chromium lookup. |
+| `scripts/` | `preview.sh` and `preview/`: every page state rendered, screenshotted and checked for layout and contrast (`pages.ts` builds them, `tab.ts` the review's from the stored review in `demo.json`, `shoot.mjs` shoots them with Playwright core, `layout.ts` and `contrast.ts` measure); `chrome.sh`, the Chromium lookup. |
 | `.orca/`, `node_modules/` | Generated (`orca plugin types .`, `npm install`) and ignored. Dev tools only: the plugin needs neither at runtime. |
 
 Tests sit beside the code as `*.test.ts`; the command's are `src/cli-*.test.ts`. A test that starts the worker or the
@@ -49,8 +54,11 @@ headless shell, then `chromium` or Chrome on PATH). Below each shot's path it pr
 scrolling, elements past the window's edge, uneven insets around a vertical scroller) and the contrast problems (text by
 axe-core; icons, switches, pressed options, the focus ring and placeholders by measure). It exits 1 when there is any.
 The exceptions are listed, each with its reason, in `scripts/preview/layout.ts` and `contrast.ts`. The states are the
-sidebar (idle and with an error), the tab's empty state, and `controls`, which shows every control of `app.css`. A new
-page state or control goes into `scripts/preview/pages.ts`.
+sidebar (`sidebar-*`: empty, loading, errors, overview, flows and long content at 280, 440 and 600px, lines in no flow,
+focus), the tab (`review-*`: empty, loading, errors, code, lines in no flow, the panel closed, the picker, focus, long
+content, narrow windows), `code-colors`, which shows every syntax color on every fill of a row, and
+`controls`, which shows every control of `app.css`. A new state of a review goes into `scripts/preview/tab.ts`, any other
+state or control into `pages.ts`.
 
 ### The flow-review command
 
@@ -70,6 +78,16 @@ temporary folder when trying things out.
 - A page asks the worker through `orca.plugin.request`; request and answer types live in `src/protocol.ts`. A request
   that fails shows its message in the page (`errorHtml`).
 - Text from outside the plugin goes into markup through `esc`.
+- An answer to a page stays under 1 MiB: a document that can grow goes in parts (`src/reviews.ts`), and the parts of two
+  versions never mix.
+- The diff draws only the rows in view (`ui/diff.ts`). Anything that works on all rows of a file is computed once per
+  file or flow, not per step or scroll.
+- The worker holds the selection of each workspace root and numbers it; a page shows the highest number it has heard and
+  never sends back what it was told (`ui/follow.ts`). Pages repeat what they show with each `review.stamp`, so a worker
+  that restarts learns it again.
+- A post reaches every open page of the plugin, so each one carries its root and a page ignores the others' roots.
+- Orca does not tell the worker the plugin's key. `pluginKey` in `src/open.ts` reads it from the folder the copy runs
+  from: `<publisher>.<id>` for an installed copy, `local.<id>` for a development one.
 - No write in a workspace follows a symlink (`writePlaceholder` in `src/worker.ts`).
 - Before calling a UI change done, run `npm run preview`, look at the shots of every state it touches, fix each layout
   or contrast problem it prints, then delete `.preview/`.
@@ -102,6 +120,11 @@ The pages follow Orca's own interface. All styles are in `ui/app.css`; `viewer.h
 | `--float`, `--float-hover`, `--float-border` | A control that floats over content. |
 | `--primary`, `--primary-fg`, `--success`, `--danger` | The main button, a confirming button (white text), errors. |
 | `--st-pending`, `--st-progress`, `--st-review`, `--st-blocked`, `--st-done`, `--st-archived` | Status colors. |
+| `--flow-1` to `--flow-8`, `--flow-none`, `--flow` | The flows' colors, given in order and reused after eight; lines in no flow; the color of the flow an element belongs to (class `flow-<n>`). |
+| `--diff-add`, `--diff-del`, `--diff-*-fill`, `--diff-*-gutter` | Added and removed: marks and counts, a row's fill, its line numbers' fill. |
+| `--step-tint` | How much of the flow's color goes over the fill of the selected step's rows. |
+| `--code-keyword`, `--code-string`, `--code-comment`, `--code-variable`, `--code-number`, `--code-type`, `--code-function`, `--code-dim` | Syntax colors; the code outside the selected step. Each reaches 4.5:1 on every row fill and flow tint. |
+| `--code-font`, `--code-size`, `--code-weight`, `--code-line`, `--code-ligatures`, `--code-features`, `--bar-line` | The code's font and row height, from the editor's settings; the height of a heading or fold between rows. |
 | `--ring`, `--radius`, `--scrollbar`, `--font`, `--mono` | Focus ring, corner radius, scrollbar width, fonts. |
 
 **Type** is Geist, and Geist Mono (`--mono`) for code and paths, both from `ui/fonts/`. The body is 13px/1.45. Titles:
@@ -145,7 +168,7 @@ Orca asks the user to approve the access first (fingerprints look like `ap1-...`
 
 | Grant | Used for |
 |---|---|
-| `trusted-worker` | The worker runs in Node with the user's access: it writes the tab's placeholder in the focused workspace, and the command's launcher in the review store (`~/.local/share/flow-review/bin`). |
+| `trusted-worker` | The worker runs in Node with the user's access: it writes the tab's placeholder in the focused workspace, and the command's launcher in the review store (`~/.local/share/flow-review/bin`). It reads the store through the command, and runs Orca's command-line tool to open a file at a line and to show the sidebar panel. |
 | `workspace:read` | `workspace.readContext` and `workspace.list`: the focused workspace and its folder. |
 | `workspace:write` | `editor.open`: opening the review tab on the placeholder. |
 

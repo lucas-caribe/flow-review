@@ -90,6 +90,47 @@
   /* A solid green button: dark enough for white text. */
   --success: color-mix(in srgb, var(--st-done) 88%, #000);
 
+  /* The colors of the flows, given in order; --flow is the one of the flow an element belongs to. */
+  --flow-1: #1766c2;
+  --flow-2: #9333b8;
+  --flow-3: #8a5700;
+  --flow-4: #0b7265;
+  --flow-5: #bd3720;
+  --flow-6: #48700f;
+  --flow-7: #b32870;
+  --flow-8: #4b52c9;
+  --flow-none: var(--fg-2);
+
+  /* The diff: the color of a change, then the fills of its rows and of their line numbers. */
+  --diff-add: #23804a;
+  --diff-del: #c93a30;
+  --diff-add-fill: color-mix(in srgb, var(--diff-add) 11%, var(--bg));
+  --diff-del-fill: color-mix(in srgb, var(--diff-del) 9%, var(--bg));
+  --diff-add-gutter: color-mix(in srgb, var(--diff-add) 20%, var(--bg));
+  --diff-del-gutter: color-mix(in srgb, var(--diff-del) 20%, var(--bg));
+  /* How much of the flow's color tints the rows of the selected step. */
+  --step-tint: 8%;
+
+  /* Code. Each reaches 4.5:1 on every fill of a row, the step's tint included. */
+  --code-keyword: #6f35bd;
+  --code-string: #80450a;
+  --code-comment: #555c69;
+  --code-variable: #1a5596;
+  --code-number: #97291f;
+  --code-type: #0c5f52;
+  --code-function: #695000;
+  /* A line outside the selected step. */
+  --code-dim: var(--fg-2);
+
+  /* The diff's text, set from Orca's editor when it tells its font (ui/typography.ts). */
+  --code-font: var(--mono);
+  --code-size: 12px;
+  --code-weight: normal;
+  --code-line: 20px;
+  --code-ligatures: none;
+  --code-features: 'liga' 0, 'calt' 0;
+  --bar-line: 24px;
+
   /* Every scrollbar's width. A dialog's body takes it out of its right padding. */
   --scrollbar: 10px;
 
@@ -124,6 +165,31 @@ html.dark {
   --st-done: #4fb57d;
   --st-archived: #646873;
   --success: color-mix(in srgb, var(--st-done) 70%, #000);
+
+  --flow-1: #5ab0ff;
+  --flow-2: #d58cf0;
+  --flow-3: #f0b84a;
+  --flow-4: #4fd0b5;
+  --flow-5: #ff8f7a;
+  --flow-6: #a9d66a;
+  --flow-7: #f58fc4;
+  --flow-8: #9aa5ff;
+
+  --diff-add: #3fb56b;
+  --diff-del: #f0695e;
+  --diff-add-fill: color-mix(in srgb, var(--diff-add) 14%, var(--bg));
+  --diff-del-fill: color-mix(in srgb, var(--diff-del) 14%, var(--bg));
+  --diff-add-gutter: color-mix(in srgb, var(--diff-add) 26%, var(--bg));
+  --diff-del-gutter: color-mix(in srgb, var(--diff-del) 26%, var(--bg));
+  --step-tint: 10%;
+
+  --code-keyword: #c9a9f8;
+  --code-string: #eab676;
+  --code-comment: #a3a9b6;
+  --code-variable: #8ecbf0;
+  --code-number: #f5aaa2;
+  --code-type: #7fd6c2;
+  --code-function: #e2d68c;
   color-scheme: dark;
 }
 
@@ -188,9 +254,14 @@ h3,
 p,
 dl,
 dd,
-ol {
+ol,
+ul {
   margin: 0;
   padding: 0;
+}
+
+ul {
+  list-style: none;
 }
 
 svg.i {
@@ -1240,7 +1311,7 @@ html.dark .dialog-backdrop {
   font-size: 15px;
 }
 
-.surface-tab main {
+main#reviews {
   flex: 1;
   min-height: 0;
   padding: 0 calc(20px - var(--scrollbar)) 16px 20px;
@@ -1252,4 +1323,1491 @@ html.dark .dialog-backdrop {
 .surface-sidebar .app > .btn {
   width: 100%;
   height: 32px;
+}
+
+/* With a review the sidebar is as tall as its panel: the title and the way to the tab, then the
+   panel, whose parts scroll on their own. */
+.app.has-review {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  height: 100vh;
+  padding: 8px 0 0;
+}
+
+.surface-sidebar:has(> .has-review) {
+  height: 100vh;
+  overflow: hidden;
+}
+
+.has-review > .head {
+  margin: 0 0 8px;
+  padding-left: 12px;
+}
+
+.surface-sidebar .has-review > .btn {
+  width: auto;
+  height: 28px;
+  margin: 0 12px 8px 0;
+}
+
+.has-review > .notice {
+  grid-column: 1 / -1;
+  padding: 0 12px;
+}
+
+.has-review > #reviews {
+  display: none;
+}
+
+.has-review > .panel {
+  grid-row: 3;
+  grid-column: 1 / -1;
+  align-self: stretch;
+  border-top: 1px solid var(--border);
+}
+
+.surface-sidebar #reviews {
+  padding-top: 16px;
+}
+
+/* The review tab: a header, then the files and the code side by side. */
+
+.notice:empty {
+  display: none;
+}
+
+.surface-tab > .notice {
+  flex: none;
+  padding: 0 20px;
+}
+
+.head-name {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: -8px;
+}
+
+.surface-tab .head .picker {
+  max-width: 100%;
+  margin-left: 0;
+  font-size: 15px;
+}
+
+.surface-tab .head {
+  justify-content: flex-start;
+}
+
+.surface-tab .head > :first-child {
+  max-width: 50%;
+}
+
+.head-change {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 80px;
+  color: var(--fg-2);
+  font-size: 12px;
+}
+
+.head-change svg.i {
+  width: 14px;
+  height: 14px;
+}
+
+.head-change span,
+.head-sum {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.head-sum {
+  flex: 1 1 0;
+  min-width: 0;
+  color: var(--fg-2);
+  font-size: 12px;
+}
+
+.head-time {
+  flex: none;
+  color: var(--fg-2);
+  font-size: 11px;
+}
+
+.review {
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: clamp(180px, 20%, 280px) minmax(0, 1fr);
+  min-height: 0;
+  border-top: 1px solid var(--border);
+}
+
+.flow-0 {
+  --flow: var(--flow-none);
+}
+
+.flow-1 {
+  --flow: var(--flow-1);
+}
+
+.flow-2 {
+  --flow: var(--flow-2);
+}
+
+.flow-3 {
+  --flow: var(--flow-3);
+}
+
+.flow-4 {
+  --flow: var(--flow-4);
+}
+
+.flow-5 {
+  --flow: var(--flow-5);
+}
+
+.flow-6 {
+  --flow: var(--flow-6);
+}
+
+.flow-7 {
+  --flow: var(--flow-7);
+}
+
+.flow-8 {
+  --flow: var(--flow-8);
+}
+
+.pane-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.pane-title {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--fg-2);
+}
+
+.is-add {
+  color: color-mix(in srgb, var(--diff-add) 85%, var(--fg));
+}
+
+.is-del {
+  color: color-mix(in srgb, var(--diff-del) 85%, var(--fg));
+}
+
+/* The file list */
+
+.files {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.files .pane-head {
+  padding-left: 20px;
+}
+
+.hide-files .files {
+  display: none;
+}
+
+.hide-files {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tree {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 0 8px var(--scrollbar);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.tr {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px 0 calc(28px + var(--depth) * 12px);
+  border-radius: 5px;
+  outline: none;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.tr.is-folder {
+  padding-left: calc(8px + var(--depth) * 12px);
+  color: var(--fg);
+}
+
+.tr:hover {
+  background: var(--hover);
+}
+
+.tr[aria-selected='true'] {
+  background: var(--active);
+}
+
+.tr.is-off .tr-name {
+  color: var(--fg-2);
+}
+
+.tr svg.i {
+  width: 14px;
+  height: 14px;
+  margin-right: 2px;
+  color: var(--fg-3);
+}
+
+.tr-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tr-count {
+  flex: none;
+  color: var(--fg-2);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* How many steps of the flow are in the file: filled when the selected one is. */
+.tr-steps {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--flow);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.tr.is-chosen .tr-steps {
+  background: var(--flow);
+  color: var(--bg);
+}
+
+.tr-status {
+  flex: none;
+  width: 14px;
+  color: var(--fg-2);
+  font: 500 10.5px/1 var(--mono);
+  text-align: center;
+}
+
+.tr-status.is-added {
+  color: color-mix(in srgb, var(--diff-add) 85%, var(--fg));
+}
+
+.tr-status.is-deleted {
+  color: color-mix(in srgb, var(--diff-del) 85%, var(--fg));
+}
+
+.tree-none {
+  padding: 8px;
+  font-size: 12px;
+}
+
+/* The line over the code: the selected flow and step */
+
+.walk {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.walk .picker {
+  flex: 0 1 auto;
+  max-width: 45%;
+  margin: 0 4px 0 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.walk .flow-num svg.i {
+  width: 12px;
+  height: 12px;
+  color: inherit;
+}
+
+.walk-step {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: 4px;
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.walk-step.muted {
+  font-weight: 400;
+}
+
+.walk-at {
+  flex: none;
+  margin: 0 8px 0 4px;
+  color: var(--fg-2);
+  font-size: 11px;
+}
+
+.walk-panel {
+  flex: none;
+  margin-left: auto;
+}
+
+/* The code */
+
+.diff {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.file-head {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* A path too long for its place loses its folders first. */
+.file-name {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  font: 500 12px/1.45 var(--mono);
+  letter-spacing: 0;
+}
+
+.file-folder {
+  flex: 0 1000 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg-2);
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+
+.file-base {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.file-counts {
+  flex: none;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.file-notes {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg-2);
+  font-size: 11px;
+  text-overflow: ellipsis;
+}
+
+.diff-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.diff-tools .toggle {
+  margin-left: 4px;
+}
+
+.diff > .notice {
+  flex: none;
+  padding: 0 12px;
+}
+
+.code-wrap {
+  --ruler: 12px;
+
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.code {
+  --gutter: calc(9ch + 56px);
+
+  position: absolute;
+  inset: 0 var(--ruler) 0 0;
+  overflow: auto;
+  outline: none;
+  font-family: var(--code-font);
+  font-size: var(--code-size);
+  font-weight: var(--code-weight);
+  font-variant-ligatures: var(--code-ligatures);
+  font-feature-settings: var(--code-features);
+  line-height: var(--code-line);
+  letter-spacing: 0;
+}
+
+/* The ring of a pane that fills its place is drawn inside it, over what it holds. */
+.code:focus-visible {
+  box-shadow: none;
+}
+
+.code-wrap:has(.code:focus-visible)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  box-shadow: inset 0 0 0 2px var(--ring);
+  pointer-events: none;
+}
+
+.code-space {
+  position: relative;
+}
+
+.code-rows {
+  position: absolute;
+  right: 0;
+  left: 0;
+}
+
+.row {
+  --fill: var(--bg);
+  --edge: var(--bg);
+
+  display: flex;
+  height: var(--code-line);
+  background: var(--fill);
+  white-space: pre;
+  tab-size: 4;
+}
+
+.row.add {
+  --fill: var(--diff-add-fill);
+  --edge: var(--diff-add-gutter);
+}
+
+.row.del {
+  --fill: var(--diff-del-fill);
+  --edge: var(--diff-del-gutter);
+}
+
+.row.chosen {
+  background: color-mix(in srgb, var(--flow) var(--step-tint), var(--fill));
+}
+
+.row.held {
+  cursor: pointer;
+}
+
+/* The gutter stays in view when the code scrolls sideways. The bar on its left marks a line of the
+   flow, a wide one a line of the selected step. */
+.gut {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  width: calc(var(--gutter) - 8px);
+  margin-right: 8px;
+  background: var(--edge);
+  color: var(--fg-2);
+  user-select: none;
+}
+
+.row.add .gut,
+.row.del .gut {
+  color: color-mix(in srgb, var(--fg-2) 50%, var(--fg));
+}
+
+.row.held .gut {
+  box-shadow: inset 2px 0 0 var(--flow);
+}
+
+.row.chosen .gut {
+  box-shadow: inset 4px 0 0 var(--flow);
+}
+
+.row-act {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  padding-left: 4px;
+}
+
+.row-open {
+  display: grid;
+  visibility: hidden;
+  place-items: center;
+  width: 20px;
+  height: min(20px, var(--code-line));
+  border-radius: 4px;
+  color: var(--fg);
+}
+
+.row-open svg.i {
+  width: 14px;
+  height: 14px;
+}
+
+.row:hover .row-open,
+.code:focus .row.is-active .row-open {
+  visibility: visible;
+}
+
+.row-open:hover {
+  background: var(--active);
+}
+
+.ln {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.sign {
+  flex: none;
+  width: calc(1ch + 12px);
+  text-align: center;
+}
+
+.row.add .sign {
+  color: color-mix(in srgb, var(--diff-add) 60%, var(--fg));
+}
+
+.row.del .sign {
+  color: color-mix(in srgb, var(--diff-del) 60%, var(--fg));
+}
+
+.tx {
+  flex: none;
+}
+
+.tk-k {
+  color: var(--code-keyword);
+}
+
+.tk-s {
+  color: var(--code-string);
+}
+
+.tk-c {
+  color: var(--code-comment);
+}
+
+.tk-v {
+  color: var(--code-variable);
+}
+
+.tk-n {
+  color: var(--code-number);
+}
+
+.tk-t {
+  color: var(--code-type);
+}
+
+.tk-f {
+  color: var(--code-function);
+}
+
+/* A character that would not show, by its name. */
+.ctl {
+  margin: 0 2px;
+  padding: 0 4px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--fg-3);
+  color: var(--fg);
+  font-size: 0.8em;
+}
+
+.is-focused .row.other .tx,
+.is-focused .row.other .tx span {
+  color: var(--code-dim);
+}
+
+.row-note {
+  margin-left: 12px;
+  color: var(--fg-2);
+  font: 11px/1 var(--font);
+  user-select: none;
+}
+
+/* The line the keyboard is on. */
+.code:focus-visible :is(.row, .bar).is-active {
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  height: var(--bar-line);
+  color: var(--fg-2);
+  font: 11.5px/1 var(--font);
+  cursor: pointer;
+  user-select: none;
+}
+
+.bar-in {
+  position: sticky;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding-left: calc(9ch + 32px);
+  white-space: nowrap;
+}
+
+.bar svg.i {
+  width: 14px;
+  height: 14px;
+}
+
+.bar b {
+  color: var(--fg);
+  font-weight: 500;
+}
+
+.bar-step svg.i {
+  color: var(--flow);
+}
+
+.bar-note {
+  font-size: 11px;
+}
+
+.bar-fold {
+  border-block: 1px solid var(--border);
+  background: var(--well);
+}
+
+.bar:hover,
+.bar:hover b {
+  color: var(--fg);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.bar-step.is-chosen,
+.bar-step.is-chosen b {
+  cursor: default;
+  text-decoration: none;
+}
+
+.code-none {
+  position: absolute;
+  inset: 0;
+  padding: 12px;
+  overflow: hidden;
+}
+
+.code-wait {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 8px;
+}
+
+/* What the whole file holds, beside the scrollbar: the flow's lines on the left, the changes on
+   the right. */
+.ruler {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--ruler);
+  border-left: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.ruler i {
+  position: absolute;
+  min-height: 2px;
+}
+
+.tick-held {
+  left: 0;
+  width: 2px;
+  background: var(--flow);
+}
+
+.tick-chosen {
+  left: 0;
+  width: 5px;
+  background: var(--flow);
+}
+
+.tick-add,
+.tick-del {
+  right: 0;
+  width: 4px;
+  background: var(--diff-add);
+}
+
+.tick-del {
+  background: var(--diff-del);
+}
+
+/* The review panel in the sidebar. */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.panel p {
+  overflow-wrap: anywhere;
+}
+
+.overview,
+.step {
+  padding: 12px calc(12px - var(--scrollbar)) 16px 12px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  align-content: start;
+  gap: 20px;
+  min-height: 0;
+}
+
+.panel code {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--border);
+  font: 0.92em var(--mono);
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.panel b {
+  font-weight: 600;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+}
+
+.stat dd {
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.stat dt {
+  color: var(--fg-2);
+  font-size: 11px;
+}
+
+.left-out {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid color-mix(in srgb, var(--st-progress) 45%, var(--bg));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--st-progress) 8%, var(--bg));
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.left-out:hover {
+  background: color-mix(in srgb, var(--st-progress) 14%, var(--bg));
+}
+
+.left-out span {
+  flex: 1;
+}
+
+.left-out svg.i {
+  width: 14px;
+  height: 14px;
+  color: color-mix(in srgb, var(--st-progress) 75%, var(--fg));
+}
+
+.overview h2 {
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.source {
+  margin-left: 8px;
+  overflow-wrap: anywhere;
+  color: var(--fg-2);
+  font-weight: 400;
+}
+
+.built {
+  display: grid;
+  gap: 4px;
+}
+
+.built li {
+  position: relative;
+  padding-left: 12px;
+  overflow-wrap: anywhere;
+}
+
+.built li::before {
+  content: '';
+  position: absolute;
+  top: 0.65em;
+  left: 0;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--fg-3);
+}
+
+.status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.status svg.i {
+  width: 14px;
+  height: 14px;
+  color: var(--mark);
+}
+
+.status.is-covered {
+  --mark: var(--st-done);
+}
+
+.status.is-partial {
+  --mark: var(--st-progress);
+}
+
+.status.is-missing {
+  --mark: var(--st-blocked);
+}
+
+.status.is-later {
+  --mark: var(--st-pending);
+}
+
+.req-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+}
+
+.reqs {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.req {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 12px;
+  font-size: 12.5px;
+}
+
+.req + .req {
+  border-top: 1px solid var(--border);
+}
+
+.req-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.req-head .status {
+  align-self: center;
+  margin-left: auto;
+}
+
+.req-id {
+  flex: none;
+  max-width: 40%;
+  color: var(--fg-2);
+  font: 500 11px var(--mono);
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.req-title {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* In a narrow sidebar the title takes a line of its own. */
+@media (max-width: 380px) {
+  .req-head {
+    flex-wrap: wrap;
+  }
+
+  .req-title {
+    order: 1;
+    width: 100%;
+  }
+}
+
+.req-note {
+  display: flex;
+  gap: 8px;
+}
+
+.req-note svg.i {
+  width: 14px;
+  height: 14px;
+  color: color-mix(in srgb, var(--st-progress) 85%, var(--fg));
+  translate: 0 2px;
+}
+
+.example {
+  color: var(--fg-2);
+  font-size: 12px;
+}
+
+.example-label,
+.check-label {
+  margin-right: 8px;
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.flow-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.flow-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 24px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.flow-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.flow-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--flow);
+}
+
+/* A flow: the list, its chart, and the selected step. */
+
+.flows {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.flow-list {
+  flex: none;
+  max-height: 156px;
+  padding: 8px calc(12px - var(--scrollbar)) 8px 12px;
+  border-bottom: 1px solid var(--border);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.flow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  font-size: 12.5px;
+}
+
+.flow:hover {
+  background: var(--hover);
+}
+
+.flow[aria-current='true'] {
+  background: var(--active);
+  font-weight: 500;
+}
+
+.flow-num,
+.node-num {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--flow);
+  color: var(--bg);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.flow-num svg.i,
+.node-num svg.i {
+  width: 12px;
+  height: 12px;
+}
+
+.flow-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.flow-count {
+  flex: none;
+  color: var(--fg-2);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.flow-head {
+  flex: none;
+  max-height: 25%;
+  padding: 12px calc(12px - var(--scrollbar)) 4px 12px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.flow-title {
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.flow-head p {
+  margin-top: 4px;
+  color: var(--fg-2);
+  font-size: 12px;
+}
+
+.chart {
+  display: flex;
+  flex: 1;
+  min-height: 96px;
+  padding: 16px 12px;
+  overflow: auto;
+}
+
+.chart-in {
+  position: relative;
+  flex: none;
+  align-self: flex-start;
+  margin: 0 auto;
+}
+
+.edges {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.edge {
+  fill: none;
+  stroke: var(--fg-3);
+  stroke-width: 1.4;
+}
+
+.edge.is-hot {
+  stroke: var(--flow);
+  stroke-width: 2;
+}
+
+.edge-label {
+  position: absolute;
+  max-width: 120px;
+  padding: 0 4px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--fg-2);
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  translate: -50% -50%;
+}
+
+.node {
+  --node: color-mix(in srgb, var(--flow) 10%, var(--bg));
+  --line: var(--flow);
+
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 56px;
+  padding: 0 8px 0 12px;
+  border-radius: 8px;
+}
+
+.node.is-same {
+  --node: var(--bg);
+  --line: var(--fg-3);
+
+  color: var(--fg-2);
+}
+
+.node:hover {
+  --node: color-mix(in srgb, var(--flow) 18%, var(--bg));
+}
+
+.node[aria-pressed='true'] {
+  --node: color-mix(in srgb, var(--flow) 24%, var(--bg));
+}
+
+.node:is(.kind-entry, .kind-output) {
+  border-radius: 999px;
+}
+
+.node-shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 56px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.shape {
+  fill: var(--node);
+  stroke: var(--line);
+  stroke-width: 1.4;
+}
+
+.shape-line {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.4;
+}
+
+.kind-test .shape {
+  stroke-dasharray: 5 3;
+}
+
+.node[aria-pressed='true'] .shape,
+.node[aria-pressed='true'] .shape-line {
+  stroke-width: 2.5;
+}
+
+.node > :not(.node-shape) {
+  position: relative;
+}
+
+.node.is-same .node-num {
+  background: var(--fg-2);
+}
+
+/* On the fill of the shape under it, so the text is measured on the color it is read on. */
+.node-label {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--node);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 14px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.node-kind {
+  display: grid;
+  flex: none;
+  color: var(--fg-2);
+}
+
+.node-kind:empty {
+  display: none;
+}
+
+.node-kind svg.i {
+  width: 12px;
+  height: 12px;
+}
+
+.node > .node-new {
+  position: absolute;
+  top: -8px;
+  right: 12px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--flow);
+  color: var(--bg);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: none;
+  align-content: start;
+  gap: 8px;
+  max-height: 45%;
+  border-top: 1px solid var(--border);
+}
+
+.step:empty {
+  display: none;
+}
+
+.step-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--fg-2);
+  font-size: 11px;
+}
+
+.step-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.step-kind svg.i {
+  width: 14px;
+  height: 14px;
+  color: var(--flow);
+}
+
+.step-at {
+  margin-left: auto;
+}
+
+.step-top .icon-btn + .icon-btn {
+  margin-left: -4px;
+}
+
+.tag {
+  padding: 0 4px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--fg);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.tag.is-new {
+  background: color-mix(in srgb, var(--st-done) 14%, var(--bg));
+}
+
+.tag.is-changed {
+  background: color-mix(in srgb, var(--st-progress) 14%, var(--bg));
+}
+
+.step-title {
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.step p {
+  font-size: 12.5px;
+}
+
+.refs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.ref {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ref-code {
+  display: inline-flex;
+  gap: 8px;
+  min-width: 0;
+  height: 24px;
+  padding: 0 8px;
+  align-items: center;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  font: 11px var(--mono);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.ref-code:hover {
+  background: var(--hover);
+}
+
+/* The file is the one in the tab. */
+.ref-code[aria-current='true'] {
+  background: var(--active);
+  box-shadow: inset 0 0 0 1px var(--fg-3);
+}
+
+.ref-code:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+.ref-file {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ref-lines,
+.ref-note {
+  color: var(--fg-2);
+}
+
+.ref-note {
+  margin-left: 8px;
+  font-size: 11px;
+}
+
+/* The pages while the first review loads. */
+
+.tab-wait {
+  display: grid;
+  grid-template-columns: 20% minmax(0, 1fr);
+  gap: 20px;
+}
+
+.wait-files,
+.wait-panel {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.wait-block {
+  height: 56px;
+}
+
+/* A narrow window: the files open over the code. */
+@media (max-width: 700px) {
+  .review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .files {
+    display: none;
+  }
+
+  .show-files .files {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 10;
+    display: flex;
+    width: min(280px, 80%);
+    box-shadow: var(--float-shadow);
+  }
+
+  .head-sum {
+    display: none;
+  }
+
+  .head-time {
+    margin-left: auto;
+  }
+}
+
+/* Narrower still, only what names the code stays beside its controls. */
+@media (max-width: 560px) {
+  .file-counts,
+  .file-notes,
+  .walk-at {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
 }

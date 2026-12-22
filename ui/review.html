@@ -7,10 +7,82 @@
     <link rel="stylesheet" href="./app.css" />
   </head>
   <body class="surface-tab">
-    <header class="head">
+    <header class="head" id="head">
       <h1 class="head-title">Flow Review</h1>
     </header>
+    <div id="notice" class="notice"></div>
     <main id="reviews" aria-live="polite"></main>
+    <main id="review" class="review" hidden>
+      <nav class="files" id="files" aria-label="Files">
+        <div class="pane-head">
+          <h2 class="pane-title">Files</h2>
+          <label class="toggle" title="Show only the files of the selected flow"
+            ><input type="checkbox" id="only" /><span class="toggle-track" aria-hidden="true"></span
+            >In flow</label
+          >
+        </div>
+        <div class="tree" id="tree" role="tree" aria-label="Changed files"></div>
+      </nav>
+      <section class="diff" aria-label="Code">
+        <div class="walk" id="walk" role="group" aria-label="Selected step"></div>
+        <div class="pane-head">
+          <button
+            class="icon-btn sm"
+            type="button"
+            id="files-toggle"
+            aria-label="Files"
+            aria-controls="files"
+            title="Show or hide the files"
+          >
+            <span data-icon="sidebar"></span>
+          </button>
+          <div class="file-head" id="file-head"></div>
+          <div class="diff-tools">
+            <button
+              class="icon-btn sm"
+              type="button"
+              id="block-prev"
+              aria-label="Previous block"
+              aria-keyshortcuts="["
+              title="Previous block of the step ([)"
+            >
+              <span data-icon="arrowUp"></span>
+            </button>
+            <button
+              class="icon-btn sm"
+              type="button"
+              id="block-next"
+              aria-label="Next block"
+              aria-keyshortcuts="]"
+              title="Next block of the step (])"
+            >
+              <span data-icon="arrowDown"></span>
+            </button>
+            <label class="toggle" title="Mute the lines outside the selected step (f)"
+              ><input type="checkbox" id="focus" aria-keyshortcuts="f" checked /><span
+                class="toggle-track"
+                aria-hidden="true"
+              ></span
+              >Focus</label
+            >
+          </div>
+        </div>
+        <div id="diff-error" class="notice"></div>
+        <div class="code-wrap">
+          <div class="code is-focused" id="code" role="grid" tabindex="0" aria-label="Diff">
+            <div class="code-space" id="code-space" role="presentation">
+              <div class="code-rows" id="code-rows" role="rowgroup"></div>
+            </div>
+          </div>
+          <div class="code-none" id="code-none" hidden></div>
+          <div class="ruler" id="ruler" aria-hidden="true">
+            <div id="ruler-file"></div>
+            <div id="ruler-step"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <div class="menu-sr" id="said" role="status"></div>
     <script type="module" src="./review.ts"></script>
   </body>
 </html>

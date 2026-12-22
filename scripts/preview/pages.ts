@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { menuFooterHtml, menuListHtml, menuNoteHtml, type MenuGroup } from '../../ui/menu'
 import * as v from '../../ui/view'
+import { fill, sidebarStates, swap, tabStates } from './tab'
 
 export type Page = {
   name: string
@@ -25,21 +26,8 @@ const ui = (file: string) => readFileSync(new URL(`../../ui/${file}`, import.met
 const THEME =
   '<style>html.dark{--orca-background:#0a0a0a;--orca-foreground:#f0f0f0;--orca-muted-foreground:#acacac;--orca-border:#ffffff12;--orca-ring:#737373;--orca-primary:#e5e5e5;--orca-primary-foreground:#171717}html.light{--orca-background:#fff;--orca-foreground:#0a0a0a;--orca-muted-foreground:#696969;--orca-border:#e5e5e5;--orca-ring:#a1a1a1;--orca-primary:#171717;--orca-primary-foreground:#fafafa}</style>'
 
-/** Focuses the element the body's `data-focus` names, so the shot shows its ring. */
-const FOCUS_SCRIPT = `<script>addEventListener('load',()=>{const id=document.body.dataset.focus;if(id)document.getElementById(id).focus({focusVisible:true})})</script>`
-
-/** Replaces one piece of a shell, failing when the shell no longer has it. */
-function swap(html: string, from: string, to: string): string {
-  if (!html.includes(from)) throw new Error(`the page has no ${from}`)
-  return html.replace(from, () => to)
-}
-
-/** Puts `inner` in the element with `id`. */
-function fill(html: string, id: string, inner: string): string {
-  const re = new RegExp(`(<[a-z]+ id="${id}"[^>]*>)`)
-  if (!re.test(html)) throw new Error(`the page has no #${id}`)
-  return html.replace(re, (_, open: string) => open + inner)
-}
+/** Focuses the element the body's `data-focus` selects, so the shot shows its ring. */
+const FOCUS_SCRIPT = `<script>addEventListener('load',()=>{const at=document.body.dataset.focus;if(at)document.querySelector(at).focus({focusVisible:true})})</script>`
 
 const options: MenuGroup[] = [
   {
@@ -104,7 +92,7 @@ export function renderPages(cssUrl: string): Page[] {
       .replace(/<span data-icon="(\w+)"><\/span>/g, (_, k: keyof typeof v.ICON) => v.ICON[k])
 
   const blank = shell('sidebar').replace(
-    /<main class="app">[\s\S]*<\/main>/,
+    /<main class="app"[^>]*>[\s\S]*<\/main>/,
     () => '<main id="controls" class="app" style="display:grid;gap:16px"></main>',
   )
   const pages: Page[] = [
@@ -120,13 +108,8 @@ export function renderPages(cssUrl: string): Page[] {
         v.errorHtml('Reviews are local only: this workspace is on another host', 'dismiss'),
       ),
     },
-    {
-      name: 'review-empty',
-      width: 900,
-      height: 500,
-      key: 'No reviews yet',
-      html: fill(shell('review'), 'reviews', v.noReviewsHtml()),
-    },
+    ...sidebarStates(shell('sidebar')),
+    ...tabStates(shell('review')),
     {
       name: 'controls',
       width: 480,
@@ -135,7 +118,7 @@ export function renderPages(cssUrl: string): Page[] {
       html: swap(
         fill(blank, 'controls', controls()),
         '<body class="surface-sidebar"',
-        '<body class="surface-sidebar" data-focus="focused"',
+        '<body class="surface-sidebar" data-focus="#focused"',
       ),
     },
   ]

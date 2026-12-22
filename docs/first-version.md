@@ -6,8 +6,9 @@ It is a product of its own. It starts from the code of Hercilio's `flow-review` 
 
 ## Included
 
-- **Review tab:** a full tab, opened from the sidebar the way Agent Kanban opens its board. It holds the overview with requirement coverage, the flow charts beside the diff, the manual tests and the line comments.
-- **Sidebar:** the focused workspace's reviews, **New review**, and a button that opens the tab.
+- **Review tab:** a full tab, opened from the sidebar the way Agent Kanban opens its board. It holds the file list, the diff at full width, the manual tests and the line comments. A line above the code names the selected flow and step, with a menu of the flows and buttons for the previous and next step, so a flow can be read with the sidebar closed. The menu of the workspace's reviews is in the tab's header.
+- **Sidebar:** the overview with requirement coverage, the flows with their charts, the selected step with its code references, the lines in no flow, the focused workspace's reviews, **New review**, and a button that opens the tab.
+- **One selection for both:** a review, flow, step or reference chosen in the sidebar or the tab shows in the other. Choosing a step or reference opens the tab when it is not in view, and the tab has a **Show flows** button when the sidebar is not. The tab keeps to its own workspace; the sidebar follows the focused one.
 - **Send to agent:** sends the comments and failed tests to a chat in the workspace or to a new agent, after a preview.
 - **Light and dark themes**, with text at WCAG 2.2 AA contrast in both.
 
@@ -16,6 +17,7 @@ It is a product of its own. It starts from the code of Hercilio's `flow-review` 
 The plugin uses what Orca offers before building its own. Being part of Orca is its main advantage over a standalone page.
 
 - **Open in Orca:** a step, comment or diff line opens the real file in Orca's editor at that line.
+- **Sidebar panel:** the flows and charts sit in Orca's own sidebar, beside the tab or on the other side of the window, at the width you give it.
 - **Editor font:** the diff uses the font, size and line height set in Orca's editor, and follows changes to them.
 - **Live agent status:** the pages show whether the agent is writing the review, working through the comments or waiting on you.
 - **Notifications:** a desktop notification when a review is ready, and when the agent finishes the comments it was sent.
@@ -46,7 +48,7 @@ Two ways, one skill:
 - Ask an agent in a chat.
 - Press **New review**, pick uncommitted changes or a base branch, and send the prompt to a chat or a new agent.
 
-The agent reads the diff, writes the review as JSON and runs `flow-review save`. The command checks every code reference, reports the changed lines no flow covers, and stores the review. The open tab then updates.
+The agent reads the diff, writes the review as JSON and runs `flow-review save`. The command checks every code reference, reports the changed lines no flow covers, and stores the review. The open tab and the sidebar then update.
 
 ## Where reviews live
 

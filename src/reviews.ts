@@ -1,0 +1,180 @@
+// Reads the review store for the pages. The `flow-review` command answers what it can (docs/store.md,
+// "Reading"); the rows of a file, which never change, are read from the store directly. Every
+// document goes to the page in parts under Orca's 1 MiB cap on an answer.
+import { execFile } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { constants } from 'node:fs'
+import { open, readdir, realpath, stat } from 'node:fs/promises'
+import { isAbsolute, join, sep } from 'node:path'
+import { promisify } from 'node:util'
+import type { Listing, Part, Review } from './protocol'
+
+const run = promisify(execFile)
+
+/** The bytes one answer carries: as base64, 960 KiB of the 1 MiB an answer may have. */
+export const PART_BYTES = 720 * 1024
+/** The command waits up to 30 s for the store's lock. */
+const CLI_TIMEOUT_MS = 45_000
+/** Documents of several parts kept for the parts still to come. */
+const KEPT = 4
+
+/** Orca hands a plugin a thin PATH when it is started from the desktop. */
+export const searchPath = (): string =>
+  `${process.env.PATH ?? ''}:/opt/homebrew/bin:/usr/local/bin:/usr/bin`
+
+const REVIEW_ID = /^[0-9]{8}-[0-9a-f]{6}$/
+const DIFF_ID = /^[0-9a-f]{16}$/
+const ROWS_NAME = /^files\/[0-9]{5,9}\.json$/
+
+/** An error with a code that reaches the page. */
+export const refuse = (message: string, code = 'invalid_params'): Error =>
+  Object.assign(new Error(message), { code })
+const gone = () => refuse('The review was updated while it was being read', 'conflict')
+
+const matching = (value: unknown, pattern: RegExp, what: string): string => {
+  if (typeof value !== 'string' || !pattern.test(value)) throw refuse(`Invalid ${what}`)
+  return value
+}
+export const reviewId = (value: unknown): string => matching(value, REVIEW_ID, 'review id')
+
+const field = (input: unknown, name: string): unknown =>
+  input && typeof input === 'object' ? (input as Record<string, unknown>)[name] : undefined
+
+function partOf(input: unknown): number {
+  const part = field(input, 'part')
+  if (typeof part !== 'number' || !Number.isSafeInteger(part) || part < 0)
+    throw refuse('Invalid part')
+  return part
+}
+
+/** `cli` is the bundled command; `store` answers the store's folder. */
+export function createReads(cli: string, store: () => string) {
+  const kept = new Map<string, Buffer>()
+
+  async function command(args: string[]): Promise<{ stdout: string; stderr: string }> {
+    try {
+      return await run('python3', ['-I', cli, ...args], {
+        env: { ...process.env, PATH: searchPath() },
+        timeout: CLI_TIMEOUT_MS,
+        maxBuffer: 512 * 1024 * 1024,
+      })
+    } catch (raw) {
+      const e = raw as Error & { code?: unknown; stderr?: string; killed?: boolean }
+      if (e.code === 'ENOENT') throw new Error('Flow Review needs python3 on PATH', { cause: raw })
+      const said = String(e.stderr ?? '')
+        .trim()
+        .replace(/^flow-review: /, '')
+      throw new Error(
+        said || (e.killed ? 'The flow-review command took too long' : 'flow-review failed'),
+        { cause: raw },
+      )
+    }
+  }
+
+  /** Part `part` of the document `read` answers. Part 0 reads it now; the parts after it come from
+   * the document part 0 was cut from, which `version` names. */
+  async function cut(name: string, input: unknown, read: () => Promise<unknown>): Promise<Part> {
+    const part = partOf(input)
+    let version = field(input, 'version')
+    let bytes: Buffer | undefined
+    if (part === 0) {
+      bytes = Buffer.from(JSON.stringify(await read()), 'utf8')
+      version = createHash('sha256').update(bytes).digest('hex').slice(0, 32)
+      const key = `${name} ${version}`
+      kept.delete(key)
+      if (bytes.length > PART_BYTES) kept.set(key, bytes)
+      for (const old of kept.keys()) if (kept.size > KEPT) kept.delete(old)
+    } else {
+      if (typeof version !== 'string') throw refuse('Invalid version')
+      bytes = kept.get(`${name} ${version}`)
+      if (!bytes) throw gone()
+    }
+    const parts = Math.ceil(bytes.length / PART_BYTES)
+    if (part >= parts) throw refuse('Invalid part')
+    const data = bytes.subarray(part * PART_BYTES, (part + 1) * PART_BYTES).toString('base64')
+    return { version: version as string, parts, data }
+  }
+
+  /** The review and its file list, of the same moment. */
+  async function show(id: string): Promise<Review> {
+    const { stdout } = await command(['show', id, '--json'])
+    const { feedback: _f, folder: _d, ...review } = JSON.parse(stdout)
+    return review
+  }
+
+  return {
+    show,
+
+    /** A value that changes when a review is saved, updated or removed. Each save replaces
+     * review.json with a new file. */
+    async stamp(): Promise<string> {
+      const folder = join(store(), 'reviews')
+      let names: string[]
+      try {
+        names = await readdir(folder)
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code === 'ENOENT') return ''
+        throw e
+      }
+      const hash = createHash('sha256')
+      for (const name of names.filter((n) => REVIEW_ID.test(n)).sort()) {
+        const at = await stat(join(folder, name, 'review.json'), { bigint: true }).catch(() => null)
+        hash.update(`${name} ${at?.ino} ${at?.mtimeNs} ${at?.size}\n`)
+      }
+      return hash.digest('hex').slice(0, 32)
+    },
+
+    async list(input: unknown): Promise<Part> {
+      const root = field(input, 'root')
+      if (typeof root !== 'string' || !isAbsolute(root) || root.includes('\0'))
+        throw refuse('Invalid workspace folder')
+      return cut(`list ${root}`, input, async (): Promise<Listing> => {
+        const { stdout, stderr } = await command(['list', `--repo=${root}`, '--json'])
+        const problems = stderr
+          .split('\n')
+          .filter(Boolean)
+          .map((line) => line.replace(/^flow-review: /, ''))
+        return { reviews: JSON.parse(stdout), problems }
+      })
+    },
+
+    async review(input: unknown): Promise<Part> {
+      const id = reviewId(field(input, 'id'))
+      return cut(`show ${id}`, input, () => show(id))
+    },
+
+    /** Part of a rows file, by its bytes: the file is immutable, so nothing is kept. */
+    async rows(input: unknown): Promise<Part> {
+      const id = reviewId(field(input, 'id'))
+      const diff = matching(field(input, 'diff'), DIFF_ID, 'diff id')
+      const name = matching(field(input, 'rows'), ROWS_NAME, 'rows file')
+      const part = partOf(input)
+      const folder = join(store(), 'reviews', id, 'diffs', diff)
+      try {
+        const real = await realpath(join(folder, name))
+        if (!real.startsWith((await realpath(join(store(), 'reviews'))) + sep))
+          throw refuse('That is not a file of the store')
+        const file = await open(real, constants.O_RDONLY | constants.O_NOFOLLOW)
+        try {
+          const { size } = await file.stat()
+          const parts = Math.max(1, Math.ceil(size / PART_BYTES))
+          if (part >= parts) throw refuse('Invalid part')
+          const start = part * PART_BYTES
+          const bytes = Buffer.alloc(Math.min(PART_BYTES, size - start))
+          let got = 0
+          while (got < bytes.length) {
+            const { bytesRead } = await file.read(bytes, got, bytes.length - got, start + got)
+            if (!bytesRead) throw gone()
+            got += bytesRead
+          }
+          return { version: diff, parts, data: bytes.toString('base64') }
+        } finally {
+          await file.close()
+        }
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code === 'ENOENT') throw gone()
+        throw e
+      }
+    },
+  }
+}

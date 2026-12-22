@@ -7,16 +7,52 @@
     <link rel="stylesheet" href="./app.css" />
   </head>
   <body class="surface-sidebar">
-    <main class="app">
-      <header class="head">
+    <main class="app" id="app">
+      <header class="head" id="head">
         <h1 class="head-title">Flow Review</h1>
       </header>
       <button id="open-tab" class="btn primary" type="button">
         <span data-icon="openTab"></span>
-        Open review tab
+        <span>Open review tab</span>
       </button>
-      <div id="error-slot"></div>
+      <div id="error-slot" class="notice"></div>
+      <div id="reviews" aria-live="polite"></div>
+      <section class="panel" id="panel" aria-label="Review" hidden>
+        <div class="pane-head">
+          <div class="tabs" role="tablist" aria-label="Review">
+            <button
+              class="tab"
+              type="button"
+              role="tab"
+              id="tab-overview"
+              aria-controls="overview"
+              aria-selected="true"
+            >
+              Overview
+            </button>
+            <button
+              class="tab"
+              type="button"
+              role="tab"
+              id="tab-flows"
+              aria-controls="flows"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              Flows<span class="n" id="flow-total"></span>
+            </button>
+          </div>
+        </div>
+        <div class="overview" id="overview" role="tabpanel" aria-labelledby="tab-overview"></div>
+        <div class="flows" id="flows" role="tabpanel" aria-labelledby="tab-flows" hidden>
+          <div class="flow-list" id="flow-list" role="group" aria-label="Flows"></div>
+          <div class="flow-head" id="flow-head"></div>
+          <div class="chart" id="chart"></div>
+          <div class="step" id="step" role="region" aria-label="Selected step"></div>
+        </div>
+      </section>
     </main>
+    <div class="menu-sr" id="said" role="status"></div>
     <script type="module" src="./sidebar.ts"></script>
   </body>
 </html>

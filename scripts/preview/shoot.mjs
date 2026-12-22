@@ -15,6 +15,7 @@ import {
   contrastProblems,
   COVERS,
   FIELDS,
+  GRAPHICS,
   markProblems,
   MARKS_BY_DESIGN,
   runAxe,
@@ -81,6 +82,7 @@ async function shoot(p) {
     })
     const marks = await page.evaluate(collectMarks, {
       fields: FIELDS,
+      graphics: GRAPHICS,
       skip: MARKS_BY_DESIGN.map((s) => s.selector),
     })
     return {

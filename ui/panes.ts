@@ -1,0 +1,297 @@
+// The markup of both pages' panes, as strings: the tab's header, file list and the line that names the
+// selected step; the sidebar's overview, flows, chart and step. ui/diff.ts draws the code.
+import type { FileEntry, Requirement, RequirementStatus, Review, Step } from '../src/protocol'
+import { baseName, count, type View } from './model'
+import { layout, layoutIn, NODE } from './layout'
+import type { TreeRow } from './tree'
+import { fileNotes } from './diff'
+import { esc, ICON, KIND, richHtml } from './view'
+
+const number = (n: number) => n.toLocaleString('en-US')
+/** The class that hands an element its flow's color as `--flow`. */
+export const flowClass = (v: View | undefined): string => (v?.color ? `flow-${v.color}` : 'flow-0')
+
+/** What the change is, in words. */
+export function changeText(review: Pick<Review, 'branch' | 'base' | 'head'>): string {
+  const on = review.branch ?? `detached at ${review.head?.slice(0, 7) ?? 'no commit'}`
+  return review.base.ref === 'HEAD'
+    ? `${on}, uncommitted changes`
+    : `${on}, changes since ${review.base.ref}`
+}
+
+/** A time as the reader's clock shows it, with the day when it is not today. */
+export function timeText(iso: string, now = new Date(), locale?: string): string {
+  const at = new Date(iso)
+  if (Number.isNaN(at.getTime())) return ''
+  const time = at.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
+  return at.toDateString() === now.toDateString()
+    ? time
+    : `${at.toLocaleDateString(locale, { day: 'numeric', month: 'short' })}, ${time}`
+}
+
+/** The header: the title, or the picker when the workspace has several reviews. */
+export function headHtml(review: Review, several: boolean, updated: string): string {
+  const title = several
+    ? `<h1 class="head-name"><button class="picker" type="button" data-menu="reviews" aria-haspopup="listbox" aria-expanded="false" title="${esc(review.title)}"><span class="picker-label">${esc(review.title)}</span>${ICON.chevron}</button></h1>`
+    : `<h1 class="head-title" title="${esc(review.title)}"><span class="picker-label">${esc(review.title)}</span></h1>`
+  return `${title}<span class="head-change" title="${esc(changeText(review))}">${ICON.branch}<span>${esc(changeText(review))}</span></span><span class="head-sum" title="${esc(review.summary ?? '')}">${esc(review.summary ?? '')}</span><span class="head-time">Updated ${esc(updated)}</span>`
+}
+
+/** The line over the code: the selected flow, which is a menu of them all, and its step, with the way
+ * to the ones beside it. `panel`: the button that shows the review panel. */
+export function walkHtml(
+  views: readonly View[],
+  v: View | undefined,
+  step: Step | undefined,
+  panel: boolean,
+): string {
+  if (!v) return ''
+  const i = step ? v.steps.indexOf(step) : -1
+  const at = v.leftOut ? ICON.warn : views.indexOf(v) + 1
+  const named = step
+    ? `<span class="walk-step" title="${esc(step.label)}">${v.leftOut ? '' : `${i + 1}. `}${esc(step.label)}</span>`
+    : '<span class="walk-step muted">This flow has no steps</span>'
+  return `<button class="picker" type="button" data-menu="flows" aria-haspopup="listbox" aria-expanded="false" title="${esc(v.name)}"><span class="flow-num">${at}</span><span class="picker-label">${esc(v.name)}</span>${ICON.chevron}</button>${moveHtml('prev', v)}${moveHtml('next', v)}${named}${step ? `<span class="walk-at">${v.leftOut ? 'File' : 'Step'} ${i + 1} of ${v.steps.length}</span>` : ''}${panel ? `<button class="btn outline walk-panel" type="button" data-action="panel" title="Show the overview and the flows in the sidebar">${ICON.panel}Show flows</button>` : ''}`
+}
+const MOVES = {
+  prev: ['Previous step', ICON.chevronLeft, 'left arrow or k'],
+  next: ['Next step', ICON.chevronRight, 'right arrow or j'],
+} as const
+function moveHtml(to: keyof typeof MOVES, v: View): string {
+  const [name, icon, keys] = MOVES[to]
+  return `<button class="icon-btn sm" type="button" data-move="${to}" aria-label="${name}" title="${name} (${keys})"${v.steps.length < 2 ? ' disabled' : ''}>${icon}</button>`
+}
+
+export const overviewTotals = (review: Review) => {
+  const changed = review.files.filter((f) => f.status !== 'unchanged')
+  const sum = (of: 'added' | 'removed') => changed.reduce((n, f) => n + f[of], 0)
+  const { changed: all, inFlows } = review.coverage
+  return {
+    files: changed.length,
+    added: sum('added'),
+    removed: sum('removed'),
+    // Rounded down, so 100% means every line.
+    covered: all ? Math.floor((inFlows / all) * 100) : 100,
+    leftOut: all - inFlows,
+  }
+}
+
+export const STATUS: Record<RequirementStatus, { name: string; icon: string }> = {
+  covered: { name: 'Covered', icon: ICON.checkCircle },
+  partial: { name: 'Partial', icon: ICON.partial },
+  missing: { name: 'Missing', icon: ICON.missing },
+  later: { name: 'Not in this change', icon: ICON.later },
+}
+
+const exampleHtml = (text?: string) =>
+  text ? `<p class="example"><span class="example-label">Example</span>${richHtml(text)}</p>` : ''
+
+function requirementHtml(r: Requirement, views: readonly View[]): string {
+  const links = r.flows
+    .map((id) => views.find((v) => v.id === id))
+    .filter((v): v is View => !!v)
+    .map(
+      (v) =>
+        `<button class="flow-link ${flowClass(v)}" type="button" data-flow="${esc(v.id)}"><span class="flow-dot"></span><span>${esc(v.name)}</span></button>`,
+    )
+    .join('')
+  const { name, icon } = STATUS[r.status]
+  return `<li class="req"><div class="req-head"><span class="req-id">${esc(r.id)}</span><h3 class="req-title">${richHtml(r.title)}</h3><span class="status is-${r.status}">${icon}${name}</span></div>${r.text ? `<p>${richHtml(r.text)}</p>` : ''}${r.note ? `<p class="req-note">${ICON.warn}<span>${richHtml(r.note)}</span></p>` : ''}${exampleHtml(r.example)}${links ? `<div class="flow-links">${links}</div>` : ''}</li>`
+}
+
+export function overviewHtml(review: Review, views: readonly View[]): string {
+  const t = overviewTotals(review)
+  const { built, requirements, source } = review.overview
+  const stat = (value: string, label: string, cls = '') =>
+    `<div class="stat"><dd class="${cls}">${value}</dd><dt>${label}</dt></div>`
+  const flows = views.filter((v) => !v.leftOut).length
+  const left = t.leftOut
+    ? `<button class="left-out" type="button" data-flow="${esc(views.find((v) => v.leftOut)?.id)}">${ICON.warn}<span>${count(t.leftOut, 'changed line')} ${t.leftOut === 1 ? 'is' : 'are'} not in any flow</span>${ICON.chevronRight}</button>`
+    : ''
+  const counts = (Object.keys(STATUS) as RequirementStatus[])
+    .map((s) => [s, requirements.filter((r) => r.status === s).length] as const)
+    .filter(([, n]) => n)
+    .map(
+      ([s, n]) =>
+        `<span class="status is-${s}">${STATUS[s].icon}${n} ${STATUS[s].name.toLowerCase()}</span>`,
+    )
+    .join('')
+  return `<dl class="stats">${stat(number(t.files), t.files === 1 ? 'file' : 'files')}${stat(`+${number(t.added)}`, 'added', 'is-add')}${stat(`-${number(t.removed)}`, 'removed', 'is-del')}${stat(number(flows), flows === 1 ? 'flow' : 'flows')}${stat(`${t.covered}%`, 'in a flow')}</dl>${left}<section><h2>What was built</h2>${
+    built.length
+      ? `<ul class="built">${built.map((b) => `<li>${richHtml(b)}</li>`).join('')}</ul>`
+      : `<p>${review.summary ? richHtml(review.summary) : 'The review gives no summary.'}</p>`
+  }</section><section><h2>Requirements${source ? `<span class="source">from ${richHtml(source)}</span>` : ''}</h2>${
+    requirements.length
+      ? `<div class="req-counts">${counts}</div><ul class="reqs">${requirements.map((r) => requirementHtml(r, views)).join('')}</ul>`
+      : '<p>The review lists no requirements for this change.</p>'
+  }</section>`
+}
+
+export function flowListHtml(views: readonly View[], current: string | null): string {
+  return views
+    .map((v, i) => {
+      const n = v.leftOut ? count(v.steps.length, 'file') : count(v.steps.length, 'step')
+      const key = !v.leftOut && i < 9 ? ` aria-keyshortcuts="${i + 1}"` : ''
+      return `<button class="flow ${flowClass(v)}" type="button" data-flow="${esc(v.id)}" aria-current="${v.id === current}"${key} title="${esc(v.name)}"><span class="flow-num">${v.leftOut ? ICON.warn : i + 1}</span><span class="flow-name">${esc(v.name)}</span><span class="flow-count">${n}</span></button>`
+    })
+    .join('')
+}
+
+export const flowHeadHtml = (v: View): string =>
+  `<h2 class="flow-title">${esc(v.name)}</h2>${v.why ? `<p>${richHtml(v.why)}</p>` : ''}`
+
+const CHANGE = { new: 'New', changed: 'Changed', same: 'Not changed' } as const
+
+/** The kinds whose outline another kind has too: their steps carry an icon. */
+const MARKED: ReadonlySet<Step['kind']> = new Set(['entry', 'output', 'config', 'test'])
+
+/** The outline of a step, by its kind. */
+function shape(step: Step, w: number): string {
+  const h = NODE.height
+  const box = (r: number) =>
+    `<rect class="shape" x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${r}"/>`
+  switch (step.kind) {
+    case 'decision':
+      return `<path class="shape" d="M15 1H${w - 15}L${w - 1} ${h / 2}L${w - 15} ${h - 1}H15L1 ${h / 2}Z"/>`
+    case 'entry':
+    case 'output':
+      return box(h / 2 - 1)
+    case 'data':
+      return `<path class="shape" d="M1 7a${w / 2 - 1} 6 0 0 1 ${w - 2} 0V${h - 7}a${w / 2 - 1} 6 0 0 1-${w - 2} 0Z"/><path class="shape-line" d="M1 7a${w / 2 - 1} 6 0 0 0 ${w - 2} 0"/>`
+    default:
+      return box(8)
+  }
+}
+
+/** The flow as a chart: the edges in one drawing, and a button for each step over it. One step takes
+ * Tab, and the arrow keys go through the rest. The steps are as wide as `room` allows. */
+export function chartHtml(v: View, selected: string | null, room?: number): string {
+  const c = room === undefined ? layout(v) : layoutIn(v, room)
+  const width = c.node
+  const lines = c.lines
+    .map(
+      (l) =>
+        `<path class="edge${l.from === selected || l.to === selected ? ' is-hot' : ''}" data-from="${esc(l.from)}" data-to="${esc(l.to)}" d="${l.path}" marker-end="url(#arrow)"/>`,
+    )
+    .join('')
+  const labels = c.lines
+    .filter((l) => l.label)
+    .map(
+      (l) =>
+        `<span class="edge-label" title="${esc(l.label)}" style="left:${l.at.x}px;top:${l.at.y}px">${esc(l.label)}</span>`,
+    )
+    .join('')
+  const name = new Map(v.steps.map((s) => [s.id, s.label]))
+  const nodes = v.steps
+    .map((s, i) => {
+      const p = c.at.get(s.id)!
+      const next = v.edges
+        .filter((e) => e[0] === s.id && name.has(e[1]))
+        .map((e) => (e[2] ? `${e[2]}: ${name.get(e[1])}` : name.get(e[1])))
+      const said = [
+        `Step ${i + 1} of ${v.steps.length}: ${s.label}`,
+        KIND[s.kind].name,
+        CHANGE[s.change],
+        ...(next.length ? [`leads to ${next.join(', ')}`] : []),
+      ].join('. ')
+      const on = s.id === selected
+      return `<button class="node is-${s.change} kind-${s.kind}" type="button" data-step="${esc(s.id)}" aria-pressed="${on}" tabindex="${on || (!selected && !i) ? 0 : -1}" aria-label="${esc(said)}" title="${esc(s.label)}" style="left:${p.x}px;top:${p.y}px;width:${width}px"><svg class="node-shape" viewBox="0 0 ${width} ${NODE.height}" aria-hidden="true">${shape(s, width)}</svg><span class="node-num">${v.leftOut ? ICON.warn : i + 1}</span><span class="node-label">${esc(s.label)}</span><span class="node-kind">${MARKED.has(s.kind) ? KIND[s.kind].icon : ''}</span>${s.change === 'new' ? '<span class="node-new">New</span>' : ''}</button>`
+    })
+    .join('')
+  return `<div class="chart-in ${flowClass(v)}" role="group" aria-label="${esc(`Steps of ${v.name}`)}" style="width:${c.width}px;height:${c.height}px"><svg class="edges" width="${c.width}" height="${c.height}" aria-hidden="true"><defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 8 4 0 8Z" fill="context-stroke"/></marker></defs>${lines}</svg>${labels}${nodes}</div>`
+}
+
+/** The selected step: what it does, what to check, and the code it points at. The references to
+ * `current`, the file in the tab, are marked. */
+export function stepHtml(
+  v: View,
+  step: Step,
+  files: readonly FileEntry[],
+  current: string | null = null,
+): string {
+  const i = v.steps.indexOf(step)
+  const refs = step.refs
+    .map((r, n) => {
+      const file = files.find((f) => f.path === r.file)
+      const [a, b] = r.lines
+      const lines = a === b ? `${a}` : `${a}-${b}`
+      const old = r.side === 'old' ? ' before' : ''
+      const open =
+        file?.status === 'deleted'
+          ? '<span class="ref-note">Deleted, no file to open</span>'
+          : `<button class="icon-btn sm" type="button" data-open-ref="${n}" aria-label="${esc(`Open ${r.file} at line ${a}${old} in Orca`)}" title="Open in Orca">${ICON.openTab}</button>`
+      return `<li class="ref"><button class="ref-code" type="button" data-ref="${n}" data-path="${esc(r.file)}" aria-current="${r.file === current}" title="${esc(r.file)}"><span class="ref-file">${esc(baseName(r.file))}</span><span class="ref-lines">${old ? 'old ' : ''}${lines}</span></button>${open}</li>`
+    })
+    .join('')
+  const kind = v.leftOut
+    ? `<span class="step-kind">${ICON.warn}Not in any flow</span>`
+    : `<span class="step-kind">${KIND[step.kind].icon}${KIND[step.kind].name}</span><span class="tag is-${step.change}">${CHANGE[step.change]}</span>`
+  return `<div class="step-top">${kind}<span class="step-at">${v.leftOut ? 'File' : 'Step'} ${i + 1} of ${v.steps.length}</span>${moveHtml('prev', v)}${moveHtml('next', v)}</div><h3 class="step-title">${esc(step.label)}</h3>${step.note ? `<p>${richHtml(step.note)}</p>` : ''}${exampleHtml(step.example)}${step.check ? `<p class="check"><span class="check-label">Check</span>${richHtml(step.check)}</p>` : ''}${refs ? `<ul class="refs" aria-label="Code of this step">${refs}</ul>` : '<p class="muted">This step points at no code.</p>'}`
+}
+
+const LETTER: Record<FileEntry['status'], [letter: string, name: string]> = {
+  added: ['A', 'Added'],
+  deleted: ['D', 'Deleted'],
+  modified: ['M', 'Modified'],
+  renamed: ['R', 'Renamed'],
+  unchanged: ['', 'Not changed'],
+}
+
+export type TreeMarks = {
+  view: View | undefined
+  /** How many steps of the flow each file is in. */
+  steps: ReadonlyMap<string, number>
+  /** The files of the selected step. */
+  chosen: ReadonlySet<string>
+  current: string | null
+  /** The row that takes Tab: a file's or a folder's path. */
+  tab: string | null
+}
+
+export function treeHtml(rows: readonly TreeRow[], m: TreeMarks): string {
+  if (!rows.length) return '<p class="muted tree-none">No files in this flow.</p>'
+  return rows
+    .map((r) => {
+      const path = r.kind === 'folder' ? r.folder.path : r.file.path
+      const pad = `style="--depth:${r.depth}"`
+      const tab = `tabindex="${path === m.tab ? 0 : -1}"`
+      if (r.kind === 'folder')
+        return `<div class="tr is-folder${m.view && !r.holds ? ' is-off' : ''}" role="treeitem" aria-level="${r.depth + 1}" aria-expanded="${r.open}" data-folder="${esc(path)}" ${tab} ${pad} title="${esc(path)}">${r.open ? ICON.chevron : ICON.chevronRight}<span class="tr-name">${esc(r.folder.name)}</span></div>`
+      const f = r.file
+      const n = m.steps.get(path)
+      const [letter, name] = LETTER[f.status]
+      const counts = [
+        f.added ? `+${number(f.added)}` : '',
+        f.removed ? `-${number(f.removed)}` : '',
+      ]
+        .filter(Boolean)
+        .join(' ')
+      const said = [baseName(path), name, counts, n ? `in ${count(n, 'step')} of this flow` : '']
+        .filter(Boolean)
+        .join(', ')
+      return `<div class="tr${m.view && !n ? ' is-off' : ''}${m.chosen.has(path) ? ' is-chosen' : ''}" role="treeitem" aria-level="${r.depth + 1}" aria-selected="${path === m.current}" aria-label="${esc(said)}" data-file="${esc(path)}" ${tab} ${pad} title="${esc(`${path}  ${counts}`.trim())}"><span class="tr-name">${esc(baseName(path))}</span>${n ? `<span class="tr-steps">${n}</span>` : `<span class="tr-count">${counts}</span>`}<span class="tr-status is-${f.status}">${letter}</span></div>`
+    })
+    .join('')
+}
+
+/** The header over the diff. */
+export function fileHeadHtml(file: FileEntry): string {
+  const cut = file.path.lastIndexOf('/') + 1
+  const notes = fileNotes(file)
+  return `<h2 class="file-name" title="${esc(file.path)}">${cut ? `<span class="file-folder">${esc(file.path.slice(0, cut))}</span>` : ''}<span class="file-base">${esc(file.path.slice(cut))}</span></h2><span class="file-counts"><span class="is-add">+${number(file.added)}</span> <span class="is-del">-${number(file.removed)}</span></span>${notes.length ? `<span class="file-notes" title="${esc(notes.join(', '))}">${esc(notes.join(', '))}</span>` : ''}`
+}
+
+const bars = (widths: number[]) =>
+  widths.map((w) => `<span class="sk sk-line" style="width:${w}%"></span>`).join('')
+
+/** Lines standing in for a file while it loads. */
+export const codeSkeletonHtml = (): string =>
+  `<div class="code-wait" aria-busy="true" aria-label="Loading the file">${bars([62, 38, 74, 51, 80, 44, 58, 30, 69, 47])}</div>`
+
+/** The tab while the first review loads. */
+export const tabSkeletonHtml = (): string =>
+  `<div class="tab-wait" aria-busy="true" aria-label="Loading the review"><div class="wait-files">${bars([70, 52, 60, 44, 66])}</div>${codeSkeletonHtml()}</div>`
+
+/** The sidebar while the first review loads. */
+export const panelSkeletonHtml = (): string =>
+  `<div class="wait-panel" aria-busy="true" aria-label="Loading the review"><span class="sk wait-block"></span>${bars([80, 64, 72])}<span class="sk wait-block"></span><span class="sk wait-block"></span></div>`

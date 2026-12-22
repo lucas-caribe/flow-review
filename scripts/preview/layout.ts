@@ -8,6 +8,8 @@
  * that scrolls both ways cannot take its scrollbar out of its padding. */
 export const SIDEWAYS_SCROLLERS: readonly { selector: string; why: string }[] = [
   { selector: '.tabs', why: 'a tab strip scrolls sideways, with its scrollbar hidden' },
+  { selector: '.code', why: 'code keeps its lines whole, and scrolls sideways to show them' },
+  { selector: '.chart', why: 'a flow wider than the panel scrolls sideways' },
 ]
 
 /** One element's box and the computed styles the rules read. */
