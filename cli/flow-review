@@ -1,0 +1,44 @@
+#!/usr/bin/env -S python3 -I
+"""The Flow Review CLI: the entry point. The commands live in the flow_review_cli package beside this
+file; `flow-review -h` prints the usage."""
+
+import os
+import sys
+
+
+def silence_stdout():
+    """Points stdout at /dev/null so the flush at interpreter shutdown cannot raise again."""
+    os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+
+
+def run():
+    # Isolated mode (-I) keeps the working folder, PYTHONPATH and the user site off sys.path. The
+    # package is found by this file's own resolved folder, and nothing else is added.
+    # Nothing is written into the plugin folder, whose content is checked against a lockfile hash.
+    sys.dont_write_bytecode = True
+    folder = os.path.dirname(os.path.realpath(__file__))
+    sys.path.insert(0, folder)
+    try:
+        from flow_review_cli.cli import main
+    except ModuleNotFoundError as e:
+        if e.name is None or e.name.split(".")[0] != "flow_review_cli":
+            raise
+        sys.exit(f"Flow Review's CLI is incomplete at {folder}; reinstall the plugin")
+
+    # Reviews hold any text, whatever the locale's encoding is.
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="backslashreplace")
+    try:
+        code = main(sys.argv[1:])
+        # Flush here so a reader that closed the pipe fails inside this try.
+        sys.stdout.flush()
+    except BrokenPipeError:
+        silence_stdout()
+        sys.exit(1)
+    except KeyboardInterrupt:
+        sys.exit(130)
+    sys.exit(code)
+
+
+if __name__ == "__main__":
+    run()

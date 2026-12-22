@@ -1,8 +1,9 @@
 # Flow Review: working on the plugin's code
 
 An Orca plugin (id `flow-review`) for reviewing a change by the runtime flows it touches. It has a sidebar panel
-with one button, **Open review tab**, and a review tab that says there are no reviews yet. `docs/first-version.md` is
-the spec of the first version. Orca transpiles the TypeScript when it loads, so there is no build step.
+with one button, **Open review tab**, and a review tab that says there are no reviews yet. Reviews are kept in a store
+outside the repositories, written by the `flow-review` command. `docs/first-version.md` is the spec of the first
+version. Orca transpiles the TypeScript when it loads, so there is no build step.
 
 The repository also holds the `flow-review` Claude Code skill (`SKILL.md`, `build.py`, `viewer.html`, `example/`,
 described in `README.md`). The plugin does not load it, and the formatters and linters leave those files and `docs/`
@@ -13,14 +14,18 @@ alone.
 | Path | What it holds |
 |---|---|
 | `orca-plugin.json` | The manifest: the sidebar panel, the custom editor for files named `Flow Review`, the capabilities. |
-| `src/worker.ts` | The worker: the request `review.openTab`, which writes the tab's placeholder and opens it. It runs in Node with the user's access. |
+| `cli/` | The `flow-review` command: the entry point `flow-review` and the package `flow_review_cli/` (`gitdiff.py` reads the change, `spec.py` checks the review, `coverage.py` its references, `storage.py` the store, `feedback.py` the reviewer's part, `cli.py` the commands). Python 3.9 or later, standard library only. |
+| `docs/store.md` | The review's JSON and the store's files: the contract between the command, the worker, the tab and the skill. A change to either goes in both. |
+| `src/worker.ts` | The worker: writes the launcher when it starts, and answers the request `review.openTab`, which writes the tab's placeholder and opens it. It runs in Node with the user's access. |
+| `src/launcher.ts` | The launcher `<store>/bin/flow-review`, the path agents call the command by. |
 | `src/protocol.ts` | Types shared by the worker and the pages. |
 | `ui/` | The sandboxed pages: the sidebar (`sidebar.html`, `sidebar.ts`) and the tab (`review.html`, `review.ts`), with `app.css`, `view.ts` (markup as strings, `esc`, the `ICON` set), `menu.ts` (the popover menu), `modal.ts` (a modal's keys, focus trap, backdrop and paging) and the fonts. |
 | `icons/` | The tab icon. The panel icon is an SVG path in the manifest. |
 | `scripts/` | `preview.sh` and `preview/`: every page state rendered, screenshotted and checked for layout and contrast (`pages.ts` builds them, `shoot.mjs` shoots them with Playwright core, `layout.ts` and `contrast.ts` measure); `chrome.sh`, the Chromium lookup. |
 | `.orca/`, `node_modules/` | Generated (`orca plugin types .`, `npm install`) and ignored. Dev tools only: the plugin needs neither at runtime. |
 
-Tests sit beside the code as `*.test.ts`.
+Tests sit beside the code as `*.test.ts`; the command's are `src/cli-*.test.ts`. A test that starts the worker or the
+command imports `src/testenv.ts` first, which points HOME and the store at temporary folders.
 
 ## Commands
 
@@ -46,6 +51,17 @@ axe-core; icons, switches, pressed options, the focus ring and placeholders by m
 The exceptions are listed, each with its reason, in `scripts/preview/layout.ts` and `contrast.ts`. The states are the
 sidebar (idle and with an error), the tab's empty state, and `controls`, which shows every control of `app.css`. A new
 page state or control goes into `scripts/preview/pages.ts`.
+
+### The flow-review command
+
+```sh
+cli/flow-review changes [--base main]      # the changed lines, as ranges for refs
+cli/flow-review save review.json           # check and store a review; --update <id> replaces one
+cli/flow-review list | show <id> | feedback <id>   # each takes --json
+```
+
+`-h` holds the full guide and the JSON format. The store is `~/.local/share/flow-review`; set `FLOW_REVIEW_HOME` to a
+temporary folder when trying things out.
 
 ## Conventions
 
@@ -129,7 +145,7 @@ Orca asks the user to approve the access first (fingerprints look like `ap1-...`
 
 | Grant | Used for |
 |---|---|
-| `trusted-worker` | The worker runs in Node with the user's access: it writes the tab's placeholder in the focused workspace. |
+| `trusted-worker` | The worker runs in Node with the user's access: it writes the tab's placeholder in the focused workspace, and the command's launcher in the review store (`~/.local/share/flow-review/bin`). |
 | `workspace:read` | `workspace.readContext` and `workspace.list`: the focused workspace and its folder. |
 | `workspace:write` | `editor.open`: opening the review tab on the placeholder. |
 

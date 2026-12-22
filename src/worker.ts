@@ -1,5 +1,6 @@
-// The plugin's worker: opens the review tab on a placeholder file in the focused workspace. It runs
-// in Node with the user's access, which the sandboxed pages do not have.
+// The plugin's worker: opens the review tab on a placeholder file in the focused workspace, and
+// writes the launcher of the `flow-review` CLI into the review store when it starts. It runs in Node
+// with the user's access, which the sandboxed pages do not have.
 import { randomBytes } from 'node:crypto'
 import {
   lstatSync,
@@ -9,8 +10,11 @@ import {
   renameSync,
   writeFileSync,
 } from 'node:fs'
-import { join } from 'node:path'
+import { homedir } from 'node:os'
+import { isAbsolute, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import type { OrcaWorkerApi } from 'orca/worker'
+import { writeLauncher } from './launcher'
 import type { OpenTabResult } from './protocol'
 
 /** The tab placeholder: `<folder>/.flow-review/Flow Review` (the manifest's customEditors
@@ -67,7 +71,30 @@ export function writePlaceholder(folder: string, root: string): string {
   return file
 }
 
-export default function activate(orca: OrcaWorkerApi): void {
+/** The review store: $FLOW_REVIEW_HOME, else ~/.local/share/flow-review (`store()` in
+ * cli/flow_review_cli/storage.py). A relative FLOW_REVIEW_HOME is refused: the worker and the CLI run
+ * in different folders. */
+export function storeFolder(env: Record<string, string | undefined> = process.env): string {
+  const home = env.FLOW_REVIEW_HOME
+  if (!home) return join(homedir(), '.local', 'share', 'flow-review')
+  if (!isAbsolute(home)) throw new Error(`FLOW_REVIEW_HOME must be an absolute path, not ${home}`)
+  return home
+}
+
+/** The CLI bundled in the plugin folder, found from this file's own location. It is never looked up
+ * on the PATH or taken from a page. */
+export const findCli = (): string => fileURLToPath(new URL('../cli/flow-review', import.meta.url))
+
+/** `cli` is for tests only: Orca calls activate(orca), so the bundled CLI is the launcher's. */
+export default function activate(orca: OrcaWorkerApi, cli: string = findCli()): void {
+  // Written on every start, so the launcher runs this copy of the CLI. The tab works without it.
+  try {
+    const store = storeFolder()
+    writeLauncher(store, cli, store === storeFolder({}))
+  } catch (e) {
+    orca.log(`launcher: ${(e as Error)?.message ?? e}`)
+  }
+
   /** The focused workspace, as `workspace.list` names it (it holds the path); null when none is. */
   async function focusedEntry() {
     const ctx = await orca.host.call('workspace.readContext')

@@ -1,24 +1,21 @@
 // src/worker.ts: the tab placeholder on temporary folders, and review.openTab over a mock host.
+import { temp } from './testenv'
 import { execFileSync } from 'node:child_process'
 import {
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readdirSync,
   readFileSync,
-  realpathSync,
   statSync,
   symlinkSync,
   utimesSync,
   writeFileSync,
 } from 'node:fs'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { assert, mockHost, mountWorker, test } from 'orca/testing'
 import * as main from './worker'
 import { writePlaceholder } from './worker'
 
-const temp = () => realpathSync(mkdtempSync(join(tmpdir(), 'flow-review-')))
 const rootIn = (file: string) => JSON.parse(readFileSync(file, 'utf8')).root
 
 test('the placeholder is written with its root, and a .gitignore that holds *', () => {

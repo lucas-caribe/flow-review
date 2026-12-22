@@ -1,6 +1,12 @@
+# The CLI's entry point has no .py extension, so it is named here; the package is named too.
 line-length = 100
 target-version = "py312"
+extend-include = ["cli/flow-review", "cli/flow_review_cli/**/*.py"]
 extend-exclude = ["*.md", "build.py", "example"]
+
+# The CLI runs on the user's python3, from 3.9 up.
+[per-file-target-version]
+"cli/**" = "py39"
 
 [lint]
 # pycodestyle, pyflakes, mccabe, isort
