@@ -84,8 +84,14 @@ export type State = {
 /** What `rows` rejects with when the review it was asked for is no longer the one on screen. */
 export const STALE = 'stale'
 
-/** `changed` runs after each change of the state. */
-export function createSession(ask: Ask, root: string, changed: (state: State) => void) {
+/** `changed` runs after each change of the state. `beside` reads what has to come with the new diff of
+ * the review on screen: the review waits for it. */
+export function createSession(
+  ask: Ask,
+  root: string,
+  changed: (state: State) => void,
+  beside?: (review: Review) => Promise<void>,
+) {
   let state: State = { phase: 'loading', list: [], review: null, error: null }
   let version = ''
   let stamp: string | null = null
@@ -130,9 +136,13 @@ export function createSession(ask: Ask, root: string, changed: (state: State) =>
       }
       const got = await readDocument(ask, 'review.show', { id })
       if (mine !== turn) return last
+      const review = got.value as Review
+      if (beside && review.id === state.review?.id && review.diff !== state.review.diff) {
+        await beside(review)
+        if (mine !== turn) return last
+      }
       newest = top
       picked = null
-      const review = got.value as Review
       if (got.version === version && state.phase === 'ready' && !state.error) {
         state = { ...state, list: reviews }
         return

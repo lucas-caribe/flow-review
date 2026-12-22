@@ -42,9 +42,12 @@ export function refRanges(rows: readonly Row[], ref: Pick<Ref, 'lines' | 'side'>
   })
 }
 
-/** The rows of `path` that a step takes. */
+/** Whether a step points at code that was not found when the present code was loaded. */
+export const isOutdated = (step: Step): boolean => step.refs.some((r) => r.diff)
+
+/** The rows of `path` that a step takes. An outdated reference takes none. */
 export const stepRanges = (rows: readonly Row[], step: Step, path: string): Range[] =>
-  joined(step.refs.filter((r) => r.file === path).flatMap((r) => refRanges(rows, r)))
+  joined(step.refs.filter((r) => r.file === path && !r.diff).flatMap((r) => refRanges(rows, r)))
 
 /** The changed rows that `coverage.leftOut` names. Its references hold only lines in no flow, so an
  * unchanged row between them, or a deleted row beside them, is not one of these. */
@@ -144,7 +147,9 @@ export const rangesIn = (view: View, step: Step, rows: readonly Row[], path: str
   view.leftOut ? leftOutRanges(rows, step.refs, path) : stepRanges(rows, step, path)
 
 /** The files a step points at, in the order of its references. */
-export const filesOf = (step: Step): string[] => [...new Set(step.refs.map((r) => r.file))]
+export const filesOf = (step: Step): string[] => [
+  ...new Set(step.refs.filter((r) => !r.diff).map((r) => r.file)),
+]
 
 /** Where the reader is. `step` is null when nothing is selected. */
 export type Place = { flow: string | null; step: string | null; file: string | null }
@@ -157,11 +162,13 @@ export function keepPlace(was: Place, views: readonly View[], files: readonly Fi
   const view = views.find((v) => v.id === was.flow) ?? views[0]
   const step = view?.steps.find((s) => s.id === was.step) ?? view?.steps[0]
   const kept = view?.id === was.flow && step?.id === was.step
+  // A file renamed since is the same one.
+  const on = has(was.file) ? was.file : files.find((f) => f.old && f.old === was.file)?.path
   // A reader who opened another file than the step's stays on it.
   const file =
-    has(was.file) && (kept || !step?.refs.length)
-      ? was.file
-      : ((step && filesOf(step).find(has)) ?? (has(was.file) ? was.file : (files[0]?.path ?? null)))
+    on && (kept || !step?.refs.length)
+      ? on
+      : ((step && filesOf(step).find(has)) ?? on ?? files[0]?.path ?? null)
   return { flow: view?.id ?? null, step: step?.id ?? null, file }
 }
 
@@ -181,3 +188,19 @@ export function sameRow(before: readonly Row[], at: number, rows: readonly Row[]
     }
   return null
 }
+
+/** How far from a row its neighbors are looked at. */
+const NEAR = 60
+/** Where the reader who had row `at` of `before` on screen is in `rows`: by that row when its text is
+ * once in the new rows, else by the closest one that is, else by the closest with the same text. */
+export function placeAgain(before: readonly Row[], at: number, rows: readonly Row[]): number {
+  const seen = new Map<string, number>()
+  rows.forEach((r, i) => seen.set(r[3], seen.has(r[3]) ? -1 : i))
+  for (let d = 0; d <= NEAR; d++)
+    for (const i of d ? [at + d, at - d] : [at]) {
+      const now = before[i] && seen.get(before[i][3])
+      if (now !== undefined && now >= 0) return clamp(now - (i - at), rows)
+    }
+  return sameRow(before, at, rows) ?? clamp(at, rows)
+}
+const clamp = (i: number, rows: readonly Row[]) => Math.max(0, Math.min(rows.length - 1, i))

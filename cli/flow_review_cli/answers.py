@@ -4,7 +4,7 @@ and leaves the others as they are."""
 
 import os
 
-from . import spec, storage
+from . import placing, spec, storage
 from .errors import Refused
 
 TEXT_MAX = 100_000
@@ -80,16 +80,8 @@ def find_comment(feedback, comment_id):
     return next((c for c in feedback["comments"] if c.get("id") == comment_id), None)
 
 
-def add_comment(folder, review, feedback, change):
-    comment_id = id_of(change, "id")
-    text = comment_text(change)
-    have = find_comment(feedback, comment_id)
-    # The same request again: the comment is there, and takes the text sent last.
-    if have:
-        if have["text"] == text:
-            return False
-        have.update(text=text, updated=storage.now())
-        return True
+def selection(folder, change):
+    """(diff, path, rows) of the rows a change names."""
     diff = diff_of(folder, change)
     path = text_of(change, "file")
     rows = stored_rows(folder, diff, path)
@@ -101,17 +93,25 @@ def add_comment(folder, review, feedback, change):
         and 0 <= span[0] <= span[1] < len(rows)
     ):
         raise Refused(f'"rows" must be [first, last] among the {len(rows)} rows of {path}')
-    code = rows[span[0] : span[1] + 1]
-    new = [r[2] for r in code if r[2] is not None]
-    lines = new or [r[1] for r in code]
-    comment = {
-        "id": comment_id,
-        "diff": diff,
-        "file": path,
-        "side": "new" if new else "old",
-        "lines": [lines[0], lines[-1]],
-        "code": code,
-    }
+    return diff, path, rows[span[0] : span[1] + 1]
+
+
+def add_comment(folder, review, feedback, change):
+    comment_id = id_of(change, "id")
+    text = comment_text(change)
+    have = find_comment(feedback, comment_id)
+    # The same request again: the comment is there, and takes the text sent last.
+    if have:
+        if have["text"] == text:
+            return False
+        have.update(text=text, updated=storage.now())
+        return True
+    diff, path, code = selection(folder, change)
+    comment = {"id": comment_id, "diff": diff, "file": path, **placing.selected(code)}
+    if diff != review["diff"]:
+        # Written on the code of before: it goes where that code is now.
+        found = placing.Finder(folder, placing.Stored(folder, review["diff"])).comment(comment)
+        comment.update({"diff": review["diff"], **found} if found else {})
     if change.get("flow") is not None or change.get("step") is not None:
         flow, step = step_of(review, change)
         comment["context"] = f"{flow['name']} › {step['label']}"
@@ -201,6 +201,30 @@ def unmark(folder, review, feedback, change):
     if not steps:
         del feedback["reviewed"][flow_id]
     return True
+
+
+def place(review_id, asked):
+    """Where selected rows of a stored diff are in the review's diff: {diff, file, rows, code}, or None
+    when they are not found."""
+    fields = ("diff", "file", "rows")
+    if not isinstance(asked, dict) or any(k not in fields for k in asked):
+        raise Refused(f"the rows to find are an object with: {', '.join(fields)}")
+    storage.review_folder(review_id)
+    with storage.lock(shared=True):
+        folder = storage.review_folder(review_id)
+        diff, path, code = selection(folder, asked)
+        now = placing.Stored(folder, storage.read_review(review_id)["diff"])
+        found = placing.Finder(folder, now).code(diff, path, code)
+        if found is None:
+            return None
+        path, rows = found
+        span = [rows[0], rows[-1]]
+        return {
+            "diff": now.id,
+            "file": path,
+            "rows": span,
+            "code": now.rows(path)[span[0] : span[1] + 1],
+        }
 
 
 # What each change does, and the fields it takes besides "do".

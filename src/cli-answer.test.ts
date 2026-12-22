@@ -172,6 +172,8 @@ test('an update keeps everything the reviewer added', () => {
   const before = feedback()
   r.write('a.py', 'one\nother\nthree\n')
   save(store, r.dir, spec(), '--update', id)
+  // The comment's line is still there; the step's code, which changed, keeps its mark as it was made.
+  before.comments[0].diff = show(store, id).diff
   assert.deepEqual(feedback(), before)
   // The diff the entries name stays, so a change on it still works.
   ok(comment(diff, 'late', [0, 0]))

@@ -7,7 +7,7 @@ import { constants } from 'node:fs'
 import { open, readdir, realpath, stat } from 'node:fs/promises'
 import { isAbsolute, join, sep } from 'node:path'
 import { promisify } from 'node:util'
-import type { Listing, Part, Review } from './protocol'
+import type { Listing, Part, PlaceInput, PlaceResult, Review } from './protocol'
 
 const run = promisify(execFile)
 
@@ -50,6 +50,7 @@ function partOf(input: unknown): number {
 /** `cli` is the bundled command; `store` answers the store's folder. */
 export function createReads(cli: string, store: () => string) {
   const kept = new Map<string, Buffer>()
+  const looking = new Map<string, Promise<boolean>>()
 
   async function command(
     args: string[],
@@ -150,6 +151,29 @@ export function createReads(cli: string, store: () => string) {
     async answer(id: string, change: unknown): Promise<void> {
       if (!change || typeof change !== 'object') throw refuse('Invalid change')
       await command(['answer', id], JSON.stringify(change))
+    },
+
+    /** Whether the code differs from the review's diff. Pages that ask at once share one answer. */
+    changed(id: string): Promise<boolean> {
+      let got = looking.get(id)
+      if (!got) {
+        got = command(['refresh', id, '--check'])
+          .then(({ stdout }) => stdout.trim() === 'changed')
+          .finally(() => looking.delete(id))
+        looking.set(id, got)
+      }
+      return got
+    },
+    /** Loads the present code into a review (`flow-review refresh`). */
+    async refresh(id: string): Promise<void> {
+      await command(['refresh', id])
+    },
+    /** Where rows of an earlier diff are in the review's present one. */
+    async place(input: unknown): Promise<PlaceResult> {
+      const id = reviewId(field(input, 'id'))
+      const { diff, file, rows } = input as PlaceInput
+      const { stdout } = await command(['place', id], JSON.stringify({ diff, file, rows }))
+      return { place: JSON.parse(stdout) }
     },
 
     async list(input: unknown): Promise<Part> {

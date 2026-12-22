@@ -58,6 +58,8 @@ Flow, step and test ids are 1 to 64 letters, digits, dots, dashes or underscores
 
 A new-side reference `[a, b]` takes the rows whose new line is in `a..b`, and the deleted rows whose previous new line (0 at the start of the file) is in `a-1..b`. An old-side reference takes the rows whose old line is in `a..b`.
 
+In a stored review a reference can be outdated: it has a `diff`, the id of the stored diff its `file` and `lines` are of, and takes no row of the present one. The command writes that field; `save` accepts and ignores it, and reads `file` and `lines` as places in the present code.
+
 ## Layout
 
 ```
@@ -80,12 +82,13 @@ The agent's fields as above, with the defaults filled in (`kind`, `change`, `sid
 
 | Field | Holds |
 | --- | --- |
-| `format`, `id`, `created`, `updated` | `updated` is the time of the last save. |
+| `format`, `id`, `created`, `updated` | `updated` is the time of the last save or refresh that changed the review. |
 | `root` | The working tree's top folder, symlinks resolved. |
 | `branch` | The branch, or null on a detached HEAD. |
 | `base` | `ref`: the base as asked (`HEAD` is the uncommitted changes). `commit`: the commit the diff starts from, which is where HEAD left `ref`; null in a repository with no commits. |
-| `head` | The HEAD commit at the save, or null. |
+| `head` | The HEAD commit when the diff was read, or null. |
 | `diff` | The id of the diff the review is about. |
+| `previous` | The id of the diff before that one, absent until there was one. It stays in the store for the comments that pages still open on it send. |
 | `coverage` | `changed`: the number of added and deleted lines. `inFlows`: how many of them a reference takes. `leftOut`: the others, as references. |
 
 ### diffs/&lt;diff id&gt;/index.json
@@ -135,12 +138,32 @@ The type is `" "`, `"+"` or `"-"`, and the side a line is not on is null. The ro
 }
 ```
 
-- **comments:** `file`, `side`, `lines`, `code` and `text` are required. `code` is the selected rows. `side` is `new` when any of them has a new line, and `lines` is the first and last line on that side. `context` names the flow and step, and is optional.
+- **comments:** `file`, `side`, `lines`, `code` and `text` are required. `code` is the selected rows. `side` is `new` when any of them has a new line, and `lines` is the first and last line on that side. `context` names the flow and step, and is optional. In a comment that was found in a later diff, `code` can skip a line deleted between its rows since.
 - **tests:** by test id. `result` is `pass`, `fail`, or null when cleared with its note kept. `title` is the test's, so a result still reads after an update drops the test.
 - **reviewed:** by flow id, then step id. A step that is not marked is absent.
-- **diff:** on every entry, the diff it was made on. An entry is current when it equals the `diff` in `review.json`.
+- **diff:** on every entry, the diff it was made on. An entry is current when it equals the `diff` in `review.json`. A comment that is not current is outdated: its file, lines and code are those of its own diff. A mark that is not current was made on an earlier version of the step.
 
-A save creates this file empty and an update never writes it, so entries can name flows, steps, tests and lines the review does not have any more. `flow-review answer` is what writes it afterwards.
+A save creates this file empty. `flow-review answer` writes the reviewer's changes to it; a refresh and an update write only the places of comments and the diffs of marks. Entries can name flows, steps and tests the review does not have any more.
+
+## Finding the code again
+
+`refresh` and `save --update` look for each comment, reference and reviewed step in the present code. So does `comment-add` when it names an earlier diff. The rule is the same for all: a place is taken only when the text proves it, and what is not found is outdated. It keeps its lines and its diff byte for byte, and every later refresh looks for it again.
+
+**The file.** A file is followed by its path at the base, so the renames git reports are followed however often they happen. When the text at that path is less than half the same, a new file that is at least half the same is the later version, and two that are equally so are none. Deleted lines always belong to the file at the base. A file the change no longer touches is read at the base commit.
+
+**The lines.** Added and unchanged lines are looked for in the new side, deleted ones among the lines that are still deleted. All of them have to be there, in order and with exactly the same text (`-` and `+` rows can change to unchanged ones and back). They are found when one of these holds:
+
+1. The lines are in each version once and hold at least three different words that are not keywords.
+2. Equal lines lead to them without a gap from a line that each version has once, or from the start or the end of the file. The lines above and below must not lead to two places, and the place must not belong as well to another copy in the earlier version.
+3. The lines right above and right below both changed, and the closest unchanged lines around them are as far apart as before, with the text in the same position between them. Without that, they need a line with a word in it that each version has once.
+
+One copy left is no proof: it can be another blank line or brace, or the same call in new code.
+
+**A comment** is found when all its rows are, with no unchanged row that it does not have between them. It then takes the `file`, `side`, `lines`, `code` and `diff` of its new place.
+
+**A reference** is found the same way and takes its new `file` and `lines`. Coverage counts the found ones. An update brings the agent's own references, so none is outdated after it.
+
+**A mark** takes the new `diff` when every reference of its step was found and takes the same rows as before, in the review as it is now. Any other mark stays on its diff. **Test results** stay as they are.
 
 ## Reading
 
@@ -151,13 +174,21 @@ Use the command when it answers the question:
 | `flow-review list --repo <folder> --json` | A workspace's reviews, last updated first: `id`, `title`, `root`, `branch`, `base`, `head`, `created`, `updated`, `diff`, `changed`, `inFlows`, and the numbers `comments` and `failedTests`. `--all` for every workspace. |
 | `flow-review show <id> --source` | The agent's fields alone, as `save` takes them, to edit and save with `--update`. |
 | `flow-review show <id> --json` | `review.json`, with `folder` (the review's folder), `files` (from `index.json`) and `feedback`. |
+| `flow-review refresh <id> --check` | Whether a refresh would load other code: `changed` or `same`. |
+| `flow-review place <id>` | Where rows of a stored diff are in the review's: `{diff, file, rows}` on standard input, the same with `code` as the answer, or null. |
 | `flow-review feedback <id> --json` | `overall`, `comments` in file order with `current`, and `failedTests` with the test's fields, `note`, `inReview` and `current`. Without `--json`, the prompt an agent works through. |
 
-Read a file's rows directly, from `<folder>/diffs/<diff>/<rows>`. Rows of a stored diff never change, so they can be cached by diff id. When the file is gone, an update has replaced the diff: run `show` again.
+Read a file's rows directly, from `<folder>/diffs/<diff>/<rows>`. Rows of a stored diff never change, so they can be cached by diff id. When the file is gone, a refresh or an update has replaced the diff: run `show` again.
 
 ## Writing
 
 Only the command writes in `reviews/`.
+
+### The present code
+
+`flow-review refresh <id>` stores the change as it is now, places what the review holds in it, and says whether anything changed. The commit it compares with is `base.commit` while `base.ref` is `HEAD`, also after the changes were committed; for another `ref` the merge base is worked out again. `save --update` without `--base` picks the commit the same way. A commit or repository that is gone is refused: exit 1, nothing changed.
+
+Git is read before the store is locked. When the review changed meanwhile, the work starts over.
 
 ### One change to the feedback
 
@@ -176,7 +207,7 @@ Only the command writes in `reviews/`.
 
 The `id` of a comment is 1 to 64 letters, digits, dots, dashes or underscores, made by whoever adds it. A text has at most 100,000 characters; a comment's needs one that is not blank. An unknown field, a flow, step, test, file, row or diff the review does not have, and an edit or removal of a comment that is gone are refused: exit 1, the reason on stderr, nothing changed. It prints `saved`, or `nothing to change`.
 
-A comment or a mark names the diff the reader saw, which need not be the review's current one: it is accepted while that diff is stored.
+A comment or a mark names the diff the reader saw, which need not be the review's current one: it is accepted while that diff is stored. The comment is placed in the current diff as it is added, or stays on its own as outdated.
 
 ### How files are written
 
@@ -184,6 +215,6 @@ A write:
 
 1. Takes an exclusive `flock` on `<store>/.lock` (readers take a shared one) and gives up after 30 seconds.
 2. Writes each file beside its final name, flushes it to disk and renames it into place.
-3. For a new review, builds the whole folder as `.new-<id>` and renames it. For an update, puts the new diff in place first, then replaces `review.json`, which names it. A reader sees the review before or after, never between, and an interrupted write leaves the previous one.
+3. For a new review, builds the whole folder as `.new-<id>` and renames it. For an update or a refresh, puts the new diff in place first, then replaces `feedback.json`, then `review.json`, which names the diff. Each file is whole at any moment, and a reader that takes the lock never sees them between. A write cut short leaves the review on its former diff, with the comments placed in either one, and the next refresh finishes it.
 
-After an update, the diffs that neither `review.json` nor any entry of `feedback.json` names are removed.
+After an update or a refresh, the diffs that nothing names are removed: neither `diff`, `previous` or a reference in `review.json`, nor an entry of `feedback.json`.

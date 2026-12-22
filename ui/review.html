@@ -10,6 +10,7 @@
     <header class="head" id="head">
       <h1 class="head-title">Flow Review</h1>
     </header>
+    <div id="stale" class="stale" role="status"></div>
     <div id="notice" class="notice"></div>
     <div id="failure" class="notice"></div>
     <div id="open-error" class="notice"></div>
@@ -107,6 +108,33 @@
         <div class="notes" id="comment-list"></div>
       </div>
     </main>
+    <div class="dialog" id="outdated" hidden>
+      <div class="dialog-backdrop" id="outdated-backdrop"></div>
+      <div
+        class="dialog-box is-wide"
+        id="outdated-box"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="outdated-title"
+        tabindex="-1"
+      >
+        <div class="dlg-head">
+          <h2 class="dlg-title" id="outdated-title"></h2>
+          <button
+            class="icon-btn sm"
+            type="button"
+            id="outdated-close"
+            aria-label="Close"
+            title="Close (Esc)"
+          >
+            <span data-icon="close"></span>
+          </button>
+        </div>
+        <div class="dlg-body" id="outdated-body">
+          <div class="notes" id="outdated-list"></div>
+        </div>
+      </div>
+    </div>
     <div class="menu-sr" id="said" role="status"></div>
     <script type="module" src="./review.ts"></script>
   </body>

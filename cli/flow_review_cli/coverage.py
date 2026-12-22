@@ -92,6 +92,8 @@ def measure(root, commit, files, flows):
     for flow in flows:
         for step in flow["steps"]:
             for ref in step["refs"]:
+                if ref.get("diff"):  # outdated: its lines are of another diff
+                    continue
                 path = ref["file"]
                 f = files.get(path) or gitdiff.unchanged_file(root, commit, path)
                 if f is None or (path in renamed and path not in files):

@@ -206,7 +206,8 @@ def check_step(c, raw, where, seen):
 def check_ref(c, raw, where):
     """The reference with its side filled in, or None when it is malformed."""
     before = len(c.problems)
-    value = c.object(raw, f"{where}, ref", ("file", "lines", "side"))
+    # `diff` marks an outdated reference of a stored review. The lines given are of the present code.
+    value = c.object(raw, f"{where}, ref", ("file", "lines", "side", "diff"))
     if not isinstance(raw, dict):
         return None
     path, lines = value.get("file"), value.get("lines")

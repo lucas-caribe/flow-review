@@ -4,7 +4,15 @@
 // file puts it on the page and answers the keyboard and the pointer.
 import type { Comment, FileEntry, OpenFileInput, Review, Row } from '../src/protocol'
 import { reconcile, setHtml, setValue, type Card } from './cards'
-import { byFile, contextOf, findCode, linesLabel, marking, placeComments } from './comments'
+import {
+  byFile,
+  contextOf,
+  isCurrent,
+  linesLabel,
+  marking,
+  outdatedOf,
+  placeComments,
+} from './comments'
 import {
   bareEnds,
   columns,
@@ -26,6 +34,7 @@ import {
 import type { EditDraft } from './feedback'
 import { createFollower, type Cause, type Follower, type Where } from './follow'
 import { createMenus } from './menu'
+import { backdropCloses, modalKey, pagingKey, trapTab } from './modal'
 import {
   baseName,
   count,
@@ -33,9 +42,9 @@ import {
   inRanges,
   joined,
   openLines,
+  placeAgain,
   rangesIn,
   refRanges,
-  sameRow,
   type Range,
 } from './model'
 import {
@@ -44,6 +53,7 @@ import {
   attr,
   fillIcons,
   follow,
+  hidden,
   inField,
   keepingFocus,
   say,
@@ -59,8 +69,10 @@ import {
   entryHtml,
   fileGroupHtml,
   noCommentsHtml,
+  OUTDATED_ROWS,
   statusHtml,
 } from './sheets'
+import { createWatch } from './stale'
 import { treeOf, treeRows, type Folder } from './tree'
 import { followTypography, ROW_HEIGHT } from './typography'
 import { errorHtml, noReviewsHtml } from './view'
@@ -107,8 +119,6 @@ type Loaded = {
   noted: string
   /** Where each comment of the file is, worked out for this list of them. */
   placed?: { of: readonly Comment[]; at: Map<string, Range> }
-  /** Where the code of a draft made on an earlier diff is now. */
-  lost?: { of: readonly Row[]; at: number | null }
   /** The items and the ruler's marks for each flow, kept while the reader goes through its steps. */
   laid: Map<string, { items: Items; ruler: string; tall: number }>
 }
@@ -273,8 +283,6 @@ const fileOpens = (path: string) => {
   return !!file && file.status !== 'deleted'
 }
 const commentById = (id: string) => here?.feedback.data?.comments.find((c) => c.id === id)
-/** Comments on the diff the review is about have a place in its code. */
-const isCurrent = (c: Comment) => c.diff === review?.diff
 
 function placesIn(l: Loaded, path: string): Map<string, Range> {
   const all = here?.feedback.data?.comments
@@ -284,24 +292,17 @@ function placesIn(l: Loaded, path: string): Map<string, Range> {
       of: all,
       at: placeComments(
         l.rows,
-        all.filter((c) => c.file === path && isCurrent(c)),
+        all.filter((c) => c.file === path && isCurrent(c, review)),
       ),
     }
   return l.placed.at
 }
 
-/** The rows of the comment being written, when it is on this file. One selected in an earlier diff
- * moves to where its code is now, when that is one place; else it has none. */
+/** The rows of the comment being written, when it is on this file. One whose code was not found in
+ * the present diff has none. */
 function draftRange(l: Loaded, path: string): Range | null {
-  const feedback = here?.feedback
-  const draft = feedback?.draft
-  if (!feedback || !draft || draft.file !== path || !review) return null
-  if (draft.diff !== review.diff) {
-    if (l.lost?.of !== draft.code) l.lost = { of: draft.code, at: findCode(l.rows, draft.code) }
-    const at = l.lost.at
-    if (at === null) return null
-    feedback.moveDraft(review.diff, at, l.rows.slice(at, at + draft.code.length))
-  }
+  const draft = here?.feedback.draft
+  if (!draft || draft.file !== path || draft.diff !== review?.diff) return null
   // Its flow or step can be gone from a review that was updated with the same code.
   const step = here!.views.find((v) => v.id === draft.flow)?.steps.find((s) => s.id === draft.step)
   if (draft.flow && !step) {
@@ -369,7 +370,7 @@ const editCard = (key: string, edit: EditDraft, blocked = ''): Card => ({
       edit,
       // Under its lines the file needs no name.
       key.startsWith('c:')
-        ? `Edit comment on ${linesLabel(edit.comment.code)}`
+        ? `Edit comment on ${linesLabel((commentById(edit.comment.id) ?? edit.comment).code)}`
         : whereOf(edit.comment),
       blocked,
     ),
@@ -510,7 +511,8 @@ function showRows(file: FileEntry, l: Loaded, target: Target): void {
   const marks = l.marks.get(place.flow ?? '') ?? []
   let first = 0
   if (typeof target === 'object') {
-    first = target.rows === l.rows ? target.top : (sameRow(target.rows, target.top, l.rows) ?? 0)
+    first = target.rows === l.rows ? target.top : placeAgain(target.rows, target.top, l.rows)
+    if (target.rows !== l.rows) movePick(target.rows, l.rows)
   }
   let { items } = laidOut(l)
   const top = items.at[itemOfRow(items, first)]
@@ -546,7 +548,7 @@ function showRows(file: FileEntry, l: Loaded, target: Target): void {
 
   if (typeof target === 'object') {
     const same = target.rows === l.rows
-    const row = same ? target.active : (sameRow(target.rows, target.active, l.rows) ?? first)
+    const row = same ? target.active : placeAgain(target.rows, target.active, l.rows)
     drawn.active = itemOfRow(items, row)
     code.scrollTop = items.top[itemOfRow(items, first)] + target.past
     code.scrollLeft = target.left
@@ -600,7 +602,7 @@ async function drawFile(target: Target): Promise<void> {
     return
   }
   const file = fileAt(place.file)
-  $('file-head').innerHTML = file ? panes.fileHeadHtml(file) : ''
+  drawFileHead()
   if (!file) return showInstead(noteHtml('This review has no files.'))
   if (!file.rows) return showInstead(noteHtml(noRows(file)))
   const has = loaded.get(file.path)
@@ -621,6 +623,14 @@ async function drawFile(target: Target): Promise<void> {
   } finally {
     clearTimeout(slow)
   }
+}
+
+const outdatedHere = (file: FileEntry | undefined): Comment[] =>
+  file && review ? outdatedOf(here?.feedback.data?.comments ?? [], review, file) : []
+function drawFileHead(): void {
+  const file = fileAt(place.file)
+  const html = file ? panes.fileHeadHtml(file, outdatedHere(file).length) : ''
+  keepingFocus(() => setHtml($('file-head'), html))
 }
 
 /** Draws the code again after its items changed (a fold, the font), with the view where it is. */
@@ -715,6 +725,7 @@ function setView(next: panes.TabView, restore = true): void {
   if (tabView === 'code') {
     kept = anchorNow()
     pick = null
+    closeOutdated()
     hidePickButton()
   } else void here?.feedback.flush()
   tabView = next
@@ -734,17 +745,11 @@ function drawDrafts(): void {
   const feedback = here?.feedback
   if (!feedback || !review) return
   const cards: Card[] = []
-  const draft = feedback.draft
-  if (draft && draft.diff !== review.diff) {
-    const l = loaded.get(draft.file)
-    if (!fileAt(draft.file) || (l && !draftRange(l, draft.file)))
-      cards.push(
-        draftCard(
-          'These lines changed in an update. Select lines again to move this comment to them.',
-        ),
-      )
-  }
-  cards.push(...strayEdits((c) => !c || !isCurrent(c)))
+  if (feedback.draft && feedback.draft.diff !== review.diff)
+    cards.push(draftCard('These lines changed. Select lines again to move this comment to them.'))
+  // The dialog has the edits of the comments it lists.
+  const listed = new Set(outdatedShown.map((c) => c.id))
+  cards.push(...strayEdits((c) => !c || (!isCurrent(c, review) && !listed.has(c.id))))
   reconcile($('drafts'), cards)
 }
 /** The edits of comments that `without` says have no box of their own. */
@@ -761,6 +766,24 @@ function strayEdits(without: (now: Comment | undefined) => boolean): Card[] {
   })
 }
 
+/** A comment with its code, as the Comments view and the outdated ones' dialog list it. */
+function entryCard(c: Comment, rows?: number): Card {
+  const edit = here!.feedback.edits.get(c.id)
+  const current = isCurrent(c, review)
+  const marks = {
+    // An outdated comment's lines are not those of the file any more.
+    open: current && fileOpens(c.file),
+    confirming: confirming === c.id,
+    current,
+    rows,
+  }
+  return {
+    key: `c:${c.id}`,
+    html: entryHtml(c, marks, edit ? editorHtml(c.id, 'Save') : ''),
+    patch: edit && ((el) => patchEditor(el, edit, whereOf(c))),
+  }
+}
+
 function drawComments(): void {
   const feedback = here!.feedback
   const data = feedback.data
@@ -775,19 +798,7 @@ function drawComments(): void {
   )
   const cards = byFile(data.comments).flatMap(([file, comments]): Card[] => [
     { key: `file:${file}`, html: fileGroupHtml(file) },
-    ...comments.map((c): Card => {
-      const edit = feedback.edits.get(c.id)
-      const marks = {
-        open: fileOpens(c.file),
-        confirming: confirming === c.id,
-        current: isCurrent(c),
-      }
-      return {
-        key: `c:${c.id}`,
-        html: entryHtml(c, marks, edit ? editorHtml(c.id, 'Save') : ''),
-        patch: edit && ((el) => patchEditor(el, edit, whereOf(c))),
-      }
-    }),
+    ...comments.map((c) => entryCard(c)),
   ])
   reconcile($('comment-list'), cards.length ? cards : [{ key: 'none', html: noCommentsHtml() }])
 }
@@ -806,7 +817,85 @@ function keepingDraft(draw: () => void): void {
   next?.setSelectionRange(at[0], at[1])
 }
 const inView = (selector: string) =>
-  [...document.querySelectorAll<HTMLElement>(selector)].find((el) => el.offsetParent) ?? null
+  [
+    ...(outdatedShown.length ? $('outdated') : document).querySelectorAll<HTMLElement>(selector),
+  ].find((el) => el.offsetParent) ?? null
+
+/* The outdated comments of the file on screen, in a dialog: they have no line of the code to be
+   under. */
+
+let outdatedShown: Comment[] = []
+function drawOutdated(): void {
+  if (!outdatedShown.length) return
+  outdatedShown = outdatedHere(fileAt(place.file))
+  if (tabView !== 'code' || !outdatedShown.length) return closeOutdated()
+  $('outdated-title').textContent =
+    `${count(outdatedShown.length, 'outdated comment')} on ${baseName(place.file!)}`
+  reconcile(
+    $('outdated-list'),
+    outdatedShown.map((c) => entryCard(c, OUTDATED_ROWS)),
+  )
+}
+function openOutdated(): void {
+  outdatedShown = outdatedHere(fileAt(place.file))
+  if (!outdatedShown.length) return
+  confirming = null
+  $('outdated').hidden = false
+  drawOutdated()
+  drawDrafts()
+  $('outdated-body').scrollTop = 0
+  $('outdated-box').focus({ preventScroll: true })
+}
+/** A text being edited stays: it is over the code while the dialog is closed. */
+function closeOutdated(): void {
+  if ($('outdated').hidden) return
+  const held = $('outdated').contains(document.activeElement)
+  outdatedShown = []
+  confirming = null
+  $('outdated').hidden = true
+  reconcile($('outdated-list'), [])
+  if (tabView !== 'code') return
+  drawDrafts()
+  if (!held) return
+  const button = $('file-head').querySelector<HTMLElement>('[data-action="outdated"]')
+  ;(button ?? code).focus({ preventScroll: true })
+}
+$('file-head').addEventListener('click', (e) => {
+  if (attr(e, 'action') === 'outdated') openOutdated()
+})
+$('outdated-close').addEventListener('click', closeOutdated)
+$('outdated').addEventListener('click', (e) => {
+  if (backdropCloses(e.target === $('outdated-backdrop'), false)) closeOutdated()
+})
+// Before the page's own keys, which do nothing under a dialog.
+document.addEventListener(
+  'keydown',
+  (e) => {
+    if ($('outdated').hidden) return
+    const box = $('outdated-box')
+    const at = document.activeElement as HTMLElement | null
+    const does = modalKey(e.key, e.ctrlKey || e.metaKey || e.altKey, box.contains(at))
+    if (does === 'tab') {
+      const all = [...box.querySelectorAll<HTMLElement>('button, textarea')].filter(
+        (el) => el.offsetParent && !(el as HTMLButtonElement).disabled,
+      )
+      const next = trapTab(all.length, all.indexOf(at!), e.shiftKey)
+      if (next === null) return
+      ;(all[next] ?? box).focus()
+      e.preventDefault()
+    } else if (does === 'ignore' && !inField(e.target)) {
+      e.preventDefault()
+      e.stopPropagation()
+    } else if (at === box) {
+      const body = $('outdated-body')
+      const by = pagingKey(e.key, body.clientHeight)
+      if (by === null) return
+      body.scrollTop = by === 'start' ? 0 : by === 'end' ? body.scrollHeight : body.scrollTop + by
+      e.preventDefault()
+    }
+  },
+  true,
+)
 
 /** What the reviewer added, or a text of theirs, changed. */
 function noted(): void {
@@ -825,7 +914,9 @@ function noted(): void {
           relayout()
         }
       }
+      drawFileHead()
       drawDrafts()
+      drawOutdated()
     } else drawComments()
   })
   const { failure, error } = here.feedback
@@ -841,6 +932,15 @@ function noted(): void {
 let pick: { anchor: number; end: number } | null = null
 const picking = (): Range | null =>
   pick && [Math.min(pick.anchor, pick.end), Math.max(pick.anchor, pick.end)]
+
+/** Follows the selected rows into a new version of the file, or drops them when they changed. */
+function movePick(before: readonly Row[], rows: readonly Row[]): void {
+  if (!pick) return
+  const { anchor, end } = pick
+  const [a, b] = [placeAgain(before, anchor, rows), placeAgain(before, end, rows)]
+  const same = a - b === anchor - end && rows[a]?.[3] === before[anchor]?.[3]
+  pick = same && rows[b]?.[3] === before[end]?.[3] ? { anchor: a, end: b } : null
+}
 
 function markPicked(): void {
   if (!drawn) return
@@ -1044,11 +1144,16 @@ async function commentAct(act: string, card: string, button: Element): Promise<v
     if (await feedback.removeComment(c.id)) say('Comment deleted')
     noted()
     if (document.activeElement === document.body)
-      (tabView === 'code' ? code : $(`view-${tabView}`)).focus({ preventScroll: true })
+      (outdatedShown.length
+        ? $('outdated-box')
+        : tabView === 'code'
+          ? code
+          : $(`view-${tabView}`)
+      ).focus({ preventScroll: true })
   }
 }
 
-for (const box of [noteBox, $('drafts'), $('list-drafts'), $('comment-list')]) {
+for (const box of [noteBox, $('drafts'), $('list-drafts'), $('comment-list'), $('outdated-list')]) {
   box.addEventListener('click', (e) => {
     const button = (e.target as Element).closest('[data-act]')
     if (button && here) void commentAct(button.getAttribute('data-act')!, cardOf(button), button)
@@ -1132,6 +1237,7 @@ function move(was: Where, cause: Cause): void {
   // A step or file chosen in the sidebar is shown: the code comes forward.
   if (cause === 'there' && (step || was.file !== place.file || place.ref !== null))
     setView('code', false)
+  if (was.file !== place.file) closeOutdated()
   if (step) drawWalk()
   if (flow) drawTree()
   else markTree()
@@ -1149,7 +1255,7 @@ function move(was: Where, cause: Cause): void {
 async function showRef(n: number): Promise<void> {
   const ref = here?.step?.refs[n]
   const file = ref && fileAt(ref.file)
-  if (!ref || !file) return drawFile('step')
+  if (!ref || ref.diff || !file) return drawFile('step')
   let row = 0
   try {
     row = refRanges(await here!.rows(file), ref)[0]?.[0] ?? 0
@@ -1241,10 +1347,12 @@ function draw(state: State, fresh: boolean): void {
   const none = !state.review
   $('reviews').hidden = !none
   $('notice').innerHTML = state.review && state.error ? errorHtml(state.error, 'retry') : ''
+  watch.follow()
   if (!state.review) {
     review = null
     drawn = null
     loaded.clear()
+    closeOutdated()
     showView()
     $('failure').innerHTML = ''
     setHtml($('head'), '<h1 class="head-title">Flow Review</h1>')
@@ -1279,7 +1387,11 @@ function draw(state: State, fresh: boolean): void {
     if (file) loaded.set(path, { ...prepare(file, l.rows), opened: l.opened })
   }
   drawTree()
+  // The reader stays on a file that was renamed too.
+  if (anchor && anchor.path !== place.file && fileAt(place.file)?.old === anchor.path)
+    anchor.path = place.file!
   const stays = anchor && anchor.path === place.file && before
+  if (!stays) pick = null
   if (stays) void drawFile(anchor)
   else if (place.ref !== null) void showRef(place.ref)
   else void drawFile('step')
@@ -1291,6 +1403,34 @@ function draw(state: State, fresh: boolean): void {
         : `Showing the review ${state.review.title}`,
     )
 }
+
+/* The strip that tells the code has changed, and Refresh. */
+
+const watch = createWatch(
+  ask,
+  () => here && { root: here.root, review: here.review, load: () => here!.load() },
+  () => setHtml($('stale'), panes.staleHtml(watch.state)),
+)
+const look = (soon = false) => {
+  if (!hidden()) void watch.look(soon)
+}
+setInterval(() => look(), 1000)
+document.addEventListener('visibilitychange', () => look(true))
+addEventListener('focus', () => look(true))
+$('stale').addEventListener('click', async (e) => {
+  if (attr(e, 'action') !== 'refresh') return
+  say('Refreshing')
+  const done = await watch.refresh()
+  if (done) {
+    const all = here?.feedback.data?.comments ?? []
+    const lost = all.filter((c) => !isCurrent(c, review)).length
+    say(`Refreshed. ${count(lost, 'comment')} outdated`)
+  }
+  // The button that held the focus was drawn again, or is gone.
+  if (document.activeElement !== document.body) return
+  const button = $('stale').querySelector<HTMLElement>('button')
+  ;(button ?? (tabView === 'code' ? code : $(`view-${tabView}`))).focus({ preventScroll: true })
+})
 
 const menus = createMenus()
 menus.define('reviews', () => {
@@ -1545,6 +1685,10 @@ addEventListener('resize', syncFiles)
 
 document.addEventListener('keydown', (e) => {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !here || !review) return
+  if (!$('outdated').hidden) {
+    if (e.key === 'Escape') closeOutdated()
+    return
+  }
   if (tabView !== 'code' || inField(e.target)) return
   if (walkKey(e, here)) e.preventDefault()
   else if (e.key === 'r') toggleMark(here)

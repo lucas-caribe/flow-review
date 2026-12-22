@@ -2,7 +2,8 @@
 // selected step; the sidebar's overview, flows, chart and step. ui/diff.ts draws the code.
 import type { Marking } from './comments'
 import type { FileEntry, Requirement, RequirementStatus, Review, Step } from '../src/protocol'
-import { baseName, count, type View } from './model'
+import { baseName, count, isOutdated, type View } from './model'
+import type { Stale } from './stale'
 import { layout, layoutIn, NODE } from './layout'
 import type { TreeRow } from './tree'
 import { fileNotes } from './diff'
@@ -57,6 +58,23 @@ export function markHtml(mark: Marking): string {
   return `<button class="btn outline mark" type="button" data-action="mark" aria-pressed="${on}" aria-keyshortcuts="r" aria-label="${name}" title="${name} (r)">${on ? ICON.checkCircle : ICON.circle}<span class="mark-name">${name}</span></button>${mark === 'earlier' ? `<span class="earlier" title="Reviewed on an earlier version">${ICON.later}<span>Reviewed on an earlier version</span></span>` : ''}`
 }
 
+/** The strip under the header while the code is not the one the review is about. */
+export function staleHtml(stale: Stale): string {
+  if (stale.is === 'same') return ''
+  const busy = stale.is === 'refreshing'
+  const button = `<button class="btn outline" type="button" data-action="refresh"${busy ? ' disabled' : ''}>${busy ? '<span class="spinner"></span>Refreshing' : `${ICON.refresh}Refresh`}</button>`
+  const failed =
+    stale.is === 'failed'
+      ? `<span class="stale-error" role="alert">Not refreshed: ${esc(stale.error)}</span>`
+      : ''
+  return `<div class="stale-in"><span class="stale-text"><span>The code has changed since this review.</span>${failed}</span>${button}</div>`
+}
+
+/** Marks what has lost its code. */
+export const outdatedTag = (title: string): string =>
+  `<span class="tag is-outdated" title="${esc(title)}">Outdated</span>`
+const STEP_OUTDATED = 'Code of this step changed since the review'
+
 /** The header: the title, or the picker when the workspace has several reviews, then the views. */
 export function headHtml(
   review: Review,
@@ -85,7 +103,8 @@ export function walkHtml(
   const named = step
     ? `<span class="walk-step" title="${esc(step.label)}">${v.leftOut ? '' : `${i + 1}. `}${esc(step.label)}</span>`
     : '<span class="walk-step muted">This flow has no steps</span>'
-  return `<button class="picker" type="button" data-menu="flows" aria-haspopup="listbox" aria-expanded="false" title="${esc(v.name)}"><span class="flow-num">${at}</span><span class="picker-label">${esc(v.name)}</span>${ICON.chevron}</button>${moveHtml('prev', v)}${moveHtml('next', v)}${named}${step ? `<span class="walk-at">${v.leftOut ? 'File' : 'Step'} ${i + 1} of ${v.steps.length}</span>` : ''}${step && mark && !v.leftOut ? `<span class="walk-mark">${markHtml(mark)}</span>` : ''}${panel ? `<button class="btn outline walk-panel" type="button" data-action="panel" title="Show the overview and the flows in the sidebar">${ICON.panel}Show flows</button>` : ''}`
+  const outdated = step && isOutdated(step) ? outdatedTag(STEP_OUTDATED) : ''
+  return `<button class="picker" type="button" data-menu="flows" aria-haspopup="listbox" aria-expanded="false" title="${esc(v.name)}"><span class="flow-num">${at}</span><span class="picker-label">${esc(v.name)}</span>${ICON.chevron}</button>${moveHtml('prev', v)}${moveHtml('next', v)}${named}${outdated}${step ? `<span class="walk-at">${v.leftOut ? 'File' : 'Step'} ${i + 1} of ${v.steps.length}</span>` : ''}${step && mark && !v.leftOut ? `<span class="walk-mark">${markHtml(mark)}</span>` : ''}${panel ? `<button class="btn outline walk-panel" type="button" data-action="panel" title="Show the overview and the flows in the sidebar">${ICON.panel}Show flows</button>` : ''}`
 }
 const MOVES = {
   prev: ['Previous step', ICON.chevronLeft, 'left arrow or k'],
@@ -246,11 +265,12 @@ export function chartHtml(
         `Step ${i + 1} of ${v.steps.length}: ${s.label}`,
         KIND[s.kind].name,
         CHANGE[s.change],
+        ...(isOutdated(s) ? ['Outdated'] : []),
         ...(next.length ? [`leads to ${next.join(', ')}`] : []),
       ].join('. ')
       const on = s.id === selected
       const read = !!done?.has(s.id)
-      return `<button class="node is-${s.change} kind-${s.kind}${read ? ' is-done' : ''}" type="button" data-step="${esc(s.id)}" data-said="${esc(said)}" aria-pressed="${on}" tabindex="${on || (!selected && !i) ? 0 : -1}" aria-label="${esc(read ? `${said}. Reviewed` : said)}" title="${esc(s.label)}" style="left:${p.x}px;top:${p.y}px;width:${width}px"><svg class="node-shape" viewBox="0 0 ${width} ${NODE.height}" aria-hidden="true">${shape(s, width)}</svg><span class="node-num">${v.leftOut ? ICON.warn : i + 1}</span><span class="node-label">${esc(s.label)}</span><span class="node-kind">${MARKED.has(s.kind) ? KIND[s.kind].icon : ''}</span>${s.change === 'new' ? '<span class="node-new">New</span>' : ''}<span class="node-done">${ICON.check}</span></button>`
+      return `<button class="node is-${s.change} kind-${s.kind}${read ? ' is-done' : ''}" type="button" data-step="${esc(s.id)}" data-said="${esc(said)}" aria-pressed="${on}" tabindex="${on || (!selected && !i) ? 0 : -1}" aria-label="${esc(read ? `${said}. Reviewed` : said)}" title="${esc(s.label)}" style="left:${p.x}px;top:${p.y}px;width:${width}px"><svg class="node-shape" viewBox="0 0 ${width} ${NODE.height}" aria-hidden="true">${shape(s, width)}</svg><span class="node-num">${v.leftOut ? ICON.warn : i + 1}</span><span class="node-label">${esc(s.label)}</span><span class="node-kind">${MARKED.has(s.kind) ? KIND[s.kind].icon : ''}</span>${isOutdated(s) ? '<span class="node-new is-outdated">Outdated</span>' : s.change === 'new' ? '<span class="node-new">New</span>' : ''}<span class="node-done">${ICON.check}</span></button>`
     })
     .join('')
   return `<div class="chart-in ${flowClass(v)}" role="group" aria-label="${esc(`Steps of ${v.name}`)}" style="width:${c.width}px;height:${c.height}px"><svg class="edges" width="${c.width}" height="${c.height}" aria-hidden="true"><defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 8 4 0 8Z" fill="context-stroke"/></marker></defs>${lines}</svg>${labels}${nodes}</div>`
@@ -272,6 +292,8 @@ export function stepHtml(
       const [a, b] = r.lines
       const lines = a === b ? `${a}` : `${a}-${b}`
       const old = r.side === 'old' ? ' before' : ''
+      if (r.diff)
+        return `<li class="ref"><span class="ref-code is-outdated" title="${esc(r.file)}"><span class="ref-file">${esc(baseName(r.file))}</span><span class="ref-lines">was ${old ? 'old ' : ''}${lines}</span></span>${outdatedTag('These lines changed since the review')}</li>`
       const open =
         file?.status === 'deleted'
           ? '<span class="ref-note">Deleted, no file to open</span>'
@@ -281,8 +303,8 @@ export function stepHtml(
     .join('')
   const kind = v.leftOut
     ? `<span class="step-kind">${ICON.warn}Not in any flow</span>`
-    : `<span class="step-kind">${KIND[step.kind].icon}${KIND[step.kind].name}</span><span class="tag is-${step.change}">${CHANGE[step.change]}</span>`
-  return `<div class="step-top">${kind}<span class="step-at">${v.leftOut ? 'File' : 'Step'} ${i + 1} of ${v.steps.length}</span>${moveHtml('prev', v)}${moveHtml('next', v)}</div><h3 class="step-title">${esc(step.label)}</h3>${v.leftOut ? '' : `<div class="step-mark" id="step-mark">${mark ? markHtml(mark) : ''}</div>`}${step.note ? `<p>${richHtml(step.note)}</p>` : ''}${exampleHtml(step.example)}${step.check ? `<p class="check"><span class="check-label">Check</span>${richHtml(step.check)}</p>` : ''}${refs ? `<ul class="refs" aria-label="Code of this step">${refs}</ul>` : '<p class="muted">This step points at no code.</p>'}`
+    : `<span class="step-kind">${KIND[step.kind].icon}${KIND[step.kind].name}</span><span class="tag is-${step.change}">${CHANGE[step.change]}</span>${isOutdated(step) ? outdatedTag(STEP_OUTDATED) : ''}`
+  return `<div class="step-top">${kind}<span class="step-go"><span class="step-at">${v.leftOut ? 'File' : 'Step'} ${i + 1} of ${v.steps.length}</span>${moveHtml('prev', v)}${moveHtml('next', v)}</span></div><h3 class="step-title">${esc(step.label)}</h3>${v.leftOut ? '' : `<div class="step-mark" id="step-mark">${mark ? markHtml(mark) : ''}</div>`}${step.note ? `<p>${richHtml(step.note)}</p>` : ''}${exampleHtml(step.example)}${step.check ? `<p class="check"><span class="check-label">Check</span>${richHtml(step.check)}</p>` : ''}${refs ? `<ul class="refs" aria-label="Code of this step">${refs}</ul>` : '<p class="muted">This step points at no code.</p>'}`
 }
 
 const LETTER: Record<FileEntry['status'], [letter: string, name: string]> = {
@@ -330,11 +352,11 @@ export function treeHtml(rows: readonly TreeRow[], m: TreeMarks): string {
     .join('')
 }
 
-/** The header over the diff. */
-export function fileHeadHtml(file: FileEntry): string {
+/** The header over the diff. `outdated`: how many comments of the file have no place in it. */
+export function fileHeadHtml(file: FileEntry, outdated = 0): string {
   const cut = file.path.lastIndexOf('/') + 1
   const notes = fileNotes(file)
-  return `<h2 class="file-name" title="${esc(file.path)}">${cut ? `<span class="file-folder">${esc(file.path.slice(0, cut))}</span>` : ''}<span class="file-base">${esc(file.path.slice(cut))}</span></h2><span class="file-counts"><span class="is-add">+${number(file.added)}</span> <span class="is-del">-${number(file.removed)}</span></span>${notes.length ? `<span class="file-notes" title="${esc(notes.join(', '))}">${esc(notes.join(', '))}</span>` : ''}`
+  return `<h2 class="file-name" title="${esc(file.path)}">${cut ? `<span class="file-folder">${esc(file.path.slice(0, cut))}</span>` : ''}<span class="file-base">${esc(file.path.slice(cut))}</span></h2><span class="file-counts"><span class="is-add">+${number(file.added)}</span> <span class="is-del">-${number(file.removed)}</span></span>${notes.length ? `<span class="file-notes" title="${esc(notes.join(', '))}">${esc(notes.join(', '))}</span>` : ''}${outdated ? `<button class="btn outline file-outdated" type="button" data-action="outdated" aria-haspopup="dialog" title="Comments whose code changed since they were made">${ICON.chat}${count(outdated, 'outdated', 'outdated')}</button>` : ''}`
 }
 
 const bars = (widths: number[]) =>

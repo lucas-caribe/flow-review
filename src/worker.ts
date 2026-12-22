@@ -23,12 +23,16 @@ import { findOrcaCli, lineNumber, openInOrca, openPanel, workingFile } from './o
 import type {
   AnswerInput,
   AnswerResult,
+  ChangedInput,
+  ChangedResult,
   FeedbackPost,
   HereResult,
   OpenFileInput,
   OpenFileResult,
   OpenTabInput,
   OpenTabResult,
+  RefreshInput,
+  RefreshResult,
   StampResult,
 } from './protocol'
 import { createReads, reviewId } from './reviews'
@@ -215,6 +219,17 @@ export default function activate(
     orca.panels.post('review.feedback', { root, id } satisfies FeedbackPost)
     return { saved: true }
   })
+  orca.panels.handle('review.changed', async (input): Promise<ChangedResult> => {
+    const { id } = (input ?? {}) as Partial<ChangedInput>
+    return { changed: await reads.changed(reviewId(id)) }
+  })
+  orca.panels.handle('review.refresh', async (input): Promise<RefreshResult> => {
+    const { root, id } = (input ?? {}) as Partial<RefreshInput>
+    rootOf(root)
+    await reads.refresh(reviewId(id))
+    return { refreshed: true }
+  })
+  orca.panels.handle('review.place', (input) => reads.place(input))
   orca.panels.handle('review.openFile', async (input): Promise<OpenFileResult> => {
     const asked = (input ?? {}) as Partial<OpenFileInput>
     const line = lineNumber(asked.line)

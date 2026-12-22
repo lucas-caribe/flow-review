@@ -1,7 +1,7 @@
 // Where comments belong in a diff, and how they are named (ui/comments.ts).
 import { assert, test } from 'orca/testing'
-import type { Comment, Row } from '../src/protocol'
-import { byFile, contextOf, findCode, linesLabel, marking, placeComments } from './comments'
+import type { Comment, FileEntry, Row } from '../src/protocol'
+import { byFile, contextOf, linesLabel, marking, outdatedOf, placeComments } from './comments'
 import { itemOfRow, itemsOf } from './diff'
 import type { View } from './model'
 
@@ -28,10 +28,26 @@ test('a comment is placed on the rows that hold its code', () => {
   assert.equal(placeComments(rows, [gone]).size, 0)
 })
 
-test('code is found again only where it is exactly once', () => {
-  assert.equal(findCode(rows, rows.slice(1, 4)), 1)
-  assert.equal(findCode(rows, [[' ', 7, 7, 'a']]), null)
-  assert.equal(findCode(rows, [[' ', 1, 1, 'gone']]), null)
+test('a comment covers the rows between its lines, also one deleted there since', () => {
+  const split = { ...comment('x', 0, 0), code: [rows[0], rows[2]] } as Comment
+  assert.deepEqual(placeComments(rows, [split]).get('x'), [0, 2])
+})
+
+test('the outdated comments of a file are those of another diff, also under its former path', () => {
+  const on = (id: string, file: string, diff: string, line = 1) =>
+    ({ ...comment(id, 0, 0, file), diff, lines: [line, line] }) as Comment
+  const files = [
+    { path: 'new.py', old: 'old.py' },
+    { path: 'b.py', old: null },
+  ] as FileEntry[]
+  const all = [on('a', 'old.py', '1', 9), on('b', 'new.py', '1'), on('c', 'new.py', '2')]
+  const of = (file: FileEntry, list = files) =>
+    outdatedOf([...all, on('d', 'gone.py', '1')], { diff: '2', files: list }, file).map((c) => c.id)
+  assert.deepEqual(of(files[0]), ['b', 'a'])
+  assert.deepEqual(of(files[1]), [])
+  // Another file has the former path now.
+  const taken = { path: 'old.py', old: null } as FileEntry
+  assert.deepEqual(of(files[0], [...files, taken]), ['b'])
 })
 
 test('lines are named as the prompt names them', () => {

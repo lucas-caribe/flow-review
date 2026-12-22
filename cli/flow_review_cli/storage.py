@@ -255,23 +255,33 @@ def create(review, packed):
     return review
 
 
-def update(review_id, review, packed):
-    """Replaces what the agent wrote in a review, and its diff. feedback.json is not opened for
-    writing. review.json names the diff to read, so replacing it is the moment the update happens."""
-    with lock():
-        folder = review_folder(review_id)
-        path = os.path.join(folder, "review.json")
-        before = read_json(path)
-        clean(folder)
-        clean(os.path.join(folder, "diffs"))
-        head = {"format": FORMAT, "id": review_id, "created": before["created"], "updated": now()}
-        review = {**head, "diff": write_diff(folder, packed), **review}
-        write_json(path, review)
-        drop_diffs(folder, review["diff"])
-    return review
+def replace(folder, before, after, packed, feedback, moved, always=False):
+    """Replaces the review `before` with `after` and its feedback with `moved`, under the store's
+    lock, writing only what differs (`always`: the review too). `packed` is its new diff, None when it
+    keeps its own; `feedback` is None when it cannot be read, and is then left alone. The feedback
+    goes first: until review.json is replaced the review is still on the old diff, so a refresh does
+    the rest of an interrupted write. Answers (the review, whether anything changed)."""
+    review_changed = always or after != before or (packed and packed[0] != before["diff"])
+    if not review_changed and moved == feedback:
+        return before, False
+    clean(folder)
+    clean(os.path.join(folder, "diffs"))
+    if packed:
+        after["diff"] = write_diff(folder, packed)
+    if after["diff"] != before["diff"]:
+        after["previous"] = before["diff"]
+    elif "previous" in before:
+        after["previous"] = before["previous"]
+    if moved != feedback:
+        write_json(os.path.join(folder, "feedback.json"), moved)
+    if review_changed:
+        after["updated"] = now()
+        write_json(os.path.join(folder, "review.json"), after)
+    drop_diffs(folder, after)
+    return after, True
 
 
-def drop_diffs(folder, current):
+def drop_diffs(folder, review):
     """Removes the diffs that neither the review nor its feedback names. When the feedback cannot be
     read, all of them stay."""
     try:
@@ -281,9 +291,11 @@ def drop_diffs(folder, current):
     marks = [m for steps in feedback["reviewed"].values() for m in steps.values()]
     entries = [*feedback["comments"], *feedback["tests"].values(), *marks]
     named = {e.get("diff") for e in entries if isinstance(e, dict)}
+    refs = [r for f in review["flows"] for s in f["steps"] for r in s["refs"]]
+    named |= {review["diff"], review.get("previous"), *(r.get("diff") for r in refs)}
     diffs = os.path.join(folder, "diffs")
     for name in os.listdir(diffs):
-        if DIFF_ID.fullmatch(name) and name != current and name not in named:
+        if DIFF_ID.fullmatch(name) and name not in named:
             shutil.rmtree(os.path.join(diffs, name), ignore_errors=True)
 
 

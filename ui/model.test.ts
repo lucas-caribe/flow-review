@@ -2,12 +2,15 @@
 import { assert, test } from 'orca/testing'
 import type { FileEntry, Flow, Ref, Review, Row, Step } from '../src/protocol'
 import {
+  LEFT_OUT,
+  filesOf,
   inRanges,
+  isOutdated,
   joined,
   keepPlace,
-  LEFT_OUT,
   leftOutRanges,
   openLines,
+  placeAgain,
   refRanges,
   sameRow,
   stepRanges,
@@ -160,4 +163,29 @@ test('a row is found again by its text, the closest one when several have it', (
   assert.equal(sameRow(before, 3, rowsOf('+0', ' a', ' }', ' b', ' }', '+c')), 4)
   assert.equal(sameRow(before, 4, rowsOf(' a', ' c')), null)
   assert.equal(sameRow(before, 2, before), 2)
+})
+
+test('an outdated reference takes no rows and names no file, and marks its step', () => {
+  const lost = { ...ref(1, 1), diff: '0000000000000000' }
+  const s = step('s', lost, ref(2, 2, 'new', 'b.py'))
+  assert.deepEqual(stepRanges(ROWS, s, 'a.py'), [])
+  assert.deepEqual(filesOf(s), ['b.py'])
+  assert.deepEqual([isOutdated(s), isOutdated(step('t', ref(1, 1)))], [true, false])
+})
+
+test('the reader stays on a file that was renamed', () => {
+  const files = [file('new.py', { old: 'a.py', status: 'renamed' }), file('b.py')]
+  const views = viewsOf(review([flow('f', step('s', ref(1, 1, 'new', 'b.py')))]))
+  const place = keepPlace({ flow: 'f', step: 's', file: 'a.py' }, views, files)
+  assert.equal(place.file, 'new.py')
+})
+
+test('the reader stays at the same code when lines come and go around it', () => {
+  const before = rowsOf(' a', ' ', ' b', ' ', ' c', ' ', ' d')
+  const after = rowsOf('+x', ' ', ' a', ' ', '+y', ' ', ' c', ' ', ' d')
+  // The blank line under `b` is known by `c`; `b` is gone, and its place is over `c` too.
+  assert.equal(placeAgain(before, 3, after), 5)
+  assert.equal(placeAgain(before, 2, after), 4)
+  assert.equal(placeAgain(before, 6, after), 8)
+  assert.equal(placeAgain(before, 5, rowsOf('+1', '+2')), 1)
 })

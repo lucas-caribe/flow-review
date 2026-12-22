@@ -8,6 +8,9 @@ import type {
   Comment,
   Feedback,
   FeedbackPost,
+  PlaceInput,
+  PlaceResult,
+  Review,
   Row,
   TestEntry,
   TestResult,
@@ -107,6 +110,9 @@ function applied(change: Change): Apply {
   }
 }
 
+/** How long comments placed in a diff that is not on screen wait for it. */
+const AHEAD_MS = 5000
+
 /** `changed` runs after anything a page draws from this changed. */
 export function createFeedback(ask: Ask, root: string, changed: () => void) {
   let review: string | null = null
@@ -125,7 +131,24 @@ export function createFeedback(ask: Ask, root: string, changed: () => void) {
   const queue = new Map<string, Promise<unknown>>()
   const savers = new Map<string, Saver>()
   const adds = new Map<string, NewDraft>()
+  /** What was read for a diff of the review that is not on screen yet. */
+  let coming: { review: string; diff: string; stored: Feedback; written: number } | null = null
+  /** Where the lines of a draft are in another diff: null while they have no place there. */
+  const places = new WeakMap<NewDraft, { of: string; diff: string; place: PlaceResult['place'] }>()
   const edits = new Map<string, Map<string, EditDraft>>()
+  /** The diff on screen. */
+  let shown: string | null = null
+  /** The version of the feedback that waits for its diff. */
+  let ahead: string | null = null
+
+  /** A refresh stores the feedback before the review that names its diff: whether `next` has moved a
+   * comment of the diff on screen to another one. */
+  const isAhead = (next: Feedback): boolean => {
+    const now = new Map(next.comments.map((c) => [c.id, c.diff]))
+    return !!stored?.comments.some(
+      (c) => c.diff === shown && now.has(c.id) && now.get(c.id) !== shown,
+    )
+  }
 
   async function read(): Promise<void> {
     const id = review
@@ -134,13 +157,48 @@ export function createFeedback(ask: Ask, root: string, changed: () => void) {
     try {
       const got = await readDocument(ask, 'review.feedback', { id })
       if (id !== review || before !== written) return
-      stored = got.value as Feedback
+      const next = got.value as Feedback
+      if (ahead !== got.version && isAhead(next)) {
+        // Shown without its diff when that never comes: the refresh was cut short.
+        ahead = got.version
+        setTimeout(() => id === review && void reload(), AHEAD_MS)
+        return
+      }
+      stored = next
       error = null
     } catch (e) {
       if (id !== review) return
       error = messageOf(e)
     }
     changed()
+  }
+
+  const selected = (d: NewDraft) => `${d.diff} ${d.file} ${d.first} ${d.last}`
+  /** Asks where the draft's lines are in the diff of `next`. */
+  async function findDraft({ id, diff }: Pick<Review, 'id' | 'diff'>): Promise<void> {
+    const draft = adds.get(id)
+    if (!draft || draft.saving || draft.diff === diff) return
+    const of = selected(draft)
+    const { file, first, last } = draft
+    const input: PlaceInput = { id, diff: draft.diff, file, rows: [first, last] }
+    // The diff can be gone from the store: the lines have no place then.
+    const { place } = (await ask('review.place', input).catch(() => ({
+      place: null,
+    }))) as PlaceResult
+    places.set(draft, { of, diff, place: place?.diff === diff ? place : null })
+  }
+  /** Moves the draft to the place found for it in `diff`; false when none was looked for. */
+  function moveDraft({ id, diff }: Pick<Review, 'id' | 'diff'>): boolean {
+    const draft = adds.get(id)
+    if (!draft || draft.saving || draft.diff === diff) return true
+    const found = places.get(draft)
+    if (found?.diff !== diff || found.of !== selected(draft)) return false
+    const { place } = found
+    if (place) {
+      const [first, last] = place.rows
+      Object.assign(draft, { diff, file: place.file, first, last, code: place.code })
+    }
+    return true
   }
 
   /** Reads the feedback again. Reads go one after another, so an older one never replaces a newer;
@@ -265,6 +323,36 @@ export function createFeedback(ask: Ask, root: string, changed: () => void) {
       changed()
       void reload()
     },
+    /** Reads what goes with a new diff of the review on screen: its comments as they are placed there,
+     * and where the lines of the draft are. */
+    async prepare(next: Review): Promise<void> {
+      const before = written
+      const [got] = await Promise.all([
+        readDocument(ask, 'review.feedback', { id: next.id }).catch(() => null),
+        findDraft(next),
+      ])
+      coming = got && {
+        review: next.id,
+        diff: next.diff,
+        stored: got.value as Feedback,
+        written: before,
+      }
+    },
+    /** The review came on screen: what was read for its diff counts from now on. */
+    arrive(now: Review): void {
+      shown = now.diff
+      if (coming?.review === now.id && coming.diff === now.diff && coming.written === written) {
+        stored = coming.stored
+        error = null
+        // A read that began before is of the diff that was on screen.
+        written++
+      }
+      coming = null
+      if (!moveDraft(now))
+        void findDraft(now).then(() => {
+          if (review === now.id && moveDraft(now)) changed()
+        })
+    },
     /** Reads again when `now`, the store's stamp of the feedback, changed since the last time. */
     async heard(now: string): Promise<void> {
       const first = stamp === null
@@ -362,11 +450,6 @@ export function createFeedback(ask: Ask, root: string, changed: () => void) {
       const draft = review && adds.get(review)
       if (draft) draft.text = text
       changed()
-    },
-    /** The rows of the draft in a diff that came in: the same code at another place. */
-    moveDraft(diff: string, first: number, code: Row[]): void {
-      const draft = review && adds.get(review)
-      if (draft) Object.assign(draft, { diff, first, last: first + code.length - 1, code })
     },
     cancel(): void {
       if (review) adds.delete(review)

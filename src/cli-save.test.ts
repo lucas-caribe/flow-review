@@ -1,7 +1,7 @@
 // `flow-review save`, `list` and `show`: what is checked, stored and kept.
 import { CLI, REAL_HOME, Repo, run, temp, TEST_HOME, TEST_STORE } from './testenv'
 import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -197,7 +197,14 @@ test("an update replaces the agent's part and keeps the reviewer's", () => {
   }
   assert.equal(save(store, r.dir, dropped, '--update', id), id)
   const second = show(store, id)
-  assert.equal(readFileSync(file, 'utf8'), feedback)
+  // The comment follows its line; the test's result and the step the review dropped stay as they were.
+  const was = JSON.parse(feedback)
+  Object.assign(was.comments[0], {
+    diff: second.diff,
+    lines: [4, 4],
+    code: [['+', null, 4, 'three']],
+  })
+  assert.deepEqual(json(file), was)
   assert.equal(second.title, 'Second')
   assert.equal(second.created, first.created)
   assert.ok(second.updated > first.updated)
@@ -208,10 +215,18 @@ test("an update replaces the agent's part and keeps the reviewer's", () => {
   )
   assert.equal(readdirSync(join(store, 'reviews')).length, 1)
 
-  // The same code is the same diff; one that nothing names any more goes.
+  // The same code is the same diff; one that nothing names any more goes. The one before the update
+  // stays for what is being written on it.
   r.write('a.txt', '9\n')
-  save(store, r.dir, reviewOf([{ file: 'a.txt', lines: [1, 1] }]), '--update', id)
-  assert.ok(!existsSync(join(first.folder, 'diffs', second.diff)))
+  const nine = reviewOf([{ file: 'a.txt', lines: [1, 1] }])
+  save(store, r.dir, nine, '--update', id)
+  const ninth = show(store, id).diff
+  r.write('a.txt', '8\n')
+  save(store, r.dir, nine, '--update', id)
+  assert.ok(existsSync(join(first.folder, 'diffs', ninth)))
+  r.write('a.txt', '7\n')
+  save(store, r.dir, nine, '--update', id)
+  assert.ok(!existsSync(join(first.folder, 'diffs', ninth)))
   r.write('a.txt', '1\n2\nthree\n4\n5\n')
   save(store, r.dir, reviewOf([third]), '--update', id)
   assert.equal(show(store, id).diff, first.diff)
@@ -254,7 +269,7 @@ main(["save", "-", "--update", "${id}"])
   assert.equal(show(store, id).title, 'Later')
   const left = Object.keys(tree(store)).filter((p) => /\.new-|\.tmp-/.test(p))
   assert.deepEqual(left, [])
-  assert.equal(readdirSync(join(folder, 'diffs')).length, 1)
+  assert.equal(readdirSync(join(folder, 'diffs')).length, 2)
 })
 
 test('an update names its review, and keeps to its workspace and base', () => {

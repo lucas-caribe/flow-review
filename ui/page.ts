@@ -15,6 +15,9 @@ export function fillIcons(): void {
     slot.innerHTML = ICON[slot.dataset.icon as keyof typeof ICON]
 }
 
+/** The page is out of view. */
+export const hidden = () => document.hidden || !innerWidth
+
 export const ask = patient((name, input) => orca.plugin.request(name, input as never))
 
 /** Tells a screen reader. */
@@ -83,8 +86,6 @@ export function walkKey(e: KeyboardEvent, at: Follower): boolean {
   }
   return true
 }
-
-const hidden = () => document.hidden || !innerWidth
 
 /** Asks the worker what is new while the page is in view, and hears what the other page chose.
  * `now` answers the workspace on screen. The tab says it is in view when the worker asks. */

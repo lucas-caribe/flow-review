@@ -112,8 +112,10 @@ test('the rows of a diff an update removed are a conflict, so the page reads the
   repo.write('a.txt', 'two\n')
   const id = save(store, repo.dir, reviewOf([{ file: 'a.txt', lines: [1, 1] }]))
   const before = await read(id)
-  repo.write('a.txt', 'three\n')
-  save(store, repo.dir, reviewOf([{ file: 'a.txt', lines: [1, 1] }]), '--update', id)
+  for (const text of ['three\n', 'four\n']) {
+    repo.write('a.txt', text)
+    save(store, repo.dir, reviewOf([{ file: 'a.txt', lines: [1, 1] }]), '--update', id)
+  }
   await assert.rejects(
     worker.request('review.rows', { id, diff: before.diff, rows: before.files[0].rows!, part: 0 }),
     (e) => (e as { code?: string }).code === 'conflict',

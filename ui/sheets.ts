@@ -5,11 +5,13 @@ import type { Comment, Requirement, Row, TestCase, TestEntry } from '../src/prot
 import { linesLabel } from './comments'
 import type { Field } from './feedback'
 import { count, type View } from './model'
-import { flowClass } from './panes'
+import { flowClass, outdatedTag } from './panes'
 import { esc, ICON, richHtml } from './view'
 
-/** The rows of code a comment shows in the Comments view. */
+/** The rows of code a comment shows in the Comments view, and an outdated one in its dialog, which is
+ * the only place its code is still in. */
 export const SNIPPET = 3
+export const OUTDATED_ROWS = 20
 
 /** The box a comment is written or edited in. `draft` names it: `new`, or the comment's id. The
  * text, the error and whether it can be saved are set on the page. A box already on the page takes
@@ -42,33 +44,32 @@ export function commentHtml(c: Comment, m: CommentMarks): string {
   return `<div class="note"><div class="note-head"><span class="note-where">${esc(linesLabel(c.code))}</span>${contextHtml(c)}${actionsHtml(c, m)}</div><p class="note-body">${esc(c.text)}</p></div>`
 }
 
-function snippetHtml(code: readonly Row[]): string {
+function snippetHtml(code: readonly Row[], most: number): string {
   const lines = code
-    .slice(0, SNIPPET)
+    .slice(0, most)
     .map(([type, old, now, text]) => {
       const cls = type === '+' ? ' add' : type === '-' ? ' del' : ''
       return `<span class="snip${cls}"><span class="snip-no">${now ?? old}</span><span class="snip-sign">${type === ' ' ? '' : type}</span><span class="snip-text">${esc(text.slice(0, 200))}</span></span>`
     })
     .join('')
-  const more = code.length - SNIPPET
+  const more = code.length - most
   return `<span class="snips">${lines}${more > 0 ? `<span class="snip-more">${count(more, 'more line')}</span>` : ''}</span>`
 }
 
 export type ListMarks = CommentMarks & {
-  /** Made on the diff the review is about, so it has a place in the code. */
+  /** On the diff the review is about, so it has a place in the code. One that is not is outdated. */
   current: boolean
+  /** The most rows of its code to show. */
+  rows?: number
 }
 /** A comment in the Comments view: where it is and its code, which lead there, then its text. With
  * `editor` that takes the text's place. */
 export function entryHtml(c: Comment, m: ListMarks, editor = ''): string {
-  const inner = `<span class="note-where">${esc(linesLabel(c.code))}</span>${contextHtml(c)}`
+  const inner = `<span class="note-where">${m.current ? '' : 'was '}${esc(linesLabel(c.code))}</span>${m.current ? '' : outdatedTag('This code changed since the comment was made')}${contextHtml(c)}`
   const where = m.current
     ? `<button class="note-goto" type="button" data-act="goto" title="Go to these lines">${inner}</button>`
     : `<span class="note-goto">${inner}</span>`
-  const earlier = m.current
-    ? ''
-    : `<p class="earlier">${ICON.later}<span>Made on an earlier version of the code</span></p>`
-  return `<div class="note"><div class="note-head">${where}${editor ? '' : actionsHtml(c, m)}</div>${earlier}${snippetHtml(c.code)}${editor || `<p class="note-body">${esc(c.text)}</p>`}</div>`
+  return `<div class="note"><div class="note-head">${where}${editor ? '' : actionsHtml(c, m)}</div>${snippetHtml(c.code, m.rows ?? SNIPPET)}${editor || `<p class="note-body">${esc(c.text)}</p>`}</div>`
 }
 
 export const fileGroupHtml = (file: string): string =>

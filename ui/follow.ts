@@ -62,21 +62,27 @@ export function createFollower(
   let polling = false
   let sidebar: boolean | null = null
 
-  const session = createSession(ask, root, (state) => {
-    const before = review
-    review = state.review
-    const fresh = review !== before
-    if (review && fresh) {
-      views = viewsOf(review)
-      const from = coming?.review === review.id ? coming : before ? where : NOWHERE
-      const place = keepPlace(from, views, review.files)
-      const kept = place.flow === from.flow && place.step === from.step
-      where = { ...place, ref: kept ? from.ref : null }
-      if (coming?.review === review.id) picked = coming.picked
-    }
-    feedback.show(review?.id ?? null)
-    hooks.draw(state, fresh)
-  })
+  const session = createSession(
+    ask,
+    root,
+    (state: State) => {
+      const before = review
+      review = state.review
+      const fresh = review !== before
+      if (review && fresh) {
+        views = viewsOf(review)
+        const from = coming?.review === review.id ? coming : before ? where : NOWHERE
+        const place = keepPlace(from, views, review.files)
+        const kept = place.flow === from.flow && place.step === from.step
+        where = { ...place, ref: kept ? from.ref : null }
+        if (coming?.review === review.id) picked = coming.picked
+      }
+      feedback.show(review?.id ?? null)
+      if (review && fresh) feedback.arrive(review)
+      hooks.draw(state, fresh)
+    },
+    feedback.prepare,
+  )
   let review = session.state.review
 
   const selection = (): Selection => ({
@@ -212,7 +218,7 @@ export function createFollower(
     /** Goes to the code of one reference of the selected step. */
     goToRef(n: number): void {
       const ref = this.step?.refs[n]
-      if (ref && has(ref.file)) choose({ file: ref.file, ref: n })
+      if (ref && !ref.diff && has(ref.file)) choose({ file: ref.file, ref: n })
     },
     async pick(id: string): Promise<void> {
       if (id === (picking ?? review?.id)) return

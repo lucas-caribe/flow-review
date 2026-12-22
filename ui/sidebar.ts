@@ -292,7 +292,7 @@ async function openRef(n: number): Promise<void> {
   const review = here?.review
   const ref = here?.step?.refs[n]
   const file = review?.files.find((f) => f.path === ref?.file)
-  if (!review || !ref || !file || asking) return
+  if (!review || !ref || ref.diff || !file || asking) return
   asking = true
   fail('')
   try {

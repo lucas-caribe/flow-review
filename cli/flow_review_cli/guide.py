@@ -74,16 +74,21 @@ People scan a review, so keep every text short and plain.
 ## Update a review
 
 The new version replaces the whole review and its copy of the code. The reviewer's comments, test results
-and marks stay.
+and marks stay, and follow their code.
 
-1. `{cmd} show <id> --source` prints the review as `save` takes it. Put it in
+1. `{cmd} refresh <id>` loads the code as it is now and moves the review's
+   ranges with it.
+2. `{cmd} show <id> --source` prints the review as `save` takes it. Put it in
    a file in a temporary folder.
-2. Edit it. Keep the ids of the flows, steps, tests and requirements that are still there: the reviewer's
+3. Edit it. Keep the ids of the flows, steps, tests and requirements that are still there: the reviewer's
    marks and results are tied to them.
-3. When the code changed, read `changes` again and correct every range, since line numbers moved. Correct
-   the texts and requirement statuses that no longer hold.
-4. `{cmd} save <file> --update <id>`. It compares with the review's own base.
-   When the work was committed since, that finds no changes: add `--base <branch>`.
+   - A ref with a `diff` is outdated: its code changed or is gone, and its lines are those of earlier code.
+     Give it the lines of the present code and take the `diff` out, or remove the ref.
+   - Correct the texts and requirement statuses that no longer hold.
+   - `{cmd} changes --base <commit>` lists the present lines, with the base
+     commit that `show <id>` prints.
+4. `{cmd} save <file> --update <id>`. It compares with the review's own base,
+   also when the work was committed since. Then look at the lines it lists as in no flow, as for a new review.
 
 ## Work through the comments
 

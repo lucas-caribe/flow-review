@@ -5,8 +5,8 @@ import json
 import os
 import sys
 
-from . import coverage, feedback, gitdiff, guide, spec, storage
-from .answers import apply as apply_change
+from . import coverage, feedback, gitdiff, guide, refresh, spec, storage
+from .answers import apply as apply_change, place as place_rows
 from .errors import Refused
 
 ABOUT = """\
@@ -79,9 +79,10 @@ def describe_file(f):
     return ", ".join(parts)
 
 
-def read_change(root, base):
-    """(what the review records about the workspace, its files, notes to print)."""
-    branch, head, commit = gitdiff.resolve(root, base)
+def read_change(root, base, at=None):
+    """(what the review records about the workspace, its files, notes to print). `at` is (branch,
+    HEAD, commit to compare with) when it is known."""
+    branch, head, commit = at or gitdiff.resolve(root, base)
     files, nested = gitdiff.collect(root, commit)
     if not files:
         hint = " (a committed change needs --base <branch>)" if base == "HEAD" else ""
@@ -145,22 +146,22 @@ def read_input(name):
 
 
 def workspace_of(args):
-    """(root, base) to diff: an update keeps the review's own unless told otherwise."""
+    """(root, base, what `read_change` takes as `at`) to diff: an update keeps the review's own unless
+    told otherwise."""
     if args.update is None:
-        return gitdiff.root_of(args.repo or "."), args.base or "HEAD"
+        return gitdiff.root_of(args.repo or "."), args.base or "HEAD", None
     before = storage.read_review(args.update)
     if args.repo is not None and gitdiff.root_of(args.repo) != before["root"]:
         raise Refused(f"review {args.update} is of {before['root']}, not of {args.repo}")
-    if gitdiff.root_of(before["root"]) != before["root"]:
-        raise Refused(f"{before['root']}, which review {args.update} is of, is not a repository")
-    return before["root"], args.base or before["base"]["ref"]
+    at = refresh.base_of(before, args.base)
+    return before["root"], args.base or before["base"]["ref"], at
 
 
 def cmd_save(args):
     raw = read_input(args.file)
-    root, base = workspace_of(args)
+    root, base, at = workspace_of(args)
     written, problems = spec.check(raw)
-    about, files, notes = read_change(root, base)
+    about, files, notes = read_change(root, base, at)
     changed = sorted(files)
     covered, bad = coverage.measure(root, about["base"]["commit"], files, written["flows"])
     problems += bad
@@ -169,11 +170,10 @@ def cmd_save(args):
         raise Refused(f"nothing was saved, {count(len(problems), 'problem')}:\n{lines}")
     written.setdefault("title", about["branch"] or os.path.basename(root))
     review = {**about, "coverage": covered, **written}
-    packed = storage.pack_diff(files)
     if args.update is None:
-        review = storage.create(review, packed)
+        review = storage.create(review, storage.pack_diff(files))
     else:
-        review = storage.update(args.update, review, packed)
+        review = refresh.update(args.update, review, files)
     print(
         f"{'saved' if args.update is None else 'updated'} review {review['id']}: {review['title']}"
     )
@@ -292,6 +292,38 @@ def cmd_answer(args):
     return 0
 
 
+def cmd_refresh(args):
+    if args.check:
+        print("changed" if refresh.has_changed(args.id) else "same")
+        return 0
+    review, answers, changed = refresh.refresh(args.id)
+    print(
+        f"{'refreshed' if changed else 'nothing changed in'} review {review['id']}: {review['title']}"
+    )
+    print_change(review)
+    covered = review["coverage"]
+    print(f"changed lines in a flow: {covered['inFlows']}/{covered['changed']}")
+    lost = [c for c in feedback.gather(review, answers)["comments"] if not c["current"]]
+    print(f"{count(len(answers['comments']), 'comment')}, {len(lost)} outdated")
+    for c in lost:
+        print(f"  {shown(c['file'])} {ranged(c['side'], c['lines'])} (as it was)")
+    steps = [
+        f"flow {f['id']}, step {s['id']}"
+        for f in review["flows"]
+        for s in f["steps"]
+        if any(r.get("diff") for r in s["refs"])
+    ]
+    print(f"{count(len(steps), 'step')} outdated")
+    for step in steps:
+        print(f"  {step}")
+    return 0
+
+
+def cmd_place(args):
+    print_json(place_rows(args.id, read_input("-")))
+    return 0
+
+
 CHANGE = """\
 the change's JSON, one object; "do" says which change, and no other field is taken:
   {"do": "comment-add", "id": "c-1", "diff": "<diff id>", "file": "app/charge.py",
@@ -305,6 +337,8 @@ the change's JSON, one object; "do" says which change, and no other field is tak
   {"do": "unmark", "flow": "checkout", "step": "charge"}
 
   rows   The first and last row of the file's rows in that diff, counted from 0.
+  diff   The review's, or an earlier one it still has: a comment made on that one goes where its
+         code is now, or is kept as outdated.
   flow   With step, the context of a comment; both can be left out.
   test   Takes "result", "note" or both; only what is given changes. "diff" goes with a result and
          with a test's first entry.
@@ -372,7 +406,10 @@ def parser():
     p.add_argument(
         "--repo", help="a folder in the repository (default: this one, or the updated review's)"
     )
-    p.add_argument("--base", help=f"{base} (default: HEAD, or the updated review's)")
+    p.add_argument(
+        "--base",
+        help=f"{base} (default: HEAD, or the updated review's, with the commit it started from)",
+    )
 
     p = command("list", cmd_list, "list a workspace's reviews, last updated first")
     p.add_argument("--repo", default=".", help="a folder in the repository (default: this one)")
@@ -407,6 +444,33 @@ def parser():
         "apply one change of the reviewer's to a review's feedback",
         "The change is read as JSON from standard input.",
         CHANGE,
+    )
+    p.add_argument("id")
+
+    p = command(
+        "refresh",
+        cmd_refresh,
+        "load the present code into a review",
+        "Comments, refs and reviewed\n"
+        "steps are found by their code. What is not found is outdated: it keeps its original lines, and\n"
+        "each refresh looks for it again. A review of the uncommitted changes keeps comparing with the\n"
+        "commit it started from.",
+    )
+    p.add_argument("id")
+    p.add_argument(
+        "--check",
+        action="store_true",
+        help='change nothing; print "changed" when a refresh would load other code, else "same"',
+    )
+
+    p = command(
+        "place",
+        cmd_place,
+        "find rows of an earlier diff in a review's present one",
+        "Reads from standard input\n"
+        '{"diff": "<diff id>", "file": "app/charge.py", "rows": [3, 5]}\n'
+        "and prints the same for the review's diff, with the rows as code, or null when they are not\n"
+        "found.",
     )
     p.add_argument("id")
     return top

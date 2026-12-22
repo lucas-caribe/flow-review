@@ -128,6 +128,21 @@ export type Change =
   | { do: 'mark'; flow: string; step: string; diff: string }
   | { do: 'unmark'; flow: string; step: string }
 
+/** `review.changed` asks whether the code differs from the diff of review `id`: whether a refresh
+ * would store another one. */
+export type ChangedInput = { id: string }
+export type ChangedResult = { changed: boolean }
+/** `review.refresh` loads the present code into review `id`, whose workspace is `root`, and finds the
+ * comments, references and marks in it. The pages learn of it by the stamps. */
+export type RefreshInput = { root: string; id: string }
+export type RefreshResult = { refreshed: true }
+/** `review.place` finds rows of an earlier diff of review `id` in its present one. */
+export type PlaceInput = { id: string; diff: string; file: string; rows: [number, number] }
+/** The rows there with their code, or null when they are not found. */
+export type PlaceResult = {
+  place: { diff: string; file: string; rows: [number, number]; code: Row[] } | null
+}
+
 /** `review.openFile` opens line `line` of a file of review `id` in Orca's editor. */
 export type OpenFileInput = { id: string; path: string; line: number }
 export type OpenFileResult = { opened: true }
@@ -135,7 +150,8 @@ export type OpenFileResult = { opened: true }
 /* The stored review, as docs/store.md describes it. */
 
 export type Side = 'new' | 'old'
-export type Ref = { file: string; lines: [number, number]; side: Side }
+/** `diff` is there while the reference is outdated: its lines are those of that earlier diff. */
+export type Ref = { file: string; lines: [number, number]; side: Side; diff?: string }
 export type StepKind = 'entry' | 'step' | 'decision' | 'data' | 'config' | 'output' | 'test'
 export type StepChange = 'new' | 'changed' | 'same'
 export type Step = {

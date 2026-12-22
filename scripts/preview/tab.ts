@@ -15,8 +15,10 @@ import type {
 import {
   byFile,
   doneSteps,
+  isCurrent,
   linesLabel,
   marking,
+  outdatedOf,
   placeComments,
   testsDone,
   type Marking,
@@ -25,6 +27,7 @@ import * as agents from '../../ui/agents'
 import { bareEnds, columns, itemsHtml, itemsOf, noRows, rulerHtml, type Drawn } from '../../ui/diff'
 import { menuListHtml } from '../../ui/menu'
 import {
+  baseName,
   filesOf,
   joined,
   LEFT_OUT,
@@ -36,6 +39,7 @@ import {
 } from '../../ui/model'
 import * as panes from '../../ui/panes'
 import * as sheets from '../../ui/sheets'
+import type { Stale } from '../../ui/stale'
 import { treeOf, treeRows } from '../../ui/tree'
 import { errorHtml, esc, noReviewsHtml } from '../../ui/view'
 
@@ -45,7 +49,7 @@ const demo = (): Stored =>
 
 /** Puts `inner` in the element with `id`, which the shell leaves empty. */
 export function fill(html: string, id: string, inner: string): string {
-  const re = new RegExp(`(<[a-z]+\\b[^>]*\\bid="${id}"[^>]*>)\\s*(?=</)`)
+  const re = new RegExp(`(<[a-z][a-z0-9]*\\b[^>]*\\bid="${id}"[^>]*>)\\s*(?=</)`)
   if (!re.test(html)) throw new Error(`the page has no empty #${id}`)
   return html.replace(re, (_, open: string) => open + inner)
 }
@@ -110,6 +114,10 @@ type Shown = {
   /** The test whose note could not be saved. */
   unsaved?: { test: string; error: string }
   mark?: Marking
+  /** The strip that tells the code has changed. */
+  stale?: Stale
+  /** The dialog of the file's outdated comments is open. */
+  outdated?: boolean
 }
 
 const none = (): Feedback => ({ overall: '', comments: [], tests: {}, reviewed: {} })
@@ -158,7 +166,8 @@ export function tabPage(shell: string, stored: Stored, s: Shown): string {
   const marks = marksIn(view)
   const keep: Range[] = joined(views.flatMap(marksIn).flatMap((m) => m.ranges))
   const fb = s.feedback ?? none()
-  const current = fb.comments.filter((c) => c.diff === review.diff)
+  const current = fb.comments.filter((c) => isCurrent(c, review))
+  const lost = outdatedOf(fb.comments, review, file)
   const places = placeComments(
     rows,
     current.filter((c) => c.file === path),
@@ -212,7 +221,8 @@ export function tabPage(shell: string, stored: Stored, s: Shown): string {
       tab: path,
     }),
   )
-  html = fill(html, 'file-head', panes.fileHeadHtml(file))
+  html = fill(html, 'file-head', panes.fileHeadHtml(file, lost.length))
+  if (s.stale) html = fill(html, 'stale', panes.staleHtml(s.stale))
   const instead =
     s.instead ??
     (file.rows ? '' : `<div class="empty"><p class="empty-title">${noRows(file)}</p></div>`)
@@ -260,7 +270,7 @@ export function tabPage(shell: string, stored: Stored, s: Shown): string {
     html = fill(
       html,
       'drafts',
-      `<div data-card="draft"><div class="note-in">${editor('new', 'Comment', 'Comment on app/payments/charge.py L23-24', 'Why a second attempt only?', 'These lines changed in an update. Select lines again to move this comment to them.', true)}</div></div>`,
+      `<div data-card="draft"><div class="note-in">${editor('new', 'Comment', 'Comment on app/payments/charge.py L23-24', 'Why a second attempt only?', 'These lines changed. Select lines again to move this comment to them.', true)}</div></div>`,
     )
   if (s.offer)
     html = swap(html, 'id="pick-button" hidden', 'id="pick-button" style="left:380px;top:190px"')
@@ -274,6 +284,13 @@ export function tabPage(shell: string, stored: Stored, s: Shown): string {
     html = swap(html, new RegExp(`(id="${id}"[^>]*?)\\s+hidden`), `id="${id}"`)
     html = commentsSheet(html, stored, s)
   }
+  if (s.outdated) {
+    html = swap(html, 'class="dialog" id="outdated" hidden', 'class="dialog" id="outdated"')
+    const n = `${lost.length} outdated comment${lost.length === 1 ? '' : 's'}`
+    html = fill(html, 'outdated-title', `${n} on ${esc(baseName(path))}`)
+    const cards = lost.map((c) => entry(c, stored, s, sheets.OUTDATED_ROWS))
+    html = fill(html, 'outdated-list', cards.join(''))
+  }
   if (s.focus)
     html = swap(
       html,
@@ -283,8 +300,20 @@ export function tabPage(shell: string, stored: Stored, s: Shown): string {
   return html
 }
 
+/** A comment with its code, in the Comments view and in the dialog of the outdated ones. */
+function entry(c: Comment, { review }: Stored, s: Shown, rows?: number): string {
+  const current = isCurrent(c, review)
+  const there = review.files.some((f) => f.path === c.file && f.status !== 'deleted')
+  const marks = { open: current && there, confirming: s.confirming === c.id, current, rows }
+  const box =
+    s.editing?.id === c.id
+      ? editor(c.id, 'Save', whereOf(c), s.editing.text, s.editing.problem)
+      : ''
+  return `<div data-card="c:${c.id}">${sheets.entryHtml(c, marks, box)}</div>`
+}
+
 /** The Comments view, the way ui/review.ts puts it together. */
-function commentsSheet(shell: string, { review }: Stored, s: Shown): string {
+function commentsSheet(shell: string, { review, rows }: Stored, s: Shown): string {
   const fb = s.feedback ?? none()
   const field = s.overall ?? {
     value: fb.overall,
@@ -303,15 +332,7 @@ function commentsSheet(shell: string, { review }: Stored, s: Shown): string {
   )
   const cards = byFile(fb.comments).flatMap(([file, comments]) => [
     `<div data-card="file">${sheets.fileGroupHtml(file)}</div>`,
-    ...comments.map((c) => {
-      const open = review.files.some((f) => f.path === c.file && f.status !== 'deleted')
-      const marks = { open, confirming: s.confirming === c.id, current: c.diff === review.diff }
-      const box =
-        s.editing?.id === c.id
-          ? editor(c.id, 'Save', whereOf(c), s.editing.text, s.editing.problem)
-          : ''
-      return `<div data-card="c:${c.id}">${sheets.entryHtml(c, marks, box)}</div>`
-    }),
+    ...comments.map((c) => entry(c, { review, rows }, s)),
   ])
   return fill(html, 'comment-list', cards.join('') || `<div>${sheets.noCommentsHtml()}</div>`)
 }
@@ -455,7 +476,7 @@ function long(): Stored {
     }),
   )
   const kinds: StepKind[] = ['entry', 'step', 'decision', 'data', 'config', 'output', 'test']
-  const path = `app/${'a_long_folder_name/'.repeat(4)}${LONG.replace(/\W+/g, '_')}.py`
+  const path = `app/${'a_longOnesfolder_name/'.repeat(4)}${LONG.replace(/\W+/g, '_')}.py`
   const file: FileEntry = {
     ...r.files[0],
     path,
@@ -676,7 +697,7 @@ function reviewerStates(shell: string): TabState[] {
           'Not saved: another command held the store for 30s; nothing was changed, try again',
       },
     }),
-    tab('draft-detached', 'changed in an update', { ...one, detached: true }),
+    tab('draft-detached', 'These lines changed', { ...one, detached: true }),
     tab('comment-narrow', 'class="note-body"', { ...one, feedback: fb, panel: true }, narrow),
     tab('comment-small', 'class="note-body"', { ...one, feedback: fb, panel: true }, small),
     tab('composer-small', 'data-draft="new"', { ...one, draft, panel: true }, small),
@@ -695,7 +716,7 @@ function reviewerStates(shell: string): TabState[] {
     }),
     tab('mark-narrow', 'aria-pressed="true"', { ...one, feedback: fb, panel: true }, narrow),
     tab('mark-small', 'on an earlier', { ...one, mark: 'earlier', panel: true }, small),
-    tab('comments', 'earlier version of the code', { ...comments, feedback: fb }),
+    tab('comments', 'is-outdated', { ...comments, feedback: fb }),
     tab('comments-empty', 'No comments yet', comments),
     tab('comments-editing', 'data-draft="a"', {
       ...comments,
@@ -723,6 +744,120 @@ function reviewerStates(shell: string): TabState[] {
     ),
   ]
 }
+/** The demo after its code changed: the second reference of a step and a comment lost their lines. */
+function withOutdated(stored = demo()): Stored {
+  const { flows } = stored.review
+  const refs = flows[0].steps[1].refs
+  flows[0].steps[1].refs = [
+    ...refs,
+    { file: CHARGE, lines: [5, 9], side: 'new', diff: '0'.repeat(16) },
+    { file: 'app/payments/gateway.py', lines: [3, 3], side: 'old', diff: '0'.repeat(16) },
+  ]
+  return stored
+}
+/** The long review with every reference of its steps outdated but the first. */
+function longOutdated(): Stored {
+  const d = long()
+  for (const s of d.review.flows[0].steps)
+    s.refs = s.refs.map((r, i) =>
+      i ? { ...r, file: d.review.files[0].path, diff: '0'.repeat(16) } : r,
+    )
+  return d
+}
+
+/** The tab's states once the code has changed, before a refresh and after it. */
+function changedStates(shell: string): TabState[] {
+  const wide = { width: 1130, height: 880 }
+  const small = { width: 440, height: 760 }
+  const narrow = { width: 680, height: 760 }
+  const tab = (
+    name: string,
+    key: string,
+    s: Shown,
+    size: { width: number; height: number } = wide,
+    stored = withOutdated(),
+  ): TabState => ({ name: `review-${name}`, ...size, key, html: tabPage(shell, stored, s) })
+  const step = demo().review.flows[0].steps[1].id
+  const one = { flow: 'checkout', step, file: CHARGE }
+  const comments = { view: 'comments' as const }
+  const base = answers(demo())
+  const extra = base.comments.find((c) => c.id === 'earlier')!
+  const more: Comment = {
+    ...extra,
+    id: 'earlier-long',
+    text: 'Should this be a setting?\nThe shops ask for other delays.',
+    code: demo().rows[CHARGE].slice(0, 24),
+    lines: [1, 20],
+  }
+  const fb = { ...base, comments: [...base.comments, more] }
+  const longOnes = longComments()
+  const lostLong = {
+    ...longOnes,
+    comments: longOnes.comments.map((c, i) => (i ? c : { ...c, diff: '0'.repeat(16) })),
+  }
+  const changed: Stale = { is: 'changed' }
+  const busy: Stale = { is: 'refreshing' }
+  const gone =
+    'the commit review 20260131-3fa9c1 compares with, 4f2a91c07d3e, is not in /home/me/work/shop any more'
+  const failed: Stale = { is: 'failed', error: gone }
+  const editing = { id: 'earlier', text: 'Was a double charge possible?' }
+  const dialog = { ...one, feedback: fb, outdated: true }
+  return [
+    tab('changed', 'has changed since', { ...one, feedback: fb, stale: changed }),
+    tab('changed-comments', 'has changed since', { ...comments, feedback: fb, stale: changed }),
+    tab('changed-focus', 'data-focus', {
+      ...one,
+      stale: changed,
+      focus: '[data-action="refresh"]',
+    }),
+    tab('changed-small', 'has changed since', { ...one, feedback: fb, stale: changed }, small),
+    tab('refreshing', 'class="spinner"', { ...one, feedback: fb, stale: busy }),
+    tab('refreshing-comments', 'class="spinner"', { ...comments, feedback: fb, stale: busy }),
+    tab('refresh-failed', 'Not refreshed', { ...one, feedback: fb, stale: failed }),
+    tab('refresh-failed-comments', 'Not refreshed', { ...comments, stale: failed }),
+    tab('refresh-failed-small', 'Not refreshed', { ...one, feedback: fb, stale: failed }, small),
+    tab('outdated', '2 outdated', { ...one, feedback: fb, panel: true }),
+    tab('outdated-focus', 'data-focus', {
+      ...one,
+      feedback: fb,
+      focus: '[data-action="outdated"]',
+    }),
+    tab('outdated-narrow', '2 outdated', { ...one, feedback: fb, panel: true }, narrow),
+    tab('outdated-small', '2 outdated', { ...one, feedback: fb, panel: true }, small),
+    tab(
+      'outdated-long',
+      '1 outdated',
+      { step: 'step', feedback: lostLong, panel: true },
+      wide,
+      longOutdated(),
+    ),
+    tab(
+      'outdated-long-small',
+      '1 outdated',
+      { step: 'step', feedback: lostLong, panel: true },
+      small,
+      longOutdated(),
+    ),
+    tab('outdated-dialog', 'aria-modal', dialog),
+    tab('outdated-dialog-edit', 'data-draft="earlier"', {
+      ...dialog,
+      editing,
+      focus: '[data-draft="earlier"]',
+    }),
+    tab('outdated-dialog-delete', 'Delete this comment?', { ...dialog, confirming: 'earlier' }),
+    tab('outdated-dialog-small', 'aria-modal', dialog, small),
+    tab(
+      'outdated-dialog-long',
+      'aria-modal',
+      { step: 'step', feedback: lostLong, outdated: true },
+      small,
+      longOutdated(),
+    ),
+    tab('outdated-comments', 'was L', { ...comments, feedback: fb }),
+    tab('outdated-comments-small', 'was L', { ...comments, feedback: lostLong }, small, long()),
+  ]
+}
+
 /** Long comments on the long review's file. */
 function longComments(): Feedback {
   const d = long()
@@ -913,6 +1048,16 @@ export function sidebarStates(shell: string): TabState[] {
     ...[280, 440].map((w) =>
       state(`marks-${w}`, 'is-done', demo(), { ...one, feedback: answers(demo()) }, w),
     ),
+    ...[280, 440, 600].flatMap((w) => [
+      state(
+        `outdated-${w}`,
+        'was old 3',
+        withOutdated(),
+        { flow: 'checkout', step: demo().review.flows[0].steps[1].id, tab: 'flows' as const },
+        w,
+      ),
+      state(`outdated-long-${w}`, 'was ', longOutdated(), { tab: 'flows', step: 'step' }, w),
+    ]),
     state('mark-earlier', 'earlier version', demo(), { ...one, mark: 'earlier' }, 280),
     ...testStates(state),
     ...skillStates(shell, state),
@@ -1057,6 +1202,7 @@ export function tabStates(shell: string): TabState[] {
       html: tabPage(shell, long(), { panel: true }),
     },
     ...reviewerStates(shell),
+    ...changedStates(shell),
     {
       name: 'code-colors',
       width: 700,

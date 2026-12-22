@@ -34,6 +34,7 @@ test('every command and option the guide names exists', () => {
     'changes',
     'feedback',
     'list',
+    'refresh',
     'save',
     'show',
   ])

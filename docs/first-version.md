@@ -8,7 +8,7 @@ It is a product of its own. It starts from the code of Hercilio's `flow-review` 
 
 - **Review tab:** a full tab, opened from the sidebar the way Agent Kanban opens its board. Two views switch the whole tab: **Code** (the file list and the diff at full width) and **Comments** (every line comment and the overall note). Comments also show under their lines in the code. A line above the code names the selected flow and step, with a menu of the flows and buttons for the previous and next step, so a flow can be read with the sidebar closed. The menu of the workspace's reviews is in the tab's header.
 - **Sidebar:** three tabs. **Overview** has the requirement coverage and the lines in no flow; **Flows** has the flows with their charts and the selected step with its code references; **Tests** has the manual tests, passed or failed with what happened. Beside them: the focused workspace's reviews, **New review**, and a button that opens the tab.
-- **Reviewed marks:** a step is marked as reviewed in the tab or the sidebar, or with `r`. The chart shows a check on it and each flow how many of its steps are done. A mark made before the code changed does not count.
+- **Reviewed marks:** a step is marked as reviewed in the tab or the sidebar, or with `r`. The chart shows a check on it and each flow how many of its steps are done. A mark counts until the step's own code changes.
 - **One selection for both:** a review, flow, step or reference chosen in the sidebar or the tab shows in the other. Choosing a step or reference opens the tab when it is not in view, and the tab has a **Show flows** button when the sidebar is not. The tab keeps to its own workspace; the sidebar follows the focused one.
 - **Send to agent:** sends the comments and failed tests to a chat in the workspace or to a new agent, after a preview.
 - **Light and dark themes**, with text at WCAG 2.2 AA contrast in both.
@@ -61,10 +61,13 @@ The agent reads the diff, writes the review as JSON and runs `flow-review save`.
 
 ## When the code changes
 
-- A review keeps showing the diff it was written for, and says when the code has changed since.
-- **Refresh** loads the new diff and finds each comment by its code, not its row.
-- A comment whose code is gone, or matches several places equally well, is marked "outdated" and keeps its original lines. It is never moved on a guess or dropped.
-- Flow steps are marked "outdated" the same way, until an agent updates the review. An update keeps the comments, test results and reviewed marks.
+- A review keeps showing the diff it was written for. While the code differs, a strip under the tab's header says "The code has changed since this review." and has the **Refresh** button.
+- **Refresh** loads the new diff and finds each comment by its code, not its row. The reader's place and what they are typing stay. When it fails, the strip says why and the review stays as it was.
+- A review of uncommitted changes keeps comparing with the commit it started from, also after they are committed. A review against a branch follows the point where the work left the branch.
+- A comment whose code is gone, or matches several places equally well, is marked "outdated" and keeps its original lines. It is never moved on a guess or dropped, and later refreshes look for it again.
+- Outdated comments are never shown under a line. A file with any has a button in its header ("2 outdated") that opens them in a dialog, each with its original lines and with Edit and Delete. The Comments view lists them among the others, also those of files that left the diff.
+- Flow steps are marked "outdated" the same way, until an agent updates the review or the code comes back. An outdated reference shows its former lines and leads nowhere.
+- A step stays reviewed when none of its own code changed. An agent's update keeps comments, test results and marks by the same rules.
 
 ## What carries over
 

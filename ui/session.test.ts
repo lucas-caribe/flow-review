@@ -121,11 +121,13 @@ test('rows an update removed bring the new review instead', async () => {
   await session.poll()
   const file = session.state.review!.files[0]
   repo.write('a.txt', 'three\n')
+  save(store, repo.dir, twoSteps('Between'), '--update', id)
+  repo.write('a.txt', 'three\n\n')
   save(store, repo.dir, twoSteps('Updated'), '--update', id)
   await assert.rejects(session.rows(file), (e) => (e as Error).message === STALE)
   assert.equal(session.state.review?.title, 'Updated')
   const now = session.state.review!.files[0]
-  assert.equal((await session.rows(now)).at(-1)![3], 'three')
+  assert.equal((await session.rows(now)).at(-2)![3], 'three')
 
   rmSync(join(store, 'reviews', id, 'diffs', session.state.review!.diff, 'files'), {
     recursive: true,

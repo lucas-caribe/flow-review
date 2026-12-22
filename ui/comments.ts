@@ -1,41 +1,51 @@
 // Where the reviewer's entries belong in a review: a comment's rows in the diff, the flow and step
 // they are part of, the comments' order and whether a step counts as reviewed. Pure functions, so the
 // tests read them in Node.
-import type { Comment, Feedback, Review, Row } from '../src/protocol'
+import type { Comment, Feedback, FileEntry, Review, Row } from '../src/protocol'
 import { joined, type Range, type View } from './model'
 
-const sameLine = (a: Row, b: Row) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2]
+const lineOf = (r: Row) => `${r[0]} ${r[1]} ${r[2]}`
 
-/** The rows each comment is on, in the rows of its file in the diff it was made on. A comment whose
- * code is not there is left out. */
+/** The rows each comment is on, in the rows of its file in the diff it was made on: from the first row
+ * of its code to the last. A comment whose code is not there is left out. */
 export function placeComments(
   rows: readonly Row[],
   comments: readonly Comment[],
 ): Map<string, Range> {
   const out = new Map<string, Range>()
-  const key = (r: Row) => `${r[0]} ${r[1]} ${r[2]}`
-  const wanted = new Map<string, Comment[]>()
-  for (const c of comments)
-    if (c.code.length) wanted.set(key(c.code[0]), [...(wanted.get(key(c.code[0])) ?? []), c])
+  const wanted = new Map<string, number>()
+  for (const { code } of comments)
+    for (const r of code.length ? [code[0], code[code.length - 1]] : []) wanted.set(lineOf(r), -1)
   if (!wanted.size) return out
   rows.forEach((row, i) => {
-    for (const c of wanted.get(key(row)) ?? []) {
-      const last = i + c.code.length - 1
-      if (rows[last] && sameLine(rows[last], c.code[c.code.length - 1])) out.set(c.id, [i, last])
-    }
+    const line = lineOf(row)
+    if (wanted.has(line)) wanted.set(line, i)
   })
+  for (const { id, code } of comments) {
+    if (!code.length) continue
+    const first = wanted.get(lineOf(code[0]))!
+    const last = wanted.get(lineOf(code[code.length - 1]))!
+    if (first >= 0 && last >= first) out.set(id, [first, last])
+  }
   return out
 }
 
-/** Where `code` is in `rows`, when it is there exactly once: the row it starts at, else null. */
-export function findCode(rows: readonly Row[], code: readonly Row[]): number | null {
-  let found: number | null = null
-  for (let i = 0; i + code.length <= rows.length; i++) {
-    if (!code.every((r, n) => rows[i + n][0] === r[0] && rows[i + n][3] === r[3])) continue
-    if (found !== null) return null
-    found = i
-  }
-  return found
+/** Whether a comment is on the diff the review is about, and so has a place in its code. One that is
+ * not is outdated: its code was not found when the diff was loaded. */
+export const isCurrent = (c: Pick<Comment, 'diff'>, review: Pick<Review, 'diff'> | null): boolean =>
+  c.diff === review?.diff
+
+/** The outdated comments of a file of the review, also those made on it under its former path. */
+export function outdatedOf(
+  comments: readonly Comment[],
+  review: Pick<Review, 'diff' | 'files'>,
+  file: Pick<FileEntry, 'path' | 'old'>,
+): Comment[] {
+  const here = (path: string) =>
+    path === file.path || (path === file.old && !review.files.some((f) => f.path === path))
+  return comments
+    .filter((c) => !isCurrent(c, review) && here(c.file))
+    .sort((a, b) => a.lines[0] - b.lines[0] || a.lines[1] - b.lines[1])
 }
 
 /** The flow and step that rows belong to: the selected flow first, and the selected step first in
