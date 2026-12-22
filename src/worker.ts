@@ -1,8 +1,9 @@
 // The plugin's worker: opens the review tab on a placeholder file in the focused workspace, reads the
 // stored reviews for it (src/reviews.ts) and saves what the reviewer adds, both through the command,
 // keeps what the tab and the sidebar show the same (src/shown.ts), opens files in Orca (src/open.ts),
-// and writes the launcher of the `flow-review` CLI into the review store when it starts. It runs in
-// Node with the user's access, which the sandboxed pages do not have.
+// writes the launcher of the `flow-review` CLI into the review store when it starts, and turns the
+// skill for agents on and off (src/agents.ts). It runs in Node with the user's access, which the
+// sandboxed pages do not have.
 import { randomBytes } from 'node:crypto'
 import {
   lstatSync,
@@ -16,7 +17,8 @@ import { homedir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { OrcaWorkerApi } from 'orca/worker'
-import { writeLauncher } from './launcher'
+import { createAgents } from './agents'
+import { launcherPath, writeLauncher } from './launcher'
 import { findOrcaCli, lineNumber, openInOrca, openPanel, workingFile } from './open'
 import type {
   AnswerInput,
@@ -122,6 +124,19 @@ export default function activate(
   } catch (e) {
     orca.log(`launcher: ${(e as Error)?.message ?? e}`)
   }
+
+  /** The CLI as agents call it: the launcher once it is written, else this plugin's own copy. */
+  const command = (): string => {
+    try {
+      const launcher = launcherPath(storeFolder())
+      return lstatOrNull(launcher)?.isFile() ? launcher : cli
+    } catch {
+      return cli
+    }
+  }
+  const agents = createAgents(orca, command)
+  orca.panels.handle('review.agents', () => agents.state())
+  orca.panels.handle('review.setAgents', (input) => agents.set(input))
 
   /** The focused workspace, as `workspace.list` names it (it holds the path); null when none is. */
   async function focusedEntry(): Promise<Entry | null> {

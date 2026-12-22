@@ -149,6 +149,7 @@ Use the command when it answers the question:
 | Command | Answers |
 | --- | --- |
 | `flow-review list --repo <folder> --json` | A workspace's reviews, last updated first: `id`, `title`, `root`, `branch`, `base`, `head`, `created`, `updated`, `diff`, `changed`, `inFlows`, and the numbers `comments` and `failedTests`. `--all` for every workspace. |
+| `flow-review show <id> --source` | The agent's fields alone, as `save` takes them, to edit and save with `--update`. |
 | `flow-review show <id> --json` | `review.json`, with `folder` (the review's folder), `files` (from `index.json`) and `feedback`. |
 | `flow-review feedback <id> --json` | `overall`, `comments` in file order with `current`, and `failedTests` with the test's fields, `note`, `inReview` and `current`. Without `--json`, the prompt an agent works through. |
 

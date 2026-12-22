@@ -49,6 +49,8 @@ Two ways, one skill:
 - Ask an agent in a chat.
 - Press **New review**, pick uncommitted changes or a base branch, and send the prompt to a chat or a new agent.
 
+The skill is `orca-flow-review`, so it can sit beside Hercilio's `flow-review`. A card in the sidebar offers to turn it on; until then nothing is written in the skills folders. A switch in the sidebar's footer turns it on and off after that.
+
 The agent reads the diff, writes the review as JSON and runs `flow-review save`. The command checks every code reference, reports the changed lines no flow covers, and stores the review. The open tab and the sidebar then update.
 
 ## Where reviews live

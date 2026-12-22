@@ -38,7 +38,7 @@ export function launcherText(cli: string, store?: string): string {
 
 /** Writes `text` to `file` by a rename from a new file beside it, so a reader never sees half of it
  * and a symlink at `file` is replaced, never followed. */
-function replaceFile(file: string, text: string, mode: number): void {
+export function replaceFile(file: string, text: string, mode: number): void {
   const tmp = `${file}.${process.pid}.${randomBytes(6).toString('hex')}`
   writeFileSync(tmp, text, { flag: 'wx', mode })
   try {

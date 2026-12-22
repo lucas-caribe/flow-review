@@ -12,6 +12,8 @@ KINDS = ("entry", "step", "decision", "data", "config", "output", "test")
 CHANGES = ("new", "changed", "same")
 STATUSES = ("covered", "partial", "missing", "later")
 SIDES = ("new", "old")
+# What an agent writes; the other fields of a stored review are the command's own.
+FIELDS = ("title", "summary", "overview", "flows", "tests")
 
 
 def parse(data, name):
@@ -126,7 +128,7 @@ def name_of(kind, value, number):
 def check(raw):
     """(the review in its stored form, problems). References are checked for shape only."""
     c = Checker()
-    top = c.object(raw, "review", ("title", "summary", "overview", "flows", "tests"))
+    top = c.object(raw, "review", FIELDS)
     out = {}
     c.texts(out, top, "review", optional=("title", "summary"))
     flow_ids, needs = [], []

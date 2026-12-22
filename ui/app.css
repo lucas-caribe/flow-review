@@ -1004,6 +1004,11 @@ kbd {
   white-space: nowrap;
 }
 
+/* At the top of the sidebar, so it adds no height under a page as tall as the window. */
+.surface-sidebar > .menu-sr {
+  top: 0;
+}
+
 /* A row under the list: a muted label and a segmented control (two or three options). */
 .menu-foot {
   display: flex;
@@ -1326,10 +1331,10 @@ main#reviews {
 }
 
 /* With a review the sidebar is as tall as its panel: the title and the way to the tab, then the
-   panel, whose parts scroll on their own. */
+   panel, whose parts scroll on their own, and the footer. */
 .app.has-review {
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   column-gap: 8px;
@@ -1363,7 +1368,7 @@ main#reviews {
 }
 
 .has-review > .panel {
-  grid-row: 3;
+  grid-row: 4;
   grid-column: 1 / -1;
   align-self: stretch;
   border-top: 1px solid var(--border);
@@ -1371,6 +1376,123 @@ main#reviews {
 
 .surface-sidebar #reviews {
   padding-top: 16px;
+}
+
+/* The card that offers the skill for agents, until the user chooses. */
+.setup {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--fg-2);
+  font-size: 12px;
+}
+
+.surface-sidebar .app:not(.has-review) .setup {
+  margin-top: 12px;
+}
+
+.has-review > #setup {
+  grid-row: 3;
+  grid-column: 1 / -1;
+  padding: 0 12px;
+}
+
+.has-review .setup {
+  margin-bottom: 12px;
+}
+
+.setup-title {
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.setup-text code {
+  color: var(--fg);
+  font: 11px var(--mono);
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.setup-error,
+.foot-error {
+  color: color-mix(in srgb, var(--danger) 75%, var(--fg));
+  overflow-wrap: anywhere;
+}
+
+.setup-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.setup-problem {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The sidebar's footer: at its bottom edge, whatever is above it. */
+.surface-sidebar .app:not(.has-review) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding-bottom: 0;
+}
+
+.foot {
+  margin: auto -12px 0;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border);
+  color: var(--fg-2);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.has-review > .foot {
+  grid-row: 5;
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.foot:empty {
+  display: none;
+}
+
+/* The switch's 16px track sets the row's line, so a text that wraps starts level with the icon. */
+.foot-agents {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.foot-agents-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.foot-agents .i {
+  width: 12px;
+  height: 12px;
+  margin-top: 2px;
+  color: var(--st-done);
+}
+
+.foot-agents.is-off .i {
+  color: var(--fg-3);
+}
+
+.foot-gap {
+  margin: 4px 0 0 20px;
+  overflow-wrap: anywhere;
+}
+
+.foot-error {
+  margin-top: 4px;
 }
 
 /* The review tab: a header, then the files and the code side by side. */
@@ -2652,9 +2774,10 @@ main#reviews {
 .step {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  flex: none;
+  flex: 0 1 auto;
   align-content: start;
   gap: 8px;
+  min-height: 0;
   max-height: 45%;
   border-top: 1px solid var(--border);
 }

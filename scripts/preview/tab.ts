@@ -3,6 +3,7 @@
 // `flow-review show --json` answers for example/, with the rows of its files.
 import { readFileSync } from 'node:fs'
 import type {
+  AgentsState,
   Comment,
   Feedback,
   FileEntry,
@@ -20,6 +21,7 @@ import {
   testsDone,
   type Marking,
 } from '../../ui/comments'
+import * as agents from '../../ui/agents'
 import { bareEnds, columns, itemsHtml, itemsOf, noRows, rulerHtml, type Drawn } from '../../ui/diff'
 import { menuListHtml } from '../../ui/menu'
 import {
@@ -54,7 +56,29 @@ export function swap(html: string, from: string | RegExp, to: string): string {
   return html.replace(from, () => to)
 }
 
+/** The skill's switch in one state: on, unless told otherwise. */
+type Skill = {
+  [K in keyof agents.Shown]?: K extends 'agents' ? Partial<AgentsState> : agents.Shown[K]
+}
+/** Puts the skill's card, footer and question in a sidebar page. */
+function withSkill(html: string, s: Skill = {}): string {
+  const now: agents.Shown = {
+    busy: false,
+    asking: false,
+    error: '',
+    ...s,
+    agents: { on: true, problem: null, asked: true, ...s.agents },
+  }
+  html = fill(html, 'setup', agents.cardHtml(now))
+  html = fill(html, 'foot', agents.footHtml(now))
+  if (!now.asking) return html
+  html = fill(html, 'dialog-box', agents.askHtml(now))
+  html = swap(html, /id="dialog" hidden(="")?/, 'id="dialog"')
+  return swap(html, 'id="app"', 'id="app" inert')
+}
+
 type Shown = {
+  skill?: Skill
   flow?: string
   step?: string
   file?: string
@@ -381,6 +405,7 @@ function sidebarPage(shell: string, stored: Stored, s: Shown, room: number): str
       `aria-labelledby="tab-${s.tab}"`,
     )
   }
+  html = withSkill(html, s.skill)
   if (s.focus)
     html = swap(
       html,
@@ -807,6 +832,59 @@ type SidebarState = (
   height?: number,
 ) => TabState
 
+/** The switch of the skill for agents: the card, the footer and the question, with no review and with
+ * one, at the widths the sidebar can have. */
+function skillStates(shell: string, state: SidebarState): TabState[] {
+  const unasked = { on: false, asked: false }
+  const off = { on: false }
+  const problem = '~/.agents/skills or the folder above it is not a folder'
+  const failed = "EACCES: permission denied, mkdir '/home/someone/.claude/skills/orca-flow-review'"
+  const edited = { edited: ['~/.claude/skills', '~/.agents/skills'] }
+  const card = 'Let agents write reviews'
+  const states: [string, string, Skill][] = [
+    ['card', card, { agents: unasked }],
+    ['card-busy', 'data-agents="on" disabled', { agents: unasked, busy: true }],
+    ['card-error', 'setup-error', { agents: unasked, error: failed }],
+    ['card-problem', 'setup-problem', { agents: { ...unasked, problem } }],
+    ['on', 'aria-checked="true"', {}],
+    ['off', 'aria-checked="false"', { agents: off }],
+    ['busy', 'data-agents="off" title="Removes the skill" disabled', { busy: true }],
+    ['error', 'foot-error', { agents: off, error: failed }],
+    ['problem', 'foot-agents is-off', { agents: { ...off, problem } }],
+    [
+      'gap',
+      'foot-gap',
+      { agents: { gap: `Not written for Codex, Gemini CLI and other agents: ${problem}` } },
+    ],
+    [
+      'stranded',
+      'foot-gap',
+      {
+        agents: {
+          stranded: [
+            'The skill in ~/.claude/skills/orca-flow-review is still read by Claude Code, but Flow Review cannot update or remove it: ~/.claude/skills is outside your home folder. Delete that folder to remove it.',
+          ],
+        },
+      },
+    ],
+    ['ask', 'Turn off the agent skill?', { agents: edited, asking: true }],
+    ['ask-busy', 'data-agents="discard" disabled', { agents: edited, asking: true, busy: true }],
+  ]
+  const empty = fill(shell, 'reviews', noReviewsHtml())
+  return [280, 440].flatMap((w) =>
+    states.flatMap(([name, key, skill]) => [
+      {
+        name: `sidebar-skill-${name}-${w}`,
+        width: w,
+        height: 480,
+        key,
+        html: withSkill(empty, skill),
+      },
+      state(`skill-${name}-review-${w}`, key, demo(), { tab: 'flows', skill }, w, 720),
+    ]),
+  )
+}
+
 /** The sidebar's states with a review, at the widths it can have. */
 export function sidebarStates(shell: string): TabState[] {
   const one = { flow: 'checkout', step: 'charge', tab: 'flows' as const }
@@ -830,25 +908,27 @@ export function sidebarStates(shell: string): TabState[] {
       ...one,
       error: 'Orca could not open the file: No Orca workspace contains the current directory',
     }),
+    state('skill-focus', 'data-focus', demo(), { focus: '.switch' }),
     state('focus', 'data-focus', demo(), { ...one, focus: '.node[aria-pressed="true"]' }),
     ...[280, 440].map((w) =>
       state(`marks-${w}`, 'is-done', demo(), { ...one, feedback: answers(demo()) }, w),
     ),
     state('mark-earlier', 'earlier version', demo(), { ...one, mark: 'earlier' }, 280),
     ...testStates(state),
+    ...skillStates(shell, state),
     {
       name: 'sidebar-loading',
       width: 440,
       height: 500,
       key: 'wait-panel',
-      html: fill(shell, 'reviews', panes.panelSkeletonHtml()),
+      html: withSkill(fill(shell, 'reviews', panes.panelSkeletonHtml())),
     },
     {
       name: 'sidebar-empty',
       width: 440,
       height: 320,
       key: 'No reviews yet',
-      html: fill(shell, 'reviews', noReviewsHtml()),
+      html: withSkill(fill(shell, 'reviews', noReviewsHtml())),
     },
   ]
 }

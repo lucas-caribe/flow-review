@@ -9,6 +9,24 @@ export type OpenTabResult = { opened: true; workspaceId: string }
  * Null when no workspace is focused, or when `refused` says why it can have no reviews. */
 export type HereResult = { root: string | null; refused?: string }
 
+/* The skill that teaches agents to write reviews (src/agents.ts). */
+
+/** What `review.agents` and `review.setAgents` answer, also posted as `review.agents.changed`.
+ * `on`: the skill is in a skills folder. `problem`: why no folder can take it. `gap`: while one
+ * takes it, the agents of a folder left out and why. `stranded`: a line for each copy agents still
+ * read that Flow Review cannot change. `edited`: the skills folders of copies the user edited.
+ * `asked`: the user has chosen on or off. */
+export type AgentsState = {
+  on: boolean
+  problem: string | null
+  gap?: string
+  stranded?: string[]
+  edited?: string[]
+  asked: boolean
+}
+/** `discard`: turning off deletes edited copies too. Without it nothing changes while there is one. */
+export type SetAgentsInput = { on: boolean; discard?: boolean }
+
 /* What the tab and the sidebar both show (src/shown.ts). */
 
 /** The review, flow, step and file on screen. */

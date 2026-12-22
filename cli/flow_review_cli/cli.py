@@ -5,7 +5,7 @@ import json
 import os
 import sys
 
-from . import coverage, feedback, gitdiff, spec, storage
+from . import coverage, feedback, gitdiff, guide, spec, storage
 from .answers import apply as apply_change
 from .errors import Refused
 
@@ -13,16 +13,7 @@ ABOUT = """\
 Stores code reviews that explain a change by the runtime flows it touches, and reads back what the
 reviewer answered. Reviews live outside the repository, so nothing is written in it.
 
-To write a review:
-  1. flow-review changes            lists the changed lines (--base main for a whole branch).
-                                    Read the diff itself and the new files too.
-  2. Write the review as JSON (below), outside the repository.
-  3. flow-review save review.json   checks it and stores it with its own copy of the diff. When
-                                    anything is wrong it lists every problem, stores nothing and
-                                    exits 1. It also lists the changed lines that are in no flow.
-  4. To correct or extend it:       flow-review save review.json --update <id>
-     The file replaces the whole review; the reviewer's comments, test results and marks stay.
-To act on the reviewer's answers:   flow-review feedback <id>
+flow-review guide says how to write a review, update one and work through the reviewer's comments.
 """
 
 FORMAT = """\
@@ -114,6 +105,11 @@ def print_change(about):
         print(f"base      {at} (uncommitted changes)")
     else:
         print(f"base      {base['commit'][:12]} (where the branch left {base['ref']})")
+
+
+def cmd_guide(args):
+    print(guide.text(FORMAT), end="")
+    return 0
 
 
 def cmd_changes(args):
@@ -246,6 +242,9 @@ def cmd_list(args):
 
 def cmd_show(args):
     folder, review, files, answers = storage.read_whole(args.id)
+    if args.source:
+        print_json({k: review[k] for k in spec.FIELDS if k in review})
+        return 0
     if args.json:
         print_json({**review, "folder": folder, "files": files, "feedback": answers})
         return 0
@@ -340,6 +339,12 @@ def parser():
         "what to compare with: HEAD for the uncommitted changes, or a branch or commit for"
         " everything since HEAD left it, uncommitted changes included"
     )
+    command(
+        "guide",
+        cmd_guide,
+        "print how to write a review, update one and work through its comments",
+    )
+
     p = command(
         "changes",
         cmd_changes,
@@ -376,7 +381,13 @@ def parser():
 
     p = command("show", cmd_show, "print a review")
     p.add_argument("id")
-    p.add_argument(
+    how = p.add_mutually_exclusive_group()
+    how.add_argument(
+        "--source",
+        action="store_true",
+        help="print it as the JSON save takes, to edit and save with --update",
+    )
+    how.add_argument(
         "--json",
         action="store_true",
         help="print all of it as JSON: the review, its file list and the reviewer's feedback",

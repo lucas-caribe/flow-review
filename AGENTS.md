@@ -8,7 +8,8 @@ in a store outside the repositories, written by the `flow-review` command. `docs
 first version. Orca transpiles the TypeScript when it loads, so there is no build step.
 
 The repository also holds the `flow-review` Claude Code skill (`SKILL.md`, `build.py`, `viewer.html`, `example/`,
-described in `README.md`). The plugin does not load it, and the formatters and linters leave those files and `docs/`
+described in `README.md`). The plugin does not load it; the skill it installs for agents is another one,
+`orca-flow-review` (`src/agents.ts`). The formatters and linters leave those files and `docs/`
 alone.
 
 ## Layout
@@ -16,16 +17,17 @@ alone.
 | Path | What it holds |
 |---|---|
 | `orca-plugin.json` | The manifest: the sidebar panel, the custom editor for files named `Flow Review`, the capabilities. |
-| `cli/` | The `flow-review` command: the entry point `flow-review` and the package `flow_review_cli/` (`gitdiff.py` reads the change, `spec.py` checks the review, `coverage.py` its references, `storage.py` the store, `feedback.py` reads the reviewer's part, `answers.py` changes it, `cli.py` the commands). Python 3.9 or later, standard library only. |
+| `cli/` | The `flow-review` command: the entry point `flow-review` and the package `flow_review_cli/` (`gitdiff.py` reads the change, `spec.py` checks the review, `coverage.py` its references, `storage.py` the store, `feedback.py` reads the reviewer's part, `guide.py` holds the guide agents follow, `answers.py` changes it, `cli.py` the commands). Python 3.9 or later, standard library only. |
 | `docs/store.md` | The review's JSON and the store's files: the contract between the command, the worker, the tab and the skill. A change to either goes in both. |
-| `src/worker.ts` | The worker: writes the launcher when it starts, and answers the pages' requests: `review.here` names the focused workspace's root, `review.openTab` writes the tab's placeholder and opens it, `review.openPanel` shows the sidebar panel, `review.choose`, `review.reveal` and `review.seen` share the selection, `review.stamp`, `review.list`, `review.show`, `review.rows` and `review.feedback` read the store, `review.answer` saves one change of the reviewer's, `review.openFile` opens a file in Orca. It runs in Node with the user's access. |
+| `src/worker.ts` | The worker: writes the launcher when it starts, and answers the pages' requests: `review.here` names the focused workspace's root, `review.openTab` writes the tab's placeholder and opens it, `review.openPanel` shows the sidebar panel, `review.choose`, `review.reveal` and `review.seen` share the selection, `review.stamp`, `review.list`, `review.show`, `review.rows` and `review.feedback` read the store, `review.answer` saves one change of the reviewer's, `review.agents` and `review.setAgents` read and turn the skill for agents, `review.openFile` opens a file in Orca. It runs in Node with the user's access. |
 | `src/reviews.ts` | Reads the store for the tab, through the command and from the rows' files, and cuts each answer into parts under Orca's 1 MiB cap. |
 | `src/shown.ts` | The selection both pages show, one for each workspace root: numbers each choice, posts it as `review.shown`, and knows whether the sidebar is in view. |
 | `src/open.ts` | Runs Orca's command-line tool: opens a file of a review at a line, and shows the sidebar panel. |
+| `src/agents.ts` | The skill for agents, `orca-flow-review` in `~/.claude/skills` and `~/.agents/skills`: written when the user turns it on (`review.setAgents`), refreshed on each start while it is on, removed when they turn it off. It only sends agents to `flow-review guide`. |
 | `src/launcher.ts` | The launcher `<store>/bin/flow-review`, the path agents call the command by. |
 | `src/protocol.ts` | Types shared by the worker and the pages. |
 | `ui/` | The sandboxed pages: the sidebar (`sidebar.html`, `sidebar.ts`) and the tab (`review.html`, `review.ts`), with `app.css`, `view.ts` (markup as strings, `esc`, the `ICON` set), `menu.ts` (the popover menu), `modal.ts` (a modal's keys, focus trap, backdrop and paging) and the fonts. |
-| `ui/` (the review's parts) | `review.ts` wires the tab and `sidebar.ts` the sidebar, both with `page.ts` (shared page helpers) and `follow.ts` (keeps a page on the shared selection). `session.ts` follows the workspace's reviews, `model.ts` works out rows, flows and the lines in no flow, `feedback.ts` holds what the reviewer adds (stored, on its way and being typed), `comments.ts` places it in the review, `sheets.ts` draws it and `cards.ts` keeps its boxes on the page, `panes.ts` draws the panes, `diff.ts` the code, `highlight.ts` its colors, `layout.ts` places a chart's steps, `tree.ts` the file list, `typography.ts` follows the editor's font. All but `review.ts`, `sidebar.ts`, `page.ts` and `cards.ts` run in Node. |
+| `ui/` (the review's parts) | `review.ts` wires the tab and `sidebar.ts` the sidebar, both with `page.ts` (shared page helpers) and `follow.ts` (keeps a page on the shared selection). `session.ts` follows the workspace's reviews, `model.ts` works out rows, flows and the lines in no flow, `feedback.ts` holds what the reviewer adds (stored, on its way and being typed), `comments.ts` places it in the review, `sheets.ts` draws it and `cards.ts` keeps its boxes on the page, `panes.ts` draws the panes, `diff.ts` the code, `highlight.ts` its colors, `layout.ts` places a chart's steps, `tree.ts` the file list, `typography.ts` follows the editor's font, `agents.ts` holds the sidebar's switch for the skill. All but `review.ts`, `sidebar.ts`, `page.ts` and `cards.ts` run in Node. |
 | `icons/` | The tab icon. The panel icon is an SVG path in the manifest. |
 | `scripts/` | `preview.sh` and `preview/`: every page state rendered, screenshotted and checked for layout and contrast (`pages.ts` builds them, `tab.ts` the review's from the stored review in `demo.json`, `shoot.mjs` shoots them with Playwright core, `layout.ts` and `contrast.ts` measure); `chrome.sh`, the Chromium lookup. |
 | `.orca/`, `node_modules/` | Generated (`orca plugin types .`, `npm install`) and ignored. Dev tools only: the plugin needs neither at runtime. |
@@ -56,7 +58,7 @@ scrolling, elements past the window's edge, uneven insets around a vertical scro
 axe-core; icons, switches, pressed options, the focus ring and placeholders by measure). It exits 1 when there is any.
 The exceptions are listed, each with its reason, in `scripts/preview/layout.ts` and `contrast.ts`. The states are the
 sidebar (`sidebar-*`: empty, loading, errors, overview, flows and long content at 280, 440 and 600px, lines in no flow,
-focus, reviewed marks, the Tests tab), the tab (`review-*`: empty, loading, errors, code, lines in no flow, the panel closed, the
+focus, reviewed marks, the Tests tab, the switch of the skill for agents), the tab (`review-*`: empty, loading, errors, code, lines in no flow, the panel closed, the
 picker, focus, long content, narrow windows, comments under their lines and being written, selected lines, the
 Comments view, reviewed marks), `code-colors`, which shows every syntax color on every fill of a row, and
 `controls`, which shows every control of `app.css`. A new state of a review goes into `scripts/preview/tab.ts`, any other
@@ -66,12 +68,13 @@ state or control into `pages.ts`.
 
 ```sh
 cli/flow-review changes [--base main]      # the changed lines, as ranges for refs
+cli/flow-review guide                       # how an agent writes, updates and answers a review
 cli/flow-review save review.json           # check and store a review; --update <id> replaces one
 cli/flow-review list | show <id> | feedback <id>   # each takes --json
 cli/flow-review answer <id>                 # one change to the feedback, as JSON on stdin
 ```
 
-`-h` holds the full guide and the JSON format. The store is `~/.local/share/flow-review`; set `FLOW_REVIEW_HOME` to a
+`-h` holds the JSON format, and `show <id> --source` prints a review as `save` takes it. The store is `~/.local/share/flow-review`; set `FLOW_REVIEW_HOME` to a
 temporary folder when trying things out.
 
 ## Conventions
@@ -97,6 +100,9 @@ temporary folder when trying things out.
 - A post reaches every open page of the plugin, so each one carries its root and a page ignores the others' roots.
 - Orca does not tell the worker the plugin's key. `pluginKey` in `src/open.ts` reads it from the folder the copy runs
   from: `<publisher>.<id>` for an installed copy, `local.<id>` for a development one.
+- What agents are told goes in the guide (`cli/flow_review_cli/guide.py`), which always fits the installed command. A
+  change to the skill's own text (`skillText` in `src/agents.ts`) raises `SKILL_VERSION`. After a change to either, ask
+  a fresh agent for a flow review of a demo repository, with a temporary store.
 - No write in a workspace follows a symlink (`writePlaceholder` in `src/worker.ts`).
 - Before calling a UI change done, run `npm run preview`, look at the shots of every state it touches, fix each layout
   or contrast problem it prints, then delete `.preview/`.
@@ -154,7 +160,7 @@ around it (`.search`, `.field`) takes the ring.
 
 **Controls** to reuse: `.head`, `.head-title`, `.picker`; `.btn` (`primary`, `success`, `ghost`, `outline`),
 `.link-btn`, `.icon-btn` (`sm`); `.search`, `.label`, `.field` with `.input`, `.hint` with `kbd`; `.tabs`, `.tab`;
-`.toggle`, `.switch`; the menu (`ui/menu.ts`); `.dialog`; `.empty`, `.error`, `.sk`, `.spinner`. Hover fills with
+`.toggle`, `.switch`; the menu (`ui/menu.ts`); `.dialog`; `.setup` (a card that offers something), `.foot`; `.empty`, `.error`, `.sk`, `.spinner`. Hover fills with
 `--hover`; a selected or pressed state fills with `--active`. Disabled controls fade and stay legible.
 
 **Icons** are line icons on a 16px grid, stroke 1.4, in the current text color (`ICON` in `ui/view.ts`). No emoji.
@@ -177,9 +183,10 @@ Orca asks the user to approve the access first (fingerprints look like `ap1-...`
 
 | Grant | Used for |
 |---|---|
-| `trusted-worker` | The worker runs in Node with the user's access: it writes the tab's placeholder in the focused workspace, and the command's launcher in the review store (`~/.local/share/flow-review/bin`). It reads the store through the command, and runs Orca's command-line tool to open a file at a line and to show the sidebar panel. |
+| `trusted-worker` | The worker runs in Node with the user's access: it writes the tab's placeholder in the focused workspace, and the command's launcher in the review store (`~/.local/share/flow-review/bin`). It writes the skill for agents in the user's skills folders once they turn it on. It reads the store through the command, and runs Orca's command-line tool to open a file at a line and to show the sidebar panel. |
 | `workspace:read` | `workspace.readContext` and `workspace.list`: the focused workspace and its folder. |
 | `workspace:write` | `editor.open`: opening the review tab on the placeholder. |
+| `storage:own` | The plugin's own storage: whether the user turned the skill for agents on or off. |
 
 The tab opens on `.flow-review/Flow Review` in the focused workspace's folder, a self-ignoring placeholder that names
 the workspace root. A workspace on another host is refused.

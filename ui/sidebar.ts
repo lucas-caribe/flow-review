@@ -1,11 +1,13 @@
 // The review panel in Orca's right sidebar: the overview, the flows and the manual tests of the
 // focused workspace's review. The code is in the review tab (ui/review.ts), which ui/follow.ts keeps
 // on the same step.
-import type { HereResult, OpenFileInput, RevealInput } from '../src/protocol'
+import type { AgentsState, HereResult, OpenFileInput, RevealInput } from '../src/protocol'
+import * as agents from './agents'
 import { reconcile, setHtml, setValue, type Card } from './cards'
 import { doneSteps, marking, testsDone } from './comments'
 import { feedbackByRoot } from './feedback'
 import { createFollower, type Cause, type Follower, type Where } from './follow'
+import { backdropCloses, modalKey, trapTab } from './modal'
 import { baseName, openLines, refRanges } from './model'
 import {
   $,
@@ -426,6 +428,72 @@ new ResizeObserver(() => {
     () => ($('chart').innerHTML = panes.chartHtml(v, here!.where.step, width, done()?.get(v.id))),
   )
 }).observe($('chart'))
+
+/* The skill that lets agents write reviews. */
+
+const skill = agents.createSwitch(ask, drawSkill)
+/** Where the focus goes when the control that had it is redrawn or gone: the footer's switch, or the
+ * dialog's Cancel. A disabled control cannot take it, so it waits for the next drawing. */
+let focusSkill = false
+function drawSkill(): void {
+  const { now } = skill
+  const parts = ['setup', 'foot', 'dialog-box']
+  const active = document.activeElement
+  if (parts.some((id) => $(id).contains(active))) focusSkill = true
+  else if (active && active !== document.body) focusSkill = false
+  setHtml($('setup'), agents.cardHtml(now))
+  setHtml($('foot'), agents.footHtml(now))
+  setHtml($('dialog-box'), agents.askHtml(now))
+  $('dialog').hidden = !now.asking
+  $('app').inert = now.asking
+  const at = now.asking ? ['dialog-box'] : parts
+  if (!focusSkill || at.some((id) => $(id).contains(document.activeElement))) return
+  const next =
+    $('dialog-box').querySelector<HTMLButtonElement>('[data-agents="keep"]') ??
+    $('setup').querySelector<HTMLButtonElement>('button') ??
+    $('foot').querySelector<HTMLButtonElement>('button')
+  if (!next || next.disabled) return
+  next.focus({ preventScroll: true })
+  focusSkill = false
+}
+for (const id of ['setup', 'foot', 'dialog'])
+  $(id).addEventListener('click', (e) => {
+    const act = attr(e, 'agents')
+    if (act === 'on') void skill.set(true)
+    else if (act === 'off' || act === 'later') void skill.set(false)
+    else if (act === 'discard') void skill.set(false, true)
+    else if (act === 'keep' || backdropCloses(e.target === $('dialog-backdrop'), skill.now.busy))
+      skill.keep()
+  })
+// Before the page's own keys: under the dialog none of them act.
+document.addEventListener(
+  'keydown',
+  (e) => {
+    if (!skill.now.asking) return
+    const box = $('dialog-box')
+    const does = modalKey(
+      e.key,
+      e.ctrlKey || e.metaKey || e.altKey,
+      box.contains(document.activeElement),
+    )
+    if (e.key === 'Escape') skill.keep()
+    else if (does === 'tab') {
+      const stops = [...box.querySelectorAll<HTMLElement>('button:not(:disabled)')]
+      const to = trapTab(
+        stops.length,
+        stops.indexOf(document.activeElement as HTMLElement),
+        e.shiftKey,
+      )
+      if (to === null) return
+      e.preventDefault()
+      ;(stops[to] ?? box).focus()
+    }
+    e.stopPropagation()
+  },
+  true,
+)
+orca.plugin.on('review.agents.changed', (post) => skill.changed(post as unknown as AgentsState))
+void skill.load()
 
 /* The focused workspace. */
 
