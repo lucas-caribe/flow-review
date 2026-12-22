@@ -5,9 +5,12 @@ import { readFileSync } from 'node:fs'
 import type {
   AgentResult,
   AgentsState,
+  BoardResult,
   Comment,
   Feedback,
   FileEntry,
+  ListedRequest,
+  ListedReview,
   Review,
   Row,
   Send,
@@ -30,8 +33,10 @@ import {
   type Marking,
 } from '../../ui/comments'
 import * as agents from '../../ui/agents'
+import { headOf, listHtml, noneHtml } from '../../ui/board'
 import { bareEnds, columns, itemsHtml, itemsOf, noRows, rulerHtml, type Drawn } from '../../ui/diff'
 import { menuFooterHtml, menuListHtml, menuNoteHtml } from '../../ui/menu'
+import * as newreview from '../../ui/newreview'
 import {
   baseName,
   filesOf,
@@ -72,6 +77,26 @@ export function swap(html: string, from: string | RegExp, to: string): string {
 type Skill = {
   [K in keyof agents.Shown]?: K extends 'agents' ? Partial<AgentsState> : agents.Shown[K]
 }
+/** The sidebar's header as ui/sidebar.ts sets it. */
+function withHead(html: string, head: ReturnType<typeof headOf>): string {
+  html = swap(
+    html,
+    '<h1 class="head-title" id="head-title">Flow Review</h1>',
+    `<h1 class="head-title" id="head-title" title="${esc(head.title)}"><span class="picker-label">${esc(head.title)}</span></h1>`,
+  )
+  const show = (id: string) => {
+    html = html.replace(new RegExp(`(id="${id}"[^>]*?)\\s+hidden(="")?`), '$1')
+  }
+  if (head.back) {
+    show('back')
+    if (head.dot) show('back-dot')
+    html = swap(html, /id="open-tab"\s+class="icon-btn"/, 'id="open-tab" class="btn outline"')
+    show('open-name')
+  }
+  if (head.newButton) show('new-review')
+  return html
+}
+
 /** Puts the skill's card, footer and question in a sidebar page. */
 function withSkill(html: string, s: Skill = {}): string {
   const now: agents.Shown = {
@@ -97,7 +122,8 @@ type Shown = {
   tab?: panes.SideTab
   /** The button that shows the review panel. */
   panel?: boolean
-  several?: boolean
+  /** Another review was never shown: the back arrow has a dot. */
+  newElsewhere?: boolean
   /** Classes of the panes' box. */
   cls?: string
   notice?: string
@@ -221,7 +247,6 @@ export function tabPage(shell: string, stored: Stored, s: Shown): string {
     /<h1 class="head-title">Flow Review<\/h1>/,
     panes.headHtml(
       review,
-      !!s.several,
       '09:30',
       { on: s.view ?? 'code', comments: fb.comments.length },
       `${last && s.agent ? send.agentHtml(last, s.agent) : ''}${send.sendButtonHtml(fb)}`,
@@ -420,14 +445,9 @@ function sidebarPage(shell: string, stored: Stored, s: Shown, room: number): str
   const views = viewsOf(review)
   const view = views.find((v) => v.id === s.flow) ?? views[0]
   const step = view.steps.find((x) => x.id === s.step) ?? view.steps[0]
-  let html = swap(
-    shell,
-    '<h1 class="head-title">Flow Review</h1>',
-    `<h1 class="head-title" title="${esc(review.title)}"><span class="picker-label">${esc(review.title)}</span></h1>`,
-  )
+  const list = [listed(1, { id: review.id }), ...(s.newElsewhere ? [listed(2, { new: true })] : [])]
+  let html = withHead(shell, headOf({ list, requests: [], review }, true))
   html = swap(html, '<main class="app"', '<main class="app has-review"')
-  html = swap(html, 'class="btn primary"', 'class="btn outline"')
-  html = swap(html, 'Open review tab', 'Open tab')
   html = swap(
     html,
     /<section class="panel"[^>]*? hidden(="")?>/,
@@ -845,7 +865,6 @@ function sendStates(shell: string): TabState[] {
         file: undefined,
         step: 'step',
         flow: undefined,
-        several: true,
       },
       small,
       long(),
@@ -1145,6 +1164,249 @@ function longComments(): Feedback {
   }
 }
 
+/** Row `n` of a list of reviews. */
+function listed(n: number, more: Partial<ListedReview> = {}): ListedReview {
+  const titles = [
+    'Refund webhooks: ignore repeats',
+    'Checkout: retry soft declines once',
+    'Cart totals round per line',
+    'Invoices keep their number after a void',
+    'Search: match accents either way',
+    'Exports run in the background',
+    'Sessions end on every device',
+    'Coupons stack in one order',
+  ]
+  return {
+    id: `20260131-00000${n}`,
+    title: titles[(n - 1) % titles.length],
+    branch: `shop-${40 + n}`,
+    base: { ref: 'HEAD', commit: null },
+    diff: '0123456789abcdef',
+    updated: new Date(
+      Date.parse(NOW) - [0, 2, 30, 100, 200, 400, 600, 900][n - 1] * 3600_000,
+    ).toISOString(),
+    comments: 0,
+    new: false,
+    ...more,
+  }
+}
+const NOW = '2026-01-31T12:00:00.000Z'
+const waiting = (n: number, base = 'HEAD', label = 'New Claude agent'): ListedRequest => ({
+  id: `r-000000000000000${n}`,
+  root: '/w',
+  base,
+  at: NOW,
+  to: { kind: 'chat', label },
+})
+
+/** The list of reviews: several, each state of an agent, being written, and long texts. */
+function listStates(shell: string): TabState[] {
+  const sent = { id: 's-1', at: NOW, to: { kind: 'chat' as const } }
+  const page = (
+    name: string,
+    key: string,
+    list: ListedReview[],
+    requests: ListedRequest[],
+    board: Partial<BoardResult>,
+    width: number,
+    changed: string[] = [],
+    height = 640,
+  ): TabState => {
+    let html = withHead(shell, headOf({ list, requests, review: null }, false))
+    html = fill(
+      html,
+      'reviews',
+      listHtml(
+        { list, requests },
+        { reviews: {}, requests: {}, ...board },
+        new Set(changed),
+        new Date(NOW),
+      ),
+    )
+    return { name: `sidebar-list-${name}`, width, height, key, html: withSkill(html) }
+  }
+  const several = [
+    listed(1, { new: true }),
+    listed(2, { comments: 3, send: sent }),
+    listed(3, { comments: 1 }),
+  ]
+  const states = ['working', 'needs-you', 'finished', 'starting', 'closed', 'unknown'] as const
+  const each = states.map((_, i) => listed(i + 2, { send: sent }))
+  const long = 'A very long title of a review that says everything it changes, and then some more'
+  return [280, 440, 600].flatMap((w) => [
+    page(
+      `several-${w}`,
+      'class="rv-new"',
+      several,
+      [],
+      { reviews: { [several[1].id]: 'needs-you' } },
+      w,
+      [several[1].id],
+    ),
+    page(
+      `agents-${w}`,
+      'data-state="closed"',
+      each,
+      [],
+      { reviews: Object.fromEntries(each.map((r, i) => [r.id, states[i]])) },
+      w,
+    ),
+    page(
+      `writing-${w}`,
+      'Writing a review',
+      [listed(3)],
+      [waiting(1), waiting(2, 'main', 'Fix the retries'), waiting(3), waiting(4)],
+      {
+        requests: {
+          [waiting(1).id]: 'working',
+          [waiting(2).id]: 'needs-you',
+          [waiting(3).id]: 'starting',
+          [waiting(4).id]: 'unknown',
+        },
+      },
+      w,
+    ),
+    page(
+      `ended-${w}`,
+      'No review was saved',
+      [],
+      [waiting(1, 'release/2026-01-a-branch-with-a-very-long-name', long)],
+      { requests: { [waiting(1).id]: 'ended' } },
+      w,
+    ),
+    page(
+      `long-${w}`,
+      'class="rv-new"',
+      [
+        listed(1, { title: long, new: true, branch: 'feature/' + 'long-branch-name-'.repeat(5) }),
+        listed(2, { title: long, comments: 120, send: sent, branch: 'feature/' + 'x'.repeat(60) }),
+      ],
+      [],
+      { reviews: { [listed(2).id]: 'needs-you' } },
+      w,
+      [listed(2).id],
+    ),
+  ])
+}
+
+/** The New review dialog. */
+function newStates(shell: string): TabState[] {
+  const agent: Target = {
+    kind: 'new',
+    key: 'new:claude',
+    agent: 'claude',
+    agentName: 'Claude',
+    workspaceId: 'folder:shop',
+    workspace: 'shop',
+    label: 'New Claude agent',
+  }
+  const picker: target.Picker = {
+    targets: [agent],
+    choice: agent.key,
+    surface: 'chat',
+    canChat: true,
+    terminals: false,
+    chatError: null,
+  }
+  const base: newreview.Asking = {
+    root: '/w',
+    loading: false,
+    busy: false,
+    draft: {
+      request: 'r-0123456789abcdef',
+      prompt:
+        'Flow review request r-0123456789abcdef: run ~/.local/share/flow-review/bin/flow-review guide --request r-0123456789abcdef and write the review it asks for.',
+      current: 'shop-42',
+      default: 'main',
+      branches: ['main', 'shop-42'],
+    },
+    compare: 'uncommitted',
+    branch: 'main',
+    files: 6,
+    picker,
+    extra: '',
+    error: '',
+    sent: null,
+  }
+  const page = (
+    name: string,
+    key: string,
+    more: Partial<newreview.Asking>,
+    w: number,
+  ): TabState => {
+    const s = { ...base, ...more }
+    let html = swap(shell, /id="new" hidden(="")?/, 'id="new"')
+    html = fill(html, 'reviews', noneHtml())
+    const parts = s.sent
+      ? [target.receiptHtml(s.sent)]
+      : newreview.requestParts(s).map((p) => p.html)
+    html = fill(html, 'new-body', parts.map((p) => `<div>${p}</div>`).join(''))
+    const foot = s.sent
+      ? target.receiptFootHtml()
+      : target.footHtml('Ctrl', newreview.canRequest(s), s.busy)
+    html = fill(html, 'new-foot', foot)
+    return { name: `sidebar-new-${name}-${w}`, width: w, height: 720, key, html: withSkill(html) }
+  }
+  const branchMenu = (w: number): TabState => {
+    const state = page('menu', 'class="menu-pop"', { compare: 'branch', files: 12 }, w)
+    const items = ['main', 'shop-42', 'release/2026-01-a-branch-with-a-very-long-name'].map(
+      (b) => ({ value: b, label: b, ...(b === 'main' ? { detail: 'Default branch' } : {}) }),
+    )
+    const menu = menuListHtml(
+      'branch',
+      { label: 'Base branch', current: 'main', groups: [{ items }] },
+      1,
+    )
+    const pop = `<div class="menu-pop" style="left:12px;top:210px;width:${w - 24}px">${menu}</div>`
+    return {
+      ...state,
+      html: swap(
+        state.html,
+        '<div class="menu-sr" id="said"',
+        `${pop}<div class="menu-sr" id="said"`,
+      ),
+    }
+  }
+  return [280, 440].flatMap((w) => [
+    branchMenu(w),
+    page(
+      'loading',
+      'aria-busy="true"',
+      { loading: true, draft: null, picker: null, files: null },
+      w,
+    ),
+    page('uncommitted', '6 files changed', {}, w),
+    page('branch', 'since shop-42 left it', { compare: 'branch', files: 12 }, w),
+    page('nothing', 'Nothing to review', { files: 0 }, w),
+    page('nothing-branch', 'nothing differs', { compare: 'branch', files: 0 }, w),
+    page(
+      'error',
+      'Nothing was sent',
+      { error: 'Orca did not take it: the chat is gone. Nothing was sent.' },
+      w,
+    ),
+    page('busy', 'Sending', { busy: true, extra: 'Look at the retries first.' }, w),
+    page(
+      'receipt',
+      'Sent to',
+      { sent: { target: agent, delivery: 'delivered', surface: 'chat' } },
+      w,
+    ),
+    page(
+      'receipt-unknown',
+      'This may have reached',
+      { sent: { target: agent, delivery: 'unknown', note: 'Orca did not answer in time.' } },
+      w,
+    ),
+    page(
+      'receipt-lost',
+      'without the prompt',
+      { sent: { target: agent, delivery: 'not-delivered', surface: 'chat' } },
+      w,
+    ),
+  ])
+}
+
 export type TabState = {
   name: string
   width: number
@@ -1277,7 +1539,7 @@ function skillStates(shell: string, state: SidebarState): TabState[] {
     ['ask', 'Turn off the agent skill?', { agents: edited, asking: true }],
     ['ask-busy', 'data-agents="discard" disabled', { agents: edited, asking: true, busy: true }],
   ]
-  const empty = fill(shell, 'reviews', noReviewsHtml())
+  const empty = fill(shell, 'reviews', noneHtml())
   return [280, 440].flatMap((w) =>
     states.flatMap(([name, key, skill]) => [
       {
@@ -1310,6 +1572,7 @@ export function sidebarStates(shell: string): TabState[] {
       state(`long-overview-${w}`, 'is-later', long(), {}, w),
     ]),
     state('left-out', 'no flow covers', withLeftOut(), { flow: LEFT_OUT, tab: 'flows' }),
+    state('new-elsewhere', 'id="back-dot"', demo(), { newElsewhere: true }, 280),
     state('left-out-overview', 'class="left-out"', withLeftOut(), {}),
     state('open-error', 'Orca could not', demo(), {
       ...one,
@@ -1343,36 +1606,18 @@ export function sidebarStates(shell: string): TabState[] {
     {
       name: 'sidebar-empty',
       width: 440,
-      height: 320,
+      height: 480,
       key: 'No reviews yet',
-      html: withSkill(fill(shell, 'reviews', noReviewsHtml())),
+      html: withSkill(fill(shell, 'reviews', noneHtml())),
     },
+    ...listStates(shell),
+    ...newStates(shell),
   ]
 }
 
 export function tabStates(shell: string): TabState[] {
   const wide = { width: 1130, height: 880 }
   const one = { flow: 'checkout', step: 'charge' }
-  const menu = menuListHtml(
-    'reviews',
-    {
-      label: 'Reviews of this workspace',
-      current: 'a',
-      groups: [
-        {
-          items: [
-            {
-              value: 'a',
-              label: 'Checkout: retry soft declines once',
-              detail: 'master, updated 09:30',
-            },
-            { value: 'b', label: LONG, detail: 'master, updated 30 Jan, 17:05' },
-          ],
-        },
-      ],
-    },
-    0,
-  )
   const start = (inner: string) => fill(shell, 'reviews', inner)
   return [
     {
@@ -1409,16 +1654,6 @@ export function tabStates(shell: string): TabState[] {
       html: tabPage(shell, withLeftOut(), { flow: LEFT_OUT }),
     },
     {
-      name: 'review-picker',
-      ...wide,
-      key: 'class="menu-pop"',
-      html: swap(
-        tabPage(shell, demo(), { several: true }),
-        '</body>',
-        `<div class="menu-pop" style="left:12px;top:44px;width:420px">${menu}</div></body>`,
-      ),
-    },
-    {
       name: 'review-file-wait',
       ...wide,
       key: 'class="code-wait"',
@@ -1444,7 +1679,7 @@ export function tabStates(shell: string): TabState[] {
       name: 'review-long',
       ...wide,
       key: 'more characters',
-      html: tabPage(shell, long(), { step: 'step', several: true, panel: true }),
+      html: tabPage(shell, long(), { step: 'step', panel: true }),
     },
     {
       name: 'review-binary',

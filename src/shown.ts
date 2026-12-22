@@ -48,7 +48,6 @@ function selectionOf(value: unknown): Selection {
   if (value.ref !== null && !whole(value.ref)) throw refuse('Invalid selection')
   return {
     review: reviewId(value.review),
-    newest: textOf(value.newest) ?? '',
     flow: textOf(value.flow),
     step: textOf(value.step),
     file: textOf(value.file),
@@ -62,7 +61,7 @@ function shownOf(value: unknown): Shown | null {
   return { ...selectionOf(value), rev: value.rev }
 }
 
-const FIELDS = ['review', 'newest', 'flow', 'step', 'file', 'ref'] as const
+const FIELDS = ['review', 'flow', 'step', 'file', 'ref'] as const
 const same = (a: Selection, b: Selection) => FIELDS.every((k) => a[k] === b[k])
 
 export type Post = (event: 'review.shown' | 'review.who', payload: ShownPost | WhoPost) => void
@@ -79,6 +78,8 @@ export function createShown(
   let panelAt: number | null = null
   let asks = 0
   const asked = new Map<number, () => void>()
+  /** Workspaces whose sidebar should show the review, not the list, when it next asks. */
+  const wanted = new Set<string>()
 
   function keep(root: string, next: Shown): Shown {
     shown.delete(root)
@@ -89,6 +90,11 @@ export function createShown(
   }
 
   return {
+    /** The reader asked for the sidebar from the tab of `root`. */
+    want(root: string): void {
+      wanted.add(root)
+    },
+
     choose(input: unknown): ChooseResult {
       const asking = (isRecord(input) ? input : {}) as Partial<ChooseInput>
       const root = rootOf(asking.root)
@@ -105,7 +111,7 @@ export function createShown(
 
     /** What a page should show, given what it shows (`review.stamp`), and whether the sidebar is in
      * view. */
-    meet(input: unknown): { shown: Shown | null; sidebar: boolean | null } {
+    meet(input: unknown): { shown: Shown | null; sidebar: boolean | null; open?: true } {
       const asking = (isRecord(input) ? input : {}) as Partial<StampInput>
       if (asking.on !== 'tab' && asking.on !== 'sidebar') throw refuse('Invalid page')
       if (asking.on === 'sidebar') panelAt = asking.hidden ? -Infinity : now()
@@ -117,8 +123,13 @@ export function createShown(
       const root = rootOf(asking.root)
       const mine = shownOf(asking.mine)
       const have = shown.get(root)
-      if (mine && (!have || mine.rev > have.rev)) return { shown: keep(root, mine), sidebar }
-      return { shown: have ?? null, sidebar }
+      const open =
+        asking.on === 'sidebar' && !asking.hidden && wanted.delete(root)
+          ? { open: true as const }
+          : {}
+      if (mine && (!have || mine.rev > have.rev))
+        return { shown: keep(root, mine), sidebar, ...open }
+      return { shown: have ?? null, sidebar, ...open }
     },
 
     /** Opens the tab of a root, unless one in view answers. */

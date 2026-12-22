@@ -76,6 +76,7 @@ export async function readDocument<K extends keyof ReadRequests>(
 export type State = {
   phase: 'loading' | 'empty' | 'ready' | 'error'
   list: Listing['reviews']
+  requests: Listing['requests']
   review: Review | null
   /** Why the last read failed. With a review, that one stays on screen. */
   error: string | null
@@ -92,14 +93,11 @@ export function createSession(
   changed: (state: State) => void,
   beside?: (review: Review) => Promise<void>,
 ) {
-  let state: State = { phase: 'loading', list: [], review: null, error: null }
+  let state: State = { phase: 'loading', list: [], requests: [], review: null, error: null }
   let version = ''
   let stamp: string | null = null
-  /** The review last saved, as `<id> <updated>`: a new one is shown without a click. */
-  let newest: string | null = null
-  /** The review the reader asked for, until it is on screen, and the newest review it was picked
-   * over: a newer one is shown instead. */
-  let picked: { id: string; over?: string } | null = null
+  /** The review the reader asked for, until it is on screen. */
+  let picked: string | null = null
   let turn = 0
   let last: Promise<void> = Promise.resolve()
   const files = new Map<string, Promise<Row[]>>()
@@ -109,10 +107,10 @@ export function createSession(
     changed(state)
   }
 
-  /** Reads the list, then the review to show: `pick`, else a review saved since the last read, else
-   * the one on screen, else the newest. */
-  function load(pick?: string, over?: string): Promise<void> {
-    if (pick) picked = { id: pick, over }
+  /** Reads the list, then the review to show: `pick`, else the one on screen, else the newest. A
+   * review saved meanwhile does not take the place of the one on screen. */
+  function load(pick?: string): Promise<void> {
+    if (pick) picked = pick
     return (last = read(++turn))
   }
   /** A read that a later one overtook ends when the last one does. */
@@ -120,18 +118,15 @@ export function createSession(
     try {
       const listing = (await readDocument(ask, 'review.list', { root })).value as Listing
       if (mine !== turn) return last
-      const { reviews, problems } = listing
-      const top = reviews[0] ? `${reviews[0].id} ${reviews[0].updated}` : ''
-      const here = state.review && reviews.some((r) => r.id === state.review!.id)
-      const wanted = picked && (picked.over === undefined || picked.over === top) ? picked.id : null
-      const asked = reviews.find((r) => r.id === wanted)?.id
-      const id = asked ?? (top === newest && here ? state.review!.id : reviews[0]?.id)
+      const { reviews, requests, problems } = listing
+      const has = (want: string | null | undefined) => reviews.find((r) => r.id === want)?.id
+      const id = has(picked) ?? has(state.review?.id) ?? reviews[0]?.id
       if (!id) {
-        newest = top
         picked = null
         version = ''
         files.clear()
-        set({ phase: 'empty', list: [], review: null, error: problems.join('\n') || null })
+        const error = problems.join('\n') || null
+        set({ phase: 'empty', list: [], requests, review: null, error })
         return
       }
       const got = await readDocument(ask, 'review.show', { id })
@@ -141,15 +136,15 @@ export function createSession(
         await beside(review)
         if (mine !== turn) return last
       }
-      newest = top
       picked = null
       if (got.version === version && state.phase === 'ready' && !state.error) {
-        state = { ...state, list: reviews }
+        const rows = (s: Pick<State, 'list' | 'requests'>) => JSON.stringify([s.list, s.requests])
+        if (rows({ list: reviews, requests }) !== rows(state)) set({ list: reviews, requests })
         return
       }
       version = got.version
       if (review.diff !== state.review?.diff || review.id !== state.review.id) files.clear()
-      set({ phase: 'ready', list: reviews, review, error: null })
+      set({ phase: 'ready', list: reviews, requests, review, error: null })
     } catch (e) {
       if (mine !== turn) return last
       set({ phase: state.review ? 'ready' : 'error', error: messageOf(e) })
@@ -173,10 +168,6 @@ export function createSession(
   return {
     get state() {
       return state
-    },
-    /** The newest review as of the last read, as `<id> <updated>`; empty when there is none. */
-    get newest() {
-      return newest ?? ''
     },
     load,
 

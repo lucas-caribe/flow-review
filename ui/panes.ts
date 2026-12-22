@@ -78,15 +78,12 @@ const STEP_OUTDATED = 'Code of this step changed since the review'
 /** The header: the title, or the picker when the workspace has several reviews, then the views. */
 export function headHtml(
   review: Review,
-  several: boolean,
   updated: string,
   tabs?: ViewTabs,
   /** The way to an agent: its state and the button. */
   agent = '',
 ): string {
-  const title = several
-    ? `<h1 class="head-name"><button class="picker" type="button" data-menu="reviews" aria-haspopup="listbox" aria-expanded="false" title="${esc(review.title)}"><span class="picker-label">${esc(review.title)}</span>${ICON.chevron}</button></h1>`
-    : `<h1 class="head-title" title="${esc(review.title)}"><span class="picker-label">${esc(review.title)}</span></h1>`
+  const title = `<h1 class="head-title" title="${esc(review.title)}"><span class="picker-label">${esc(review.title)}</span></h1>`
   return `${title}${tabs ? viewTabsHtml(tabs) : ''}<span class="head-change" title="${esc(changeText(review))}">${ICON.branch}<span>${esc(changeText(review))}</span></span><span class="head-sum" title="${esc(review.summary ?? '')}">${esc(review.summary ?? '')}</span><span class="head-time">Updated ${esc(updated)}</span>${agent ? `<span class="head-agent">${agent}</span>` : ''}`
 }
 

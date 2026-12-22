@@ -290,7 +290,7 @@ export function createAgentWatch(
 
 /* The markup. */
 
-const STATES: Record<AgentState, string> = {
+export const STATES: Record<AgentState, string> = {
   working: 'Working',
   'needs-you': 'Waiting on you',
   finished: 'Finished',

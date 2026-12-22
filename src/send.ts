@@ -61,6 +61,8 @@ export type ListedAgent = {
   title: string | null
   agent: string | null
   updatedAt: number | null
+  /** A chat's last reply, when it has one. */
+  lastAssistantMessage?: string
 }
 
 const text = (v: unknown): string | null => (typeof v === 'string' ? v : null)
@@ -89,6 +91,9 @@ export const parseAgentList = (stdout: string): ListedAgent[] =>
     title: text(a.title),
     agent: text(a.agent),
     updatedAt: typeof a.updatedAt === 'number' ? a.updatedAt : null,
+    ...(typeof a.lastAssistantMessage === 'string'
+      ? { lastAssistantMessage: a.lastAssistantMessage }
+      : {}),
   }))
 
 /** An agent id as Orca writes them: `claude`, `qwen-code`. */
@@ -190,6 +195,41 @@ export const chatSendArgs = (sessionId: string, prompt: string): string[] => [
   prompt,
   '--json',
 ]
+
+/** The id `orca agent send` gave the message, when it gave one: what `orca agent wait` takes. */
+export function sendRequestId(answer: unknown): string | null {
+  const id = (answer as { result?: { receipt?: { requestId?: unknown } } } | null)?.result?.receipt
+    ?.requestId
+  return typeof id === 'string' && SESSION.test(id) ? id : null
+}
+
+/** The seconds one `orca agent wait` may wait: it is asked again at the watcher's pace. */
+const WAIT_S = 1
+
+export const chatWaitArgs = (requestId: string): string[] => [
+  'agent',
+  'wait',
+  requestId,
+  '--timeout',
+  String(WAIT_S),
+  '--json',
+]
+
+/** What `orca agent wait` says of the turn that took a message. `running`: it is queued or under way.
+ * `succeeded` and `failed`: it ended. `unproven`: Orca cannot tell, so the listing has to. An answer
+ * that cannot be read says nothing, and the turn counts as running. */
+export type Turn = 'running' | 'succeeded' | 'failed' | 'unproven'
+export function parseWait(stdout: string): Turn {
+  let result: { status?: unknown; outcome?: unknown } | undefined
+  try {
+    result = JSON.parse(stdout)?.result
+  } catch {}
+  const status = result?.status
+  if (status === 'done') return result!.outcome === 'success' ? 'succeeded' : 'failed'
+  return status === 'unproven' || status === 'fenced' || status === 'refused'
+    ? 'unproven'
+    : 'running'
+}
 
 /** No `--focus`: the chat opens without taking the focus from what the person is doing. */
 export const chatLaunchArgs = (workspaceId: string, prompt: string, agent: string): string[] => [

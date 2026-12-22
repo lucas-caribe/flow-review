@@ -3,10 +3,12 @@
 // on the same step.
 import type { AgentsState, HereResult, OpenFileInput, RevealInput } from '../src/protocol'
 import * as agents from './agents'
+import { createBoard, headOf, listHtml, modeOf, noneHtml, type Mode } from './board'
 import { reconcile, setHtml, setValue, type Card } from './cards'
 import { doneSteps, marking, testsDone } from './comments'
 import { feedbackByRoot } from './feedback'
 import { createFollower, type Cause, type Follower, type Where } from './follow'
+import { createMenus } from './menu'
 import { backdropCloses, modalKey, trapTab } from './modal'
 import { baseName, openLines, refRanges } from './model'
 import {
@@ -15,6 +17,7 @@ import {
   attr,
   fillIcons,
   follow,
+  hidden,
   inField,
   keepingFocus,
   say,
@@ -23,13 +26,21 @@ import {
   walkKey,
 } from './page'
 import * as panes from './panes'
+import { canRequest, createRequester, requestParts } from './newreview'
 import { messageOf, STALE, type State } from './session'
 import { goneTestHtml, noTestsHtml, statusHtml, testHtml } from './sheets'
-import { errorHtml, esc, noReviewsHtml } from './view'
+import { footHtml, needsReading, pickerMenu, receiptFootHtml, receiptHtml } from './target'
+import { errorHtml, esc } from './view'
 
 fillIcons()
 
 let here: Follower | null = null
+/** Whether the workspace shows its list or a review (ui/board.ts). */
+let mode: Mode | null = null
+/** By workspace root, for as long as the page lives. */
+const kept = new Map<string, { follower: Follower; mode: Mode | null }>()
+/** The review is what the panel shows. */
+const reading = () => mode === 'review' && !!here?.review
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -211,30 +222,62 @@ function noted(): void {
 
 /* The review as it comes in, and the place in it. */
 
+const board = createBoard(
+  ask,
+  () => (here && !reading() ? { root: here.root, state: here.state } : null),
+  drawList,
+)
+
+function drawList(): void {
+  if (!here || reading()) return
+  const { state } = here
+  keepingFocus(() =>
+    setHtml(
+      $('reviews'),
+      state.list.length || state.requests.length
+        ? listHtml(state, board.board, board.changed)
+        : state.phase === 'loading'
+          ? panes.panelSkeletonHtml()
+          : state.phase === 'empty'
+            ? noneHtml()
+            : '',
+    ),
+  )
+}
+
+/** The header: the way back and the review's title, or the plugin's name with what starts a review. */
+function drawHead(state: State): void {
+  const head = headOf(state, reading())
+  $('app').classList.toggle('has-review', head.back)
+  $('back').hidden = !head.back
+  $('back-dot').hidden = !head.dot
+  $('back').setAttribute('aria-label', head.backName)
+  $('back').title = head.backName
+  $('head-title').title = head.title
+  setHtml($('head-title'), `<span class="picker-label">${esc(head.title)}</span>`)
+  $('open-tab').className = head.back ? 'btn outline' : 'icon-btn'
+  $('open-name').hidden = !head.back
+  $('new-review').hidden = !head.newButton
+}
+
 let drawnId = ''
+/** The review whose panel is drawn. */
+let drawn: State['review'] = null
 function draw(state: State, fresh: boolean): void {
-  const { review } = state
+  mode = modeOf(mode, state)
+  const review = reading() ? state.review : null
   $('panel').hidden = !review
-  $('app').classList.toggle('has-review', !!review)
-  const open = $('open-tab')
-  open.className = review ? 'btn outline' : 'btn primary'
-  open.lastElementChild!.textContent = review ? 'Open tab' : 'Open review tab'
-  open.setAttribute('aria-label', 'Open review tab')
-  const title = review?.title ?? 'Flow Review'
-  $('head').innerHTML =
-    `<h1 class="head-title" title="${esc(title)}"><span class="picker-label">${esc(title)}</span></h1>`
+  drawHead(state)
   if (state.error) fail(state.error, true)
   else if ($('error-slot').querySelector('[data-action="retry"]')) fail('')
   if (!review) {
-    $('reviews').innerHTML =
-      state.phase === 'loading'
-        ? panes.panelSkeletonHtml()
-        : state.phase === 'empty'
-          ? noReviewsHtml()
-          : ''
+    drawList()
+    void board.look()
     return
   }
-  $('reviews').innerHTML = ''
+  fresh ||= review !== drawn
+  drawn = review
+  setHtml($('reviews'), '')
   drawTests()
   if (!fresh) return
   if (review.id !== drawnId) {
@@ -409,7 +452,7 @@ $('tab-overview').parentElement!.addEventListener('keydown', (e) => {
   $(`tab-${name}`).focus()
 })
 document.addEventListener('keydown', (e) => {
-  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !here?.review) return
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !here || !reading()) return
   if (inField(e.target)) return
   if (e.key === 'r' && tab === 'flows') return toggleMark(here)
   // From the tests the selected step is out of sight: only the digits, which pick a flow, act.
@@ -495,6 +538,193 @@ document.addEventListener(
 orca.plugin.on('review.agents.changed', (post) => skill.changed(post as unknown as AgentsState))
 void skill.load()
 
+/* The list of reviews, and the way into one and back. */
+
+function show(next: Mode): void {
+  mode = next
+  if (!here) return
+  draw(here.state, false)
+  here.see()
+}
+
+async function pick(id: string): Promise<void> {
+  const at = here
+  if (!at) return
+  await at.pick(id)
+  if (here !== at || at.review?.id !== id) return
+  show('review')
+  $('back').focus({ preventScroll: true })
+  void reveal()
+}
+
+$('back').addEventListener('click', () => {
+  const id = here?.review?.id
+  void here?.feedback.flush()
+  show('list')
+  if (id)
+    $('reviews')
+      .querySelector<HTMLElement>(`[data-review="${CSS.escape(id)}"]`)
+      ?.focus({ preventScroll: true })
+})
+$('reviews').addEventListener('click', (e) => {
+  const id = attr(e, 'review')
+  if (id) return void pick(id)
+  if (attr(e, 'action') === 'new') return void openNew()
+  const request = attr(e, 'dismiss')
+  if (request && here)
+    void ask('review.dismiss', { root: here.root, request }).then(
+      () => here?.poll(),
+      (err) => fail(messageOf(err)),
+    )
+})
+$('new-review').addEventListener('click', () => void openNew())
+setInterval(() => {
+  if (!hidden()) void board.look()
+}, 1000)
+
+/* The New review dialog. */
+
+const menus = createMenus()
+const requester = createRequester(ask, () => here?.root ?? null, drawNew)
+const MOD = /mac/i.test(navigator.platform) ? 'Cmd' : 'Ctrl'
+/** A receipt with no more to say than that it went closes by itself after this long. */
+const RECEIPT_MS = 4000
+
+const newControl = (selector: string) => $('new').querySelector<HTMLElement>(selector)
+
+function drawNew(): void {
+  const s = requester.state
+  if (!s) return
+  if (s.sent) {
+    reconcile($('new-body'), [{ key: 'receipt', html: receiptHtml(s.sent) }])
+    setHtml($('new-foot'), receiptFootHtml())
+    return
+  }
+  reconcile(
+    $('new-body'),
+    requestParts(s).map(({ key, html }) => ({
+      key,
+      html,
+      patch:
+        key === 'extra'
+          ? (el) => {
+              const field = el.querySelector('textarea')!
+              setValue(field, s.extra)
+              field.readOnly = s.busy
+            }
+          : undefined,
+    })),
+  )
+  setHtml($('new-foot'), footHtml(MOD, canRequest(s), s.busy))
+  menus.sync()
+}
+
+async function openNew(): Promise<void> {
+  if (requester.state || !here) return
+  fail('')
+  const loaded = requester.open()
+  $('new').hidden = false
+  $('app').inert = true
+  $('new-body').scrollTop = 0
+  drawNew()
+  $('new-box').focus({ preventScroll: true })
+  await loaded
+  if (document.activeElement === $('new-box'))
+    newControl('[data-act="against-uncommitted"]')?.focus()
+}
+function closeNew(): void {
+  if (!requester.close()) return
+  $('new').hidden = true
+  $('app').inert = false
+  reconcile($('new-body'), [])
+  const button = $('new-review').hidden
+    ? $('reviews').querySelector<HTMLElement>('[data-action="new"]')
+    : $('new-review')
+  button?.focus({ preventScroll: true })
+  void here?.poll()
+}
+async function sendRequest(): Promise<void> {
+  const s = requester.state
+  if (!s || !canRequest(s)) return
+  // The buttons are off while it sends, and one that is off cannot hold the focus.
+  $('new-box').focus({ preventScroll: true })
+  const went = await requester.send()
+  if (requester.state !== s) return
+  if (document.activeElement === $('new-box') || document.activeElement === document.body)
+    newControl(went ? '[data-act="cancel"]' : '[data-act="target"]')?.focus()
+  void here?.poll()
+  if (!went || !s.sent || needsReading(s.sent)) return
+  const close = () => {
+    if (requester.state !== s) return
+    if ($('new-box').matches(':hover')) setTimeout(close, RECEIPT_MS)
+    else closeNew()
+  }
+  setTimeout(close, RECEIPT_MS)
+}
+
+$('new').addEventListener('click', (e) => {
+  const on = attr(e, 'act')
+  const action = attr(e, 'action')
+  if (on === 'cancel' || backdropCloses(e.target === $('new-backdrop'), false)) closeNew()
+  else if (on === 'send') void sendRequest()
+  else if (on === 'against-uncommitted') void requester.against('uncommitted')
+  else if (on === 'against-branch') void requester.against('branch')
+  else if (action === 'dismiss') requester.dismiss()
+  else if (action === 'retry') void requester.retry()
+})
+$('new').addEventListener('input', (e) => {
+  const field = e.target as HTMLTextAreaElement
+  if (field.id === 'extra') requester.type(field.value)
+})
+// Before the page's own keys: under the dialog none of them act.
+document.addEventListener('keydown', (e) => {
+  if (!requester.state || e.defaultPrevented) return
+  const box = $('new-box')
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !requester.state.sent) {
+    e.preventDefault()
+    void sendRequest()
+  } else if (e.key === 'Escape') closeNew()
+  else if (e.key === 'Tab') {
+    const stops = [
+      ...box.querySelectorAll<HTMLElement>('button:not(:disabled), textarea, [tabindex="0"]'),
+    ]
+    const to = trapTab(
+      stops.length,
+      stops.indexOf(document.activeElement as HTMLElement),
+      e.shiftKey,
+    )
+    if (to === null) return
+    e.preventDefault()
+    ;(stops[to] ?? box).focus()
+  }
+})
+menus.define('target', () => {
+  const s = requester.state
+  if (!s?.picker || s.loading || s.busy) return null
+  return pickerMenu(s.picker, {
+    pick: (key) => requester.pick(key),
+    surface: (to) => requester.surface(to),
+  })
+})
+menus.define('branch', () => {
+  const s = requester.state
+  if (!s?.draft?.branches.length || s.busy) return null
+  return {
+    label: 'Base branch',
+    current: s.branch,
+    pick: (name) => void requester.branch(name),
+    groups: [
+      {
+        items: s.draft.branches.map((name) => ({
+          value: name,
+          label: name,
+          ...(name === s.draft!.default ? { detail: 'Default branch' } : {}),
+        })),
+      },
+    ],
+  }
+})
+
 /* The focused workspace. */
 
 const stores = feedbackByRoot(ask, (root) => here?.root === root && noted())
@@ -513,29 +743,42 @@ async function find(): Promise<void> {
   if (mine !== turn || (root && root === here?.root)) return
   // Saves what is being typed before the panel leaves its workspace.
   const feedback = stores.go(root ?? null)
+  if (here) kept.set(here.root, { follower: here, mode })
   here = null
+  mode = null
+  drawn = null
+  if (requester.state && requester.state.root !== root) closeNew()
   reconcile(testBox, [])
   testsTop = $('tests').scrollTop = 0
   fail(refused)
   setHtml($('failure'), '')
+  setHtml($('reviews'), '')
   if (tab !== 'tests') showTab('overview')
   if (!root) {
-    draw({ phase: 'error', list: [], review: null, error: null }, true)
+    draw({ phase: 'error', list: [], requests: [], review: null, error: null }, true)
     return
   }
-  const next = createFollower(
-    ask,
-    'sidebar',
-    root,
-    {
-      draw: (state, fresh) => here === next && draw(state, fresh),
-      move: (was, cause) => here === next && move(was, cause),
-    },
-    feedback!,
-  )
+  const was = kept.get(root)
+  const next: Follower =
+    was?.follower ??
+    createFollower(
+      ask,
+      'sidebar',
+      root,
+      {
+        draw: (state, fresh) => here === next && draw(state, fresh),
+        move: (was, cause) => here === next && move(was, cause),
+        showing: () => here === next && !hidden() && reading(),
+        listing: () => mode !== 'review',
+        opened: () => here === next && show('review'),
+      },
+      feedback!,
+    )
   here = next
+  mode = was?.mode ?? null
   draw(next.state, true)
-  void next.poll()
+  noted()
+  void next.poll(hidden())
 }
 follow('sidebar', () => here)
 orca.on('workspace.changed', () => void find())

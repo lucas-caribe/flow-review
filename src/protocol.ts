@@ -32,8 +32,6 @@ export type SetAgentsInput = { on: boolean; discard?: boolean }
 /** The review, flow, step and file on screen. */
 export type Selection = {
   review: string
-  /** The workspace's newest review when this was picked, as `<id> <updated>`. A newer one takes over. */
-  newest: string
   flow: string | null
   step: string | null
   file: string | null
@@ -69,7 +67,7 @@ export type Part = { version: string; parts: number; data: string }
 
 /** The requests that read reviews, and what each part's document holds once joined. */
 export type ReadRequests = {
-  /** A `Listing`: the reviews of the workspace at `root`. */
+  /** A `Listing`: the reviews of the workspace at `root`, and what waits for one. */
   'review.list': { root: string }
   /** A `Review`. */
   'review.show': { id: string }
@@ -100,6 +98,8 @@ export type StampResult = {
   notes: string
   shown: Shown | null
   sidebar: boolean | null
+  /** The sidebar was asked for from the tab: it shows the review, not the list. */
+  open?: true
 }
 
 /** `review.answer` applies one change to the feedback of review `id`, whose workspace is `root`. It
@@ -378,6 +378,46 @@ export type Feedback = {
 }
 
 /** One review of `flow-review list --json`: the fields the pages use. */
-export type ListedReview = Pick<Review, 'id' | 'title' | 'branch' | 'updated' | 'diff'>
+export type ListedReview = Pick<Review, 'id' | 'title' | 'branch' | 'updated' | 'diff' | 'base'> & {
+  comments: number
+  /** No page has shown it. */
+  new: boolean
+  /** The last send of its comments. */
+  send?: Pick<Send, 'id' | 'at' | 'to'>
+}
+/** A request for a new review that has none yet. `ended`: the agent finished its turn without one. */
+export type ListedRequest = {
+  id: string
+  root: string
+  base: string
+  at: string
+  to: SentTo
+  ended?: boolean
+}
 /** `problems`: a line for each stored review that could not be read, of any workspace. */
-export type Listing = { reviews: ListedReview[]; problems: string[] }
+export type Listing = { reviews: ListedReview[]; requests: ListedRequest[]; problems: string[] }
+
+/* New reviews (src/requests.ts). */
+
+/** The branches of the workspace's repository, the default one first; `current` is null on a
+ * detached HEAD. */
+export type Branches = { current: string | null; default: string | null; branches: string[] }
+/** `review.draft` opens the dialog: the id the request will take, its prompt and the branches. */
+export type DraftResult = Branches & { request: string; prompt: string }
+/** `review.compare` counts the files that differ from `base`, `HEAD` for the uncommitted changes. */
+export type CompareResult = { files: number }
+/** `review.request` sends a request. A failure means that nothing was sent. */
+export type RequestInput = {
+  root: string
+  request: string
+  base: string
+  target: SendInput['target']
+  surface?: Surface
+  extra?: string
+}
+/** `review.board` answers the agent's state for each row of the list: by review id, for the last send
+ * of its comments, and by request id. `ended`: no review will come unless the agent is asked again. */
+export type BoardResult = {
+  reviews: Record<string, AgentState>
+  requests: Record<string, AgentState | 'ended'>
+}

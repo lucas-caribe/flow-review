@@ -44,6 +44,7 @@
     { "kind": "workspace:write" },
     { "kind": "storage:own" },
     { "kind": "agent:launch" },
-    { "kind": "agent:read" }
+    { "kind": "agent:read" },
+    { "kind": "notifications:show" }
   ]
 }

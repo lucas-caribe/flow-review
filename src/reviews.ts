@@ -9,6 +9,8 @@ import { isAbsolute, join, sep } from 'node:path'
 import { promisify } from 'node:util'
 import { withoutSession } from './env'
 import type {
+  Branches,
+  CompareResult,
   Feedback,
   Listing,
   Part,
@@ -130,22 +132,43 @@ export function createReads(cli: string, store: () => string) {
     return { root, session, sends: feedback.sends }
   }
 
-  /** A hash that changes when the file `name` of any review does. */
-  async function stampOf(name: string): Promise<string> {
-    const folder = join(store(), 'reviews')
-    let ids: string[]
+  const namesIn = async (folder: string): Promise<string[]> => {
     try {
-      ids = await readdir(folder)
+      return (await readdir(folder)).sort()
     } catch (e) {
-      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return ''
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return []
       throw e
     }
+  }
+
+  /** A hash that changes when one of the files `names` of any review does, or one of `others`. */
+  async function stampOf(names: string[], others: string[] = []): Promise<string> {
+    const folder = join(store(), 'reviews')
+    const paths = (await namesIn(folder))
+      .filter((n) => REVIEW_ID.test(n))
+      .flatMap((id) => names.map((name) => join(folder, id, name)))
+    for (const dir of others)
+      paths.push(...(await namesIn(join(store(), dir))).map((n) => join(store(), dir, n)))
+    if (!paths.length) return ''
     const hash = createHash('sha256')
-    for (const id of ids.filter((n) => REVIEW_ID.test(n)).sort()) {
-      const at = await stat(join(folder, id, name), { bigint: true }).catch(() => null)
-      hash.update(`${id} ${at?.ino} ${at?.mtimeNs} ${at?.size}\n`)
+    for (const path of paths) {
+      const at = await stat(path, { bigint: true }).catch(() => null)
+      hash.update(`${path} ${at?.ino} ${at?.mtimeNs} ${at?.size}\n`)
     }
     return hash.digest('hex').slice(0, 32)
+  }
+
+  /** The reviews and the waiting requests of the workspace at `root`. */
+  async function listed(root: string): Promise<Listing> {
+    const [{ stdout, stderr }, requests] = await Promise.all([
+      command(['list', `--repo=${root}`, '--json']),
+      command(['requests', `--repo=${root}`, '--json']),
+    ])
+    const problems = stderr
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => line.replace(/^flow-review: /, ''))
+    return { reviews: JSON.parse(stdout), requests: JSON.parse(requests.stdout), problems }
   }
 
   return {
@@ -153,9 +176,25 @@ export function createReads(cli: string, store: () => string) {
 
     /** A value that changes when a review is saved, updated or removed. Each save replaces
      * review.json with a new file. */
-    stamp: () => stampOf('review.json'),
+    stamp: () => stampOf(['review.json', 'unseen'], ['requests']),
     /** The same for what the reviewer added: each change replaces feedback.json. */
-    notes: () => stampOf('feedback.json'),
+    notes: () => stampOf(['feedback.json']),
+
+    listed,
+    async markSeen(id: string): Promise<void> {
+      await command(['seen', id])
+    },
+    async branches(root: string): Promise<Branches> {
+      return JSON.parse((await command(['branches', `--repo=${root}`, '--json'])).stdout)
+    },
+    async compare(root: string, base: string): Promise<CompareResult> {
+      const args = ['compare', `--repo=${root}`, `--base=${base}`, '--json']
+      return JSON.parse((await command(args)).stdout)
+    },
+    /** One step of a request (`flow-review request`). */
+    async requestStep(step: object): Promise<void> {
+      await command(['request'], JSON.stringify(step))
+    },
 
     async feedback(input: unknown): Promise<Part> {
       const id = reviewId(field(input, 'id'))
@@ -217,14 +256,7 @@ export function createReads(cli: string, store: () => string) {
       const root = field(input, 'root')
       if (typeof root !== 'string' || !isAbsolute(root) || root.includes('\0'))
         throw refuse('Invalid workspace folder')
-      return cut(`list ${root}`, input, async (): Promise<Listing> => {
-        const { stdout, stderr } = await command(['list', `--repo=${root}`, '--json'])
-        const problems = stderr
-          .split('\n')
-          .filter(Boolean)
-          .map((line) => line.replace(/^flow-review: /, ''))
-        return { reviews: JSON.parse(stdout), problems }
-      })
+      return cut(`list ${root}`, input, () => listed(root))
     },
 
     async review(input: unknown): Promise<Part> {

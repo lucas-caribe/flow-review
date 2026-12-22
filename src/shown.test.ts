@@ -6,7 +6,6 @@ import { createShown } from './shown'
 
 const selection = (step: string, more: Partial<Selection> = {}): Selection => ({
   review: '20260131-3fa9c1',
-  newest: 'n',
   flow: 'f',
   step,
   file: 'a.txt',
@@ -81,4 +80,13 @@ test('the tab opens only when none in view answers', async () => {
   assert.deepEqual(opened, [])
   assert.deepEqual(await shown.reveal({ root: '/w' }), { opened: true })
   assert.deepEqual(opened, ['/w'])
+})
+
+test('the sidebar is told once that the tab asked for it, when it is in view', () => {
+  const { shown } = made()
+  shown.want('/w')
+  assert.equal(shown.meet({ on: 'tab', root: '/w' }).open, undefined)
+  assert.equal(shown.meet({ on: 'sidebar', root: '/w', hidden: true }).open, undefined)
+  assert.equal(shown.meet({ on: 'sidebar', root: '/w' }).open, true)
+  assert.equal(shown.meet({ on: 'sidebar', root: '/w' }).open, undefined)
 })

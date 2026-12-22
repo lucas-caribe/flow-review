@@ -47,6 +47,8 @@ export type OrcaError = Error & {
   timedOut?: boolean
   /** The program ran and ended with an error, or by a signal. */
   exited?: boolean
+  /** What it printed before it failed. */
+  stdout?: string
   /** The code and the operation of an `{ ok: false, error }` answer. */
   orcaCode?: string
   operationId?: string
@@ -104,6 +106,7 @@ export async function runOrca(
     throw Object.assign(new Error(why, { cause: raw }), {
       timedOut: !!e.killed,
       exited: typeof e.code === 'number' || !!e.signal,
+      stdout: out,
       orcaCode: said.orcaCode,
       operationId: said.operationId,
     } satisfies Partial<OrcaError>)

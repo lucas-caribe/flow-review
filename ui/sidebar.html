@@ -9,12 +9,35 @@
   <body class="surface-sidebar">
     <main class="app" id="app">
       <header class="head" id="head">
-        <h1 class="head-title">Flow Review</h1>
+        <button
+          id="back"
+          class="icon-btn back"
+          type="button"
+          aria-label="All reviews"
+          title="All reviews"
+          hidden
+        >
+          <span data-icon="chevronLeft"></span>
+          <span class="back-dot" id="back-dot" hidden></span>
+        </button>
+        <h1 class="head-title" id="head-title">Flow Review</h1>
+        <div class="head-actions">
+          <button
+            id="open-tab"
+            class="icon-btn"
+            type="button"
+            aria-label="Open review tab"
+            title="Open review tab"
+          >
+            <span data-icon="openTab"></span>
+            <span id="open-name" hidden>Open tab</span>
+          </button>
+          <button id="new-review" class="btn primary" type="button" hidden>
+            <span data-icon="plus"></span>
+            <span>New review</span>
+          </button>
+        </div>
       </header>
-      <button id="open-tab" class="btn primary" type="button">
-        <span data-icon="openTab"></span>
-        <span>Open review tab</span>
-      </button>
       <div class="notice">
         <div id="error-slot"></div>
         <div id="failure"></div>
@@ -81,6 +104,23 @@
         aria-labelledby="dialog-title"
         tabindex="-1"
       ></div>
+    </div>
+    <div class="dialog" id="new" hidden>
+      <div class="dialog-backdrop" id="new-backdrop"></div>
+      <div
+        class="dialog-box"
+        id="new-box"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="new-title"
+        tabindex="-1"
+      >
+        <div class="dlg-head">
+          <h2 class="dlg-title" id="new-title">New review</h2>
+        </div>
+        <div class="dlg-body send-body" id="new-body"></div>
+        <div class="dlg-foot" id="new-foot"></div>
+      </div>
     </div>
     <div class="menu-sr" id="said" role="status"></div>
     <script type="module" src="./sidebar.ts"></script>

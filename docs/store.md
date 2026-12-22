@@ -66,9 +66,11 @@ In a stored review a reference can be outdated: it has a `diff`, the id of the s
 <store>/
   .lock                            the lock every command takes
   bin/flow-review                  the launcher, written by the plugin's worker when it starts
+  requests/<request id>.json       a request for a new review (see Requests)
   reviews/<review id>/
     review.json                    what the agent wrote, and what it was written against
     feedback.json                  what the reviewer added
+    unseen                         empty; there until a page has shown the review
     sends/<send id>.md             the text of one send to an agent
     diffs/<diff id>/
       index.json                   the changed files, without their code
@@ -204,13 +206,45 @@ The text is stored when the send starts, in `sends/<send id>.md`, and never chan
 
 The prompt goes out between the two, so an agent that reads at once finds the text.
 
+## New reviews and requests
+
+`save` creates `unseen` in the folder of a new review. `flow-review seen <id>`, which the plugin runs once a page has shown the review, removes it. An update or a refresh does not bring it back, and a review without the file is not new.
+
+## Requests
+
+A request is what Flow Review sends an agent to get a new review. Its prompt is one line that names the request, and `flow-review guide --request <id>` prints what to compare, with the `changes` and `save` commands to run, ahead of the guide.
+
+| Field | Holds |
+| --- | --- |
+| `format`, `id` | The id is `r-` and 16 hex digits. |
+| `root` | The working tree's top folder, symlinks resolved. |
+| `base` | `HEAD` for the uncommitted changes, else a branch. |
+| `at` | When it started. |
+| `to` | Who it went to, with the fields of a send's `to`. |
+| `ended` | True once the agent finished its turn and no review was saved. |
+| `review` | The id of the review saved with it. |
+
+`flow-review request` reads one step as JSON from standard input. Every step has `do` and `id`.
+
+| `do` | Fields | What it does |
+| --- | --- | --- |
+| `start` | `root`, `base`, `to` | Stores the request before its prompt goes. |
+| `finish` | `to`, or `failed` | Records who took it. With `failed` nothing went, and the request is removed. |
+| `end` | none | Sets `ended`. |
+| `dismiss` | none | Removes the request. |
+
+`save --request <id>` sets `review` on a request of the same `root` that has none. With an id that is unknown, used or of another workspace, the review is saved all the same and the command prints a warning. A request is removed when it is dismissed or fails, and any request older than 7 days is removed when another one starts.
+
 ## Reading
 
 Use the command when it answers the question:
 
 | Command | Answers |
 | --- | --- |
-| `flow-review list --repo <folder> --json` | A workspace's reviews, last updated first: `id`, `title`, `root`, `branch`, `base`, `head`, `created`, `updated`, `diff`, `changed`, `inFlows`, and the numbers `comments` and `failedTests`. `--all` for every workspace. |
+| `flow-review list --repo <folder> --json` | A workspace's reviews, last updated first: `id`, `title`, `root`, `branch`, `base`, `head`, `created`, `updated`, `diff`, `changed`, `inFlows`, the numbers `comments` and `failedTests`, `new`, and `send` (`id`, `at`, `to` of the last send, absent without one). `--all` for every workspace. |
+| `flow-review requests --repo <folder> --json` | The workspace's requests that have no review, newest first. |
+| `flow-review branches --repo <folder>` | As JSON: `current` (null on a detached HEAD), `default` (what `origin/HEAD` names, else `main` or `master`) and `branches`, the default first, then by last commit: local ones, and remote ones with no local namesake, 500 at most. |
+| `flow-review compare --repo <folder> --base <base>` | As JSON: `files`, how many files a review against that base would hold. |
 | `flow-review show <id> --source` | The agent's fields alone, as `save` takes them, to edit and save with `--update`. |
 | `flow-review show <id> --json` | `review.json`, with `folder` (the review's folder), `files` (from `index.json`) and `feedback`. |
 | `flow-review refresh <id> --check` | Whether a refresh would load other code: `changed` or `same`. |

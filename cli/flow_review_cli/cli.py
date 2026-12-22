@@ -5,7 +5,7 @@ import json
 import os
 import sys
 
-from . import coverage, feedback, gitdiff, guide, refresh, sends, spec, storage
+from . import coverage, feedback, gitdiff, guide, refresh, requests, sends, spec, storage
 from .answers import apply as apply_change, place as place_rows
 from .errors import Refused
 from .session import caller_session
@@ -110,7 +110,10 @@ def print_change(about):
 
 
 def cmd_guide(args):
-    print(guide.text(FORMAT), end="")
+    ahead = ""
+    if args.request is not None:
+        ahead = guide.request_text(requests.open_request(args.request))
+    print(ahead + guide.text(FORMAT), end="")
     return 0
 
 
@@ -172,6 +175,9 @@ def cmd_save(args):
     written.setdefault("title", about["branch"] or os.path.basename(root))
     session = caller_session(os.environ)
     review = {**about, **({"session": session} if session else {}), "coverage": covered, **written}
+    if args.request is not None and not requests.REQUEST_ID.fullmatch(args.request):
+        print(f"warning: {args.request} is not a request id, so it was ignored", file=sys.stderr)
+        args.request = None
     if args.update is None:
         review = storage.create(review, storage.pack_diff(files))
     else:
@@ -179,6 +185,10 @@ def cmd_save(args):
     print(
         f"{'saved' if args.update is None else 'updated'} review {review['id']}: {review['title']}"
     )
+    if args.request is not None:
+        problem = requests.link(args.request, review)
+        if problem:
+            print(f"warning: the review is saved, but not linked to the request: {problem}")
     print_change(about)
     print_coverage(covered, [files[p] for p in changed])
     for note in notes:
@@ -225,6 +235,10 @@ def cmd_list(args):
         entry["inFlows"] = review["coverage"]["inFlows"]
         entry["comments"] = len(got["comments"])
         entry["failedTests"] = len(got["failedTests"])
+        entry["new"] = storage.is_new(review["id"])
+        went = [s for s in answers["sends"] if s.get("outcome") != "sending"]
+        if went:
+            entry["send"] = {k: went[-1][k] for k in ("id", "at", "to")}
         out.append(entry)
     for problem in problems:
         print(f"flow-review: {problem}", file=sys.stderr)
@@ -337,6 +351,32 @@ def cmd_place(args):
     return 0
 
 
+def cmd_seen(args):
+    storage.mark_seen(args.id)
+    return 0
+
+
+def cmd_request(args):
+    requests.apply(read_input("-"))
+    print("saved")
+    return 0
+
+
+def cmd_requests(args):
+    print_json(requests.waiting(workspace_root(args.repo)))
+    return 0
+
+
+def cmd_branches(args):
+    print_json(gitdiff.branches(gitdiff.root_of(args.repo)))
+    return 0
+
+
+def cmd_compare(args):
+    print_json({"files": gitdiff.count_changed(gitdiff.root_of(args.repo), args.base)})
+    return 0
+
+
 CHANGE = """\
 the change's JSON, one object; "do" says which change, and no other field is taken:
   {"do": "comment-add", "id": "c-1", "diff": "<diff id>", "file": "app/charge.py",
@@ -399,10 +439,13 @@ def parser():
         "what to compare with: HEAD for the uncommitted changes, or a branch or commit for"
         " everything since HEAD left it, uncommitted changes included"
     )
-    command(
+    p = command(
         "guide",
         cmd_guide,
         "print how to write a review, update one and work through its comments",
+    )
+    p.add_argument(
+        "--request", metavar="ID", help="say first what a request of Flow Review asks for"
     )
 
     p = command(
@@ -424,6 +467,7 @@ def parser():
         FORMAT,
     )
     p.add_argument("file", help="the review's JSON file, or - for standard input")
+    p.add_argument("--request", metavar="ID", help="the request of Flow Review this review answers")
     p.add_argument(
         "--update",
         metavar="ID",
@@ -521,6 +565,29 @@ def parser():
         "found.",
     )
     p.add_argument("id")
+
+    p = command("seen", cmd_seen, "record that a page has shown a review, so that it is not new")
+    p.add_argument("id")
+
+    command(
+        "request",
+        cmd_request,
+        "record a step of a request for a new review",
+        "Flow Review sends requests; this only stores them. The step is read as JSON from standard\n"
+        'input: {"do": "start|finish|end|dismiss", "id": "r-<16 hex>", ...}.',
+    )
+    p = command("requests", cmd_requests, "list a workspace's requests that have no review yet")
+    p.add_argument("--repo", default=".", help="a folder in the repository (default: this one)")
+    p.add_argument("--json", action="store_true", help="print a JSON list")
+
+    p = command("branches", cmd_branches, "list the branches a review can be compared with")
+    p.add_argument("--repo", default=".", help="a folder in the repository (default: this one)")
+    p.add_argument("--json", action="store_true", help="print JSON")
+
+    p = command("compare", cmd_compare, "count the files that differ from a base")
+    p.add_argument("--repo", default=".", help="a folder in the repository (default: this one)")
+    p.add_argument("--base", default="HEAD", help=f"{base} (default: HEAD)")
+    p.add_argument("--json", action="store_true", help="print JSON")
     return top
 
 

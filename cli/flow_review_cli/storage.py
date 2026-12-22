@@ -22,6 +22,8 @@ DIFF_ID = re.compile(r"[0-9a-f]{16}")
 # Folders being built. The lock is held while one exists, so any that is found is a leftover.
 BUILDING = ".new-"
 WRITING = ".tmp-"
+# In a review's folder until a page has shown the review.
+UNSEEN = "unseen"
 
 
 def store():
@@ -279,6 +281,7 @@ def create(review, packed):
         head = {"format": FORMAT, "id": review_id, "created": stamp, "updated": stamp}
         review = {**head, "diff": write_diff(building, packed), **review}
         write_json(os.path.join(building, "feedback.json"), empty_feedback())
+        write_text(os.path.join(building, UNSEEN), "")
         write_json(os.path.join(building, "review.json"), review)
         os.rename(building, os.path.join(reviews, review_id))
         sync_folder(reviews)
@@ -327,6 +330,17 @@ def drop_diffs(folder, review):
     for name in os.listdir(diffs):
         if DIFF_ID.fullmatch(name) and name not in named:
             shutil.rmtree(os.path.join(diffs, name), ignore_errors=True)
+
+
+def is_new(review_id):
+    return os.path.lexists(os.path.join(reviews_folder(), review_id, UNSEEN))
+
+
+def mark_seen(review_id):
+    review_folder(review_id)
+    with lock():
+        with contextlib.suppress(FileNotFoundError):
+            os.unlink(os.path.join(review_folder(review_id), UNSEEN))
 
 
 def read_review(review_id):

@@ -32,6 +32,12 @@ export type Hooks = {
   move(was: Where, cause: Cause): void
   /** What the reviewer added changed. The review and the place in it did not. */
   noted?(): void
+  /** Whether the review is in front of the reader: one that is stops being new. Without it, never. */
+  showing?(): boolean
+  /** The page shows no review, so what it has loaded is no choice to tell the other page. */
+  listing?(): boolean
+  /** The sidebar was asked for from the tab. */
+  opened?(): void
 }
 
 const NOWHERE: Where = { flow: null, step: null, file: null, ref: null }
@@ -52,6 +58,8 @@ export function createFollower(
   let coming: Shown | null = null
   /** The last selection taken, to go back to when its review could not be read. */
   let last: Shown | null = null
+  /** The review the worker shows, as far as this page heard. */
+  let told: string | null = null
   /** The reader's last choice, until it is sent, and the last one from elsewhere meanwhile. */
   let unsent = false
   let sending = false
@@ -80,21 +88,31 @@ export function createFollower(
       feedback.show(review?.id ?? null)
       if (review && fresh) feedback.arrive(review)
       hooks.draw(state, fresh)
+      see()
     },
     feedback.prepare,
   )
   let review = session.state.review
 
+  /** The reviews the worker was told a page has shown. */
+  const seen = new Set<string>()
+  function see(): void {
+    const id = review?.id
+    if (!id || seen.has(id) || !hooks.showing?.()) return
+    if (!session.state.list.some((r) => r.id === id && r.new)) return
+    seen.add(id)
+    void ask('review.markSeen', { id }).catch(() => seen.delete(id))
+  }
+
   const selection = (): Selection => ({
     review: review!.id,
-    newest: session.newest,
     ...where,
     picked,
   })
 
   /** Sends the place to the worker. `quiet`: a review came in, and the reader chose nothing. */
   async function send(quiet = false): Promise<void> {
-    if (sending || !review) return
+    if (sending || !review || (quiet && hooks.listing?.())) return
     sending = true
     let refused: Shown | null = null
     try {
@@ -107,6 +125,7 @@ export function createFollower(
         const { shown } = (await ask('review.choose', input)) as ChooseResult
         if (quiet && shown.rev > rev && !same(shown, input.selection)) refused = shown
         else rev = Math.max(rev, shown.rev)
+        told = shown.review
         // A choice made meanwhile goes next.
         if (unsent) await new Promise((done) => setTimeout(done, SEND_MS))
         quiet = false
@@ -128,7 +147,7 @@ export function createFollower(
   }
 
   const same = (a: Selection, b: Selection) =>
-    (['review', 'newest', 'flow', 'step', 'file', 'ref'] as const).every((k) => a[k] === b[k])
+    (['review', 'flow', 'step', 'file', 'ref'] as const).every((k) => a[k] === b[k])
 
   /** Shows what another page chose, when it is later than what this one shows. */
   async function take(next: Shown): Promise<void> {
@@ -138,18 +157,18 @@ export function createFollower(
       return
     }
     rev = next.rev
+    told = next.review
     last = next
     coming = next
     const drawn = review
-    if (next.review !== review?.id || next.newest !== session.newest)
-      await session.load(next.review, next.newest)
+    if (next.review !== review?.id) await session.load(next.review)
     if (coming !== next) return
     coming = null
     if (unsent || sending) return
     // Without an answer from the store there is nothing to tell the other page.
     if (!review || session.state.error) return
-    // The other page has yet to hear of a newer review: this one tells what is shown now.
-    if (next.review !== review.id || next.newest !== session.newest) return send(true)
+    // The review that was picked is gone: this page tells what is shown now.
+    if (next.review !== review.id) return send(true)
     const was = where
     const place = keepPlace(next, views, review.files)
     const kept = place.flow === next.flow && place.step === next.step
@@ -220,15 +239,21 @@ export function createFollower(
       const ref = this.step?.refs[n]
       if (ref && !ref.diff && has(ref.file)) choose({ file: ref.file, ref: n })
     },
+    see,
     async pick(id: string): Promise<void> {
-      if (id === (picking ?? review?.id)) return
+      const loaded = id === review?.id
+      if (picking ? id === picking : loaded && id === told) return
       coming = null
-      picking = id
-      await session.load(id)
-      if (picking !== id) return
-      picking = null
-      if (review?.id !== id) return takeHeld()
-      picked = false
+      // A review already loaded keeps its place; only the worker has to hear of it.
+      if (loaded) picking = null
+      else {
+        picking = id
+        await session.load(id)
+        if (picking !== id) return
+        picking = null
+        if (review?.id !== id) return takeHeld()
+        picked = false
+      }
       unsent = true
       await send()
     },
@@ -253,6 +278,8 @@ export function createFollower(
         sidebar = got.sidebar ?? sidebar
         if (sidebar !== known) hooks.draw(session.state, false)
         if (hidden) return
+        if (got.open) hooks.opened?.()
+        see()
         if (unsent && !sending) await send()
         const before = review
         if (got.shown) await take(got.shown)

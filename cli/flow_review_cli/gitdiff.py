@@ -105,6 +105,56 @@ def resolve(root, base):
     return branch, head, line_of(done.stdout)
 
 
+# The most branches a menu offers, the latest committed first.
+BRANCHES = 500
+
+
+def branches(root):
+    """{current, default, branches}: local branches, and remote ones with no local namesake. The
+    default branch comes first: what origin/HEAD names, else main or master."""
+    current, _, _ = resolve(root, "HEAD")
+    out = git(
+        root,
+        "for-each-ref",
+        "--sort=-committerdate",
+        "--format=%(refname)",
+        "refs/heads",
+        "refs/remotes",
+    )
+    refs = [shown(line) for line in out.split(b"\n") if line]
+    local = [r[len("refs/heads/") :] for r in refs if r.startswith("refs/heads/")]
+    remote = [r[len("refs/remotes/") :] for r in refs if r.startswith("refs/remotes/")]
+    names = local + [
+        r for r in remote if not r.endswith("/HEAD") and r.partition("/")[2] not in local
+    ]
+    done = run_git(root, "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD")
+    head = "" if done.returncode else line_of(done.stdout)[len("refs/remotes/origin/") :]
+    wanted = [
+        head,
+        f"origin/{head}" if head else "",
+        "main",
+        "master",
+        "origin/main",
+        "origin/master",
+    ]
+    default = next((n for n in wanted if n and n in names), names[0] if names else None)
+    if default:
+        names = [default] + [n for n in names if n != default]
+    return {"current": current, "default": default, "branches": names[:BRANCHES]}
+
+
+def count_changed(root, base):
+    """How many files a review against `base` would hold."""
+    _, head, commit = resolve(root, base)
+    against = commit or line_of(git(root, "hash-object", "-t", "tree", "--stdin"))
+    config = [a for c in DIFF_CONFIG for a in ("-c", c)]
+    tracked = git(root, *config, "diff", "--name-only", "-z", "-M", "--no-relative", against, "--")
+    untracked = git(root, "ls-files", "--others", "--exclude-standard", "-z")
+    names = {n for n in tracked.split(b"\0") if n}
+    names |= {n for n in untracked.split(b"\0") if n and not n.endswith(b"/")}
+    return len(names)
+
+
 def add_untracked(root, tmp):
     """Copies the index into `tmp` and marks every untracked file there as about to be added, so git
     itself diffs them (links as links, binaries, renames). The repository is not written to: a git

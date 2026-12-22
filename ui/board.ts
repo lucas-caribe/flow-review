@@ -1,0 +1,192 @@
+// The sidebar's list of a workspace's reviews: when it shows instead of a review, its rows, and the
+// reading of what a row says that the store does not hold: the agents' states and whether the code
+// changed. No DOM, so the tests drive it.
+import type { BoardResult, ListedRequest, ListedReview } from '../src/protocol'
+import { AGENT_MS, STATES } from './send'
+import type { Ask, State } from './session'
+import { LOOK_MS } from './stale'
+import { esc, ICON } from './view'
+
+export type Mode = 'list' | 'review'
+
+/** What a workspace shows. `mode` is what it showed before; null while it has shown neither: then one
+ * review opens, and several reviews, or a request with none, show as the list. */
+export function modeOf(mode: Mode | null, state: Pick<State, 'phase' | 'list' | 'requests'>) {
+  if (mode || (state.phase !== 'ready' && state.phase !== 'empty')) return mode
+  if (state.list.length === 1) return 'review'
+  return state.list.length || state.requests.length ? 'list' : null
+}
+
+/** Whether a review other than `current` has never been shown. */
+export const newElsewhere = (list: readonly ListedReview[], current: string | null): boolean =>
+  list.some((r) => r.new && r.id !== current)
+
+/** What the sidebar's header holds: with a review, the way back to the list and the review's title;
+ * else the plugin's name, and the button that starts a review when the list has rows. */
+export function headOf(state: Pick<State, 'list' | 'requests' | 'review'>, reading: boolean) {
+  const review = reading ? state.review : null
+  const dot = !!review && newElsewhere(state.list, review.id)
+  return {
+    title: review?.title ?? 'Flow Review',
+    back: !!review,
+    dot,
+    backName: dot ? 'All reviews, one is new' : 'All reviews',
+    newButton: !review && !!(state.list.length || state.requests.length),
+  }
+}
+
+export function ageText(iso: string, now = new Date(), locale?: string): string {
+  const at = new Date(iso)
+  if (Number.isNaN(at.getTime())) return ''
+  const minutes = Math.floor((now.getTime() - at.getTime()) / 60_000)
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return `${minutes} min ago`
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} h ago`
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  const days = Math.round((day(now) - day(at)) / (24 * 3600_000))
+  if (days <= 1) return 'yesterday'
+  if (days < 30) return `${days} days ago`
+  return at.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+export const baseText = (base: string): string =>
+  base === 'HEAD' ? 'Uncommitted changes' : `Against ${base}`
+
+const agentState = (state: keyof typeof STATES) =>
+  `<span class="agent-state" data-state="${state}"><span class="agent-dot"></span><span class="agent-name">${STATES[state]}</span></span>`
+const meta = (parts: string[]) => `<span class="rv-meta">${parts.filter(Boolean).join('')}</span>`
+const part = (text: string, icon = '') =>
+  text ? `<span class="rv-part">${icon}<span>${esc(text)}</span></span>` : ''
+
+function requestHtml(r: ListedRequest, state: BoardResult['requests'][string] | undefined) {
+  const ended = state === 'ended'
+  const name = ended ? 'No review was saved' : 'Writing a review'
+  const dismiss =
+    ended || state === 'unknown'
+      ? `<button class="link-btn" type="button" data-dismiss="${esc(r.id)}">Dismiss</button>`
+      : ''
+  const right = ended || !state ? '' : agentState(state)
+  const what = baseText(r.base)
+  return `<div class="rv is-request"><span class="rv-line"><span class="rv-name">${name}</span>${right}</span>${meta([`<span class="rv-part" title="${esc(what)}"><span>${esc(what)}</span></span>`, part(r.to.label ?? ''), dismiss])}</div>`
+}
+
+function reviewHtml(r: ListedReview, board: BoardResult, changed: boolean, now: Date) {
+  const state = r.send && board.reviews[r.id]
+  const right = r.new ? '<span class="rv-new">New</span>' : state ? agentState(state) : ''
+  return `<button class="rv" type="button" data-review="${esc(r.id)}"><span class="rv-line"><span class="rv-name" title="${esc(r.title)}">${esc(r.title)}</span>${right}</span>${meta(
+    [
+      part(r.branch ?? '', ICON.branch),
+      part(ageText(r.updated, now)),
+      part(r.comments ? `${r.comments} open` : '', ICON.chat),
+      changed
+        ? `<span class="rv-part is-changed">${ICON.warn}<span>Code changed</span></span>`
+        : '',
+    ],
+  )}</button>`
+}
+
+export function listHtml(
+  state: Pick<State, 'list' | 'requests'>,
+  board: BoardResult,
+  changed: ReadonlySet<string>,
+  now = new Date(),
+): string {
+  const rows = [
+    ...state.requests.map((r) => requestHtml(r, board.requests[r.id])),
+    ...state.list.map((r) => reviewHtml(r, board, changed.has(r.id), now)),
+  ]
+  return rows.length ? `<div class="rows">${rows.join('')}</div>` : ''
+}
+
+/** The list with nothing in it. */
+export const noneHtml = (): string =>
+  `<div class="empty">${ICON.inbox}<p class="empty-title">No reviews yet</p><p class="empty-sub">An agent reads your change and writes a review of the flows it touches. Start one here, or ask an agent in a chat for a flow review.</p><button class="btn primary" type="button" data-action="new">${ICON.plus}New review</button></div>`
+
+/** The least share of the time between two looks at the code of one review that the look itself may
+ * take, as in ui/stale.ts. */
+const REST = 10
+
+/** What the list shows beside the store's rows, read while `on` answers what is listed: the agents'
+ * states every AGENT_MS, and whether the code changed, one review at a time. */
+export function createBoard(
+  ask: Ask,
+  on: () => { root: string; state: Pick<State, 'list' | 'requests'> } | null,
+  changed: () => void,
+  now: () => number = Date.now,
+) {
+  let board: BoardResult = { reviews: {}, requests: {} }
+  const stale = new Set<string>()
+  const next = new Map<string, number>()
+  let root = ''
+  let rows = ''
+  let boardAt = 0
+  let asking = false
+  let checking = false
+
+  async function states(at: NonNullable<ReturnType<typeof on>>): Promise<void> {
+    const { list, requests } = at.state
+    const followed = JSON.stringify([
+      list.map((r) => r.send?.id),
+      requests.map((r) => [r.id, r.ended]),
+    ])
+    // Rows with no agent, or one that is gone, have nothing to ask about.
+    const live =
+      requests.some((r) => board.requests[r.id] !== 'ended') ||
+      list.some((r) => r.send && board.reviews[r.id] !== 'closed')
+    if (asking || (followed === rows && (!live || now() < boardAt))) return
+    if (!requests.length && !list.some((r) => r.send)) return
+    asking = true
+    rows = followed
+    boardAt = now() + AGENT_MS
+    try {
+      const got = (await ask('review.board', { root: at.root })) as BoardResult
+      if (root === at.root && JSON.stringify(got) !== JSON.stringify(board)) {
+        board = got
+        changed()
+      }
+    } catch {
+      // Asked again at the next time.
+    }
+    asking = false
+  }
+
+  async function code(at: NonNullable<ReturnType<typeof on>>): Promise<void> {
+    if (checking) return
+    const due = at.state.list.find((r) => (next.get(r.id) ?? 0) <= now())
+    if (!due) return
+    checking = true
+    const from = now()
+    try {
+      const got = (await ask('review.changed', { id: due.id })) as { changed: boolean }
+      if (got.changed !== stale.has(due.id)) {
+        if (got.changed) stale.add(due.id)
+        else stale.delete(due.id)
+        changed()
+      }
+    } catch {
+      // A workspace that is gone: the row says nothing of its code.
+    }
+    next.set(due.id, now() + Math.max(LOOK_MS, (now() - from) * REST))
+    checking = false
+  }
+
+  return {
+    get board(): BoardResult {
+      return board
+    },
+    get changed(): ReadonlySet<string> {
+      return stale
+    },
+    /** Reads what is due. To be called about once a second while the list is in view. */
+    async look(): Promise<void> {
+      const at = on()
+      if (!at) return
+      if (at.root !== root) {
+        root = at.root
+        rows = ''
+        board = { reviews: {}, requests: {} }
+      }
+      await Promise.all([states(at), code(at)])
+    },
+  }
+}

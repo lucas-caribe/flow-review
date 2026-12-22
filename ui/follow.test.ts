@@ -5,7 +5,7 @@ import { assert, mockHost, mountWorker, test } from 'orca/testing'
 import type { ShownPost } from '../src/protocol'
 import { cli, save } from '../src/testreview'
 import * as main from '../src/worker'
-import { createFollower, type Cause, type Follower } from './follow'
+import { createFollower, type Cause, type Follower, type Hooks } from './follow'
 
 const flow = (id: string, ...steps: string[]) => ({
   id,
@@ -43,7 +43,7 @@ async function shared() {
       if (event === 'review.shown') for (const p of pages) p.heard(payload as ShownPost)
     }
   }
-  function page(on: 'tab' | 'sidebar', root: string) {
+  function page(on: 'tab' | 'sidebar', root: string, more: Partial<Hooks> = {}) {
     const moves: Cause[] = []
     const follower = createFollower(
       async (name, input) => {
@@ -60,7 +60,7 @@ async function shared() {
       },
       on,
       root,
-      { draw: () => {}, move: (_, cause) => moves.push(cause) },
+      { draw: () => {}, move: (_, cause) => moves.push(cause), ...more },
     )
     pages.push(follower)
     return Object.assign(follower, { moves })
@@ -195,13 +195,19 @@ test('a save shows on both, with the place kept, whichever page hears of it firs
   await all.settled()
   save(all.store, repo.dir, review('Updated'), '--update', id)
   await tab.poll()
+  await side.poll()
   await all.settled()
   assert.deepEqual(at(side), ['Updated', 'f', 'u', 'a.txt'])
-  // The page that has yet to hear of the new review cannot bring the old one back.
-  save(all.store, repo.dir, review('Second'))
+  // A new review takes the place of the one on screen on neither page, until it is picked.
+  const second = save(all.store, repo.dir, review('Second'))
   side.selectStep('t')
   await Promise.all([tab.poll(), all.settled()])
   await side.poll()
+  await all.settled()
+  assert.equal(tab.review?.title, 'Updated')
+  assert.deepEqual(at(side), at(tab))
+  assert.equal(side.state.list.find((r) => r.id === second)?.new, true)
+  await side.pick(second)
   await all.settled()
   assert.equal(tab.review?.title, 'Second')
   assert.deepEqual(at(side), at(tab))
@@ -290,5 +296,53 @@ test('a page knows whether the review panel is in view', async () => {
   await side.poll(true)
   await tab.poll()
   assert.equal(tab.sidebar, false)
+  await all.close()
+})
+
+test('a sidebar on its list chooses nothing, and only a review in view stops being new', async () => {
+  const all = await shared()
+  const repo = changed()
+  save(all.store, repo.dir, review('First'))
+  const side = all.page('sidebar', repo.dir, { listing: () => true, showing: () => false })
+  await side.poll()
+  await all.settled()
+  assert.equal(all.counts['review.choose'], undefined)
+  save(all.store, repo.dir, review('Second'))
+  const tab = all.page('tab', repo.dir, { showing: () => true })
+  await tab.poll()
+  await all.settled()
+  assert.equal(tab.review?.title, 'Second')
+  await side.poll()
+  await all.settled()
+  assert.deepEqual(
+    side.state.list.map((r) => [r.title, r.new]),
+    [
+      ['Second', false],
+      ['First', true],
+    ],
+  )
+  await all.close()
+})
+
+test('a pick on the list of the review it has loaded reaches a tab that opens later', async () => {
+  const all = await shared()
+  const repo = changed()
+  save(all.store, repo.dir, review('First'))
+  let list = true
+  const side = all.page('sidebar', repo.dir, { listing: () => list, showing: () => !list })
+  await side.poll()
+  await all.settled()
+  save(all.store, repo.dir, review('Second'))
+  await side.poll()
+  await all.settled()
+  assert.equal(side.review?.title, 'First')
+  await side.pick(side.review!.id)
+  list = false
+  await all.settled()
+  const tab = all.page('tab', repo.dir, { showing: () => true })
+  await tab.poll()
+  await all.settled()
+  assert.equal(tab.review?.title, 'First')
+  assert.equal(side.review?.title, 'First')
   await all.close()
 })

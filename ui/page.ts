@@ -45,6 +45,8 @@ const NAMED = [
   'openRef',
   'menu',
   'action',
+  'review',
+  'dismiss',
   'view',
 ] as const
 /** Runs `draw`, which replaces markup. The control that had the focus gives it to the one that took

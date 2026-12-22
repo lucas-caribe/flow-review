@@ -1364,9 +1364,8 @@ main#reviews {
 .app.has-review {
   display: grid;
   grid-template-rows: auto auto auto minmax(0, 1fr) auto;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
-  column-gap: 8px;
   height: 100vh;
   padding: 8px 0 0;
 }
@@ -1378,13 +1377,7 @@ main#reviews {
 
 .has-review > .head {
   margin: 0 0 8px;
-  padding-left: 12px;
-}
-
-.surface-sidebar .has-review > .btn {
-  width: auto;
-  height: 28px;
-  margin: 0 12px 8px 0;
+  padding: 0 12px;
 }
 
 .has-review > .notice {
@@ -1403,8 +1396,162 @@ main#reviews {
   border-top: 1px solid var(--border);
 }
 
-.surface-sidebar #reviews {
-  padding-top: 16px;
+/* The sidebar's header: the title takes what its buttons leave. */
+.surface-sidebar .head-title {
+  flex: 1 1 0;
+}
+
+.surface-sidebar .head-actions {
+  flex: none;
+  gap: 8px;
+}
+
+.back {
+  position: relative;
+  flex: none;
+  margin-left: -8px;
+}
+
+.back + .head-title {
+  margin-left: -8px;
+}
+
+.back[hidden] + .head-title {
+  margin-left: -8px;
+}
+
+/* On the corner of the arrow, ringed with the page's color so it reads over its stroke. */
+.back-dot {
+  position: absolute;
+  top: calc(50% - 11px);
+  left: calc(50% + 1px);
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--st-review);
+  box-shadow: 0 0 0 1px var(--bg);
+}
+
+/* The list of reviews. */
+.rows {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.rv {
+  display: grid;
+  gap: 4px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.rv + .rv {
+  border-top: 1px solid var(--border);
+}
+
+button.rv {
+  cursor: pointer;
+}
+
+button.rv:hover {
+  background: var(--hover);
+}
+
+button.rv:focus-visible {
+  border-radius: var(--radius);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+.rv-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 24px;
+}
+
+.rv-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rv-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  min-width: 0;
+  color: var(--fg-2);
+  font-size: 11px;
+}
+
+.rv-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rv-part > span {
+  padding-right: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rv-part svg.i {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+.rv-part.is-changed {
+  color: var(--fg);
+}
+
+.rv-part.is-changed svg.i {
+  color: var(--st-progress);
+}
+
+.rv-new {
+  flex: none;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--st-review) 20%, var(--bg));
+  color: var(--fg);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+/* The New review dialog: the switch over its width, and what the comparison holds. */
+.menu-seg.is-wide-seg {
+  display: flex;
+  margin-bottom: 16px;
+}
+
+.is-wide-seg > .menu-seg-opt {
+  flex: 1;
+  justify-content: center;
+  height: auto;
+  min-height: 24px;
+  text-align: center;
+}
+
+.new-count {
+  margin: -8px 0 0;
+  color: var(--fg-2);
+  font-size: 12px;
 }
 
 /* The card that offers the skill for agents, until the user chooses. */
@@ -1570,19 +1717,6 @@ main#reviews {
 .stale-error {
   color: color-mix(in srgb, var(--danger) 60%, var(--fg));
   font-size: 12px;
-}
-
-.head-name {
-  display: flex;
-  flex: 0 1 auto;
-  min-width: 0;
-  margin-left: -8px;
-}
-
-.surface-tab .head .picker {
-  max-width: 100%;
-  margin-left: 0;
-  font-size: 15px;
 }
 
 .surface-tab .head {
@@ -3838,4 +3972,8 @@ button.target:hover:not(:disabled),
   *::after {
     transition: none !important;
   }
+}
+
+#new-body .target-place {
+  white-space: normal;
 }

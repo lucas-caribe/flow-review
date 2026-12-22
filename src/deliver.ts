@@ -7,17 +7,21 @@ import type { Delivery, Sent, SentTo, Session, Surface, Target, TargetsResult } 
 import {
   chatLaunchArgs,
   chatSendArgs,
+  chatWaitArgs,
   FALLBACK_AGENT,
   NO_CHAT_SURFACE,
   parseAgentList,
   parseInstalled,
   parseLaunch,
   parseSurface,
+  parseWait,
+  sendRequestId,
   targetsIn,
   UNKNOWN_OPERATION,
   type Agent,
   type ListedAgent,
   type SendError,
+  type Turn,
   type Ws,
 } from './send'
 
@@ -34,7 +38,12 @@ const sentence = (s: string): string => `${s.replace(/[.\s]+$/, '')}.`
 
 export type Choice = { target: unknown; surface: unknown }
 /** What a prompt is about to go to, and what became of it. */
-export type Handed = { sent: Sent; to: SentTo }
+export type Handed = {
+  sent: Sent
+  to: SentTo
+  /** The id of the message a chat took, for `waited`. */
+  request?: string
+}
 
 export function createDelivery(orca: OrcaWorkerApi, orcaBin: () => string | null) {
   /** By target: when it takes a prompt again. Infinity while one is on its way. */
@@ -75,7 +84,7 @@ export function createDelivery(orca: OrcaWorkerApi, orcaBin: () => string | null
       return []
     })
     const [rows, agents] = await Promise.all([chats, installed()])
-    return { targets: targetsIn(ws, rows, agents, writer), chatError }
+    return { targets: targetsIn(ws, rows, agents, writer), chats: rows, chatError }
   }
 
   async function terminals(ws: Ws): Promise<boolean> {
@@ -113,9 +122,11 @@ export function createDelivery(orca: OrcaWorkerApi, orcaBin: () => string | null
         throw Object.assign(new Error('orca agent send did not answer JSON'), {
           unknownOutcome: true,
         })
+      const request = sendRequestId(answer)
       return {
         sent: { target: t, delivery: 'delivered' },
         to: { kind: 'chat', chat: t.sessionId, ...to },
+        ...(request ? { request } : {}),
       }
     }
     if (surface === 'chat') {
@@ -147,8 +158,19 @@ export function createDelivery(orca: OrcaWorkerApi, orcaBin: () => string | null
     return !!e.exited && !e.orcaCode && (t.kind === 'chat' || surface === 'chat')
   }
 
+  /** How the turn that took a message stands. Orca's tool ends with an error for most answers, so
+   * what it printed is read either way. */
+  async function waited(requestId: string): Promise<Turn> {
+    try {
+      return parseWait(await tool(chatWaitArgs(requestId), ORCA_TIMEOUTS.listMs))
+    } catch (e) {
+      return parseWait((e as SendError).stdout ?? '')
+    }
+  }
+
   return {
     listed,
+    waited,
 
     /** Where a prompt can go in `ws`. `writer`'s chat comes first. */
     async targets(ws: Ws, writer?: Session): Promise<TargetsResult> {
@@ -176,13 +198,13 @@ export function createDelivery(orca: OrcaWorkerApi, orcaBin: () => string | null
     },
 
     /** Sends `text` to the target `choice` names among those Orca lists in `ws` now. `before` runs when
-     * all is checked, with who it goes to; when it answers false nothing is sent, and neither when this
+     * all is checked, with who it goes to and, for an open chat, its row as listed; when it answers false nothing is sent, and neither when this
      * rejects. A send that may have gone resolves with the delivery `unknown`. */
     async send(
       ws: Ws,
       choice: Choice,
       text: string,
-      before: (to: SentTo) => Promise<boolean>,
+      before: (to: SentTo, chat?: ListedAgent) => Promise<boolean>,
     ): Promise<Handed | null> {
       const asked = (choice.target ?? {}) as {
         kind?: unknown
@@ -224,7 +246,10 @@ export function createDelivery(orca: OrcaWorkerApi, orcaBin: () => string | null
         }
         let going = false
         try {
-          going = await before(planned)
+          going = await before(
+            planned,
+            t.kind === 'chat' ? now.chats.find((a) => a.orcaSessionId === t.sessionId) : undefined,
+          )
         } finally {
           if (!going) busyUntil.delete(gate)
         }

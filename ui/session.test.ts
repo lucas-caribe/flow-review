@@ -51,7 +51,7 @@ const twoSteps = (title: string, extra: object[] = []) => ({
   ],
 })
 
-test('the first save, an update and a new review each show without a click', async () => {
+test('the first save and an update show without a click, a new review waits in the list', async () => {
   const { store, worker, repo, session } = await following()
   await session.poll()
   assert.equal(session.state.phase, 'empty')
@@ -77,12 +77,18 @@ test('the first save, an update and a new review each show without a click', asy
 
   const second = save(store, repo.dir, twoSteps('Second'))
   await session.poll()
-  assert.equal(session.state.review?.id, second)
-  assert.equal(session.state.list.length, 2)
+  assert.equal(session.state.review?.id, id)
+  assert.deepEqual(
+    session.state.list.map((r) => [r.id, r.new]),
+    [
+      [second, true],
+      [id, true],
+    ],
+  )
   await worker.deactivate()
 })
 
-test('a review the reader picked stays until another is saved', async () => {
+test('the review on screen stays when another is saved', async () => {
   const { store, worker, repo, session } = await following()
   const first = save(store, repo.dir, twoSteps('First'))
   const second = save(store, repo.dir, twoSteps('Second'))
@@ -99,6 +105,8 @@ test('a review the reader picked stays until another is saved', async () => {
   assert.equal(session.state.review?.id, first)
   save(store, repo.dir, twoSteps('Second again'), '--update', second)
   await session.poll()
+  assert.equal(session.state.review?.id, first)
+  await session.load(second)
   assert.equal(session.state.review?.title, 'Second again')
   await worker.deactivate()
 })

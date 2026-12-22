@@ -42,7 +42,9 @@ import type {
 import { createReads, reviewId } from './reviews'
 import { promptPath } from './send'
 import { createSends } from './sends'
+import { createRequests } from './requests'
 import { createShown, rootOf } from './shown'
+import { createWatcher, type Watcher } from './watch'
 
 /** The tab placeholder: `<folder>/.flow-review/Flow Review` (the manifest's customEditors
  * filename), in a folder whose .gitignore keeps it out of git. It holds the root of the workspace
@@ -119,6 +121,13 @@ type Entry = { id: string; name: string; path: string; hostId: string | null }
 /** `hostId` is `local`, or null for a folder Orca records no host for. */
 const isLocal = (w: Entry): boolean => w.hostId === null || w.hostId === 'local'
 const NOT_LOCAL = 'Reviews are local only: this workspace is on another host'
+
+let watching: Watcher | null = null
+
+export function deactivate(): void {
+  watching?.stop()
+  watching = null
+}
 
 /** `cli` and `orcaCli` are for tests only: Orca calls activate(orca), so the bundled CLI is the
  * launcher's, and Orca's own CLI opens the files. */
@@ -200,15 +209,16 @@ export default function activate(
     if (workspace && !isLocal(workspace)) return { root: null, refused: NOT_LOCAL }
     return { root: workspace && real(workspace.path) }
   })
-  orca.panels.handle('review.openPanel', async () => {
-    await openPanel(pluginFolder(), orcaCli())
-    return null
-  })
-
   const shown = createShown((event, payload) => orca.panels.post(event, payload), queueTab)
   orca.panels.handle('review.choose', (input) => shown.choose(input))
   orca.panels.handle('review.reveal', (input) => shown.reveal(input))
   orca.panels.handle('review.seen', (input) => shown.seen(input))
+  orca.panels.handle('review.openPanel', async (input) => {
+    const { root } = (input ?? {}) as { root?: unknown }
+    if (root !== undefined) shown.want(rootOf(root))
+    await openPanel(pluginFolder(), orcaCli())
+    return null
+  })
 
   const reads = createReads(cli, storeFolder)
   orca.panels.handle('review.stamp', async (input): Promise<StampResult> => {
@@ -248,7 +258,24 @@ export default function activate(
     const named = path === cli && store !== storeFolder({})
     return `${named ? `FLOW_REVIEW_HOME=${promptPath(store, '')} ` : ''}${promptPath(path)}`
   }
-  const sends = createSends(orca, reads, delivery, { entryAt, command: promptCommand })
+  watching?.stop()
+  const watcher = (watching = createWatcher(orca, reads, delivery, storeFolder))
+  const sends = createSends(orca, reads, delivery, watcher, { entryAt, command: promptCommand })
+  const requests = createRequests(reads, delivery, watcher, {
+    entryAt,
+    command: promptCommand,
+    stateOf: sends.stateNow,
+  })
+  orca.panels.handle('review.draft', (input) => requests.draft(input))
+  orca.panels.handle('review.compare', (input) => requests.compare(input))
+  orca.panels.handle('review.newTargets', (input) => requests.targets(input))
+  orca.panels.handle('review.request', (input) => requests.send(input))
+  orca.panels.handle('review.dismiss', (input) => requests.dismiss(input))
+  orca.panels.handle('review.board', (input) => requests.board(input))
+  orca.panels.handle('review.markSeen', async (input) => {
+    await reads.markSeen(reviewId((input as { id?: unknown } | null)?.id))
+    return null
+  })
   orca.panels.handle('review.sendPreview', (input) => sends.preview(input))
   orca.panels.handle('review.targets', (input) => sends.targets(input))
   orca.panels.handle('review.setSurface', async (input): Promise<SetSurfaceResult> => {

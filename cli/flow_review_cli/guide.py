@@ -122,5 +122,35 @@ def command():
     return shlex.quote(path)
 
 
+REQUEST = """\
+# What Flow Review asks for
+
+The user asked for a new flow review of {what} in {root}. Write it as "Write a review" below says,
+with these two commands:
+
+    {cmd} changes --repo {repo} --base {base}
+    {cmd} save review.json --repo {repo} --base {base} --request {id}
+
+`review.json` is your file, in a temporary folder. Keep `--request {id}`: it tells Flow Review that
+this is the review it asked for. Write a new review, also when an earlier one is of this change.
+
+"""
+
+
+def request_text(request):
+    base = request["base"]
+    what = (
+        "the uncommitted changes" if base == "HEAD" else f"this branch against {shlex.quote(base)}"
+    )
+    return REQUEST.format(
+        what=what,
+        root=shlex.quote(request["root"]),
+        repo=shlex.quote(request["root"]),
+        base=shlex.quote(base),
+        cmd=command(),
+        id=request["id"],
+    )
+
+
 def text(form):
     return GUIDE.replace("{cmd}", command()).replace("{format}", form)

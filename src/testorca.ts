@@ -14,6 +14,7 @@ export type StandInChat = {
   hostId: string | null
   title: string
   updatedAt: number
+  lastAssistantMessage?: string
 }
 
 /** An open chat of workspace `here`, idle unless `extra` says otherwise. */
@@ -37,12 +38,14 @@ const set = JSON.parse(fs.readFileSync(at('set.json'), 'utf8'))
 const said = a[1] === 'list' ? { ok: true, result: { agents: set.chats } }
   : a[1] === 'installed' ? { ok: true, result: { agents: set.installed } }
   : a[1] === 'launch' ? { ok: true, result: { outcome: { kind: 'structured', sessionId: 'started-1' }, prompt: { outcome: 'journaled' } } }
-  : { ok: true, result: { accepted: true } }
+  : a[1] === 'wait' ? { ok: true, result: set.waits[a[2]] || { status: 'timed_out', stage: 'queued' } }
+  : { ok: true, result: set.request ? { status: 'accepted', receipt: { requestId: set.request } } : { accepted: true } }
+if (a[1] === 'wait') process.exitCode = { done: 0, timed_out: 2 }[said.result.status] ?? 1
 const own = set.answers[a[1]]
 if (own && own.hang) setTimeout(() => {}, 5000)
 else {
   process.stdout.write(own && 'text' in own ? own.text : JSON.stringify(own && own.json ? own.json : said))
-  process.exitCode = (own && own.exit) || 0
+  if (own) process.exitCode = own.exit || 0
 }
 `
 
@@ -57,6 +60,10 @@ export function standInOrca() {
   const set = {
     chats: [] as StandInChat[],
     installed: [{ id: 'claude', name: 'Claude', default: true }] as unknown[],
+    /** The request id `send` answers; empty for an answer without one. */
+    request: '',
+    /** By request id, what `wait` answers; `timed_out` without one. */
+    waits: {} as Record<string, { status: string; outcome?: string; reason?: string }>,
     /** By command: `list`, `installed`, `send`, `launch`. */
     answers: {} as Record<string, StandInAnswer>,
   }
@@ -89,6 +96,7 @@ export type HostAgentRow = { terminalId: string | null; state: string; title?: s
 export function standInHost(root: string) {
   const world = {
     focus: 'folder:other',
+    notified: [] as [string, string][],
     agents: {} as Record<string, HostAgentRow[]>,
     terminals: {} as Record<string, string[]>,
     workspaces: [
@@ -105,6 +113,7 @@ export function standInHost(root: string) {
       'storage:own',
       'agent:launch',
       'agent:read',
+      'notifications:show',
     ],
     results: {
       'workspace.readContext': () => ({
@@ -135,6 +144,10 @@ export function standInHost(root: string) {
       }),
       'agent.launch': () => world.launch(),
       'terminal.focus': () => ({ focused: true }),
+      'notifications.show': ({ title, body }: { title: string; body?: string }) => {
+        world.notified.push([title, body ?? ''])
+        return { delivered: true }
+      },
     } as never,
   })
   return { host, world }

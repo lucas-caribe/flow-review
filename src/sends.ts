@@ -21,6 +21,7 @@ import type {
 import { refuse, reviewId, type Reads } from './reviews'
 import { withExtra, type Ws } from './send'
 import { rootOf } from './shown'
+import { replyOf, type Watcher } from './watch'
 
 const SEND_ID = /^s-[0-9a-f]{16}$/
 /** The sends whose agent this worker knows. */
@@ -37,6 +38,7 @@ export function createSends(
   orca: OrcaWorkerApi,
   reads: Reads,
   delivery: DeliveryApi,
+  watcher: Watcher,
   host: {
     entryAt: (root: string) => Promise<Ws>
     /** The command as the prompt names it. */
@@ -126,7 +128,21 @@ export function createSends(
     }
   }
 
+  /** The state of the agent something went to, `age` milliseconds ago. */
+  async function stateNow(to: SentTo, age: number): Promise<AgentState> {
+    try {
+      return to.kind === 'chat'
+        ? chatState(to, await delivery.listed(), age)
+        : await terminalNow(to, age)
+    } catch (e) {
+      orca.log(`agent of a send: ${messageOf(e)}`)
+      return 'unknown'
+    }
+  }
+
   return {
+    stateNow,
+
     async preview(input: unknown): Promise<Part> {
       const { root, id } = (input ?? {}) as { root?: unknown; id?: unknown }
       const review = reviewId(id)
@@ -153,18 +169,31 @@ export function createSends(
         throw new Error('Another send of this review is on its way. Nothing was sent.')
       sending.add(id)
       let stored = false
+      let reply: string | null = null
       let handed: Handed | null
       try {
         handed = await delivery.send(
           workspace,
           { target: asked.target, surface: asked.surface },
           text,
-          async (to) =>
-            (stored = await reads.recordSend(id, { do: 'start', send, scope, key, to })),
+          async (to, chat) => {
+            reply = replyOf(chat)
+            return (stored = await reads.recordSend(id, { do: 'start', send, scope, key, to }))
+          },
         )
         if (!handed) return { changed: true }
         const { sent, to } = handed
         orca.log(`send ${send} of ${id} to ${sent.target.key}: ${sent.delivery}`)
+        if (sent.delivery !== 'not-delivered')
+          await watcher.follow({
+            kind: 'send',
+            id: send,
+            about: id,
+            to,
+            at: Date.now(),
+            reply,
+            ...(handed.request ? { wait: handed.request } : {}),
+          })
         const problem = await finish(root, id, send, {
           outcome: sent.delivery === 'not-delivered' ? 'failed' : sent.delivery,
           to,
@@ -182,17 +211,7 @@ export function createSends(
 
     async agent(input: unknown): Promise<AgentResult> {
       const { at, to } = await sendAt(input)
-      const age = Date.now() - at
-      try {
-        const state =
-          to.kind === 'chat'
-            ? chatState(to, await delivery.listed(), age)
-            : await terminalNow(to, age)
-        return answer(to, state)
-      } catch (e) {
-        orca.log(`agent of a send: ${messageOf(e)}`)
-        return answer(to, 'unknown')
-      }
+      return answer(to, await stateNow(to, Date.now() - at))
     },
 
     async showAgent(input: unknown): Promise<ShowAgentResult> {

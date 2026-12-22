@@ -743,9 +743,7 @@ function drawHead(): void {
   const last = followed(data)
   const agent = last && agentWatch.state
   const toAgent = `${last && agent ? agentHtml(last, agent) : ''}${sendButtonHtml(data)}`
-  keepingFocus(() =>
-    setHtml($('head'), panes.headHtml(state.review!, state.list.length > 1, time, tabs, toAgent)),
-  )
+  keepingFocus(() => setHtml($('head'), panes.headHtml(state.review!, time, tabs, toAgent)))
   menus.sync()
 }
 
@@ -1380,7 +1378,7 @@ function openActive(): void {
 async function openPanel(): Promise<void> {
   $('diff-error').innerHTML = ''
   try {
-    await ask('review.openPanel')
+    await ask('review.openPanel', here ? { root: here.root } : undefined)
   } catch (e) {
     $('diff-error').innerHTML = errorHtml(messageOf(e), 'dismiss')
   }
@@ -1603,25 +1601,6 @@ $('stale').addEventListener('click', async (e) => {
   if (document.activeElement !== document.body) return
   const button = $('stale').querySelector<HTMLElement>('button')
   ;(button ?? (tabView === 'code' ? code : $(`view-${tabView}`))).focus({ preventScroll: true })
-})
-
-menus.define('reviews', () => {
-  const list = here?.state.list ?? []
-  if (!list.length) return null
-  return {
-    label: 'Reviews of this workspace',
-    current: review?.id ?? null,
-    pick: (id) => void here?.pick(id),
-    groups: [
-      {
-        items: list.map((r) => ({
-          value: r.id,
-          label: r.title,
-          detail: [r.branch, `updated ${panes.timeText(r.updated)}`].filter(Boolean).join(', '),
-        })),
-      },
-    ],
-  }
 })
 
 menus.define('flows', () => {
@@ -1898,6 +1877,7 @@ function bind(root: string | null): void {
       {
         phase: 'error',
         list: [],
+        requests: [],
         review: null,
         error:
           "This tab's file names no workspace. Open the tab again from the Flow Review sidebar.",
@@ -1908,6 +1888,7 @@ function bind(root: string | null): void {
     draw: (state, fresh) => here === mine && draw(state, fresh),
     move: (was, cause) => here === mine && move(was, cause),
     noted: () => here === mine && noted(),
+    showing: () => here === mine && !hidden(),
   })
   here = mine
   draw(mine.state, true)

@@ -37,7 +37,7 @@ test('the demo is stored, with its coverage and the example without its emoji', 
   // An unchanged file a step points at is stored with its text.
   assert.equal(rowsOf(store, listed.id, 'app/orders/service.py').length, 4)
   for (const [path, entry] of Object.entries(tree(store)))
-    assert.match(entry, path.includes('.json') || path === '.lock' ? /^600/ : /^700$/, path)
+    assert.match(entry, /(\.json|\.lock|unseen)/.test(path) ? /^600/ : /^700$/, path)
 })
 
 test('a bad reference refuses the save, with every problem and its flow and step named', () => {

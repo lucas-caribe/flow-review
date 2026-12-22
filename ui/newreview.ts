@@ -1,0 +1,236 @@
+// The New review dialog of the sidebar: what to compare, who writes the review, and what became of the
+// request. The picker and the receipt are ui/target.ts. No DOM, so the tests drive it against the real
+// worker.
+import type {
+  CompareResult,
+  DraftResult,
+  RequestInput,
+  Sent,
+  Surface,
+  TargetsResult,
+} from '../src/protocol'
+import { count } from './model'
+import { SEND_TIMEOUT_MS } from './send'
+import { messageOf, type Ask } from './session'
+import { choiceOf, extraHtml, picked, pickerHtml, pickerOf, type Picker } from './target'
+import { errorHtml, esc, ICON } from './view'
+
+export type Compare = 'uncommitted' | 'branch'
+
+export type Asking = {
+  root: string
+  loading: boolean
+  /** The request is on its way. */
+  busy: boolean
+  draft: DraftResult | null
+  compare: Compare
+  /** The base branch picked. */
+  branch: string
+  /** How many files the comparison holds; null while they are counted. */
+  files: number | null
+  picker: Picker | null
+  extra: string
+  error: string
+  sent: Sent | null
+}
+export const baseOfAsking = (s: Asking): string => (s.compare === 'branch' ? s.branch : 'HEAD')
+export const canRequest = (s: Asking): boolean =>
+  !s.loading && !s.busy && !!s.draft && !!s.files && !!s.picker && !!picked(s.picker)
+
+/** `on` answers the workspace on screen; `changed` runs after each change of the dialog. */
+export function createRequester(ask: Ask, on: () => string | null, changed: () => void) {
+  let state: Asking | null = null
+  let counting = 0
+
+  const show = (s: Asking) => {
+    if (state === s) changed()
+  }
+
+  async function compare(s: Asking): Promise<void> {
+    const mine = ++counting
+    const base = baseOfAsking(s)
+    s.files = null
+    if (!base) s.files = 0
+    show(s)
+    if (!base) return
+    try {
+      const got = (await ask('review.compare', { root: s.root, base })) as CompareResult
+      if (mine !== counting) return
+      s.files = got.files
+    } catch (e) {
+      if (mine !== counting) return
+      s.error ||= messageOf(e)
+      s.files = 0
+    }
+    show(s)
+  }
+
+  /** Reads the branches, a new request id and the targets. What was typed and picked stays. */
+  async function load(s: Asking): Promise<void> {
+    s.loading = true
+    changed()
+    const failed = (e: unknown) => {
+      s.error ||= messageOf(e)
+      return null
+    }
+    const [draft, targets] = await Promise.all([
+      (ask('review.draft', { root: s.root }) as Promise<DraftResult>).catch(failed),
+      ask('review.newTargets', { root: s.root }).then(
+        (got) => pickerOf(got as TargetsResult, s.picker),
+        failed,
+      ),
+    ])
+    s.draft = draft ?? s.draft
+    s.picker = targets ?? s.picker
+    if (draft && !draft.branches.includes(s.branch)) s.branch = draft.default ?? ''
+    s.loading = false
+    show(s)
+    if (draft) await compare(s)
+  }
+
+  return {
+    get state(): Asking | null {
+      return state
+    },
+    /** Opens the dialog for the workspace on screen. Resolves when it has loaded. */
+    async open(): Promise<void> {
+      const root = on()
+      if (!root || state) return
+      state = {
+        root,
+        loading: true,
+        busy: false,
+        draft: null,
+        compare: 'uncommitted',
+        branch: '',
+        files: null,
+        picker: null,
+        extra: '',
+        error: '',
+        sent: null,
+      }
+      await load(state)
+    },
+    /** False while a request is on its way: its outcome would be lost. */
+    close(): boolean {
+      if (!state || state.busy) return false
+      state = null
+      changed()
+      return true
+    },
+    async retry(): Promise<void> {
+      if (!state || state.loading || state.busy) return
+      state.error = ''
+      await load(state)
+    },
+    dismiss(): void {
+      if (state) state.error = ''
+      changed()
+    },
+    async against(to: Compare): Promise<void> {
+      if (!state || state.busy || state.compare === to) return
+      state.compare = to
+      if (state.draft) await compare(state)
+      else changed()
+    },
+    async branch(name: string): Promise<void> {
+      if (!state || state.busy) return
+      state.branch = name
+      await compare(state)
+    },
+    pick(key: string): void {
+      if (state?.picker && !state.busy) state.picker.choice = key
+      changed()
+    },
+    surface(surface: Surface): void {
+      const p = state?.picker
+      if (!p || state!.busy || (surface === 'chat' && !p.canChat)) return
+      p.surface = surface
+      changed()
+      ask('review.setSurface', { surface }).catch(() => {})
+    },
+    type(extra: string): void {
+      if (state) state.extra = extra
+    },
+
+    /** Sends the request. True when it went, or may have. */
+    async send(): Promise<boolean> {
+      const s = state
+      if (!s || !canRequest(s)) return false
+      const target = picked(s.picker!)!
+      s.busy = true
+      s.error = ''
+      changed()
+      const input: RequestInput = {
+        root: s.root,
+        request: s.draft!.request,
+        base: baseOfAsking(s),
+        ...choiceOf(s.picker!, target),
+        ...(s.extra.trim() ? { extra: s.extra } : {}),
+      }
+      try {
+        s.sent = (await ask('review.request', input, SEND_TIMEOUT_MS)) as Sent
+        return true
+      } catch (e) {
+        const lost =
+          (e as { code?: unknown } | null)?.code === 'timeout' || /timed? ?out/i.test(messageOf(e))
+        s.error = lost
+          ? `Orca did not answer in time, so this may have been sent. Look at ${target.label} before you send it again.`
+          : messageOf(e)
+      } finally {
+        s.busy = false
+        changed()
+      }
+      // Who can take it now, and an id that was not used.
+      await load(s)
+      return false
+    },
+  }
+}
+export type Requester = ReturnType<typeof createRequester>
+
+/* The markup. */
+
+/** What the comparison holds, under the branch or the switch. */
+export function countText(s: Asking): string {
+  if (s.files === null) return 'Counting the files'
+  const branch = s.compare === 'branch'
+  if (!s.files)
+    return branch
+      ? s.branch
+        ? `Nothing to review: nothing differs from ${s.branch}`
+        : 'This repository has no branch to compare with'
+      : 'Nothing to review: there are no uncommitted changes'
+  const files = count(s.files, 'file')
+  if (!branch || s.branch === s.draft?.current) return `${files} changed, not committed`
+  return `${files} changed since ${s.draft?.current ?? 'HEAD'} left it`
+}
+
+function whatHtml(s: Asking): string {
+  const option = (to: Compare, name: string) =>
+    `<button class="menu-seg-opt" type="button" data-act="against-${to}" aria-pressed="${s.compare === to}"${s.busy ? ' disabled' : ''}>${name}</button>`
+  const seg = `<div class="label">What to review</div><span class="menu-seg is-wide-seg" role="group" aria-label="What to review">${option('uncommitted', 'Uncommitted changes')}${option('branch', 'Against a branch')}</span>`
+  if (!s.draft)
+    return `${seg}<div class="target is-still" aria-busy="true"><span class="sk sk-line"></span></div>`
+  const said = countText(s)
+  if (s.compare === 'uncommitted')
+    return `${seg}<p class="new-count" role="status">${esc(said)}</p>`
+  return `${seg}<div class="label">Base branch</div><button class="target" type="button" data-act="branch" data-menu="branch" aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(`Base branch: ${s.branch || 'none'}. ${said}`)}"${s.busy || !s.branch ? ' disabled' : ''}>${ICON.branch}<span class="target-text"><span class="target-name" title="${esc(s.branch)}">${esc(s.branch || 'No branch')}</span><span class="target-place">${esc(said)}</span></span>${ICON.chevron}</button>`
+}
+
+const promptHtml = (s: Asking): string =>
+  !s.draft && !s.loading
+    ? ''
+    : `<div class="label">Prompt</div>${s.draft ? `<p class="send-text is-prompt">${esc(s.draft.prompt)}</p>` : '<div class="send-text is-prompt"><span class="sk sk-line"></span></div>'}`
+
+/** The parts of the dialog before a request goes, in their order. */
+export function requestParts(s: Asking): { key: string; html: string }[] {
+  const parts = [
+    { key: 'what', html: whatHtml(s) },
+    { key: 'target', html: s.picker || s.loading ? pickerHtml(s.picker, 'target', s.busy) : '' },
+    { key: 'prompt', html: promptHtml(s) },
+    { key: 'extra', html: extraHtml() },
+  ].filter((p) => p.html)
+  const error = s.error ? errorHtml(s.error, s.draft && s.picker ? 'dismiss' : 'retry') : ''
+  return [...parts, { key: 'error', html: error }]
+}
