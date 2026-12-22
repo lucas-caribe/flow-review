@@ -6,8 +6,9 @@ It is a product of its own. It starts from the code of Hercilio's `flow-review` 
 
 ## Included
 
-- **Review tab:** a full tab, opened from the sidebar the way Agent Kanban opens its board. It holds the file list, the diff at full width, the manual tests and the line comments. A line above the code names the selected flow and step, with a menu of the flows and buttons for the previous and next step, so a flow can be read with the sidebar closed. The menu of the workspace's reviews is in the tab's header.
-- **Sidebar:** the overview with requirement coverage, the flows with their charts, the selected step with its code references, the lines in no flow, the focused workspace's reviews, **New review**, and a button that opens the tab.
+- **Review tab:** a full tab, opened from the sidebar the way Agent Kanban opens its board. Two views switch the whole tab: **Code** (the file list and the diff at full width) and **Comments** (every line comment and the overall note). Comments also show under their lines in the code. A line above the code names the selected flow and step, with a menu of the flows and buttons for the previous and next step, so a flow can be read with the sidebar closed. The menu of the workspace's reviews is in the tab's header.
+- **Sidebar:** three tabs. **Overview** has the requirement coverage and the lines in no flow; **Flows** has the flows with their charts and the selected step with its code references; **Tests** has the manual tests, passed or failed with what happened. Beside them: the focused workspace's reviews, **New review**, and a button that opens the tab.
+- **Reviewed marks:** a step is marked as reviewed in the tab or the sidebar, or with `r`. The chart shows a check on it and each flow how many of its steps are done. A mark made before the code changed does not count.
 - **One selection for both:** a review, flow, step or reference chosen in the sidebar or the tab shows in the other. Choosing a step or reference opens the tab when it is not in view, and the tab has a **Show flows** button when the sidebar is not. The tab keeps to its own workspace; the sidebar follows the focused one.
 - **Send to agent:** sends the comments and failed tests to a chat in the workspace or to a new agent, after a preview.
 - **Light and dark themes**, with text at WCAG 2.2 AA contrast in both.

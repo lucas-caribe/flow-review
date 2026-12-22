@@ -2,11 +2,14 @@
 // file names, with the files and the diff. The flows are in the sidebar (ui/sidebar.ts), and
 // ui/follow.ts keeps both on the same step. The markup comes from ui/panes.ts and ui/diff.ts; this
 // file puts it on the page and answers the keyboard and the pointer.
-import type { FileEntry, OpenFileInput, Review, Row } from '../src/protocol'
+import type { Comment, FileEntry, OpenFileInput, Review, Row } from '../src/protocol'
+import { reconcile, setHtml, setValue, type Card } from './cards'
+import { byFile, contextOf, findCode, linesLabel, marking, placeComments } from './comments'
 import {
   bareEnds,
   columns,
   headOf,
+  isNote,
   itemAt,
   itemOfRow,
   itemsHtml,
@@ -14,10 +17,13 @@ import {
   LINE_MAX,
   noRows,
   rulerHtml,
+  stack,
   type Drawn,
   type Items,
   type Marked,
+  type Note,
 } from './diff'
+import type { EditDraft } from './feedback'
 import { createFollower, type Cause, type Follower, type Where } from './follow'
 import { createMenus } from './menu'
 import {
@@ -32,9 +38,29 @@ import {
   sameRow,
   type Range,
 } from './model'
-import { $, ask, attr, fillIcons, follow, keepingFocus, say, sayStep, walkKey } from './page'
+import {
+  $,
+  ask,
+  attr,
+  fillIcons,
+  follow,
+  inField,
+  keepingFocus,
+  say,
+  sayStep,
+  toggleMark,
+  walkKey,
+} from './page'
 import * as panes from './panes'
 import { messageOf, STALE, type State } from './session'
+import {
+  commentHtml,
+  editorHtml,
+  entryHtml,
+  fileGroupHtml,
+  noCommentsHtml,
+  statusHtml,
+} from './sheets'
 import { treeOf, treeRows, type Folder } from './tree'
 import { followTypography, ROW_HEIGHT } from './typography'
 import { errorHtml, noReviewsHtml } from './view'
@@ -76,6 +102,13 @@ type Loaded = {
   keep: Range[]
   /** Folds the reader opened. */
   opened: Range[]
+  /** The boxes under its lines, and what names them and their places. */
+  notes: Omit<Note, 'height'>[]
+  noted: string
+  /** Where each comment of the file is, worked out for this list of them. */
+  placed?: { of: readonly Comment[]; at: Map<string, Range> }
+  /** Where the code of a draft made on an earlier diff is now. */
+  lost?: { of: readonly Row[]; at: number | null }
   /** The items and the ruler's marks for each flow, kept while the reader goes through its steps. */
   laid: Map<string, { items: Items; ruler: string; tall: number }>
 }
@@ -108,12 +141,14 @@ function prepare(file: FileEntry, rows: Row[]): Loaded {
     keep: joined([...marks.values()].flat().flatMap((m) => m.ranges)),
     width: `calc(${cols}ch + ${notes ? 280 : 24}px)`,
     opened: [],
+    notes: [],
+    noted: '',
     laid: new Map(),
   }
 }
 
 function paint(all = false): void {
-  if (!drawn) return
+  if (!drawn || !code.clientHeight) return
   const { items } = drawn
   const n = items.at.length
   const top = code.scrollTop
@@ -170,7 +205,12 @@ function setActive(at: number, reveal = false): void {
   if (!drawn) return
   const { items } = drawn
   $(`item-${drawn.active}`)?.classList.remove('is-active')
-  drawn.active = Math.max(0, Math.min(items.at.length - 1, at))
+  const by = at < drawn.active ? -1 : 1
+  let next = Math.max(0, Math.min(items.at.length - 1, at))
+  // The keyboard goes past a comment's box: Tab reaches what is in it.
+  while (isNote(items, next) && items.at[next + by] !== undefined) next += by
+  while (isNote(items, next) && next > 0) next--
+  drawn.active = next
   if (reveal) {
     const top = items.top[drawn.active]
     const bottom = items.top[drawn.active + 1]
@@ -217,15 +257,223 @@ function anchorNow(): Anchor | null {
  * or where they were. */
 type Target = 'step' | 'flow' | 'top' | number | Anchor
 
+/* The boxes under the lines: the comments of the file and the one being written. They are not rows,
+   which come and go with the scroll: each stays in the page while its file is shown, over a gap of its
+   height in the items. */
+
+const noteBox = $('code-notes')
+const heights = new Map<string, number>()
+/** A box before it is measured. */
+const NOTE_HEIGHT = 96
+/** The comment the reader asked to delete. */
+let confirming: string | null = null
+
+const fileOpens = (path: string) => {
+  const file = fileAt(path)
+  return !!file && file.status !== 'deleted'
+}
+const commentById = (id: string) => here?.feedback.data?.comments.find((c) => c.id === id)
+/** Comments on the diff the review is about have a place in its code. */
+const isCurrent = (c: Comment) => c.diff === review?.diff
+
+function placesIn(l: Loaded, path: string): Map<string, Range> {
+  const all = here?.feedback.data?.comments
+  if (!all) return new Map()
+  if (l.placed?.of !== all)
+    l.placed = {
+      of: all,
+      at: placeComments(
+        l.rows,
+        all.filter((c) => c.file === path && isCurrent(c)),
+      ),
+    }
+  return l.placed.at
+}
+
+/** The rows of the comment being written, when it is on this file. One selected in an earlier diff
+ * moves to where its code is now, when that is one place; else it has none. */
+function draftRange(l: Loaded, path: string): Range | null {
+  const feedback = here?.feedback
+  const draft = feedback?.draft
+  if (!feedback || !draft || draft.file !== path || !review) return null
+  if (draft.diff !== review.diff) {
+    if (l.lost?.of !== draft.code) l.lost = { of: draft.code, at: findCode(l.rows, draft.code) }
+    const at = l.lost.at
+    if (at === null) return null
+    feedback.moveDraft(review.diff, at, l.rows.slice(at, at + draft.code.length))
+  }
+  // Its flow or step can be gone from a review that was updated with the same code.
+  const step = here!.views.find((v) => v.id === draft.flow)?.steps.find((s) => s.id === draft.step)
+  if (draft.flow && !step) {
+    const context = contextOf(
+      here!.views,
+      l.marks,
+      [draft.first, draft.last],
+      place.flow,
+      place.step,
+    )
+    Object.assign(draft, { flow: context?.flow, step: context?.step })
+  }
+  return [draft.first, draft.last]
+}
+
+function notesOf(l: Loaded, path: string): Omit<Note, 'height'>[] {
+  const places = placesIn(l, path)
+  const out = (here?.feedback.data?.comments ?? []).flatMap((c) => {
+    const at = places.get(c.id)
+    return at ? [{ key: `c:${c.id}`, from: at[0], to: at[1] }] : []
+  })
+  const draft = draftRange(l, path)
+  if (draft) out.push({ key: 'draft', from: draft[0], to: draft[1] })
+  return out.sort((a, b) => a.to - b.to)
+}
+function setNotes(l: Loaded, path: string): boolean {
+  const notes = notesOf(l, path)
+  const named = notes.map((n) => `${n.key} ${n.from} ${n.to}`).join()
+  if (named === l.noted) return false
+  l.notes = notes
+  l.noted = named
+  l.laid.clear()
+  return true
+}
+
+/* The boxes themselves, here and in the lists. */
+
+/** What a box to write in shows: its text, whether it can be saved and why not. */
+function patchEditor(
+  el: HTMLElement,
+  draft: { text: string; saving: boolean; error: string | null },
+  where: string,
+  blocked = '',
+): void {
+  const input = el.querySelector('textarea')!
+  const label = el.querySelector('.is-editing .note-where')!
+  if (label.textContent !== where) label.textContent = where
+  input.setAttribute('aria-label', `Comment, ${where}`)
+  setValue(input, draft.text)
+  input.readOnly = draft.saving
+  el.querySelector<HTMLButtonElement>('[data-act="save"]')!.disabled =
+    draft.saving || !!blocked || !draft.text.trim()
+  const problem = el.querySelector<HTMLElement>('.note-problem')!
+  const said = blocked || (draft.error ? `Not saved: ${draft.error}` : '')
+  problem.hidden = !said
+  if (problem.textContent !== said) problem.textContent = said
+}
+const whereOf = (c: Comment) => `${c.file} ${linesLabel(c.code)}`
+const editCard = (key: string, edit: EditDraft, blocked = ''): Card => ({
+  key,
+  html: `<div class="note-in" role="gridcell">${editorHtml(edit.comment.id, 'Save')}</div>`,
+  patch: (el) =>
+    patchEditor(
+      el,
+      edit,
+      // Under its lines the file needs no name.
+      key.startsWith('c:')
+        ? `Edit comment on ${linesLabel(edit.comment.code)}`
+        : whereOf(edit.comment),
+      blocked,
+    ),
+})
+function draftCard(blocked = ''): Card {
+  const draft = here!.feedback.draft!
+  const where = blocked ? `${draft.file} ${linesLabel(draft.code)}` : linesLabel(draft.code)
+  return {
+    key: 'draft',
+    html: `<div class="note-in" role="gridcell">${editorHtml('new', 'Comment')}</div>`,
+    patch: (el) => patchEditor(el, draft, `Comment on ${where}`, blocked),
+  }
+}
+
+function noteCard(key: string): Card {
+  if (key === 'draft') return draftCard()
+  const comment = commentById(key.slice(2))!
+  const edit = here!.feedback.edits.get(comment.id)
+  if (edit) return editCard(key, edit)
+  const marks = { open: fileOpens(comment.file), confirming: confirming === comment.id }
+  return {
+    key,
+    html: `<div class="note-in" role="gridcell">${commentHtml(comment, marks)}</div>`,
+  }
+}
+
+const sizes = new ResizeObserver((entries) => {
+  let changed = false
+  for (const { target } of entries) {
+    const { card } = (target as HTMLElement).dataset
+    const tall = (target as HTMLElement).offsetHeight
+    if (card && tall && heights.get(card) !== tall) {
+      heights.set(card, tall)
+      changed = true
+    }
+  }
+  if (changed) relayout()
+})
+
+function drawNotes(l: Loaded): void {
+  const cards = l.notes.map((n) => noteCard(n.key))
+  for (const el of reconcile(noteBox, cards)) {
+    el.className = 'code-note'
+    el.setAttribute('role', 'row')
+    sizes.observe(el)
+    if (el.offsetHeight) heights.set(el.dataset.card!, el.offsetHeight)
+  }
+}
+function placeNotes(): void {
+  if (!drawn) return
+  const { items } = drawn
+  const boxes = new Map(
+    [...noteBox.children].map((el) => [(el as HTMLElement).dataset.card, el as HTMLElement]),
+  )
+  items.at.forEach((n, i) => {
+    const bar = n < 0 ? items.bars[-1 - n] : null
+    if (bar?.kind !== 'note') return
+    const box = boxes.get(bar.key)
+    if (box) box.style.top = `${items.top[i]}px`
+  })
+}
+/** Takes the boxes' heights into `items`; true when one differs. */
+function measure(items: Items): boolean {
+  let changed = false
+  for (const bar of items.bars) {
+    if (bar.kind !== 'note') continue
+    const tall = heights.get(bar.key) ?? NOTE_HEIGHT
+    changed ||= bar.height !== tall
+    bar.height = tall
+  }
+  if (changed) stack(items, height)
+  return changed
+}
+/** A box changed its height: what is under it moves, and the reader stays where they were. */
+function relayout(): void {
+  if (!drawn || !code.clientHeight) return
+  const { items } = drawn
+  const at = itemAt(items, code.scrollTop)
+  const past = code.scrollTop - items.top[at]
+  if (!measure(items)) return placeNotes()
+  space.style.height = `${items.top[items.at.length] + 24}px`
+  for (const gap of lines.querySelectorAll<HTMLElement>('.note-gap'))
+    gap.style.height = `${items.top[Number(gap.dataset.item) + 1] - items.top[Number(gap.dataset.item)]}px`
+  lines.style.top = `${items.top[from]}px`
+  placeNotes()
+  const top = items.top[at] + past
+  if (Math.abs(code.scrollTop - top) >= 1) code.scrollTop = top
+  paint()
+  const laid = loaded.get(drawn.file.path)?.laid.get(place.flow ?? '')
+  if (laid) laid.tall = -1
+  drawRuler(false)
+}
+
 function laidOut(l: Loaded) {
   const id = place.flow ?? ''
   const tall = code.clientHeight
   let laid = l.laid.get(id)
   if (!laid) {
     const marks = l.marks.get(id) ?? []
-    laid = { items: itemsOf(l.rows, [...l.keep, ...l.opened], marks, height), ruler: '', tall: -1 }
+    const notes = l.notes.map((n) => ({ ...n, height: heights.get(n.key) ?? NOTE_HEIGHT }))
+    const items = itemsOf(l.rows, [...l.keep, ...l.opened], marks, height, notes)
+    laid = { items, ruler: '', tall: -1 }
     l.laid.set(id, laid)
-  }
+  } else if (measure(laid.items)) laid.tall = -1
   if (laid.tall !== tall) {
     const { items } = laid
     const marks = l.marks.get(id) ?? []
@@ -239,9 +487,9 @@ function openRows(l: Loaded, rows: Range): void {
   l.laid.clear()
 }
 let rulerNow = ''
-function drawRuler(): void {
+function drawRuler(fresh = true): void {
   const l = drawn && loaded.get(drawn.file.path)
-  const ruler = l ? laidOut(l).ruler : ''
+  const ruler = l && (fresh || drawn) ? laidOut(l).ruler : ''
   if (ruler !== rulerNow) $('ruler-file').innerHTML = rulerNow = ruler
   $('ruler-step').innerHTML = drawn ? rulerHtml(drawn, code.clientHeight, 'step') : ''
 }
@@ -249,6 +497,15 @@ function drawRuler(): void {
 function showRows(file: FileEntry, l: Loaded, target: Target): void {
   $('code-none').hidden = true
   code.hidden = false
+  code.style.setProperty('--view-width', `${code.clientWidth}px`)
+  setNotes(l, file.path)
+  drawNotes(l)
+  // A reader going to a comment lands on its lines.
+  const wanted = going ? placesIn(l, file.path).get(going) : undefined
+  if (wanted) {
+    target = wanted[0]
+    going = null
+  }
   const v = here?.view
   const marks = l.marks.get(place.flow ?? '') ?? []
   let first = 0
@@ -272,6 +529,7 @@ function showRows(file: FileEntry, l: Loaded, target: Target): void {
     marks,
     selected: place.step,
     active: 0,
+    picked: picking() ?? draftRange(l, file.path),
   }
   const chosen = marks.find((m) => m.step.id === place.step)?.ranges
   const held = joined(marks.flatMap((m) => m.ranges))
@@ -284,6 +542,7 @@ function showRows(file: FileEntry, l: Loaded, target: Target): void {
   code.setAttribute('aria-rowcount', String(items.at.length))
   code.setAttribute('aria-label', `Code of ${file.path}`)
   drawRuler()
+  placeNotes()
 
   if (typeof target === 'object') {
     const same = target.rows === l.rows
@@ -323,6 +582,7 @@ function firstRows(rows: readonly Row[]): number[] {
 /** Shows `html` where the code would be. */
 function showInstead(html: string): void {
   drawn = null
+  reconcile(noteBox, [])
   code.hidden = true
   drawRuler()
   $('code-none').hidden = false
@@ -330,22 +590,32 @@ function showInstead(html: string): void {
 }
 const noteHtml = (text: string) => `<div class="empty"><p class="empty-title">${text}</p></div>`
 
+/** Where to put the reader once the code is in view again. */
+let waiting: Target | null = null
 let opening = 0
 async function drawFile(target: Target): Promise<void> {
   const mine = ++opening
+  if (tabView !== 'code') {
+    waiting = target
+    return
+  }
   const file = fileAt(place.file)
   $('file-head').innerHTML = file ? panes.fileHeadHtml(file) : ''
   if (!file) return showInstead(noteHtml('This review has no files.'))
   if (!file.rows) return showInstead(noteHtml(noRows(file)))
   const has = loaded.get(file.path)
   if (has) return showRows(file, has, target)
-  const slow = setTimeout(() => showInstead(panes.codeSkeletonHtml()), SLOW_MS)
+  // A file read again after an update stays until its new rows are here.
+  const slow = setTimeout(() => {
+    if (drawn?.file.path !== file.path) showInstead(panes.codeSkeletonHtml())
+  }, SLOW_MS)
   try {
     const rows = await here!.rows(file)
     if (mine !== opening) return
     const l = prepare(file, rows)
     loaded.set(file.path, l)
     showRows(file, l, target)
+    drawDrafts()
   } catch (e) {
     if (mine === opening && messageOf(e) !== STALE) showInstead(errorHtml(messageOf(e), 'retry'))
   } finally {
@@ -355,6 +625,7 @@ async function drawFile(target: Target): Promise<void> {
 
 /** Draws the code again after its items changed (a fold, the font), with the view where it is. */
 function redrawCode(): void {
+  if (tabView !== 'code') return
   const l = drawn && loaded.get(drawn.file.path)
   const anchor = anchorNow()
   if (drawn && l && anchor) showRows(drawn.file, l, anchor)
@@ -403,11 +674,444 @@ function drawWalk(): void {
   $('review').className =
     $('review').className.replace(/ ?\bflow-\d\b/g, '') + ` ${panes.flowClass(v)}`
   const panel = here?.sidebar === false
-  keepingFocus(
-    () => ($('walk').innerHTML = panes.walkHtml(here?.views ?? [], v, here?.step, panel)),
+  const data = here?.feedback.data
+  const mark =
+    data && review && v && here?.step ? marking(data, review, v.id, here.step.id) : undefined
+  keepingFocus(() =>
+    setHtml($('walk'), panes.walkHtml(here?.views ?? [], v, here?.step, panel, mark)),
   )
   menus.sync()
 }
+
+/* The views of the tab: the code and the comments. */
+
+let tabView: panes.TabView = 'code'
+/** Where the reader was in the code when they left it. */
+let kept: Anchor | null = null
+/** The comment to land on. */
+let going: string | null = null
+
+function drawHead(): void {
+  const state = here?.state
+  if (!state?.review || !review) return
+  const data = here!.feedback.data
+  const tabs = { on: tabView, comments: data?.comments.length ?? 0 }
+  const time = panes.timeText(state.review.updated)
+  keepingFocus(() =>
+    setHtml($('head'), panes.headHtml(state.review!, state.list.length > 1, time, tabs)),
+  )
+  menus.sync()
+}
+
+function showView(): void {
+  const none = !review
+  $('review').hidden = none || tabView !== 'code'
+  $('comments-view').hidden = none || tabView !== 'comments'
+}
+
+/** `restore`: put the code back where the reader left it; else the caller places it. */
+function setView(next: panes.TabView, restore = true): void {
+  if (next === tabView) return
+  if (tabView === 'code') {
+    kept = anchorNow()
+    pick = null
+    hidePickButton()
+  } else void here?.feedback.flush()
+  tabView = next
+  confirming = null
+  showView()
+  drawHead()
+  if (next !== 'code') return drawComments()
+  const target = waiting ?? (kept && kept.path === place.file ? kept : 'step')
+  waiting = null
+  if (restore) void drawFile(target)
+  drawDrafts()
+  syncFiles()
+}
+
+/** The comments and drafts that have no place in the code on screen. */
+function drawDrafts(): void {
+  const feedback = here?.feedback
+  if (!feedback || !review) return
+  const cards: Card[] = []
+  const draft = feedback.draft
+  if (draft && draft.diff !== review.diff) {
+    const l = loaded.get(draft.file)
+    if (!fileAt(draft.file) || (l && !draftRange(l, draft.file)))
+      cards.push(
+        draftCard(
+          'These lines changed in an update. Select lines again to move this comment to them.',
+        ),
+      )
+  }
+  cards.push(...strayEdits((c) => !c || !isCurrent(c)))
+  reconcile($('drafts'), cards)
+}
+/** The edits of comments that `without` says have no box of their own. */
+function strayEdits(without: (now: Comment | undefined) => boolean): Card[] {
+  const feedback = here!.feedback
+  if (!feedback.data) return []
+  return [...feedback.edits].flatMap(([id, edit]) => {
+    const now = commentById(id)
+    if (!without(now)) return []
+    const gone = now
+      ? ''
+      : 'This comment was removed, so it cannot be saved. Copy the text to keep it.'
+    return [editCard(`e:${id}`, edit, gone)]
+  })
+}
+
+function drawComments(): void {
+  const feedback = here!.feedback
+  const data = feedback.data
+  const field = feedback.field({ kind: 'overall' })
+  setValue($<HTMLTextAreaElement>('overall'), field.value)
+  $<HTMLTextAreaElement>('overall').readOnly = !data
+  setHtml($('overall-state'), statusHtml(field))
+  if (!data) return void reconcile($('comment-list'), [])
+  reconcile(
+    $('list-drafts'),
+    strayEdits((c) => !c),
+  )
+  const cards = byFile(data.comments).flatMap(([file, comments]): Card[] => [
+    { key: `file:${file}`, html: fileGroupHtml(file) },
+    ...comments.map((c): Card => {
+      const edit = feedback.edits.get(c.id)
+      const marks = {
+        open: fileOpens(c.file),
+        confirming: confirming === c.id,
+        current: isCurrent(c),
+      }
+      return {
+        key: `c:${c.id}`,
+        html: entryHtml(c, marks, edit ? editorHtml(c.id, 'Save') : ''),
+        patch: edit && ((el) => patchEditor(el, edit, whereOf(c))),
+      }
+    }),
+  ])
+  reconcile($('comment-list'), cards.length ? cards : [{ key: 'none', html: noCommentsHtml() }])
+}
+
+/** Runs `draw`, and gives the focus back to the draft that had it when its box was made anew. */
+function keepingDraft(draw: () => void): void {
+  const was = document.activeElement
+  const name = was instanceof HTMLTextAreaElement ? was.dataset.draft : undefined
+  const at = name
+    ? [(was as HTMLTextAreaElement).selectionStart, (was as HTMLTextAreaElement).selectionEnd]
+    : []
+  draw()
+  if (!name || was!.isConnected) return
+  const next = inView(`textarea[data-draft="${CSS.escape(name)}"]`) as HTMLTextAreaElement | null
+  next?.focus({ preventScroll: true })
+  next?.setSelectionRange(at[0], at[1])
+}
+const inView = (selector: string) =>
+  [...document.querySelectorAll<HTMLElement>(selector)].find((el) => el.offsetParent) ?? null
+
+/** What the reviewer added, or a text of theirs, changed. */
+function noted(): void {
+  if (!review || here?.review !== review) return
+  keepingDraft(() => {
+    drawHead()
+    drawWalk()
+    if (tabView === 'code') {
+      const l = drawn && loaded.get(drawn.file.path)
+      if (drawn && l) {
+        const anchor = anchorNow()!
+        if (setNotes(l, drawn.file.path)) showRows(drawn.file, l, anchor)
+        else {
+          drawNotes(l)
+          markPicked()
+          relayout()
+        }
+      }
+      drawDrafts()
+    } else drawComments()
+  })
+  const { failure, error } = here.feedback
+  setHtml(
+    $('failure'),
+    failure ? errorHtml(failure, 'dismiss') : error ? errorHtml(error, 'retry') : '',
+  )
+}
+
+/* Selecting lines and writing on them. */
+
+/** The rows selected for a comment: where the selection began and where it is. */
+let pick: { anchor: number; end: number } | null = null
+const picking = (): Range | null =>
+  pick && [Math.min(pick.anchor, pick.end), Math.max(pick.anchor, pick.end)]
+
+function markPicked(): void {
+  if (!drawn) return
+  const l = loaded.get(drawn.file.path)
+  const range = picking() ?? (l ? draftRange(l, drawn.file.path) : null)
+  drawn.picked = range
+  for (const el of lines.children) {
+    const n = drawn.items.at[Number((el as HTMLElement).dataset.item)]
+    el.classList.toggle('picked', !!range && n >= 0 && n >= range[0] && n <= range[1])
+  }
+}
+
+/** Opens the box to write a comment on rows `range`, or moves the one being written to them. */
+function openComposer([first, last]: Range): void {
+  const l = drawn && loaded.get(drawn.file.path)
+  if (!drawn || !l || !review || !here?.feedback.data) return
+  const context = contextOf(here.views, l.marks, [first, last], place.flow, place.step)
+  pick = null
+  hidePickButton()
+  here.feedback.select({
+    diff: review.diff,
+    file: drawn.file.path,
+    first,
+    last,
+    code: l.rows.slice(first, last + 1),
+    ...context,
+  })
+  markPicked()
+  const box = noteBox.querySelector<HTMLElement>('[data-card="draft"]')
+  if (!box) return
+  box.querySelector('textarea')!.focus({ preventScroll: true })
+  const top = box.offsetTop
+  const bottom = top + box.offsetHeight
+  if (bottom > code.scrollTop + code.clientHeight) code.scrollTop = bottom - code.clientHeight
+  else if (top < code.scrollTop) code.scrollTop = top
+}
+/** Comments on the selected rows, else on the one the keyboard is on. */
+function commentHere(): void {
+  if (!drawn) return
+  const selected = textRows()
+  const n = drawn.items.at[drawn.active]
+  const bar = n < 0 ? drawn.items.bars[-1 - n] : null
+  const row = rowOf(drawn.items, drawn.active)
+  openComposer(picking() ?? selected ?? (bar?.kind === 'fold' ? bar.rows : [row, row]))
+}
+/** Extends the selection from the row the keyboard is on. */
+function extend(by: 1 | -1): void {
+  if (!drawn) return
+  const { items } = drawn
+  pick ??= { anchor: rowOf(items, drawn.active), end: rowOf(items, drawn.active) }
+  let at = drawn.active + by
+  // Only rows and folds hold lines.
+  while (items.at[at] < 0 && items.bars[-1 - items.at[at]].kind !== 'fold') at += by
+  if (items.at[at] === undefined) return
+  const n = items.at[at]
+  const bar = n < 0 ? items.bars[-1 - n] : null
+  pick.end = bar?.kind === 'fold' ? bar.rows[by > 0 ? 1 : 0] : rowOf(items, at)
+  setActive(at, true)
+  markPicked()
+  const [a, b] = picking()!
+  say(`${count(b - a + 1, 'line')} selected`)
+}
+
+/** The rows the mouse has selected text across. */
+function textRows(): Range | null {
+  const selected = getSelection()
+  if (!drawn || !selected || selected.isCollapsed) return null
+  const row = (node: Node | null) => {
+    const el = (node instanceof Element ? node : node?.parentElement)?.closest<HTMLElement>(
+      '#code-rows .row',
+    )
+    return el ? drawn!.items.at[Number(el.dataset.item)] : null
+  }
+  const a = row(selected.anchorNode)
+  const b = row(selected.focusNode)
+  return a === null || b === null ? null : [Math.min(a, b), Math.max(a, b)]
+}
+const pickButton = $<HTMLButtonElement>('pick-button')
+const hidePickButton = () => (pickButton.hidden = true)
+function offerComment(x: number, y: number): void {
+  if (!textRows()) return void hidePickButton()
+  const box = code.getBoundingClientRect()
+  pickButton.hidden = false
+  pickButton.style.left = `${Math.max(8, Math.min(x - box.left + 8, box.width - pickButton.offsetWidth - 8))}px`
+  pickButton.style.top = `${Math.max(8, Math.min(y - box.top + 12, box.height - pickButton.offsetHeight - 8))}px`
+}
+
+/** A press on a row's button is being dragged: where the pointer is. */
+let drag: { x: number; y: number; timer: ReturnType<typeof setInterval> } | null = null
+function dragTo(): void {
+  if (!drag || !drawn || !pick) return
+  const box = code.getBoundingClientRect()
+  // Past an edge, or near it, the code scrolls under the pointer.
+  const over = drag.y < box.top + 24 ? drag.y - box.top - 24 : drag.y - box.bottom + 24
+  if (drag.y < box.top + 24 || drag.y > box.bottom - 24) code.scrollTop += over / 2
+  const y = Math.max(box.top + 1, Math.min(box.bottom - 12, drag.y))
+  const el = document
+    .elementFromPoint(box.left + 80, y)
+    ?.closest<HTMLElement>('#code-rows [data-item]')
+  if (!el) return
+  const at = Number(el.dataset.item)
+  const n = drawn.items.at[at]
+  if (isNote(drawn.items, at)) return
+  const bar = n < 0 ? drawn.items.bars[-1 - n] : null
+  pick.end =
+    bar?.kind === 'fold' ? bar.rows[bar.rows[0] > pick.anchor ? 1 : 0] : rowOf(drawn.items, at)
+  markPicked()
+}
+function endDrag(open: boolean): void {
+  if (!drag) return
+  clearInterval(drag.timer)
+  drag = null
+  const range = picking()
+  if (open && range) openComposer(range)
+  else {
+    pick = null
+    markPicked()
+  }
+}
+
+/** Opens a comment's first line in Orca. */
+async function openComment(c: Comment): Promise<void> {
+  const file = fileAt(c.file)
+  if (!file) return
+  let line = c.lines[0]
+  if (c.side === 'old') {
+    try {
+      const rows = await here!.rows(file)
+      line =
+        openLines(rows)[
+          Math.max(
+            0,
+            rows.findIndex((r) => r[1] === c.lines[0]),
+          )
+        ] ?? 1
+    } catch (e) {
+      return showOpenError(messageOf(e))
+    }
+  }
+  await openInOrca(c.file, line)
+}
+function gotoComment(c: Comment): void {
+  going = c.id
+  setView('code', false)
+  waiting = null
+  if (place.file === c.file) void drawFile('flow')
+  else openFile(c.file)
+  code.focus({ preventScroll: true })
+}
+
+/* What is pressed and typed in the boxes. */
+
+const cardOf = (el: Element) => el.closest<HTMLElement>('[data-card]')?.dataset.card ?? ''
+const press = (card: string, act: string) =>
+  inView(`[data-card="${CSS.escape(card)}"] [data-act="${act}"]`)?.focus({ preventScroll: true })
+
+async function saveDraft(name: string): Promise<void> {
+  const feedback = here!.feedback
+  const card = cardOf(document.activeElement ?? document.body)
+  const saved = name === 'new' ? await feedback.add() : await feedback.keep(name)
+  if (!saved) return
+  say('Comment saved')
+  // The box that held the focus is gone.
+  if (document.activeElement !== document.body) return
+  if (name !== 'new') press(card.startsWith('e:') ? `c:${name}` : card, 'edit')
+  if (document.activeElement === document.body && tabView === 'code')
+    code.focus({ preventScroll: true })
+}
+function cancelDraft(name: string, card: string): void {
+  if (name === 'new') {
+    here!.feedback.cancel()
+    markPicked()
+    if (tabView === 'code') code.focus({ preventScroll: true })
+  } else {
+    here!.feedback.drop(name)
+    press(card, 'edit')
+  }
+}
+
+async function commentAct(act: string, card: string, button: Element): Promise<void> {
+  const feedback = here!.feedback
+  const name = button.closest('[data-card]')!.querySelector('textarea')?.dataset.draft
+  if (act === 'save' && name) return saveDraft(name)
+  if (act === 'cancel' && name) return cancelDraft(name, card)
+  const c = commentById(card.slice(2))
+  if (!c) return
+  if (act === 'open') return openComment(c)
+  if (act === 'goto') return gotoComment(c)
+  if (act === 'edit') {
+    confirming = null
+    feedback.edit(c)
+    const input = inView(`textarea[data-draft="${CSS.escape(c.id)}"]`) as HTMLTextAreaElement | null
+    input?.focus({ preventScroll: true })
+    input?.setSelectionRange(input.value.length, input.value.length)
+  } else if (act === 'ask-delete' || act === 'keep') {
+    confirming = act === 'keep' ? null : c.id
+    noted()
+    press(card, act === 'keep' ? 'ask-delete' : 'keep')
+  } else if (act === 'delete') {
+    confirming = null
+    if (await feedback.removeComment(c.id)) say('Comment deleted')
+    noted()
+    if (document.activeElement === document.body)
+      (tabView === 'code' ? code : $(`view-${tabView}`)).focus({ preventScroll: true })
+  }
+}
+
+for (const box of [noteBox, $('drafts'), $('list-drafts'), $('comment-list')]) {
+  box.addEventListener('click', (e) => {
+    const button = (e.target as Element).closest('[data-act]')
+    if (button && here) void commentAct(button.getAttribute('data-act')!, cardOf(button), button)
+  })
+  box.addEventListener('input', (e) => {
+    const input = e.target as HTMLTextAreaElement
+    const name = input.dataset.draft
+    if (name === 'new') here?.feedback.write(input.value)
+    else if (name) here?.feedback.rewrite(name, input.value)
+  })
+  box.addEventListener('keydown', (e) => {
+    // Escape cancels from the box's buttons too.
+    const name = (e.target as Element).closest('.is-editing')?.querySelector('textarea')
+      ?.dataset.draft
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && name) void saveDraft(name)
+    else if (e.key === 'Escape' && name) cancelDraft(name, cardOf(e.target as Element))
+    else if (e.key === 'Escape' && confirming) {
+      const card = cardOf(e.target as Element)
+      confirming = null
+      noted()
+      press(card, 'ask-delete')
+    } else return
+    e.preventDefault()
+    e.stopPropagation()
+  })
+}
+
+const overall = { kind: 'overall' } as const
+$('comments-view').addEventListener('input', (e) => {
+  const input = e.target as HTMLTextAreaElement
+  if (input.id === 'overall' && review) here?.feedback.type(overall, input.value, review.diff)
+})
+$('comments-view').addEventListener('focusout', (e) => {
+  if ((e.target as Element).id === 'overall') void here?.feedback.flush(overall)
+})
+$('comments-view').addEventListener('click', (e) => {
+  if (!attr(e, 'action') && attr(e, 'act') === 'retry-save') void here?.feedback.flush(overall)
+})
+for (const event of ['visibilitychange', 'pagehide', 'resize'])
+  (event === 'visibilitychange' ? document : window).addEventListener(event, () => {
+    if (document.hidden || !innerWidth || event === 'pagehide') void here?.feedback.flush()
+  })
+
+$('failure').addEventListener('click', (e) => {
+  const action = attr(e, 'action')
+  if (action === 'dismiss') here?.feedback.dismiss()
+  else if (action === 'retry') void here?.feedback.reload()
+})
+
+$('head').addEventListener('click', (e) => {
+  const view = attr(e, 'view')
+  if (view) setView(view as panes.TabView)
+})
+$('head').addEventListener('keydown', (e) => {
+  if (!attr(e, 'view')) return
+  const at = panes.TAB_VIEWS.indexOf(tabView)
+  const n = panes.TAB_VIEWS.length
+  const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: n - 1 }[e.key]
+  if (to === undefined) return
+  e.preventDefault()
+  setView(panes.TAB_VIEWS[(to + n) % n])
+  $(`view-${tabView}`).focus()
+})
 
 /* What the reader does. */
 
@@ -424,6 +1128,10 @@ function move(was: Where, cause: Cause): void {
   place = here!.where
   const flow = was.flow !== place.flow
   const step = flow || was.step !== place.step
+  if (step || was.file !== place.file) pick = null
+  // A step or file chosen in the sidebar is shown: the code comes forward.
+  if (cause === 'there' && (step || was.file !== place.file || place.ref !== null))
+    setView('code', false)
   if (step) drawWalk()
   if (flow) drawTree()
   else markTree()
@@ -477,7 +1185,7 @@ function act(at: number): void {
   if (n < 0) {
     const bar = drawn.items.bars[-1 - n]
     if (bar.kind === 'fold') openFold(bar.rows)
-    else if (bar.mark.step.id !== place.step) selectHere(bar.mark.step.id)
+    else if (bar.kind === 'step' && bar.mark.step.id !== place.step) selectHere(bar.mark.step.id)
     return
   }
   const ids = drawn.marks.filter((m) => inRanges(m.ranges, n)).map((m) => m.step.id)
@@ -486,17 +1194,21 @@ function act(at: number): void {
   if (next !== place.step) selectHere(next)
 }
 
+/** Shows why a file could not be opened, over the view in front. */
+const showOpenError = (message: string) => {
+  $(tabView === 'code' ? 'diff-error' : 'open-error').innerHTML = errorHtml(message, 'dismiss')
+}
 let asking = false
 async function openInOrca(path: string, line: number): Promise<void> {
   if (asking || !review) return
   asking = true
-  $('diff-error').innerHTML = ''
+  $('diff-error').innerHTML = $('open-error').innerHTML = ''
   say(`Opening ${baseName(path)} at line ${line} in Orca`)
   try {
     const input: OpenFileInput = { id: review.id, path, line }
     await ask('review.openFile', input)
   } catch (e) {
-    $('diff-error').innerHTML = errorHtml(messageOf(e), 'dismiss')
+    showOpenError(messageOf(e))
   } finally {
     asking = false
   }
@@ -527,14 +1239,15 @@ async function openPanel(): Promise<void> {
 
 function draw(state: State, fresh: boolean): void {
   const none = !state.review
-  $('review').hidden = none
   $('reviews').hidden = !none
   $('notice').innerHTML = state.review && state.error ? errorHtml(state.error, 'retry') : ''
   if (!state.review) {
     review = null
     drawn = null
     loaded.clear()
-    $('head').innerHTML = '<h1 class="head-title">Flow Review</h1>'
+    showView()
+    $('failure').innerHTML = ''
+    setHtml($('head'), '<h1 class="head-title">Flow Review</h1>')
     $('reviews').innerHTML =
       state.phase === 'loading'
         ? panes.tabSkeletonHtml()
@@ -542,19 +1255,22 @@ function draw(state: State, fresh: boolean): void {
     menus.sync()
     return
   }
-  const time = panes.timeText(state.review.updated)
-  keepingFocus(
-    () => ($('head').innerHTML = panes.headHtml(state.review!, state.list.length > 1, time)),
-  )
-  syncFiles()
   const before = review
-  const anchor = anchorNow()
+  const anchor = tabView === 'code' ? anchorNow() : kept
   if (fresh) {
     if (before?.diff !== state.review.diff) loaded.clear()
+    if (before?.id !== state.review.id) {
+      pick = null
+      confirming = null
+      kept = null
+    }
     review = state.review
     tree = treeOf(review.files)
     place = here!.where
   }
+  showView()
+  drawHead()
+  syncFiles()
   drawWalk()
   if (!fresh) return
   // The same code with other flows: its rows stay, what the flows take in them is worked out again.
@@ -567,6 +1283,7 @@ function draw(state: State, fresh: boolean): void {
   if (stays) void drawFile(anchor)
   else if (place.ref !== null) void showRef(place.ref)
   else void drawFile('step')
+  noted()
   if (before)
     say(
       before.id === state.review.id
@@ -618,15 +1335,24 @@ menus.define('flows', () => {
 
 code.addEventListener('scroll', () => paint(), { passive: true })
 new ResizeObserver(() => {
+  if (!code.clientWidth) return
+  code.style.setProperty('--view-width', `${code.clientWidth}px`)
   paint(true)
   drawRuler()
 }).observe(code)
+code.addEventListener('scroll', hidePickButton, { passive: true })
 
 lines.addEventListener('click', (e) => {
   const item = attr(e, 'item')
   if (item == null || !drawn) return
   const line = attr(e, 'open')
   const selecting = !getSelection()?.isCollapsed
+  if ((e.target as Element).closest('[data-add]')) {
+    // A press is handled as it is made; this is a click with no press, from assistive technology.
+    const n = drawn.items.at[Number(item)]
+    if (e.detail === 0) openComposer([n, n])
+    return
+  }
   setActive(Number(item))
   if (line) void openInOrca(drawn.file.path, Number(line))
   else if (!selecting) act(Number(item))
@@ -637,8 +1363,52 @@ lines.addEventListener('mousedown', (e) => {
   e.preventDefault()
   code.focus({ preventScroll: true })
 })
+lines.addEventListener('pointerdown', (e) => {
+  const button = (e.target as Element).closest('[data-add]')
+  if (!button || e.button !== 0 || !drawn) return
+  e.preventDefault()
+  getSelection()?.removeAllRanges()
+  code.focus({ preventScroll: true })
+  const at = Number(button.closest<HTMLElement>('[data-item]')!.dataset.item)
+  const row = drawn.items.at[at]
+  // Shift takes the lines from where the selection, the draft or the keyboard is.
+  const draft = here?.feedback.draft
+  const l = loaded.get(drawn.file.path)!
+  const written = draft ? draftRange(l, drawn.file.path) : null
+  const anchor = !e.shiftKey
+    ? row
+    : (pick?.anchor ??
+      (written ? written[row < written[0] ? 1 : 0] : rowOf(drawn.items, drawn.active)))
+  setActive(at)
+  pick = { anchor, end: row }
+  drag = { x: e.clientX, y: e.clientY, timer: setInterval(dragTo, 40) }
+  markPicked()
+})
+document.addEventListener('pointermove', (e) => {
+  if (!drag) return
+  drag.x = e.clientX
+  drag.y = e.clientY
+  dragTo()
+})
+document.addEventListener('pointerup', (e) => {
+  if (drag) return endDrag(true)
+  if ((e.target as Element).closest('#pick-button')) return
+  // The selection settles after the release.
+  setTimeout(() => offerComment(e.clientX, e.clientY))
+})
+document.addEventListener('pointercancel', () => endDrag(false))
+document.addEventListener('selectionchange', () => {
+  if (getSelection()?.isCollapsed) hidePickButton()
+})
+pickButton.addEventListener('mousedown', (e) => e.preventDefault())
+pickButton.addEventListener('click', () => {
+  const range = textRows()
+  if (!range) return
+  getSelection()?.removeAllRanges()
+  openComposer(range)
+})
 code.addEventListener('keydown', (e) => {
-  if (!drawn || e.ctrlKey || e.metaKey || e.altKey) return
+  if (!drawn || e.target !== code || e.ctrlKey || e.metaKey || e.altKey) return
   const page = Math.max(1, Math.floor(code.clientHeight / height.row) - 2)
   const by: Record<string, number> = {
     ArrowDown: 1,
@@ -650,8 +1420,16 @@ code.addEventListener('keydown', (e) => {
   }
   if (e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight'))
     code.scrollLeft += e.key === 'ArrowRight' ? 80 : -80
-  else if (e.key in by) setActive(drawn.active + by[e.key], true)
-  else if (e.key === 'Enter' || e.key === ' ') act(drawn.active)
+  else if (e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) extend(by[e.key] as 1 | -1)
+  else if (e.key in by) {
+    pick = null
+    setActive(drawn.active + by[e.key], true)
+    markPicked()
+  } else if (e.key === 'c') commentHere()
+  else if (e.key === 'Escape' && pick) {
+    pick = null
+    markPicked()
+  } else if (e.key === 'Enter' || e.key === ' ') act(drawn.active)
   else if (e.key === 'o') openActive()
   else return
   e.preventDefault()
@@ -665,15 +1443,17 @@ $('ruler').addEventListener('click', (e) => {
 $('code-none').addEventListener('click', (e) => {
   if (attr(e, 'action') === 'retry') void drawFile('step')
 })
-$('diff-error').addEventListener('click', (e) => {
-  if (attr(e, 'action') === 'dismiss') $('diff-error').innerHTML = ''
-})
+for (const id of ['diff-error', 'open-error'])
+  $(id).addEventListener('click', (e) => {
+    if (attr(e, 'action') === 'dismiss') $(id).innerHTML = ''
+  })
 for (const id of ['notice', 'reviews'])
   $(id).addEventListener('click', (e) => {
     if (attr(e, 'action') === 'retry') void here?.load()
   })
 
 $('walk').addEventListener('click', (e) => {
+  if (attr(e, 'action') === 'mark' && here) return toggleMark(here)
   const way = attr(e, 'move')
   if (way) here?.moveStep(way === 'next' ? 1 : -1)
   else if (attr(e, 'action') === 'panel') void openPanel()
@@ -765,7 +1545,10 @@ addEventListener('resize', syncFiles)
 
 document.addEventListener('keydown', (e) => {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !here || !review) return
+  if (tabView !== 'code' || inField(e.target)) return
   if (walkKey(e, here)) e.preventDefault()
+  else if (e.key === 'r') toggleMark(here)
+  else if (e.key === 'c') commentHere()
   else if (e.key === 'f') $('focus').click()
   else if (e.key === ']') jumpBlock(1)
   else if (e.key === '[') jumpBlock(-1)
@@ -804,6 +1587,7 @@ function bind(root: string | null): void {
   const mine = createFollower(ask, 'tab', root, {
     draw: (state, fresh) => here === mine && draw(state, fresh),
     move: (was, cause) => here === mine && move(was, cause),
+    noted: () => here === mine && noted(),
   })
   here = mine
   draw(mine.state, true)

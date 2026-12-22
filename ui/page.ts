@@ -1,6 +1,7 @@
 // What both pages do with the DOM: icons, the focus across a redraw, the keys of a flow, and following
 // the worker while the page is in view.
-import type { ShownPost, WhoPost } from '../src/protocol'
+import type { FeedbackPost, ShownPost, WhoPost } from '../src/protocol'
+import { marking } from './comments'
 import type { Follower } from './follow'
 import { patient } from './session'
 import { ICON } from './view'
@@ -39,6 +40,7 @@ const NAMED = [
   'openRef',
   'menu',
   'action',
+  'view',
 ] as const
 /** Runs `draw`, which replaces markup. The control that had the focus gives it to the one that took
  * its place. */
@@ -54,9 +56,24 @@ export function keepingFocus(draw: () => void): void {
     ?.focus({ preventScroll: true })
 }
 
+/** Whether keys pressed on `target` type text. */
+export const inField = (target: EventTarget | null): boolean =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable || target.matches('textarea, input:not([type="checkbox"])'))
+
+/** Marks the selected step as reviewed, or takes the mark away. */
+export function toggleMark(at: Follower): void {
+  const { review, view, step, feedback } = at
+  if (!review || !view || view.leftOut || !step || !feedback.data) return
+  const on = marking(feedback.data, review, view.id, step.id) !== 'yes'
+  void feedback.mark(view.id, step.id, review.diff, on)
+  say(on ? `Marked as reviewed: ${step.label}` : `No longer marked as reviewed: ${step.label}`)
+}
+
 /** The keys that walk the flows, on both pages: arrows, j and k for the steps, 1 to 9 for the flows.
  * True when the key was one of them. */
 export function walkKey(e: KeyboardEvent, at: Follower): boolean {
+  if (inField(e.target)) return false
   if (e.key === 'ArrowRight' || e.key === 'j') at.moveStep(1)
   else if (e.key === 'ArrowLeft' || e.key === 'k') at.moveStep(-1)
   else {
@@ -84,6 +101,7 @@ export function follow(on: 'tab' | 'sidebar', now: () => Follower | null): void 
     if (was !== hidden()) poll()
   })
   orca.plugin.on('review.shown', (post) => now()?.heard(post as unknown as ShownPost))
+  orca.plugin.on('review.feedback', (post) => now()?.noted(post as unknown as FeedbackPost))
   if (on === 'tab')
     orca.plugin.on('review.who', (post) => {
       const { root, ask: n } = post as unknown as WhoPost

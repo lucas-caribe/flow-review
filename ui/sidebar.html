@@ -15,7 +15,10 @@
         <span data-icon="openTab"></span>
         <span>Open review tab</span>
       </button>
-      <div id="error-slot" class="notice"></div>
+      <div class="notice">
+        <div id="error-slot"></div>
+        <div id="failure"></div>
+      </div>
       <div id="reviews" aria-live="polite"></div>
       <section class="panel" id="panel" aria-label="Review" hidden>
         <div class="pane-head">
@@ -41,6 +44,17 @@
             >
               Flows<span class="n" id="flow-total"></span>
             </button>
+            <button
+              class="tab"
+              type="button"
+              role="tab"
+              id="tab-tests"
+              aria-controls="tests"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              Tests<span class="n" id="test-total"></span>
+            </button>
           </div>
         </div>
         <div class="overview" id="overview" role="tabpanel" aria-labelledby="tab-overview"></div>
@@ -49,6 +63,9 @@
           <div class="flow-head" id="flow-head"></div>
           <div class="chart" id="chart"></div>
           <div class="step" id="step" role="region" aria-label="Selected step"></div>
+        </div>
+        <div class="tests" id="tests" role="tabpanel" aria-labelledby="tab-tests" hidden>
+          <div class="sheet-in" id="test-list"></div>
         </div>
       </section>
     </main>

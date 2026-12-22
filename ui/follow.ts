@@ -5,6 +5,7 @@
 import type {
   ChooseInput,
   ChooseResult,
+  FeedbackPost,
   FileEntry,
   Selection,
   Shown,
@@ -12,6 +13,7 @@ import type {
   StampInput,
   StampResult,
 } from '../src/protocol'
+import { createFeedback, type FeedbackStore } from './feedback'
 import { filesOf, keepPlace, viewsOf, type Place, type View } from './model'
 import { createSession, type Ask, type State } from './session'
 
@@ -28,11 +30,20 @@ export type Hooks = {
   draw(state: State, fresh: boolean): void
   /** The place changed in the review on screen. `was` is the one before. */
   move(was: Where, cause: Cause): void
+  /** What the reviewer added changed. The review and the place in it did not. */
+  noted?(): void
 }
 
 const NOWHERE: Where = { flow: null, step: null, file: null, ref: null }
 
-export function createFollower(ask: Ask, on: StampInput['on'], root: string, hooks: Hooks) {
+export function createFollower(
+  ask: Ask,
+  on: StampInput['on'],
+  root: string,
+  hooks: Hooks,
+  /** What the reviewer added; a page that keeps it over a change of workspace passes it in. */
+  feedback: FeedbackStore = createFeedback(ask, root, () => hooks.noted?.()),
+) {
   let where = NOWHERE
   let views: View[] = []
   let picked = false
@@ -63,6 +74,7 @@ export function createFollower(ask: Ask, on: StampInput['on'], root: string, hoo
       where = { ...place, ref: kept ? from.ref : null }
       if (coming?.review === review.id) picked = coming.picked
     }
+    feedback.show(review?.id ?? null)
     hooks.draw(state, fresh)
   })
   let review = session.state.review
@@ -154,6 +166,7 @@ export function createFollower(ask: Ask, on: StampInput['on'], root: string, hoo
 
   return {
     root,
+    feedback,
     get state() {
       return session.state
     },
@@ -238,6 +251,7 @@ export function createFollower(ask: Ask, on: StampInput['on'], root: string, hoo
         const before = review
         if (got.shown) await take(got.shown)
         await session.heard(got.stamp)
+        await feedback.heard(got.notes)
         // A review that came in by itself: the other page hears where this one ended up.
         if (review && review !== before) await send(true)
       } catch (e) {
@@ -249,6 +263,7 @@ export function createFollower(ask: Ask, on: StampInput['on'], root: string, hoo
     heard(post: ShownPost): void {
       if (post.root === root) void take(post.shown)
     },
+    noted: (post: FeedbackPost) => feedback.posted(post),
     rows: (file: FileEntry) => session.rows(file),
   }
 

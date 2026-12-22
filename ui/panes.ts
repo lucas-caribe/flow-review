@@ -1,5 +1,6 @@
 // The markup of both pages' panes, as strings: the tab's header, file list and the line that names the
 // selected step; the sidebar's overview, flows, chart and step. ui/diff.ts draws the code.
+import type { Marking } from './comments'
 import type { FileEntry, Requirement, RequirementStatus, Review, Step } from '../src/protocol'
 import { baseName, count, type View } from './model'
 import { layout, layoutIn, NODE } from './layout'
@@ -29,12 +30,44 @@ export function timeText(iso: string, now = new Date(), locale?: string): string
     : `${at.toLocaleDateString(locale, { day: 'numeric', month: 'short' })}, ${time}`
 }
 
-/** The header: the title, or the picker when the workspace has several reviews. */
-export function headHtml(review: Review, several: boolean, updated: string): string {
+export type TabView = 'code' | 'comments'
+export const TAB_VIEWS: readonly TabView[] = ['code', 'comments']
+export type ViewTabs = { on: TabView; comments: number }
+
+export type SideTab = 'overview' | 'flows' | 'tests'
+export const SIDE_TABS: readonly SideTab[] = ['overview', 'flows', 'tests']
+/** The sidebar's tab once a step is picked or a review comes in: the flows, except for a reader on
+ * the tests, who reads the code beside them. */
+export const tabAfterPick = (on: SideTab): SideTab => (on === 'tests' ? on : 'flows')
+/** The count on the Tests tab: the tests done of all. */
+export const testCount = ([done, total]: [number, number]): string =>
+  total ? `${done}/${total}` : '0'
+
+/** The tabs that switch the whole review tab. */
+function viewTabsHtml({ on, comments }: ViewTabs): string {
+  const tab = (view: TabView, name: string, n: string) =>
+    `<button class="tab" type="button" role="tab" id="view-${view}" data-view="${view}" aria-controls="${view === 'code' ? 'review' : `${view}-view`}" aria-selected="${view === on}" tabindex="${view === on ? 0 : -1}">${name}${n ? `<span class="n">${n}</span>` : ''}</button>`
+  return `<div class="tabs views" role="tablist" aria-label="View">${tab('code', 'Code', '')}${tab('comments', 'Comments', String(comments))}</div>`
+}
+
+/** Whether the selected step is reviewed, and the button that changes it. */
+export function markHtml(mark: Marking): string {
+  const on = mark === 'yes'
+  const name = on ? 'Reviewed' : 'Mark reviewed'
+  return `<button class="btn outline mark" type="button" data-action="mark" aria-pressed="${on}" aria-keyshortcuts="r" aria-label="${name}" title="${name} (r)">${on ? ICON.checkCircle : ICON.circle}<span class="mark-name">${name}</span></button>${mark === 'earlier' ? `<span class="earlier" title="Reviewed on an earlier version">${ICON.later}<span>Reviewed on an earlier version</span></span>` : ''}`
+}
+
+/** The header: the title, or the picker when the workspace has several reviews, then the views. */
+export function headHtml(
+  review: Review,
+  several: boolean,
+  updated: string,
+  tabs?: ViewTabs,
+): string {
   const title = several
     ? `<h1 class="head-name"><button class="picker" type="button" data-menu="reviews" aria-haspopup="listbox" aria-expanded="false" title="${esc(review.title)}"><span class="picker-label">${esc(review.title)}</span>${ICON.chevron}</button></h1>`
     : `<h1 class="head-title" title="${esc(review.title)}"><span class="picker-label">${esc(review.title)}</span></h1>`
-  return `${title}<span class="head-change" title="${esc(changeText(review))}">${ICON.branch}<span>${esc(changeText(review))}</span></span><span class="head-sum" title="${esc(review.summary ?? '')}">${esc(review.summary ?? '')}</span><span class="head-time">Updated ${esc(updated)}</span>`
+  return `${title}${tabs ? viewTabsHtml(tabs) : ''}<span class="head-change" title="${esc(changeText(review))}">${ICON.branch}<span>${esc(changeText(review))}</span></span><span class="head-sum" title="${esc(review.summary ?? '')}">${esc(review.summary ?? '')}</span><span class="head-time">Updated ${esc(updated)}</span>`
 }
 
 /** The line over the code: the selected flow, which is a menu of them all, and its step, with the way
@@ -44,6 +77,7 @@ export function walkHtml(
   v: View | undefined,
   step: Step | undefined,
   panel: boolean,
+  mark?: Marking,
 ): string {
   if (!v) return ''
   const i = step ? v.steps.indexOf(step) : -1
@@ -51,7 +85,7 @@ export function walkHtml(
   const named = step
     ? `<span class="walk-step" title="${esc(step.label)}">${v.leftOut ? '' : `${i + 1}. `}${esc(step.label)}</span>`
     : '<span class="walk-step muted">This flow has no steps</span>'
-  return `<button class="picker" type="button" data-menu="flows" aria-haspopup="listbox" aria-expanded="false" title="${esc(v.name)}"><span class="flow-num">${at}</span><span class="picker-label">${esc(v.name)}</span>${ICON.chevron}</button>${moveHtml('prev', v)}${moveHtml('next', v)}${named}${step ? `<span class="walk-at">${v.leftOut ? 'File' : 'Step'} ${i + 1} of ${v.steps.length}</span>` : ''}${panel ? `<button class="btn outline walk-panel" type="button" data-action="panel" title="Show the overview and the flows in the sidebar">${ICON.panel}Show flows</button>` : ''}`
+  return `<button class="picker" type="button" data-menu="flows" aria-haspopup="listbox" aria-expanded="false" title="${esc(v.name)}"><span class="flow-num">${at}</span><span class="picker-label">${esc(v.name)}</span>${ICON.chevron}</button>${moveHtml('prev', v)}${moveHtml('next', v)}${named}${step ? `<span class="walk-at">${v.leftOut ? 'File' : 'Step'} ${i + 1} of ${v.steps.length}</span>` : ''}${step && mark && !v.leftOut ? `<span class="walk-mark">${markHtml(mark)}</span>` : ''}${panel ? `<button class="btn outline walk-panel" type="button" data-action="panel" title="Show the overview and the flows in the sidebar">${ICON.panel}Show flows</button>` : ''}`
 }
 const MOVES = {
   prev: ['Previous step', ICON.chevronLeft, 'left arrow or k'],
@@ -127,12 +161,27 @@ export function overviewHtml(review: Review, views: readonly View[]): string {
   }</section>`
 }
 
-export function flowListHtml(views: readonly View[], current: string | null): string {
+/** `done`: the reviewed steps of each flow, once they are known. */
+export function flowListHtml(
+  views: readonly View[],
+  current: string | null,
+  done?: ReadonlyMap<string, ReadonlySet<string>>,
+): string {
   return views
     .map((v, i) => {
-      const n = v.leftOut ? count(v.steps.length, 'file') : count(v.steps.length, 'step')
+      const read = done?.get(v.id)?.size
+      const n = v.leftOut
+        ? count(v.steps.length, 'file')
+        : read === undefined
+          ? count(v.steps.length, 'step')
+          : `${read} of ${v.steps.length}`
+      const said =
+        !v.leftOut && read !== undefined
+          ? ` aria-label="${esc(`${v.name}, ${read} of ${count(v.steps.length, 'step')} reviewed`)}"`
+          : ''
+      const all = !v.leftOut && read === v.steps.length ? ' is-done' : ''
       const key = !v.leftOut && i < 9 ? ` aria-keyshortcuts="${i + 1}"` : ''
-      return `<button class="flow ${flowClass(v)}" type="button" data-flow="${esc(v.id)}" aria-current="${v.id === current}"${key} title="${esc(v.name)}"><span class="flow-num">${v.leftOut ? ICON.warn : i + 1}</span><span class="flow-name">${esc(v.name)}</span><span class="flow-count">${n}</span></button>`
+      return `<button class="flow ${flowClass(v)}" type="button" data-flow="${esc(v.id)}" aria-current="${v.id === current}"${key}${said} title="${esc(v.name)}"><span class="flow-num">${v.leftOut ? ICON.warn : i + 1}</span><span class="flow-name">${esc(v.name)}</span><span class="flow-count${all}">${all ? ICON.check : ''}${n}</span></button>`
     })
     .join('')
 }
@@ -165,7 +214,12 @@ function shape(step: Step, w: number): string {
 
 /** The flow as a chart: the edges in one drawing, and a button for each step over it. One step takes
  * Tab, and the arrow keys go through the rest. The steps are as wide as `room` allows. */
-export function chartHtml(v: View, selected: string | null, room?: number): string {
+export function chartHtml(
+  v: View,
+  selected: string | null,
+  room?: number,
+  done?: ReadonlySet<string>,
+): string {
   const c = room === undefined ? layout(v) : layoutIn(v, room)
   const width = c.node
   const lines = c.lines
@@ -195,7 +249,8 @@ export function chartHtml(v: View, selected: string | null, room?: number): stri
         ...(next.length ? [`leads to ${next.join(', ')}`] : []),
       ].join('. ')
       const on = s.id === selected
-      return `<button class="node is-${s.change} kind-${s.kind}" type="button" data-step="${esc(s.id)}" aria-pressed="${on}" tabindex="${on || (!selected && !i) ? 0 : -1}" aria-label="${esc(said)}" title="${esc(s.label)}" style="left:${p.x}px;top:${p.y}px;width:${width}px"><svg class="node-shape" viewBox="0 0 ${width} ${NODE.height}" aria-hidden="true">${shape(s, width)}</svg><span class="node-num">${v.leftOut ? ICON.warn : i + 1}</span><span class="node-label">${esc(s.label)}</span><span class="node-kind">${MARKED.has(s.kind) ? KIND[s.kind].icon : ''}</span>${s.change === 'new' ? '<span class="node-new">New</span>' : ''}</button>`
+      const read = !!done?.has(s.id)
+      return `<button class="node is-${s.change} kind-${s.kind}${read ? ' is-done' : ''}" type="button" data-step="${esc(s.id)}" data-said="${esc(said)}" aria-pressed="${on}" tabindex="${on || (!selected && !i) ? 0 : -1}" aria-label="${esc(read ? `${said}. Reviewed` : said)}" title="${esc(s.label)}" style="left:${p.x}px;top:${p.y}px;width:${width}px"><svg class="node-shape" viewBox="0 0 ${width} ${NODE.height}" aria-hidden="true">${shape(s, width)}</svg><span class="node-num">${v.leftOut ? ICON.warn : i + 1}</span><span class="node-label">${esc(s.label)}</span><span class="node-kind">${MARKED.has(s.kind) ? KIND[s.kind].icon : ''}</span>${s.change === 'new' ? '<span class="node-new">New</span>' : ''}<span class="node-done">${ICON.check}</span></button>`
     })
     .join('')
   return `<div class="chart-in ${flowClass(v)}" role="group" aria-label="${esc(`Steps of ${v.name}`)}" style="width:${c.width}px;height:${c.height}px"><svg class="edges" width="${c.width}" height="${c.height}" aria-hidden="true"><defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 8 4 0 8Z" fill="context-stroke"/></marker></defs>${lines}</svg>${labels}${nodes}</div>`
@@ -208,6 +263,7 @@ export function stepHtml(
   step: Step,
   files: readonly FileEntry[],
   current: string | null = null,
+  mark?: Marking,
 ): string {
   const i = v.steps.indexOf(step)
   const refs = step.refs
@@ -226,7 +282,7 @@ export function stepHtml(
   const kind = v.leftOut
     ? `<span class="step-kind">${ICON.warn}Not in any flow</span>`
     : `<span class="step-kind">${KIND[step.kind].icon}${KIND[step.kind].name}</span><span class="tag is-${step.change}">${CHANGE[step.change]}</span>`
-  return `<div class="step-top">${kind}<span class="step-at">${v.leftOut ? 'File' : 'Step'} ${i + 1} of ${v.steps.length}</span>${moveHtml('prev', v)}${moveHtml('next', v)}</div><h3 class="step-title">${esc(step.label)}</h3>${step.note ? `<p>${richHtml(step.note)}</p>` : ''}${exampleHtml(step.example)}${step.check ? `<p class="check"><span class="check-label">Check</span>${richHtml(step.check)}</p>` : ''}${refs ? `<ul class="refs" aria-label="Code of this step">${refs}</ul>` : '<p class="muted">This step points at no code.</p>'}`
+  return `<div class="step-top">${kind}<span class="step-at">${v.leftOut ? 'File' : 'Step'} ${i + 1} of ${v.steps.length}</span>${moveHtml('prev', v)}${moveHtml('next', v)}</div><h3 class="step-title">${esc(step.label)}</h3>${v.leftOut ? '' : `<div class="step-mark" id="step-mark">${mark ? markHtml(mark) : ''}</div>`}${step.note ? `<p>${richHtml(step.note)}</p>` : ''}${exampleHtml(step.example)}${step.check ? `<p class="check"><span class="check-label">Check</span>${richHtml(step.check)}</p>` : ''}${refs ? `<ul class="refs" aria-label="Code of this step">${refs}</ul>` : '<p class="muted">This step points at no code.</p>'}`
 }
 
 const LETTER: Record<FileEntry['status'], [letter: string, name: string]> = {

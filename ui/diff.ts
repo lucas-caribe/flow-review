@@ -13,7 +13,13 @@ const FOLD = 4
 export const LINE_MAX = 2000
 
 export type Marked = { step: Step; number: number; ranges: Range[] }
-export type Bar = { kind: 'step'; mark: Marked; row: number } | { kind: 'fold'; rows: Range }
+export type Bar =
+  | { kind: 'step'; mark: Marked; row: number }
+  | { kind: 'fold'; rows: Range }
+  /** The room for a comment's box under the last row it is on (ui/review.ts draws the box). */
+  | { kind: 'note'; key: string; row: number; height: number }
+/** A box under rows `from` to `to`, which are never folded. */
+export type Note = { key: string; from: number; to: number; height: number }
 export type Items = {
   /** The row of each item, or `-1 - n` for `bars[n]`. */
   at: Int32Array
@@ -41,13 +47,19 @@ export function itemsOf(
   keep: readonly Range[],
   marks: readonly Marked[],
   height: { row: number; bar: number },
+  notes: readonly Note[] = [],
 ): Items {
-  const wide = joined(
-    [...changes(rows), ...keep, ...marks.flatMap((m) => m.ranges)].map(([a, b]): Range => [
+  const wide = joined([
+    ...[...changes(rows), ...keep, ...marks.flatMap((m) => m.ranges)].map(([a, b]): Range => [
       Math.max(0, a - CONTEXT),
       Math.min(rows.length - 1, b + CONTEXT),
     ]),
-  )
+    // The rows of a comment show, with no context added: opening one moves no other line.
+    ...notes.map((n): Range => [n.from, n.to]),
+  ])
+  const under = new Map<number, Bar[]>()
+  for (const { key, to, height } of notes)
+    under.set(to, [...(under.get(to) ?? []), { kind: 'note', key, row: to, height }])
   const bars: Bar[] = []
   const heads = new Map<number, Bar[]>()
   for (const mark of marks)
@@ -59,6 +71,7 @@ export function itemsOf(
     for (let i = from; i <= to; i++) {
       for (const bar of heads.get(i) ?? []) at.push(-bars.push(bar))
       at.push(i)
+      for (const bar of under.get(i) ?? []) at.push(-bars.push(bar))
     }
   }
   const hide = (from: number, to: number) => {
@@ -76,10 +89,22 @@ export function itemsOf(
     if (next < rows.length) hide(next, rows.length - 1)
   }
 
-  const top = new Float64Array(at.length + 1)
-  at.forEach((n, i) => (top[i + 1] = top[i] + (n < 0 ? height.bar : height.row)))
-  return { at: Int32Array.from(at), bars, top }
+  const items = { at: Int32Array.from(at), bars, top: new Float64Array(at.length + 1) }
+  stack(items, height)
+  return items
 }
+
+/** Works out the top of each item, after a box's height changed. */
+export function stack({ at, bars, top }: Items, height: { row: number; bar: number }): void {
+  for (let i = 0; i < at.length; i++) {
+    const bar = at[i] < 0 ? bars[-1 - at[i]] : null
+    top[i + 1] = top[i] + (!bar ? height.row : bar.kind === 'note' ? bar.height : height.bar)
+  }
+}
+
+/** Whether item `at` is the room of a comment's box. */
+export const isNote = (items: Items, at: number): boolean =>
+  items.at[at] < 0 && items.bars[-1 - items.at[at]].kind === 'note'
 
 /** The item at `y` px from the top. */
 export function itemAt(items: Items, y: number): number {
@@ -101,7 +126,8 @@ export function itemOfRow(items: Items, row: number): number {
     const n = items.at[i]
     if (n >= 0) return n
     const bar = items.bars[-1 - n]
-    return bar.kind === 'fold' ? bar.rows[0] : bar.row
+    // A box comes after its row, so a row is found before the box under it.
+    return bar.kind === 'fold' ? bar.rows[0] : bar.kind === 'note' ? bar.row + 0.5 : bar.row
   }
   while (lo < hi) {
     const mid = (lo + hi + 1) >> 1
@@ -161,6 +187,8 @@ export type Drawn = {
   selected: string | null
   /** The item the keyboard is on. */
   active: number
+  /** The rows selected for a comment, or that the one being written is on. */
+  picked?: Range | null
 }
 
 const TYPE = { ' ': '', '+': ' add', '-': ' del' } as const
@@ -182,6 +210,7 @@ function rowHtml(d: Drawn, item: number, i: number, language: string): string {
   if (held) cls += ' held'
   if (chosen) cls += ' chosen'
   else if (dim) cls += ' other'
+  if (d.picked && i >= d.picked[0] && i <= d.picked[1]) cls += ' picked'
   if (item === d.active) cls += ' is-active'
   const cut = text.length > LINE_MAX
   const body = highlight(cut ? text.slice(0, LINE_MAX) : text, language)
@@ -197,11 +226,15 @@ function rowHtml(d: Drawn, item: number, i: number, language: string): string {
   const open = line
     ? `<button class="row-open" type="button" tabindex="-1" data-open="${line}" aria-label="Open line ${line} in Orca" title="Open line ${line} in Orca (o)">${ICON.openTab}</button>`
     : ''
+  const where = now ?? old
+  const add = `<button class="row-add" type="button" tabindex="-1" data-add aria-label="Comment on line ${where}" title="Comment (c); drag or Shift-press for several lines">${ICON.chat}</button>`
   const said = SAID[type]
-  return `<div class="${cls}" role="row" id="item-${item}" data-item="${item}" aria-rowindex="${item + 1}"><span class="gut"><span class="row-act" role="gridcell">${open}</span><span class="ln" role="gridcell">${old ?? ''}</span><span class="ln" role="gridcell">${now ?? ''}</span><span class="sign" role="gridcell"${said ? ` aria-label="${said}"` : ''}>${type === ' ' ? '' : type}</span></span><span class="tx" role="gridcell">${body}${more}${newline}</span></div>`
+  return `<div class="${cls}" role="row" id="item-${item}" data-item="${item}" aria-rowindex="${item + 1}"><span class="gut"><span class="row-act" role="gridcell">${add}${open}</span><span class="ln" role="gridcell">${old ?? ''}</span><span class="ln" role="gridcell">${now ?? ''}</span><span class="sign" role="gridcell"${said ? ` aria-label="${said}"` : ''}>${type === ' ' ? '' : type}</span></span><span class="tx" role="gridcell">${body}${more}${newline}</span></div>`
 }
 
 function barHtml(d: Drawn, item: number, bar: Bar): string {
+  if (bar.kind === 'note')
+    return `<div class="note-gap" role="presentation" id="item-${item}" data-item="${item}" style="height:${bar.height}px"></div>`
   const active = item === d.active ? ' is-active' : ''
   const row = (cls: string, inner: string, title: string) =>
     `<div class="bar ${cls}${active}" role="row" id="item-${item}" data-item="${item}" aria-rowindex="${item + 1}" title="${esc(title)}"><span class="bar-in" role="gridcell">${inner}</span></div>`

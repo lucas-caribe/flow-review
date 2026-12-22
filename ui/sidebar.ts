@@ -1,11 +1,28 @@
-// The review panel in Orca's right sidebar: the overview and the flows of the focused workspace's
-// review. The code is in the review tab (ui/review.ts), which ui/follow.ts keeps on the same step.
+// The review panel in Orca's right sidebar: the overview, the flows and the manual tests of the
+// focused workspace's review. The code is in the review tab (ui/review.ts), which ui/follow.ts keeps
+// on the same step.
 import type { HereResult, OpenFileInput, RevealInput } from '../src/protocol'
+import { reconcile, setHtml, setValue, type Card } from './cards'
+import { doneSteps, marking, testsDone } from './comments'
+import { feedbackByRoot } from './feedback'
 import { createFollower, type Cause, type Follower, type Where } from './follow'
 import { baseName, openLines, refRanges } from './model'
-import { $, ask, attr, fillIcons, follow, keepingFocus, say, sayStep, walkKey } from './page'
+import {
+  $,
+  ask,
+  attr,
+  fillIcons,
+  follow,
+  inField,
+  keepingFocus,
+  say,
+  sayStep,
+  toggleMark,
+  walkKey,
+} from './page'
 import * as panes from './panes'
 import { messageOf, STALE, type State } from './session'
+import { goneTestHtml, noTestsHtml, statusHtml, testHtml } from './sheets'
 import { errorHtml, esc, noReviewsHtml } from './view'
 
 fillIcons()
@@ -21,20 +38,31 @@ function fail(text: string, again = false): void {
 
 /* The panel. */
 
+const done = () =>
+  here?.review && here.feedback.data
+    ? doneSteps(here.feedback.data, here.review, here.views)
+    : undefined
+const markOf = () => {
+  const { view, step, review } = here ?? {}
+  const data = here?.feedback.data
+  return data && review && view && step ? marking(data, review, view.id, step.id) : undefined
+}
+
 function drawFlows(): void {
   const v = here?.view
   const { flow = null, step = null } = here?.where ?? {}
   $('panel').className = `panel ${panes.flowClass(v)}`
-  $('flow-list').innerHTML = panes.flowListHtml(here?.views ?? [], flow)
+  $('flow-list').innerHTML = panes.flowListHtml(here?.views ?? [], flow, done())
   $('flow-list').querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' })
   $('flow-head').innerHTML = v ? panes.flowHeadHtml(v) : ''
-  $('chart').innerHTML = v ? panes.chartHtml(v, step, room()) : ''
+  $('chart').innerHTML = v ? panes.chartHtml(v, step, room(), done()?.get(v.id)) : ''
   drawStep()
 }
 function drawStep(): void {
   const v = here?.view
   const s = here?.step
-  $('step').innerHTML = v && s ? panes.stepHtml(v, s, here!.review!.files, here!.where.file) : ''
+  $('step').innerHTML =
+    v && s ? panes.stepHtml(v, s, here!.review!.files, here!.where.file, markOf()) : ''
   $('step').scrollTop = 0
 }
 
@@ -69,23 +97,119 @@ function revealStep(): void {
   })
 }
 
-const tabs = ['overview', 'flows'] as const
-function showTab(tab: (typeof tabs)[number]): void {
-  const was = $('flows').hidden
-  for (const name of tabs) {
+/* The manual tests. */
+
+const testBox = $('test-list')
+const cardOf = (el: Element) => el.closest<HTMLElement>('[data-card]')?.dataset.card ?? ''
+
+function drawTests(): void {
+  const review = here?.review
+  const feedback = here?.feedback
+  const data = feedback?.data
+  $('test-total').textContent = review ? panes.testCount(testsDone(data ?? null, review)) : ''
+  if (!review || !feedback || !data) return void reconcile(testBox, [])
+  const noteOf = (id: string, el: HTMLElement) => {
+    const entry = data.tests[id]
+    const field = feedback.field({ kind: 'note', test: id })
+    const box = el.querySelector<HTMLElement>('.test-note')!
+    const input = box.querySelector('textarea')!
+    // A text being written stays in view, whatever the result became.
+    box.hidden =
+      entry?.result !== 'fail' &&
+      !(entry && !review.tests.some((t) => t.id === id) && entry.note) &&
+      document.activeElement !== input &&
+      (field.status === '' || field.status === 'saved')
+    setValue(input, field.value)
+    setHtml(box.querySelector('.save-state')!, statusHtml(field))
+  }
+  const cards: Card[] = review.tests.map((t, i) => ({
+    key: `t:${t.id}`,
+    html: testHtml(t, i + 1, review.overview.requirements, here!.views),
+    patch: (el) => {
+      const entry = data.tests[t.id]
+      for (const result of ['pass', 'fail'])
+        el.querySelector(`[data-act="${result}"]`)!.setAttribute(
+          'aria-pressed',
+          String(entry?.result === result),
+        )
+      el.querySelector<HTMLElement>('.earlier')!.hidden = !(
+        entry?.result && entry.diff !== review.diff
+      )
+      noteOf(t.id, el)
+    },
+  }))
+  for (const [id, entry] of Object.entries(data.tests))
+    if (!review.tests.some((t) => t.id === id))
+      cards.push({ key: `g:${id}`, html: goneTestHtml(id, entry), patch: (el) => noteOf(id, el) })
+  // An update can make the box of the note being written anew: the caret goes back where it was.
+  const was = document.activeElement
+  const typing = was instanceof HTMLTextAreaElement && testBox.contains(was) ? was : null
+  const caret = typing ? [typing.selectionStart, typing.selectionEnd] : []
+  reconcile(testBox, cards.length ? cards : [{ key: 'none', html: noTestsHtml() }])
+  if (!typing || typing.isConnected) return
+  const next = testBox.querySelector<HTMLTextAreaElement>(
+    `[data-note="${CSS.escape(typing.dataset.note!)}"]`,
+  )
+  next?.focus({ preventScroll: true })
+  next?.setSelectionRange(caret[0], caret[1])
+}
+
+/* The tabs. */
+
+let tab: panes.SideTab = 'overview'
+/** How far the tests are scrolled, while another tab is in front. */
+let testsTop = 0
+function showTab(next: panes.SideTab): void {
+  const flowsWere = $('flows').hidden
+  const was = tab
+  if (was === 'tests' && next !== 'tests') {
+    testsTop = $('tests').scrollTop
+    void here?.feedback.flush()
+  }
+  tab = next
+  for (const name of panes.SIDE_TABS) {
     const on = name === tab
     $(`tab-${name}`).setAttribute('aria-selected', String(on))
     $(`tab-${name}`).tabIndex = on ? 0 : -1
     $(name).hidden = !on
   }
+  if (tab === 'tests' && was !== 'tests') $('tests').scrollTop = testsTop
   if (tab !== 'flows') return
   // A chart drawn while its tab was hidden had no width to fit.
-  if (was) keepingFocus(drawFlows)
+  if (flowsWere) keepingFocus(drawFlows)
   revealStep()
+}
+
+/** Shows what the reviewer added as it is now, without drawing the panel again. */
+function noted(): void {
+  if (!here?.review) return
+  const { failure, error } = here.feedback
+  setHtml(
+    $('failure'),
+    failure ? errorHtml(failure, 'dismiss') : error ? errorHtml(error, 'retry') : '',
+  )
+  drawTests()
+  const read = done()
+  keepingFocus(() => {
+    const list = $('flow-list')
+    const top = list.scrollTop
+    list.innerHTML = panes.flowListHtml(here!.views, here!.where.flow, read)
+    list.scrollTop = top
+    const slot = document.getElementById('step-mark')
+    const mark = markOf()
+    if (slot) setHtml(slot, mark ? panes.markHtml(mark) : '')
+  })
+  const marked = read?.get(here.where.flow ?? '')
+  for (const el of $('chart').querySelectorAll<HTMLElement>('.node')) {
+    const on = !!marked?.has(el.dataset.step!)
+    el.classList.toggle('is-done', on)
+    el.setAttribute('aria-label', `${el.dataset.said}${on ? '. Reviewed' : ''}`)
+  }
 }
 
 /* The review as it comes in, and the place in it. */
 
+let drawnId = ''
 function draw(state: State, fresh: boolean): void {
   const { review } = state
   $('panel').hidden = !review
@@ -109,13 +233,18 @@ function draw(state: State, fresh: boolean): void {
     return
   }
   $('reviews').innerHTML = ''
+  drawTests()
   if (!fresh) return
+  if (review.id !== drawnId) {
+    drawnId = review.id
+    testsTop = $('tests').scrollTop = 0
+  }
   $('flow-total').textContent = String(review.flows.length)
   keepingFocus(() => {
     $('overview').innerHTML = panes.overviewHtml(review, here!.views)
     drawFlows()
   })
-  if (here!.picked) showTab('flows')
+  if (here!.picked) showTab(panes.tabAfterPick(tab))
 }
 
 function move(was: Where, cause: Cause): void {
@@ -129,7 +258,7 @@ function move(was: Where, cause: Cause): void {
       el.setAttribute('aria-current', String(el.dataset.path === file))
   if (cause === 'here' && (flow !== was.flow || step !== was.step)) sayStep(here!)
   if (here!.picked && ($('flows').hidden || flow !== was.flow || step !== was.step))
-    showTab('flows')
+    showTab(panes.tabAfterPick(tab))
 }
 
 /* What the reader does. */
@@ -197,6 +326,45 @@ $('error-slot').addEventListener('click', (e) => {
   void find()
   void here?.load()
 })
+$('failure').addEventListener('click', (e) => {
+  const action = attr(e, 'action')
+  if (action === 'dismiss') here?.feedback.dismiss()
+  else if (action === 'retry') void here?.feedback.reload()
+})
+
+$('tests').addEventListener('input', (e) => {
+  const input = e.target as HTMLTextAreaElement
+  const test = input.dataset.note
+  if (test && here?.review)
+    here.feedback.type({ kind: 'note', test }, input.value, here.review.diff)
+})
+$('tests').addEventListener('focusout', (e) => {
+  const test = (e.target as HTMLElement).dataset.note
+  if (test) void here?.feedback.flush({ kind: 'note', test })
+})
+testBox.addEventListener('click', (e) => {
+  const button = (e.target as Element).closest<HTMLElement>('[data-act]')
+  const review = here?.review
+  if (!button || !here || !review) return
+  const act = button.dataset.act!
+  const id = cardOf(button).slice(2)
+  const { feedback } = here
+  if (act === 'flow') {
+    here.selectFlow(button.dataset.flow!)
+    showTab('flows')
+    $('tab-flows').focus()
+  } else if (act === 'retry-save') void feedback.flush({ kind: 'note', test: id })
+  else if (act === 'remove') void feedback.removeTest(id)
+  else if (act === 'pass' || act === 'fail') {
+    void feedback.flush({ kind: 'note', test: id })
+    const next = feedback.data?.tests[id]?.result === act ? null : act
+    void feedback.result(id, review.diff, next)
+  }
+})
+for (const event of ['visibilitychange', 'pagehide', 'resize'])
+  (event === 'visibilitychange' ? document : window).addEventListener(event, () => {
+    if (document.hidden || !innerWidth || event === 'pagehide') void here?.feedback.flush()
+  })
 $('chart').addEventListener('click', (e) => {
   const id = attr(e, 'step')
   if (id) selectStep(id)
@@ -216,6 +384,7 @@ for (const id of ['flow-list', 'overview'])
     if (flow) here?.selectFlow(flow)
   })
 $('step').addEventListener('click', (e) => {
+  if (attr(e, 'action') === 'mark' && here) return toggleMark(here)
   const way = attr(e, 'move')
   if (way) return moveStep(way === 'next' ? 1 : -1)
   const open = attr(e, 'open-ref')
@@ -226,18 +395,23 @@ $('step').addEventListener('click', (e) => {
   void reveal()
 })
 
-for (const name of tabs) $(`tab-${name}`).addEventListener('click', () => showTab(name))
+for (const name of panes.SIDE_TABS) $(`tab-${name}`).addEventListener('click', () => showTab(name))
 $('tab-overview').parentElement!.addEventListener('keydown', (e) => {
-  const at = tabs.findIndex((t) => $(`tab-${t}`).getAttribute('aria-selected') === 'true')
-  const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[e.key]
+  const at = panes.SIDE_TABS.indexOf(tab)
+  const n = panes.SIDE_TABS.length
+  const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: n - 1 }[e.key]
   if (to === undefined) return
   e.preventDefault()
-  const name = tabs[(to + tabs.length) % tabs.length]
+  const name = panes.SIDE_TABS[(to + n) % n]
   showTab(name)
   $(`tab-${name}`).focus()
 })
 document.addEventListener('keydown', (e) => {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !here?.review) return
+  if (inField(e.target)) return
+  if (e.key === 'r' && tab === 'flows') return toggleMark(here)
+  // From the tests the selected step is out of sight: only the digits, which pick a flow, act.
+  if (tab === 'tests' && !/^[1-9]$/.test(e.key)) return
   if (!walkKey(e, here)) return
   e.preventDefault()
   if (!/^[1-9]$/.test(e.key)) void reveal()
@@ -248,11 +422,14 @@ new ResizeObserver(() => {
   const v = here?.view
   if (!v || !room() || room() === width) return
   width = room()
-  keepingFocus(() => ($('chart').innerHTML = panes.chartHtml(v, here!.where.step, width)))
+  keepingFocus(
+    () => ($('chart').innerHTML = panes.chartHtml(v, here!.where.step, width, done()?.get(v.id))),
+  )
 }).observe($('chart'))
 
 /* The focused workspace. */
 
+const stores = feedbackByRoot(ask, (root) => here?.root === root && noted())
 let turn = 0
 /** Follows the workspace that has the focus now. */
 async function find(): Promise<void> {
@@ -266,17 +443,28 @@ async function find(): Promise<void> {
   }
   const { root, refused = '' } = got
   if (mine !== turn || (root && root === here?.root)) return
+  // Saves what is being typed before the panel leaves its workspace.
+  const feedback = stores.go(root ?? null)
   here = null
+  reconcile(testBox, [])
+  testsTop = $('tests').scrollTop = 0
   fail(refused)
-  showTab('overview')
+  setHtml($('failure'), '')
+  if (tab !== 'tests') showTab('overview')
   if (!root) {
     draw({ phase: 'error', list: [], review: null, error: null }, true)
     return
   }
-  const next = createFollower(ask, 'sidebar', root, {
-    draw: (state, fresh) => here === next && draw(state, fresh),
-    move: (was, cause) => here === next && move(was, cause),
-  })
+  const next = createFollower(
+    ask,
+    'sidebar',
+    root,
+    {
+      draw: (state, fresh) => here === next && draw(state, fresh),
+      move: (was, cause) => here === next && move(was, cause),
+    },
+    feedback!,
+  )
   here = next
   draw(next.state, true)
   void next.poll()

@@ -11,6 +11,8 @@
       <h1 class="head-title">Flow Review</h1>
     </header>
     <div id="notice" class="notice"></div>
+    <div id="failure" class="notice"></div>
+    <div id="open-error" class="notice"></div>
     <main id="reviews" aria-live="polite"></main>
     <main id="review" class="review" hidden>
       <nav class="files" id="files" aria-label="Files">
@@ -68,19 +70,42 @@
           </div>
         </div>
         <div id="diff-error" class="notice"></div>
+        <div id="drafts" class="drafts"></div>
         <div class="code-wrap">
           <div class="code is-focused" id="code" role="grid" tabindex="0" aria-label="Diff">
             <div class="code-space" id="code-space" role="presentation">
               <div class="code-rows" id="code-rows" role="rowgroup"></div>
+              <div class="code-notes" id="code-notes" role="rowgroup"></div>
             </div>
           </div>
           <div class="code-none" id="code-none" hidden></div>
+          <button class="btn outline pick-button" type="button" id="pick-button" hidden>
+            <span data-icon="chat"></span>Comment
+          </button>
           <div class="ruler" id="ruler" aria-hidden="true">
             <div id="ruler-file"></div>
             <div id="ruler-step"></div>
           </div>
         </div>
       </section>
+    </main>
+    <main class="sheet" id="comments-view" role="tabpanel" aria-labelledby="view-comments" hidden>
+      <div class="sheet-in">
+        <section class="overall">
+          <label class="label" for="overall">Overall note</label>
+          <div class="field">
+            <textarea
+              class="input"
+              id="overall"
+              rows="3"
+              placeholder="What you think of the change as a whole"
+            ></textarea>
+          </div>
+          <p class="save-state" id="overall-state" role="status"></p>
+        </section>
+        <div class="notes" id="list-drafts"></div>
+        <div class="notes" id="comment-list"></div>
+      </div>
     </main>
     <div class="menu-sr" id="said" role="status"></div>
     <script type="module" src="./review.ts"></script>

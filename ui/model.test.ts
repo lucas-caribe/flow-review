@@ -65,6 +65,7 @@ const review = (flows: Flow[], leftOut: Ref[] = []): Review => ({
   coverage: { changed: 0, inFlows: 0, leftOut },
   overview: { built: [], requirements: [] },
   flows,
+  tests: [],
   files: [file('a.py'), file('b.py'), file('c.py')],
 })
 

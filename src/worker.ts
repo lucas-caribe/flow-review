@@ -1,8 +1,8 @@
 // The plugin's worker: opens the review tab on a placeholder file in the focused workspace, reads the
-// stored reviews for it (src/reviews.ts), keeps what the tab and the sidebar show the same
-// (src/shown.ts), opens files in Orca (src/open.ts), and writes the launcher of the `flow-review` CLI
-// into the review store when it starts. It runs in Node with the user's access, which the sandboxed
-// pages do not have.
+// stored reviews for it (src/reviews.ts) and saves what the reviewer adds, both through the command,
+// keeps what the tab and the sidebar show the same (src/shown.ts), opens files in Orca (src/open.ts),
+// and writes the launcher of the `flow-review` CLI into the review store when it starts. It runs in
+// Node with the user's access, which the sandboxed pages do not have.
 import { randomBytes } from 'node:crypto'
 import {
   lstatSync,
@@ -19,6 +19,9 @@ import type { OrcaWorkerApi } from 'orca/worker'
 import { writeLauncher } from './launcher'
 import { findOrcaCli, lineNumber, openInOrca, openPanel, workingFile } from './open'
 import type {
+  AnswerInput,
+  AnswerResult,
+  FeedbackPost,
   HereResult,
   OpenFileInput,
   OpenFileResult,
@@ -182,11 +185,21 @@ export default function activate(
   const reads = createReads(cli, storeFolder)
   orca.panels.handle('review.stamp', async (input): Promise<StampResult> => {
     const met = shown.meet(input)
-    return { stamp: await reads.stamp(), ...met }
+    const [stamp, notes] = await Promise.all([reads.stamp(), reads.notes()])
+    return { stamp, notes, ...met }
   })
   orca.panels.handle('review.list', (input) => reads.list(input))
   orca.panels.handle('review.show', (input) => reads.review(input))
   orca.panels.handle('review.rows', (input) => reads.rows(input))
+  orca.panels.handle('review.feedback', (input) => reads.feedback(input))
+  orca.panels.handle('review.answer', async (input): Promise<AnswerResult> => {
+    const asked = (input ?? {}) as Partial<AnswerInput>
+    const root = rootOf(asked.root)
+    const id = reviewId(asked.id)
+    await reads.answer(id, asked.change)
+    orca.panels.post('review.feedback', { root, id } satisfies FeedbackPost)
+    return { saved: true }
+  })
   orca.panels.handle('review.openFile', async (input): Promise<OpenFileResult> => {
     const asked = (input ?? {}) as Partial<OpenFileInput>
     const line = lineNumber(asked.line)

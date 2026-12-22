@@ -2,7 +2,24 @@
 // stored review: `demo.json` is what
 // `flow-review show --json` answers for example/, with the rows of its files.
 import { readFileSync } from 'node:fs'
-import type { FileEntry, Review, Row, StepKind } from '../../src/protocol'
+import type {
+  Comment,
+  Feedback,
+  FileEntry,
+  Review,
+  Row,
+  StepKind,
+  TestEntry,
+} from '../../src/protocol'
+import {
+  byFile,
+  doneSteps,
+  linesLabel,
+  marking,
+  placeComments,
+  testsDone,
+  type Marking,
+} from '../../ui/comments'
 import { bareEnds, columns, itemsHtml, itemsOf, noRows, rulerHtml, type Drawn } from '../../ui/diff'
 import { menuListHtml } from '../../ui/menu'
 import {
@@ -16,6 +33,7 @@ import {
   type Range,
 } from '../../ui/model'
 import * as panes from '../../ui/panes'
+import * as sheets from '../../ui/sheets'
 import { treeOf, treeRows } from '../../ui/tree'
 import { errorHtml, esc, noReviewsHtml } from '../../ui/view'
 
@@ -40,7 +58,7 @@ type Shown = {
   flow?: string
   step?: string
   file?: string
-  tab?: 'overview' | 'flows'
+  tab?: panes.SideTab
   /** The button that shows the review panel. */
   panel?: boolean
   several?: boolean
@@ -52,7 +70,52 @@ type Shown = {
   instead?: string
   /** The selector of the element that has the focus. */
   focus?: string
+  view?: panes.TabView
+  feedback?: Feedback
+  /** The comment being written: its rows in the file, and what keeps it from being saved. */
+  draft?: { first: number; last: number; text: string; problem?: string }
+  /** A draft whose lines an update changed. */
+  detached?: boolean
+  editing?: { id: string; text: string; problem?: string }
+  confirming?: string
+  picked?: Range
+  /** The button offered for selected text. */
+  offer?: boolean
+  /** The overall note's state, when it is not saved. */
+  overall?: { value: string; status: 'saving' | 'failed'; error?: string }
+  /** The test whose note could not be saved. */
+  unsaved?: { test: string; error: string }
+  mark?: Marking
 }
+
+const none = (): Feedback => ({ overall: '', comments: [], tests: {}, reviewed: {} })
+
+/** A comment's box to write in, with its text and state, which the page sets on the real one. */
+function editor(
+  draft: string,
+  save: string,
+  where: string,
+  text: string,
+  problem = '',
+  blocked = false,
+): string {
+  let html = sheets.editorHtml(draft, save, where)
+  html = swap(html, '></textarea>', `>${esc(text)}</textarea>`)
+  if (!text || blocked) html = swap(html, 'data-act="save">', 'data-act="save" disabled>')
+  if (problem)
+    html = swap(
+      html,
+      '<p class="note-problem" role="alert" hidden></p>',
+      `<p class="note-problem" role="alert">${esc(problem)}</p>`,
+    )
+  return html
+}
+const whereOf = (c: Comment) => `${c.file} ${linesLabel(c.code)}`
+const boxed = (card: string, html: string) =>
+  `<div class="code-note" role="row" data-card="${card}"><div class="note-in" role="gridcell">${html}</div></div>`
+
+/** Puts each comment's box on its gap, as ui/review.ts does once it has measured it. */
+const PLACE_NOTES = `<script>addEventListener('load',()=>document.fonts.ready.then(()=>{const code=document.getElementById('code');code.style.setProperty('--view-width',code.clientWidth+'px');const gaps=[...document.querySelectorAll('.note-gap')];const space=document.getElementById('code-space');let more=0;document.querySelectorAll('.code-note').forEach((box,i)=>{const tall=box.offsetHeight;more+=tall-gaps[i].offsetHeight;gaps[i].style.height=tall+'px';box.style.top=gaps[i].offsetTop+'px'});space.style.height=parseFloat(space.style.height)+more+'px'}))</script>`
 
 /** The tab showing `stored`, the way ui/review.ts puts it together. */
 export function tabPage(shell: string, stored: Stored, s: Shown): string {
@@ -70,16 +133,29 @@ export function tabPage(shell: string, stored: Stored, s: Shown): string {
     })
   const marks = marksIn(view)
   const keep: Range[] = joined(views.flatMap(marksIn).flatMap((m) => m.ranges))
+  const fb = s.feedback ?? none()
+  const current = fb.comments.filter((c) => c.diff === review.diff)
+  const places = placeComments(
+    rows,
+    current.filter((c) => c.file === path),
+  )
+  const notes = current.flatMap((c) => {
+    const at = places.get(c.id)
+    return at ? [{ key: `c:${c.id}`, from: at[0], to: at[1], height: 96 }] : []
+  })
+  if (s.draft) notes.push({ key: 'draft', from: s.draft.first, to: s.draft.last, height: 96 })
+  notes.sort((a, b) => a.to - b.to)
   const drawn: Drawn = {
     file,
     rows,
     lines: openLines(rows),
     ends: bareEnds(file, rows),
-    items: itemsOf(rows, keep, marks, { row: 20, bar: 24 }),
+    items: itemsOf(rows, keep, marks, { row: 20, bar: 24 }, notes),
     view,
     marks,
     selected: step.id,
     active: 0,
+    picked: s.picked ?? (s.draft ? [s.draft.first, s.draft.last] : null),
   }
   const count = drawn.items.at.length
   const steps = new Map<string, number>()
@@ -88,7 +164,10 @@ export function tabPage(shell: string, stored: Stored, s: Shown): string {
   let html = swap(
     shell,
     /<h1 class="head-title">Flow Review<\/h1>/,
-    panes.headHtml(review, !!s.several, '09:30'),
+    panes.headHtml(review, !!s.several, '09:30', {
+      on: s.view ?? 'code',
+      comments: fb.comments.length,
+    }),
   )
   html = swap(
     html,
@@ -127,7 +206,50 @@ export function tabPage(shell: string, stored: Stored, s: Shown): string {
     html = fill(html, 'ruler-file', rulerHtml(drawn, 700, 'file'))
     html = fill(html, 'ruler-step', rulerHtml(drawn, 700, 'step'))
   }
-  html = fill(html, 'walk', panes.walkHtml(views, view, step, !!s.panel))
+  const mark = s.mark ?? marking(fb, review, view.id, step.id)
+  html = fill(html, 'walk', panes.walkHtml(views, view, step, !!s.panel, mark))
+  const box = (key: string) => {
+    if (key === 'draft') {
+      const d = s.draft!
+      const where = `Comment on ${linesLabel(rows.slice(d.first, d.last + 1))}`
+      return boxed(key, editor('new', 'Comment', where, d.text, d.problem))
+    }
+    const c = fb.comments.find((x) => `c:${x.id}` === key)!
+    return boxed(
+      key,
+      s.editing?.id === c.id
+        ? editor(
+            c.id,
+            'Save',
+            `Edit comment on ${linesLabel(c.code)}`,
+            s.editing.text,
+            s.editing.problem,
+          )
+        : sheets.commentHtml(c, { open: true, confirming: s.confirming === c.id }),
+    )
+  }
+  if (notes.length && !instead) {
+    html = fill(html, 'code-notes', notes.map((n) => box(n.key)).join(''))
+    html = swap(html, '</body>', `${PLACE_NOTES}</body>`)
+  }
+  if (s.detached)
+    html = fill(
+      html,
+      'drafts',
+      `<div data-card="draft"><div class="note-in">${editor('new', 'Comment', 'Comment on app/payments/charge.py L23-24', 'Why a second attempt only?', 'These lines changed in an update. Select lines again to move this comment to them.', true)}</div></div>`,
+    )
+  if (s.offer)
+    html = swap(html, 'id="pick-button" hidden', 'id="pick-button" style="left:380px;top:190px"')
+  if (s.view && s.view !== 'code') {
+    html = swap(
+      html,
+      /<main id="review" class="review [^"]*">/,
+      `<main id="review" class="review" hidden>`,
+    )
+    const id = `${s.view}-view`
+    html = swap(html, new RegExp(`(id="${id}"[^>]*?)\\s+hidden`), `id="${id}"`)
+    html = commentsSheet(html, stored, s)
+  }
   if (s.focus)
     html = swap(
       html,
@@ -135,6 +257,79 @@ export function tabPage(shell: string, stored: Stored, s: Shown): string {
       `<body class="surface-tab" data-focus='${s.focus}'`,
     )
   return html
+}
+
+/** The Comments view, the way ui/review.ts puts it together. */
+function commentsSheet(shell: string, { review }: Stored, s: Shown): string {
+  const fb = s.feedback ?? none()
+  const field = s.overall ?? {
+    value: fb.overall,
+    status: fb.overall ? ('saved' as const) : ('' as const),
+    error: null,
+  }
+  let html = swap(
+    shell,
+    /(id="overall"[^>]*)><\/textarea>/,
+    `id="overall" class="input" rows="3" placeholder="What you think of the change as a whole">${esc(field.value)}</textarea>`,
+  )
+  html = fill(
+    html,
+    'overall-state',
+    sheets.statusHtml({ status: field.status, error: field.error ?? null }),
+  )
+  const cards = byFile(fb.comments).flatMap(([file, comments]) => [
+    `<div data-card="file">${sheets.fileGroupHtml(file)}</div>`,
+    ...comments.map((c) => {
+      const open = review.files.some((f) => f.path === c.file && f.status !== 'deleted')
+      const marks = { open, confirming: s.confirming === c.id, current: c.diff === review.diff }
+      const box =
+        s.editing?.id === c.id
+          ? editor(c.id, 'Save', whereOf(c), s.editing.text, s.editing.problem)
+          : ''
+      return `<div data-card="c:${c.id}">${sheets.entryHtml(c, marks, box)}</div>`
+    }),
+  ])
+  return fill(html, 'comment-list', cards.join('') || `<div>${sheets.noCommentsHtml()}</div>`)
+}
+
+/** The sidebar's Tests tab, the way ui/sidebar.ts puts it together. */
+function testList(shell: string, { review }: Stored, s: Shown): string {
+  const fb = s.feedback ?? none()
+  const views = viewsOf(review)
+  const note = (html: string, id: string, entry: TestEntry) => {
+    const failed = s.unsaved?.test === id ? s.unsaved.error : null
+    if (entry.result !== 'fail' && !(entry.note && !review.tests.some((t) => t.id === id)))
+      return html
+    let out = swap(html, '<div class="test-note" hidden>', '<div class="test-note">')
+    out = swap(out, '></textarea>', `>${esc(entry.note)}</textarea>`)
+    return swap(
+      out,
+      '<p class="save-state" role="status"></p>',
+      `<p class="save-state" role="status">${sheets.statusHtml({ status: failed ? 'failed' : 'saved', error: failed })}</p>`,
+    )
+  }
+  const cards = review.tests.map((t, i) => {
+    let html = sheets.testHtml(t, i + 1, review.overview.requirements, views)
+    const entry = fb.tests[t.id]
+    if (!entry) return html
+    if (entry.result)
+      html = swap(
+        html,
+        `data-act="${entry.result}" aria-pressed="false"`,
+        `data-act="${entry.result}" aria-pressed="true"`,
+      )
+    if (entry.result && entry.diff !== review.diff)
+      html = swap(html, '<span class="earlier" hidden>', '<span class="earlier">')
+    return note(html, t.id, entry)
+  })
+  for (const [id, entry] of Object.entries(fb.tests))
+    if (!review.tests.some((t) => t.id === id))
+      cards.push(note(sheets.goneTestHtml(id, entry), id, entry))
+  return fill(
+    shell,
+    'test-list',
+    cards.map((c) => `<div>${c}</div>`).join('') || `<div>${sheets.noTestsHtml()}</div>`,
+  )
 }
 
 /** The sidebar showing `stored`, the way ui/sidebar.ts puts it together. `room`: the chart's width. */
@@ -159,23 +354,32 @@ function sidebarPage(shell: string, stored: Stored, s: Shown, room: number): str
   if (s.error) html = fill(html, 'error-slot', errorHtml(s.error, 'dismiss'))
   html = fill(html, 'flow-total', String(review.flows.length))
   html = fill(html, 'overview', panes.overviewHtml(review, views))
-  html = fill(html, 'flow-list', panes.flowListHtml(views, view.id))
+  const fb = s.feedback ?? none()
+  const done = doneSteps(fb, review, views)
+  html = fill(html, 'flow-list', panes.flowListHtml(views, view.id, done))
   html = fill(html, 'flow-head', panes.flowHeadHtml(view))
-  html = fill(html, 'chart', panes.chartHtml(view, step.id, room))
-  html = fill(html, 'step', panes.stepHtml(view, step, review.files, filesOf(step)[0]))
-  if (s.tab === 'flows') {
+  html = fill(html, 'chart', panes.chartHtml(view, step.id, room, done.get(view.id)))
+  const mark = s.mark ?? marking(fb, review, view.id, step.id)
+  html = fill(html, 'step', panes.stepHtml(view, step, review.files, filesOf(step)[0], mark))
+  html = fill(html, 'test-total', panes.testCount(testsDone(fb, review)))
+  html = testList(html, stored, s)
+  if (s.tab && s.tab !== 'overview') {
     html = swap(
       html,
-      /(id="tab-overview"[^>]*)aria-selected="true"/,
-      'id="tab-overview" role="tab"',
+      /id="tab-overview"\s+aria-controls="overview"\s+aria-selected="true"/,
+      'id="tab-overview" aria-controls="overview" aria-selected="false"',
     )
     html = swap(
       html,
-      /(id="tab-flows"[^>]*)aria-selected="false"/,
-      'id="tab-flows" aria-selected="true"',
+      new RegExp(`id="tab-${s.tab}"\\s+aria-controls="${s.tab}"\\s+aria-selected="false"`),
+      `id="tab-${s.tab}" aria-controls="${s.tab}" aria-selected="true"`,
     )
     html = swap(html, 'class="overview" id="overview"', 'class="overview" id="overview" hidden')
-    html = swap(html, /(aria-labelledby="tab-flows") hidden/, 'aria-labelledby="tab-flows"')
+    html = swap(
+      html,
+      new RegExp(`(aria-labelledby="tab-${s.tab}") hidden`),
+      `aria-labelledby="tab-${s.tab}"`,
+    )
   }
   if (s.focus)
     html = swap(
@@ -304,7 +508,7 @@ function colorsHtml(): string {
       change: 'changed' as const,
       refs: [],
     }))
-    const of = (selected: string) =>
+    const of = (selected: string, picked: Range | null = null) =>
       itemsHtml(
         {
           file,
@@ -322,12 +526,191 @@ function colorsHtml(): string {
           ],
           selected,
           active: 1,
+          picked,
         },
         0,
         4,
       )
-    return `<div class="code is-focused flow-${color}" style="position:relative;overflow:hidden">${of('a')}${color ? '' : of('b')}</div>`
+    return `<div class="code is-focused flow-${color}" style="position:relative;overflow:hidden">${of('a')}${of('a', [0, 2])}${color ? '' : of('b')}</div>`
   }).join('')
+}
+
+const CHARGE = 'app/payments/charge.py'
+/** Comments, results and marks on the demo review. */
+function answers(stored: Stored, long = false): Feedback {
+  const { review, rows } = stored
+  const note = (id: string, file: string, from: number, to: number, text: string): Comment => {
+    const code = rows[file].slice(from, to + 1)
+    const now = code.map((r) => r[2]).filter((n): n is number => n !== null)
+    const lines = now.length ? now : code.map((r) => r[1]!)
+    return {
+      id,
+      diff: review.diff,
+      file,
+      side: now.length ? 'new' : 'old',
+      lines: [lines[0], lines[lines.length - 1]],
+      code,
+      context: 'Declined card at checkout › charge(): paid or declined?',
+      text,
+      created: '2026-01-31T09:30:00.000Z',
+      updated: '2026-01-31T09:30:00.000Z',
+    }
+  }
+  const earlier = {
+    ...note('earlier', CHARGE, 11, 12, 'The old call had no key: was a double charge possible?'),
+    diff: '0'.repeat(16),
+  }
+  const at = (diff = review.diff) => ({ diff, at: '2026-01-31T09:30:00.000Z' })
+  return {
+    overall: long ? `${LONG}\n\n${LONG} ${LONG}` : 'The retry reads well. One question below.',
+    comments: [
+      note(
+        'a',
+        CHARGE,
+        24,
+        25,
+        long
+          ? `${LONG}\n\n${'A long sentence that wraps over several lines. '.repeat(8)}`
+          : 'Why is the key fixed?\nA retry would reuse it.',
+      ),
+      note('b', CHARGE, 28, 30, 'What happens when the worker is down?'),
+      earlier,
+      note('c', 'app/api/checkout.py', 0, 1, 'Fine as it is.'),
+    ],
+    tests: {},
+    reviewed: {
+      checkout: Object.fromEntries(
+        review.flows[0].steps.slice(0, 3).map((x) => [x.id, at()] as const),
+      ),
+    },
+  }
+}
+function results(stored: Stored): Record<string, TestEntry> {
+  const { diff } = stored.review
+  const of = (result: TestEntry['result'], note = '', made = diff, title?: string) => ({
+    result,
+    note,
+    title,
+    diff: made,
+    updated: '2026-01-31T09:30:00.000Z',
+  })
+  return {
+    soft: of('fail', 'The order stayed unpaid and no retry was queued.\nThe log shows nothing.'),
+    'retry-ok': of('pass', '', '0'.repeat(16)),
+    hard: of('pass'),
+    gone: of('fail', 'It charged twice.', diff, 'A refund goes back to the card'),
+  }
+}
+
+/** The tab's states of what the reviewer adds. */
+function reviewerStates(shell: string): TabState[] {
+  const wide = { width: 1130, height: 880 }
+  const one = { flow: 'checkout', step: 'charge', file: CHARGE }
+  const fb = answers(demo())
+  const tab = (
+    name: string,
+    key: string,
+    s: Shown,
+    size: { width: number; height: number } = wide,
+    stored = demo(),
+  ): TabState => ({
+    name: `review-${name}`,
+    ...size,
+    key,
+    html: tabPage(shell, stored, s),
+  })
+  const comments = { view: 'comments' as const }
+  const draft = { first: 24, last: 25, text: 'Why is the key fixed?' }
+  const small = { width: 440, height: 760 }
+  const narrow = { width: 680, height: 760 }
+  return [
+    tab('comment', 'class="note-body"', { ...one, feedback: fb }),
+    tab('comment-focus', 'data-focus', {
+      ...one,
+      feedback: fb,
+      focus: '.code-note [data-act="edit"]',
+    }),
+    tab('composer', 'data-draft="new"', { ...one, draft, focus: '[data-draft="new"]' }),
+    tab('composer-empty', 'data-act="save" disabled', {
+      ...one,
+      draft: { ...draft, text: '' },
+    }),
+    tab('selected', 'row add held chosen picked', { ...one, picked: [23, 27] }),
+    tab('selected-text', 'id="pick-button" style', { ...one, offer: true }),
+    tab('editing', 'data-draft="a"', {
+      ...one,
+      feedback: fb,
+      editing: { id: 'a', text: 'Why is the key fixed?' },
+    }),
+    tab('delete', 'Delete this comment?', { ...one, feedback: fb, confirming: 'a' }),
+    tab('save-failed', 'Not saved', {
+      ...one,
+      draft: {
+        ...draft,
+        problem:
+          'Not saved: another command held the store for 30s; nothing was changed, try again',
+      },
+    }),
+    tab('draft-detached', 'changed in an update', { ...one, detached: true }),
+    tab('comment-narrow', 'class="note-body"', { ...one, feedback: fb, panel: true }, narrow),
+    tab('comment-small', 'class="note-body"', { ...one, feedback: fb, panel: true }, small),
+    tab('composer-small', 'data-draft="new"', { ...one, draft, panel: true }, small),
+    tab(
+      'comment-long',
+      'class="note-body"',
+      { step: 'step', feedback: longComments(), panel: true },
+      small,
+      long(),
+    ),
+    tab('mark', 'aria-pressed="true"', { ...one, feedback: fb }),
+    tab('mark-earlier', 'Reviewed on an earlier version', {
+      ...one,
+      mark: 'earlier',
+      panel: true,
+    }),
+    tab('mark-narrow', 'aria-pressed="true"', { ...one, feedback: fb, panel: true }, narrow),
+    tab('mark-small', 'on an earlier', { ...one, mark: 'earlier', panel: true }, small),
+    tab('comments', 'earlier version of the code', { ...comments, feedback: fb }),
+    tab('comments-empty', 'No comments yet', comments),
+    tab('comments-editing', 'data-draft="a"', {
+      ...comments,
+      feedback: fb,
+      editing: { id: 'a', text: 'Why?', problem: 'Not saved: that comment was removed' },
+    }),
+    tab('comments-delete', 'Delete this comment?', { ...comments, feedback: fb, confirming: 'b' }),
+    tab('comments-failed', 'save-failed', {
+      ...comments,
+      feedback: fb,
+      overall: {
+        value: 'Kept text',
+        status: 'failed',
+        error: 'another command held the store for 30s; nothing was changed, try again',
+      },
+    }),
+    tab('comments-long', 'class="snips"', { ...comments, feedback: longComments() }, wide, long()),
+    tab('comments-narrow', 'class="snips"', { ...comments, feedback: fb }, narrow),
+    tab(
+      'comments-small',
+      'class="snips"',
+      { ...comments, feedback: longComments() },
+      small,
+      long(),
+    ),
+  ]
+}
+/** Long comments on the long review's file. */
+function longComments(): Feedback {
+  const d = long()
+  const path = d.review.files[0].path
+  d.rows['app/payments/charge.py'] = d.rows[path]
+  const fb = answers({ ...d, rows: { ...d.rows, [CHARGE]: demo().rows[CHARGE] } }, true)
+  const code = d.rows[path].slice(1, 3)
+  return {
+    ...fb,
+    comments: fb.comments.map((c, i) =>
+      i ? c : { ...c, file: path, code, lines: [2, 3], context: `${LONG} › ${LONG}` },
+    ),
+  }
 }
 
 export type TabState = {
@@ -338,13 +721,99 @@ export type TabState = {
   html: string
 }
 
+/** The sidebar's Tests tab: each state of its tests, at the widths it can have. */
+function testStates(state: SidebarState): TabState[] {
+  const tests = { tab: 'tests' as const }
+  const some = { ...none(), tests: results(demo()) }
+  const passed = {
+    ...none(),
+    tests: Object.fromEntries(
+      demo().review.tests.map((t) => [t.id, { ...some.tests.hard, title: t.title }]),
+    ),
+  }
+  const failed = { ...none(), tests: { soft: some.tests.soft } }
+  const earlier = { ...none(), tests: { 'retry-ok': some.tests['retry-ok'] } }
+  const noTests = demo()
+  noTests.review.tests = []
+  const many = long()
+  many.review.tests = Array.from({ length: 24 }, (_, i) => ({
+    id: i ? `t${i}` : 'long',
+    title: i ? `Test ${i + 1}` : LONG,
+    covers: ['AC1', 'AC2', 'AC3'],
+    flow: 'long',
+    setup: LONG,
+    steps: [LONG, `\`${LONG}\``],
+    expect: LONG,
+    example: LONG,
+  }))
+  const manyResults = {
+    ...none(),
+    tests: {
+      ...Object.fromEntries(many.review.tests.slice(0, 12).map((t) => [t.id, some.tests.hard])),
+      long: { ...some.tests.soft, note: LONG },
+      gone: { ...some.tests.gone, title: LONG },
+    },
+  }
+  return [280, 440, 600].flatMap((w) => [
+    state(`tests-open-${w}`, 'data-act="pass"', demo(), tests, w),
+    state(`tests-none-${w}`, 'no manual tests', noTests, tests, w),
+    state(
+      `tests-passed-${w}`,
+      'data-act="pass" aria-pressed="true"',
+      demo(),
+      { ...tests, feedback: passed },
+      w,
+    ),
+    state(`tests-failed-${w}`, 'What happened', demo(), { ...tests, feedback: failed }, w),
+    state(
+      `tests-save-failed-${w}`,
+      'save-failed',
+      demo(),
+      {
+        ...tests,
+        feedback: failed,
+        unsaved: {
+          test: 'soft',
+          error: 'another command held the store for 30s; nothing was changed, try again',
+        },
+      },
+      w,
+    ),
+    state(
+      `tests-earlier-${w}`,
+      '<span class="earlier">',
+      demo(),
+      { ...tests, feedback: earlier },
+      w,
+    ),
+    state(
+      `tests-gone-${w}`,
+      'not in the review any more',
+      demo(),
+      { ...tests, feedback: some },
+      w,
+      1700,
+    ),
+    state(`tests-long-${w}`, '12/24', many, { ...tests, feedback: manyResults }, w),
+  ])
+}
+
+type SidebarState = (
+  name: string,
+  key: string,
+  stored: Stored,
+  s: Shown,
+  width?: number,
+  height?: number,
+) => TabState
+
 /** The sidebar's states with a review, at the widths it can have. */
 export function sidebarStates(shell: string): TabState[] {
   const one = { flow: 'checkout', step: 'charge', tab: 'flows' as const }
-  const state = (name: string, key: string, stored: Stored, s: Shown, width = 440): TabState => ({
+  const state: SidebarState = (name, key, stored, s, width = 440, height = 920) => ({
     name: `sidebar-${name}`,
     width,
-    height: 920,
+    height,
     key,
     html: sidebarPage(shell, stored, s, width - 34),
   })
@@ -362,6 +831,11 @@ export function sidebarStates(shell: string): TabState[] {
       error: 'Orca could not open the file: No Orca workspace contains the current directory',
     }),
     state('focus', 'data-focus', demo(), { ...one, focus: '.node[aria-pressed="true"]' }),
+    ...[280, 440].map((w) =>
+      state(`marks-${w}`, 'is-done', demo(), { ...one, feedback: answers(demo()) }, w),
+    ),
+    state('mark-earlier', 'earlier version', demo(), { ...one, mark: 'earlier' }, 280),
+    ...testStates(state),
     {
       name: 'sidebar-loading',
       width: 440,
@@ -502,6 +976,7 @@ export function tabStates(shell: string): TabState[] {
       key: 'class="walk-step"',
       html: tabPage(shell, long(), { panel: true }),
     },
+    ...reviewerStates(shell),
     {
       name: 'code-colors',
       width: 700,

@@ -1773,7 +1773,7 @@ main#reviews {
 }
 
 .code {
-  --gutter: calc(9ch + 56px);
+  --gutter: calc(9ch + 76px);
 
   position: absolute;
   inset: 0 var(--ruler) 0 0;
@@ -1786,6 +1786,8 @@ main#reviews {
   font-feature-settings: var(--code-features);
   line-height: var(--code-line);
   letter-spacing: 0;
+  /* The page keeps the reader's place itself when a box above changes its height. */
+  overflow-anchor: none;
 }
 
 /* The ring of a pane that fills its place is drawn inside it, over what it holds. */
@@ -1841,6 +1843,16 @@ main#reviews {
   cursor: pointer;
 }
 
+/* Selected for a comment, or under the one being written. */
+.row.picked {
+  background: color-mix(in srgb, var(--fg) 9%, var(--fill));
+}
+
+.code .row.picked .gut {
+  box-shadow: inset 4px 0 0 var(--fg);
+  color: var(--fg);
+}
+
 /* The gutter stays in view when the code scrolls sideways. The bar on its left marks a line of the
    flow, a wide one a line of the selected step. */
 .gut {
@@ -1870,15 +1882,17 @@ main#reviews {
 }
 
 .row-act {
-  display: grid;
+  display: flex;
   flex: none;
-  place-items: center;
-  width: 28px;
+  align-items: center;
+  width: 48px;
   padding-left: 4px;
 }
 
-.row-open {
+.row-open,
+.row-add {
   display: grid;
+  flex: none;
   visibility: hidden;
   place-items: center;
   width: 20px;
@@ -1887,17 +1901,23 @@ main#reviews {
   color: var(--fg);
 }
 
-.row-open svg.i {
+.row-add {
+  touch-action: none;
+}
+
+.row-open svg.i,
+.row-add svg.i {
   width: 14px;
   height: 14px;
 }
 
-.row:hover .row-open,
-.code:focus .row.is-active .row-open {
+.row:hover :is(.row-open, .row-add),
+.code:focus .row.is-active :is(.row-open, .row-add) {
   visibility: visible;
 }
 
-.row-open:hover {
+.row-open:hover,
+.row-add:hover {
   background: var(--active);
 }
 
@@ -1999,7 +2019,7 @@ main#reviews {
   align-items: center;
   gap: 8px;
   max-width: 100%;
-  padding-left: calc(9ch + 32px);
+  padding-left: calc(9ch + 52px);
   white-space: nowrap;
 }
 
@@ -2105,7 +2125,8 @@ main#reviews {
 }
 
 .overview,
-.step {
+.step,
+.tests {
   padding: 12px calc(12px - var(--scrollbar)) 16px 12px;
   overflow-y: auto;
   scrollbar-gutter: stable;
@@ -2117,6 +2138,11 @@ main#reviews {
   flex: 1;
   align-content: start;
   gap: 20px;
+  min-height: 0;
+}
+
+.tests {
+  flex: 1;
   min-height: 0;
 }
 
@@ -2435,7 +2461,10 @@ main#reviews {
 }
 
 .flow-count {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  gap: 4px;
   color: var(--fg-2);
   font-size: 11px;
   font-weight: 400;
@@ -2747,6 +2776,505 @@ main#reviews {
   font-size: 11px;
 }
 
+/* The reviewer's part: comments, the overall note, tests and reviewed marks. */
+
+.views {
+  flex: none;
+  overflow: visible;
+}
+
+/* A box under its lines. It spans the code's whole width, and what it holds stays in view when the
+   code scrolls sideways. */
+.code-note {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 2;
+}
+
+.code-note > .note-in {
+  position: sticky;
+  left: 0;
+  width: var(--view-width, 100%);
+  padding: 4px 8px 8px;
+}
+
+.note {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  max-width: 720px;
+  padding: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--fg);
+  font: 12.5px/1.45 var(--font);
+  font-variant-ligatures: normal;
+  white-space: normal;
+}
+
+.note-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+
+.note-where {
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.is-editing .note-where {
+  flex: 0 1 auto;
+}
+
+.note-context {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg-2);
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.note-actions,
+.note-buttons,
+.note-confirm {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.note-confirm {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  color: var(--fg);
+  font-size: 12px;
+}
+
+.btn.outline.is-danger,
+.btn.outline.is-danger:hover:not(:disabled) {
+  border-color: var(--danger);
+  color: color-mix(in srgb, var(--danger) 70%, var(--fg));
+}
+
+.note-body {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.note-foot .sep {
+  margin: 0 4px;
+}
+
+/* The editor inside a comment of the list: the comment's own head and box hold it. */
+.note .note {
+  padding: 0;
+  border: 0;
+}
+
+.note .note > .note-head {
+  display: none;
+}
+
+.note-input {
+  field-sizing: content;
+  min-height: 52px;
+  max-height: 240px;
+}
+
+.note-problem {
+  color: color-mix(in srgb, var(--danger) 70%, var(--fg));
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.note-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* The drafts whose lines are not on screen, over the code. */
+.drafts {
+  display: grid;
+  flex: none;
+  gap: 8px;
+  max-height: 45%;
+  overflow-y: auto;
+}
+
+.drafts:empty {
+  display: none;
+}
+
+.drafts .note-in {
+  padding: 8px 12px 0;
+}
+
+.drafts > :last-child .note-in {
+  padding-bottom: 8px;
+}
+
+.pick-button {
+  position: absolute;
+  z-index: 4;
+  background: var(--float);
+  border-color: var(--float-border);
+  box-shadow: var(--float-shadow);
+  color: var(--fg);
+}
+
+.btn.outline.pick-button:hover {
+  background: var(--float-hover);
+  color: var(--fg);
+}
+
+/* The Comments view and the Tests tab: one column of boxes. */
+.sheet {
+  flex: 1;
+  min-height: 0;
+  padding: 16px calc(20px - var(--scrollbar)) 24px 20px;
+  overflow-y: auto;
+  border-top: 1px solid var(--border);
+  scrollbar-gutter: stable;
+}
+
+.sheet-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 12px;
+  max-width: 760px;
+}
+
+.notes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.notes:empty {
+  display: none;
+}
+
+.notes .note {
+  max-width: none;
+}
+
+.overall .label {
+  margin-bottom: 4px;
+}
+
+/* The note grows with its text: the view scrolls, not the field. */
+.overall .input {
+  field-sizing: content;
+  min-height: 76px;
+}
+
+.test-note .input {
+  field-sizing: content;
+  min-height: 52px;
+}
+
+.save-state {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 20px;
+  margin-top: 4px;
+  color: var(--fg-2);
+  font-size: 11px;
+}
+
+.save-state .link-btn {
+  flex: none;
+}
+
+.save-state svg.i {
+  width: 14px;
+  height: 14px;
+}
+
+.save-failed {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: color-mix(in srgb, var(--danger) 70%, var(--fg));
+  overflow-wrap: anywhere;
+}
+
+.note-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 8px;
+  font: 500 12px/1.45 var(--mono);
+}
+
+.note-file span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.note-goto {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 24px;
+  border-radius: 4px;
+}
+
+button.note-goto:hover .note-where {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.earlier {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--fg-2);
+  font-size: 11px;
+}
+
+.earlier svg.i {
+  width: 14px;
+  height: 14px;
+}
+
+.snips {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font: 11.5px/18px var(--mono);
+}
+
+.snip {
+  display: flex;
+  white-space: pre;
+}
+
+.snip.add {
+  background: var(--diff-add-fill);
+}
+
+.snip.del {
+  background: var(--diff-del-fill);
+}
+
+.snip-no {
+  flex: none;
+  width: 6ch;
+  text-align: right;
+}
+
+.snip-no,
+.snip-more {
+  color: color-mix(in srgb, var(--fg-2) 50%, var(--fg));
+}
+
+.snip-sign {
+  flex: none;
+  width: 3ch;
+  text-align: center;
+}
+
+.snip-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  tab-size: 4;
+}
+
+.snip-more {
+  display: block;
+  padding-left: 9ch;
+}
+
+.test {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.test-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.test-num {
+  color: var(--fg-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.test-title {
+  flex: 1;
+  min-width: 160px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.test-covers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.test-covers .req-id {
+  max-width: none;
+}
+
+.test-part h4 {
+  margin: 0;
+  color: var(--fg-2);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.test-part ol {
+  padding-left: 16px;
+}
+
+.test code {
+  font-family: var(--mono);
+  font-size: 0.92em;
+}
+
+.test-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.test-act .flow-link {
+  margin-left: auto;
+  max-width: 100%;
+}
+
+.btn.result[aria-pressed='true'],
+.btn.result[aria-pressed='true']:hover {
+  background: var(--active);
+  color: var(--fg);
+}
+
+.btn.result.is-pass[aria-pressed='true'] {
+  border-color: var(--st-done);
+}
+
+.btn.result.is-fail[aria-pressed='true'] {
+  border-color: var(--danger);
+}
+
+.btn.result.is-pass[aria-pressed='true'] svg.i {
+  color: var(--st-done);
+}
+
+.btn.result.is-fail[aria-pressed='true'] svg.i {
+  color: var(--danger);
+}
+
+.test-note .label {
+  margin-bottom: 4px;
+}
+
+/* The reviewed mark, on the line that names the step and on the step in the sidebar. */
+.walk-mark,
+.step-mark {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.step-mark {
+  flex-wrap: wrap;
+}
+
+.step-mark:empty {
+  display: none;
+}
+
+/* The step's name gives way before its mark. */
+.walk-mark {
+  flex: none;
+}
+
+.walk-mark .earlier span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.btn.mark {
+  flex: none;
+}
+
+.btn.mark[aria-pressed='true'],
+.btn.mark[aria-pressed='true']:hover:not(:disabled) {
+  border-color: var(--st-done);
+  background: color-mix(in srgb, var(--st-done) 12%, transparent);
+  color: var(--fg);
+}
+
+.btn.mark[aria-pressed='true'] svg.i {
+  color: var(--st-done);
+}
+
+.node > .node-done {
+  position: absolute;
+  top: -8px;
+  left: -4px;
+  display: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--success);
+  color: #fff;
+}
+
+.node.is-done > .node-done {
+  display: grid;
+}
+
+.node-done svg.i {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2;
+}
+
+.flow-count.is-done svg.i {
+  width: 12px;
+  height: 12px;
+  color: var(--st-done);
+}
+
 /* The pages while the first review loads. */
 
 .tab-wait {
@@ -2765,6 +3293,12 @@ main#reviews {
 
 .wait-block {
   height: 56px;
+}
+
+@media (max-width: 900px) {
+  .walk-mark .earlier span {
+    display: none;
+  }
 }
 
 /* A narrow window: the files open over the code. */
@@ -2791,7 +3325,7 @@ main#reviews {
   }
 
   .head-time {
-    margin-left: auto;
+    display: none;
   }
 }
 
@@ -2799,8 +3333,14 @@ main#reviews {
 @media (max-width: 560px) {
   .file-counts,
   .file-notes,
-  .walk-at {
+  .walk-at,
+  .walk-mark .mark-name,
+  .head-change {
     display: none;
+  }
+
+  .surface-tab .head {
+    gap: 8px;
   }
 }
 

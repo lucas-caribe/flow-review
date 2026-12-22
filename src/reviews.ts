@@ -51,13 +51,22 @@ function partOf(input: unknown): number {
 export function createReads(cli: string, store: () => string) {
   const kept = new Map<string, Buffer>()
 
-  async function command(args: string[]): Promise<{ stdout: string; stderr: string }> {
+  async function command(
+    args: string[],
+    input?: string,
+  ): Promise<{ stdout: string; stderr: string }> {
     try {
-      return await run('python3', ['-I', cli, ...args], {
+      const running = run('python3', ['-I', cli, ...args], {
         env: { ...process.env, PATH: searchPath() },
         timeout: CLI_TIMEOUT_MS,
         maxBuffer: 512 * 1024 * 1024,
       })
+      if (input !== undefined) {
+        // A command that ended before it read the change says why on stderr.
+        running.child.stdin?.on('error', () => {})
+        running.child.stdin?.end(input)
+      }
+      return await running
     } catch (raw) {
       const e = raw as Error & { code?: unknown; stderr?: string; killed?: boolean }
       if (e.code === 'ENOENT') throw new Error('Flow Review needs python3 on PATH', { cause: raw })
@@ -102,26 +111,45 @@ export function createReads(cli: string, store: () => string) {
     return review
   }
 
+  /** A hash that changes when the file `name` of any review does. */
+  async function stampOf(name: string): Promise<string> {
+    const folder = join(store(), 'reviews')
+    let ids: string[]
+    try {
+      ids = await readdir(folder)
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return ''
+      throw e
+    }
+    const hash = createHash('sha256')
+    for (const id of ids.filter((n) => REVIEW_ID.test(n)).sort()) {
+      const at = await stat(join(folder, id, name), { bigint: true }).catch(() => null)
+      hash.update(`${id} ${at?.ino} ${at?.mtimeNs} ${at?.size}\n`)
+    }
+    return hash.digest('hex').slice(0, 32)
+  }
+
   return {
     show,
 
     /** A value that changes when a review is saved, updated or removed. Each save replaces
      * review.json with a new file. */
-    async stamp(): Promise<string> {
-      const folder = join(store(), 'reviews')
-      let names: string[]
-      try {
-        names = await readdir(folder)
-      } catch (e) {
-        if ((e as NodeJS.ErrnoException).code === 'ENOENT') return ''
-        throw e
-      }
-      const hash = createHash('sha256')
-      for (const name of names.filter((n) => REVIEW_ID.test(n)).sort()) {
-        const at = await stat(join(folder, name, 'review.json'), { bigint: true }).catch(() => null)
-        hash.update(`${name} ${at?.ino} ${at?.mtimeNs} ${at?.size}\n`)
-      }
-      return hash.digest('hex').slice(0, 32)
+    stamp: () => stampOf('review.json'),
+    /** The same for what the reviewer added: each change replaces feedback.json. */
+    notes: () => stampOf('feedback.json'),
+
+    async feedback(input: unknown): Promise<Part> {
+      const id = reviewId(field(input, 'id'))
+      return cut(`feedback ${id}`, input, async () => {
+        const { stdout } = await command(['show', id, '--json'])
+        return JSON.parse(stdout).feedback
+      })
+    },
+
+    /** Applies one change to a review's feedback (`flow-review answer`, which checks it). */
+    async answer(id: string, change: unknown): Promise<void> {
+      if (!change || typeof change !== 'object') throw refuse('Invalid change')
+      await command(['answer', id], JSON.stringify(change))
     },
 
     async list(input: unknown): Promise<Part> {

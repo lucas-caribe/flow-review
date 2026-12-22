@@ -186,6 +186,7 @@ const review = (): Review => ({
       edges: [['s', 't', '<yes>']],
     },
   ],
+  tests: [],
   files: [file(), file({ path: 'b', status: 'unchanged', added: 0 })],
 })
 

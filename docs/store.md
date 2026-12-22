@@ -140,7 +140,7 @@ The type is `" "`, `"+"` or `"-"`, and the side a line is not on is null. The ro
 - **reviewed:** by flow id, then step id. A step that is not marked is absent.
 - **diff:** on every entry, the diff it was made on. An entry is current when it equals the `diff` in `review.json`.
 
-A save creates this file empty and an update never writes it, so entries can name flows, steps, tests and lines the review does not have any more.
+A save creates this file empty and an update never writes it, so entries can name flows, steps, tests and lines the review does not have any more. `flow-review answer` is what writes it afterwards.
 
 ## Reading
 
@@ -156,7 +156,30 @@ Read a file's rows directly, from `<folder>/diffs/<diff>/<rows>`. Rows of a stor
 
 ## Writing
 
-Only the command writes in `reviews/`. A write:
+Only the command writes in `reviews/`.
+
+### One change to the feedback
+
+`flow-review answer <id>` reads one JSON object from standard input and applies it to `feedback.json` under the exclusive lock. Each change touches its own entry, so pages and agents writing at once keep each other's. The whole document is never sent back.
+
+| `do` | Fields | What it does |
+| --- | --- | --- |
+| `comment-add` | `id`, `diff`, `file`, `rows`, `flow`?, `step`?, `text` | Adds a comment on rows `[first, last]` (from 0) of the file in that diff. `code`, `side` and `lines` are read from the stored rows; `context` is the names of the flow and step. An `id` that is there already takes the text, so a request sent twice adds one comment. |
+| `comment-edit` | `id`, `text` | Replaces a comment's text. |
+| `comment-remove` | `id` | Removes a comment. |
+| `overall` | `text` | Sets the overall note. A blank text empties it. |
+| `test` | `test`, `diff`?, `result`?, `note`? | Sets a test's `result` (`pass`, `fail` or null), its `note`, or both; what is not given stays. `diff` goes with a `result` and with a test's first entry. An entry with no result and no note is removed. A test the review no longer has takes a `note` only. |
+| `test-remove` | `test` | Removes a test's entry. |
+| `mark` | `flow`, `step`, `diff` | Marks a step as reviewed on that diff. |
+| `unmark` | `flow`, `step` | Removes a step's mark. |
+
+The `id` of a comment is 1 to 64 letters, digits, dots, dashes or underscores, made by whoever adds it. A text has at most 100,000 characters; a comment's needs one that is not blank. An unknown field, a flow, step, test, file, row or diff the review does not have, and an edit or removal of a comment that is gone are refused: exit 1, the reason on stderr, nothing changed. It prints `saved`, or `nothing to change`.
+
+A comment or a mark names the diff the reader saw, which need not be the review's current one: it is accepted while that diff is stored.
+
+### How files are written
+
+A write:
 
 1. Takes an exclusive `flock` on `<store>/.lock` (readers take a shared one) and gives up after 30 seconds.
 2. Writes each file beside its final name, flushes it to disk and renames it into place.

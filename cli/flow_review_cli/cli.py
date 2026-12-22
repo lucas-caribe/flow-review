@@ -6,6 +6,7 @@ import os
 import sys
 
 from . import coverage, feedback, gitdiff, spec, storage
+from .answers import apply as apply_change
 from .errors import Refused
 
 ABOUT = """\
@@ -286,6 +287,31 @@ def cmd_feedback(args):
     return 0
 
 
+def cmd_answer(args):
+    changed = apply_change(args.id, read_input("-"))
+    print("saved" if changed else "nothing to change")
+    return 0
+
+
+CHANGE = """\
+the change's JSON, one object; "do" says which change, and no other field is taken:
+  {"do": "comment-add", "id": "c-1", "diff": "<diff id>", "file": "app/charge.py",
+   "rows": [3, 5], "flow": "checkout", "step": "charge", "text": "..."}
+  {"do": "comment-edit", "id": "c-1", "text": "..."}
+  {"do": "comment-remove", "id": "c-1"}
+  {"do": "overall", "text": "..."}                     a blank text removes it
+  {"do": "test", "test": "t1", "diff": "<diff id>", "result": "pass|fail|null", "note": "..."}
+  {"do": "test-remove", "test": "t1"}
+  {"do": "mark", "flow": "checkout", "step": "charge", "diff": "<diff id>"}
+  {"do": "unmark", "flow": "checkout", "step": "charge"}
+
+  rows   The first and last row of the file's rows in that diff, counted from 0.
+  flow   With step, the context of a comment; both can be left out.
+  test   Takes "result", "note" or both; only what is given changes. "diff" goes with a result and
+         with a test's first entry.
+"""
+
+
 def parser():
     raw = argparse.RawDescriptionHelpFormatter
     top = argparse.ArgumentParser(
@@ -363,6 +389,15 @@ def parser():
     )
     p.add_argument("id")
     p.add_argument("--json", action="store_true", help="print them as JSON")
+
+    p = command(
+        "answer",
+        cmd_answer,
+        "apply one change of the reviewer's to a review's feedback",
+        "The change is read as JSON from standard input.",
+        CHANGE,
+    )
+    p.add_argument("id")
     return top
 
 

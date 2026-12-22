@@ -118,6 +118,18 @@ def read_json(path):
     return data
 
 
+def read_list(path):
+    """The list in `path`: one file's rows."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError) as e:
+        raise Refused(f"cannot read {path}: {e}") from None
+    if not isinstance(data, list) or not all(map(is_row, data)):
+        raise Refused(f"cannot read {path}: it is not a list of rows")
+    return data
+
+
 def empty_feedback():
     return {"format": FORMAT, "overall": "", "comments": [], "tests": {}, "reviewed": {}}
 

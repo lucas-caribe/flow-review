@@ -55,6 +55,8 @@ export type ReadRequests = {
   'review.list': { root: string }
   /** A `Review`. */
   'review.show': { id: string }
+  /** A `Feedback`: what the reviewer added to a review. */
+  'review.feedback': { id: string }
   /** `Row[]`: one file of a stored diff. `rows` is the name the file list gives it. Fails with
    * `conflict` when an update has removed the diff. */
   'review.rows': { id: string; diff: string; rows: string }
@@ -72,7 +74,41 @@ export type StampInput = {
 }
 /** `stamp` changes with any review of the store. `shown` is what the page should show. `sidebar`
  * tells whether the review panel is in view, null while the worker cannot know. */
-export type StampResult = { stamp: string; shown: Shown | null; sidebar: boolean | null }
+export type StampResult = {
+  stamp: string
+  /** Changes with the feedback of any review of the store. */
+  notes: string
+  shown: Shown | null
+  sidebar: boolean | null
+}
+
+/** `review.answer` applies one change to the feedback of review `id`, whose workspace is `root`. It
+ * fails with the command's message when the change is refused. */
+export type AnswerInput = { root: string; id: string; change: Change }
+export type AnswerResult = { saved: true }
+/** Posted to the pages: the feedback of review `id` changed. */
+export type FeedbackPost = { root: string; id: string }
+
+/** One change to the feedback, as `flow-review answer` reads it. */
+export type Change =
+  | {
+      do: 'comment-add'
+      id: string
+      diff: string
+      file: string
+      /** The first and last row in the diff's rows of the file, counted from 0. */
+      rows: [number, number]
+      flow?: string
+      step?: string
+      text: string
+    }
+  | { do: 'comment-edit'; id: string; text: string }
+  | { do: 'comment-remove'; id: string }
+  | { do: 'overall'; text: string }
+  | { do: 'test'; test: string; diff?: string; result?: TestResult; note?: string }
+  | { do: 'test-remove'; test: string }
+  | { do: 'mark'; flow: string; step: string; diff: string }
+  | { do: 'unmark'; flow: string; step: string }
 
 /** `review.openFile` opens line `line` of a file of review `id` in Orca's editor. */
 export type OpenFileInput = { id: string; path: string; line: number }
@@ -134,7 +170,48 @@ export type Review = {
   coverage: { changed: number; inFlows: number; leftOut: Ref[] }
   overview: { source?: string; built: string[]; requirements: Requirement[] }
   flows: Flow[]
+  tests: TestCase[]
   files: FileEntry[]
+}
+
+export type TestCase = {
+  id: string
+  title: string
+  covers: string[]
+  flow?: string
+  setup?: string
+  steps: string[]
+  expect?: string
+  example?: string
+}
+
+/* What the reviewer added (feedback.json). */
+
+export type TestResult = 'pass' | 'fail' | null
+export type Comment = {
+  id: string
+  diff: string
+  file: string
+  side: Side
+  lines: [number, number]
+  code: Row[]
+  context?: string
+  text: string
+  created: string
+  updated: string
+}
+export type TestEntry = {
+  result: TestResult
+  note: string
+  title?: string
+  diff: string
+  updated: string
+}
+export type Feedback = {
+  overall: string
+  comments: Comment[]
+  tests: Record<string, TestEntry>
+  reviewed: Record<string, Record<string, { diff: string; at: string }>>
 }
 
 /** One review of `flow-review list --json`: the fields the pages use. */

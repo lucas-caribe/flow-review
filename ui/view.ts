@@ -98,6 +98,13 @@ export const ICON = {
   partial: svg('<circle cx="8" cy="8" r="5.75"/><path d="M5.5 8h5"/>'),
   missing: svg('<circle cx="8" cy="8" r="5.75"/><path d="m6 6 4 4m0-4-4 4"/>'),
   later: svg('<circle cx="8" cy="8" r="5.75"/><path d="M8 4.75V8l2.25 1.5"/>'),
+  edit: svg(
+    '<path d="m3 13 .75-3L10.5 3.25a1.4 1.4 0 0 1 2 2L5.75 12z"/><path d="m9.25 4.5 2.25 2.25"/>',
+  ),
+  trash: svg(
+    '<path d="M3 4.5h10M6.25 4.5V3h3.5v1.5M4.5 4.5l.5 8.5h6l.5-8.5M6.75 7v3.5M9.25 7v3.5"/>',
+  ),
+  circle: svg('<circle cx="8" cy="8" r="5.75"/>'),
   filter: svg('<path d="M2.5 4.5h11M4.5 8h7M6.5 11.5h3"/>'),
 }
 
