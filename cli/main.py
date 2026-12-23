@@ -191,20 +191,26 @@ def cmd_save(args):
     if args.request is not None and not requests.REQUEST_ID.fullmatch(args.request):
         print(f"warning: {args.request} is not a request id, so it was ignored", file=sys.stderr)
         args.request = None
+    problem = None
     if args.update is None:
-        review = storage.create(review, storage.pack_diff(files))
+        packed = storage.pack_diff(files)
+        # The request ends as its review comes.
+        with storage.writing():
+            review = storage.create(review, packed)
+            if args.request is not None:
+                problem = requests.link(args.request, review)
     else:
         archived = storage.is_archived(args.update)
         review = refresh.update(args.update, review, files)
+        if args.request is not None:
+            problem = requests.link(args.request, review)
     print(
         f"{'saved' if args.update is None else 'updated'} review {review['id']}: {review['title']}"
     )
     if args.update is not None and archived:
         print("it was archived, and is back in the list")
-    if args.request is not None:
-        problem = requests.link(args.request, review)
-        if problem:
-            print(f"warning: the review is saved, but not linked to the request: {problem}")
+    if problem:
+        print(f"warning: the review is saved, but not linked to the request: {problem}")
     print_change(about)
     print_coverage(covered, [files[p] for p in changed])
     for note in notes:
@@ -252,25 +258,24 @@ def cmd_repos(args):
 
 
 def cmd_list(args):
-    found, problems = storage.read_all()
-    if not args.all:
-        roots = roots_of(args)
-        root = roots[0]
-        found = [pair for pair in found if pair[0]["root"] in roots]
+    roots = None if args.all else roots_of(args)
+    root = roots and roots[0]
+    found, problems = storage.read_all(roots)
     keys = ("id", "title", "root", "branch", "base", "head", "created", "updated", "diff")
-    archived = {pair[0]["id"] for pair in found if storage.is_archived(pair[0]["id"])}
-    if not args.archived:
-        found = [pair for pair in found if pair[0]["id"] not in archived]
+    hidden = 0
     out = []
-    for review, answers in found:
+    for review, answers, new, archived in found:
+        if archived and not args.archived:
+            hidden += 1
+            continue
         got = feedback.gather(review, answers)
         entry = {k: review[k] for k in keys}
         entry["changed"] = review["coverage"]["changed"]
         entry["inFlows"] = review["coverage"]["inFlows"]
         entry["comments"] = len(got["comments"])
         entry["failedTests"] = len(got["failedTests"])
-        entry["new"] = storage.is_new(review["id"])
-        if review["id"] in archived:
+        entry["new"] = new
+        if archived:
             entry["archived"] = True
         went = [s for s in answers["sends"] if s.get("outcome") != "sending"]
         if went:
@@ -290,25 +295,31 @@ def cmd_list(args):
             f"  ({count(e['comments'], 'comment')}, {count(e['failedTests'], 'failed test')}"
             f"{', archived' if e.get('archived') else ''}){where}"
         )
-    if archived and not args.archived:
-        print(f"{len(archived)} archived, not listed (--archived lists them too)")
+    if hidden:
+        print(f"{hidden} archived, not listed (--archived lists them too)")
     return 0
 
 
+# The rows that come with a review as a page opens it. Larger files are read when they are shown.
+ROWS_BYTES = 8 * 1024 * 1024
+
+
 def cmd_show(args):
-    folder, review, files, answers = storage.read_whole(args.id)
+    if args.rows:
+        return show_open(args.id)
+    review, files, answers = storage.read_whole(args.id)
     if args.source:
         print_json({k: review[k] for k in spec.FIELDS if k in review})
         return 0
     if args.json:
-        print_json({**review, "folder": folder, "files": files, "feedback": answers})
+        print_json({**review, "files": files, "feedback": answers})
         return 0
     got = feedback.gather(review, answers)
     print(f"{review['id']}: {review['title']}")
     if review.get("summary"):
         print(review["summary"])
     print_change(review)
-    print(f"created   {review['created']}\nupdated   {review['updated']}\nfolder    {folder}")
+    print(f"created   {review['created']}\nupdated   {review['updated']}")
     print(
         f"changed lines in a flow: {review['coverage']['inFlows']}/{review['coverage']['changed']}"
     )
@@ -328,11 +339,37 @@ def cmd_show(args):
     return 0
 
 
+def print_lines(lines):
+    """Prints texts that are UTF-8 already, one on each line."""
+    sys.stdout.flush()
+    for line in lines:
+        sys.stdout.buffer.write(line)
+        sys.stdout.buffer.write(b"\n")
+
+
+def show_open(review_id):
+    version, review, files, names, rows = storage.read_open(review_id, ROWS_BYTES)
+    shown = {k: v for k, v in review.items() if k != "session"}
+    head = {"version": version, "review": {**shown, "files": files}, "rows": names}
+    print_lines([storage.dumps(head).encode(), *rows])
+    return 0
+
+
+def cmd_rows(args):
+    print_lines([storage.read_rows(args.id, args.diff, args.name) or b"null"])
+    return 0
+
+
+def cmd_state(args):
+    print_json(storage.state())
+    return 0
+
+
 def cmd_feedback(args):
     if args.send is not None:
         print(sends.text(args.id, args.send), end="")
         return 0
-    _, review, _, answers = storage.read_whole(args.id)
+    review, _, answers = storage.read_whole(args.id)
     found = feedback.gather(review, answers)
     if args.json:
         about = {k: review[k] for k in ("id", "title", "root", "branch", "base", "diff")}
@@ -565,6 +602,22 @@ def parser():
         action="store_true",
         help="print all of it as JSON: the review, its file list and the reviewer's feedback",
     )
+    how.add_argument(
+        "--rows",
+        action="store_true",
+        help="print what a page opens a review with, as lines of JSON: the review with its file list,"
+        ' then the rows of each file its "rows" names',
+    )
+
+    p = command(
+        "rows",
+        cmd_rows,
+        "print the rows of one file of a stored diff, as JSON",
+        "Prints null when\nthe review does not have them any more.",
+    )
+    p.add_argument("id")
+    p.add_argument("diff", help="the diff's id")
+    p.add_argument("name", help='the "rows" of the file in the list that show --json prints')
 
     p = command(
         "feedback",
@@ -657,6 +710,13 @@ def parser():
     p.add_argument("--repo", default=".", help="the workspace's folder (default: this one)")
     p.add_argument("--root", action="append", metavar="REPOSITORY", help=root_help)
     p.add_argument("--json", action="store_true", help="print a JSON list")
+
+    command(
+        "state",
+        cmd_state,
+        "print what tells that the store has changed, as JSON",
+        "For Flow Review's pages.",
+    )
 
     p = command("repos", cmd_repos, "list the repositories of a workspace, as JSON")
     p.add_argument("--repo", default=".", help="the workspace's folder (default: this one)")

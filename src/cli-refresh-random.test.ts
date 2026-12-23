@@ -1,9 +1,9 @@
 // `flow-review refresh` over many random edits, and over a long file.
 import { Repo } from './testenv'
-import { readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { assert, test } from 'orca/testing'
-import { rowsOf, type Row } from './testreview'
+import { rewrite, rowsOf, type Row } from './testreview'
 import { review, text, type Comment } from './testrefresh'
 
 /** Repeatable random numbers. */
@@ -56,7 +56,7 @@ test('through many random edits no comment is lost, and each one placed has its 
         }),
       )
     })
-    writeFileSync(join(t.folder, 'feedback.json'), JSON.stringify({ format: 1, comments }))
+    rewrite(t.store, 'feedback', t.id, { format: 1, comments })
     const sides = (code: Row[]) => [
       code.filter((c) => c[2] !== null).map((c) => c[3]),
       code.filter((c) => c[2] === null).map((c) => c[3]),
@@ -110,7 +110,7 @@ test('a long file with many comments is placed in little time', () => {
     const on = [code[0][2]!, code[1][2]!]
     return { id: `c${i}`, diff, file: 'big.txt', side: 'new', lines: on, code, text: 't' }
   })
-  writeFileSync(join(t.folder, 'feedback.json'), JSON.stringify({ format: 1, comments }))
+  rewrite(t.store, 'feedback', t.id, { format: 1, comments })
   r.write('big.txt', text('top', ...lines))
   const from = Date.now()
   t.refresh()

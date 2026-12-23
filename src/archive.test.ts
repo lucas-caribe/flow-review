@@ -1,13 +1,11 @@
 // Archiving, restoring and deleting through the worker: what the pages read, the watcher and the
 // selection afterwards. A real worker and command over the stand-in Orca.
 import { assert, test } from 'orca/testing'
-import { existsSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
 import { readDocument } from '../ui/session'
 import type { DeletionResult, Listing, StampResult } from './protocol'
 import { COOLDOWN } from './deliver'
 import { chatOf, type StandInChat } from './testorca'
-import { cli, reviewOf, save } from './testreview'
+import { cli, contents, reviewOf, save, show } from './testreview'
 import { NEW, setup, toChat } from './testsend'
 import { TIMING } from './watch'
 
@@ -59,7 +57,10 @@ test('each of archive, restore and delete changes the stamp and the lists', asyn
   await next()
   assert.deepEqual(await t.ids(), { list: [other], archived: [] })
   assert.equal((await t.list({ shown: t.id })).gone, true)
-  assert.deepEqual(readdirSync(join(t.store, 'reviews')), [other])
+  assert.deepEqual(
+    contents(t.store).reviews.map(([id]) => id),
+    [other],
+  )
   await assert.rejects(t.ask('review.delete', t.at), /no review/)
   await t.stop()
 })
@@ -71,7 +72,7 @@ test('a page can change only the reviews of its workspace', async () => {
     await assert.rejects(t.ask(name, { ...elsewhere, archived: true }), /not of the workspace/)
   await assert.rejects(t.ask('review.archive', t.at), /Invalid/)
   await assert.rejects(t.ask('review.delete', { ...t.at, id: '../x' }), /Invalid review id/)
-  assert.ok(existsSync(join(t.store, 'reviews', t.id, 'review.json')))
+  assert.equal(show(t.store, t.id).id, t.id)
   await t.stop()
 })
 

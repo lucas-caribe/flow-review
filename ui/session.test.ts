@@ -1,10 +1,8 @@
 // How the tab follows a workspace's reviews (ui/session.ts), on the real worker and command.
 import { Repo, temp } from '../src/testenv'
-import { rmSync } from 'node:fs'
-import { join } from 'node:path'
 import { assert, mockHost, mountWorker, test } from 'orca/testing'
 import type { Row } from '../src/protocol'
-import { reviewOf, rowsOf, save } from '../src/testreview'
+import { cli, inStore, reviewOf, rowsOf, save } from '../src/testreview'
 import * as main from '../src/worker'
 import { keepPlace, viewsOf } from './model'
 import type { StampResult } from '../src/protocol'
@@ -13,7 +11,7 @@ import { createSession, patient, readDocument, STALE, type Ask, type State } fro
 async function following() {
   const store = temp()
   process.env.FLOW_REVIEW_HOME = store
-  const worker = await mountWorker(main, { host: mockHost() })
+  let worker = await mountWorker(main, { host: mockHost() })
   const repo = new Repo().write('a.txt', 'one\n').write('b.txt', 'one\n')
   repo.commit()
   repo.write('a.txt', 'two\n').write('b.txt', 'two\n')
@@ -34,7 +32,23 @@ async function following() {
       }
     },
   })
-  return { store, worker, repo, session, seen, asked }
+  return {
+    store,
+    repo,
+    session,
+    seen,
+    asked,
+    /** The worker as it is now. */
+    worker: {
+      request: (name: string, input: never) => worker.request(name, input),
+      deactivate: () => worker.deactivate(),
+    },
+    /** Another worker takes over, which has read nothing yet. */
+    async restart() {
+      await worker.deactivate()
+      worker = await mountWorker(main, { host: mockHost() })
+    },
+  }
 }
 const twoSteps = (title: string, extra: object[] = []) => ({
   title,
@@ -124,7 +138,7 @@ test('a store that did not change costs one small request and draws nothing', as
 })
 
 test('rows an update removed bring the new review instead', async () => {
-  const { store, worker, repo, session } = await following()
+  const { store, worker, repo, session, restart } = await following()
   const id = save(store, repo.dir, twoSteps('First'))
   await session.poll()
   const file = session.state.review!.files[0]
@@ -132,14 +146,16 @@ test('rows an update removed bring the new review instead', async () => {
   save(store, repo.dir, twoSteps('Between'), '--update', id)
   repo.write('a.txt', 'three\n\n')
   save(store, repo.dir, twoSteps('Updated'), '--update', id)
+  await restart()
   await assert.rejects(session.rows(file), (e) => (e as Error).message === STALE)
   assert.equal(session.state.review?.title, 'Updated')
   const now = session.state.review!.files[0]
   assert.equal((await session.rows(now)).at(-2)![3], 'three')
 
-  rmSync(join(store, 'reviews', id, 'diffs', session.state.review!.diff, 'files'), {
-    recursive: true,
-  })
+  repo.write('b.txt', 'four\n')
+  save(store, repo.dir, twoSteps('Without its code'), '--update', id)
+  inStore(store, 'with storage.writing(): storage.execute("DELETE FROM diff_rows")')
+  await session.poll()
   await assert.rejects(
     session.rows(session.state.review!.files[1]),
     /stored code of b\.txt is missing/,
@@ -219,7 +235,7 @@ test('a pick from the list reads only the review, and the list when that review 
   await session.load(first)
   assert.equal(session.state.review?.title, 'First')
   assert.deepEqual(asked, ['review.show'])
-  rmSync(join(store, 'reviews', second), { recursive: true })
+  assert.equal(cli(store, ['user-delete', second]).code, 0)
   await session.load(second)
   assert.deepEqual([session.state.review?.title, session.state.error], ['First', null])
   assert.deepEqual(

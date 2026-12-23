@@ -1,11 +1,11 @@
-// Reads the review store for the pages. The `flow-review` command answers what it can (docs/store.md,
-// "Reading"); the rows of a file, which never change, are read from the store directly. Every
-// document goes to the page in parts under Orca's 1 MiB cap on an answer.
+// Reads the review store for the pages, all of it through the `flow-review` command (docs/store.md,
+// "Reading"). What was read is kept while the store does not change, which the database file tells
+// without a run of the command ("Noticing a change"). Every document goes to the page in parts under
+// Orca's 1 MiB cap on an answer.
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { constants, existsSync } from 'node:fs'
-import { open, readdir, realpath, stat } from 'node:fs/promises'
-import { isAbsolute, join, sep } from 'node:path'
+import { open } from 'node:fs/promises'
+import { isAbsolute } from 'node:path'
 import { promisify } from 'node:util'
 import { withoutSession } from './env'
 import type {
@@ -34,12 +34,16 @@ const CLI_TIMEOUT_MS = 45_000
 export const REPOS_MS = 30_000
 /** Workspaces whose repositories are kept. */
 const WORKSPACES = 50
-/** Documents of several parts kept for the parts still to come. */
+/** Documents of several parts kept for the parts still to come, and reviews kept as they were read. */
 const KEPT = 4
+/** The bytes of rows kept. Rows of a diff never change. */
+const ROWS_BYTES = 64 * 1024 * 1024
 
 const REVIEW_ID = /^[0-9]{8}-[0-9a-f]{6}$/
 const DIFF_ID = /^[0-9a-f]{16}$/
 const ROWS_NAME = /^files\/[0-9]{5,9}\.json$/
+/** What the command prints for rows the store does not have. */
+const NO_ROWS = Buffer.from('null')
 
 /** An error with a code that reaches the page. */
 export const refuse = (message: string, code = 'invalid_params'): Error =>
@@ -62,24 +66,63 @@ function partOf(input: unknown): number {
   return part
 }
 
-/** `cli` is the bundled command; `store` answers the store's folder. */
-export function createReads(cli: string, store: () => string) {
+/** What `flow-review state` answers: `stamp` changes with the reviews and the requests, `notes` with
+ * the feedback, and a review's `version` with the review. */
+type State = {
+  database: string
+  stamp: string
+  notes: string
+  reviews: { id: string; version: string; archived: boolean }[]
+}
+
+/** What the database file looks like. SQLite counts its commits in bytes 24 to 27. A commit that was
+ * cut short is rolled back, count included, so the count alone can come back: the file's time and its
+ * identity tell those apart. Null when the file cannot be read, and '' when there is none. */
+async function markOf(path: string): Promise<string | null> {
+  try {
+    const file = await open(path)
+    try {
+      const count = Buffer.alloc(4)
+      await file.read(count, 0, 4, 24)
+      const { ino, size, mtimeNs } = await file.stat({ bigint: true })
+      return `${ino} ${size} ${mtimeNs} ${count.toString('hex')}`
+    } finally {
+      await file.close()
+    }
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === 'ENOENT' ? '' : null
+  }
+}
+
+/** `cli` is the bundled command. */
+export function createReads(cli: string) {
   const kept = new Map<string, Buffer>()
   const looking = new Map<string, Promise<boolean>>()
-  /** The last reviews read, each with the stamp of its file, and each workspace's last listing with
-   * the reviews the store held: the tab opens on what the sidebar has just read. */
-  const shows = new Map<string, { stamp: string; review: Promise<Review> }>()
+  /** The last reviews read, each with its version, and each workspace's last listing with the reviews
+   * the store held: the tab opens on what the sidebar has just read. */
+  const shows = new Map<string, { version: string; review: Review }>()
   const listings = new Map<string, { reviews: string; listing: Listing }>()
+  /** Rows by review, diff and name, as the JSON a page gets. */
+  const rowsKept = new Map<string, Buffer>()
+  /** Where the database is, as the command says. */
+  let database: string | null = null
+  /** The last state read, and the one that stands while the file has the mark `at`. */
+  let known: State | null = null
+  let last: { at: string; state: State } | null = null
+  /** Runs under way, each with the mark the file had before it started. */
+  const running = new Map<string, { at: string | null; got: Promise<unknown> }>()
+  const removed = new Set<string>()
 
-  async function command(
+  async function output(
     args: string[],
     input?: string,
-  ): Promise<{ stdout: string; stderr: string }> {
+  ): Promise<{ stdout: Buffer; stderr: Buffer }> {
     try {
       const running = run('python3', ['-I', cli, ...args], {
         env: withoutSession(),
         timeout: CLI_TIMEOUT_MS,
         maxBuffer: 512 * 1024 * 1024,
+        encoding: 'buffer',
       })
       if (input !== undefined) {
         // A command that ended before it read the change says why on stderr.
@@ -88,7 +131,7 @@ export function createReads(cli: string, store: () => string) {
       }
       return await running
     } catch (raw) {
-      const e = raw as Error & { code?: unknown; stderr?: string; killed?: boolean }
+      const e = raw as Error & { code?: unknown; stderr?: Buffer; killed?: boolean }
       if (e.code === 'ENOENT') throw new Error('Flow Review needs python3 on PATH', { cause: raw })
       const said = String(e.stderr ?? '')
         .trim()
@@ -99,6 +142,43 @@ export function createReads(cli: string, store: () => string) {
       )
     }
   }
+
+  async function command(
+    args: string[],
+    input?: string,
+  ): Promise<{ stdout: string; stderr: string }> {
+    const { stdout, stderr } = await output(args, input)
+    return { stdout: stdout.toString('utf8'), stderr: stderr.toString('utf8') }
+  }
+
+  const mark = async () => (database === null ? null : markOf(database))
+
+  /** Runs `read`, or shares the run of that name under way: only when the store has not changed since
+   * that one started, so its answer is not older than the question. */
+  async function shared<T>(name: string, read: (at: string | null) => Promise<T>): Promise<T> {
+    const at = await mark()
+    const have = running.get(name)
+    if (have && at !== null && have.at === at) return have.got as Promise<T>
+    const got = read(at).finally(() => running.get(name)?.got === got && running.delete(name))
+    running.set(name, { at, got })
+    return got
+  }
+
+  /** The state of the store. The command is asked only when the file has changed since the last time.
+   * The mark is read before the state, so a change between the two is seen the next time. */
+  async function look(): Promise<State> {
+    const at = await mark()
+    if (at !== null && last?.at === at) return last.state
+    return shared('state', async (before) => {
+      const state = JSON.parse((await command(['state'])).stdout) as State
+      database = state.database
+      known = state
+      if (before !== null) last = { at: before, state }
+      return state
+    })
+  }
+  const has = (state: State | null, id: string) =>
+    !removed.has(id) && !!state?.reviews.some((r) => r.id === id)
 
   /** Part `part` of the document `read` answers. Part 0 reads it now; the parts after it come from
    * the document part 0 was cut from, which `version` names. */
@@ -124,27 +204,53 @@ export function createReads(cli: string, store: () => string) {
     return { version: version as string, parts, data }
   }
 
-  /** The review and its file list, of the same moment. */
-  async function show(id: string): Promise<Review> {
-    const { stdout } = await command(['show', id, '--json'])
-    const { feedback: _f, folder: _d, session: _s, ...review } = JSON.parse(stdout)
-    return review
+  function keepRows(key: string, rows: Buffer): Buffer {
+    rowsKept.delete(key)
+    rowsKept.set(key, rows)
+    let bytes = 0
+    for (const one of rowsKept.values()) bytes += one.length
+    for (const [old, one] of rowsKept) {
+      if (bytes <= ROWS_BYTES || old === key) break
+      rowsKept.delete(old)
+      bytes -= one.length
+    }
+    return rows
   }
+  const rowsKey = (id: string, diff: string, name: string) => `${id} ${diff} ${name}`
 
-  /** The review as `show` answers it, read again only when its file changed. */
+  /** Reads a review with its file list, and keeps the rows that come with it. */
+  const opened = (id: string): Promise<Review> =>
+    shared(`show ${id}`, async () => {
+      const { stdout } = await output(['show', id, '--rows'])
+      let from = 0
+      const line = () => {
+        const end = stdout.indexOf(10, from)
+        const text = stdout.subarray(from, end)
+        from = end + 1
+        return text
+      }
+      const head = JSON.parse(line().toString('utf8')) as {
+        version: string
+        review: Review
+        rows: string[]
+      }
+      const { version, review } = head
+      // Copies, so that what is kept does not hold the whole answer.
+      for (const name of head.rows) keepRows(rowsKey(id, review.diff, name), Buffer.from(line()))
+      shows.delete(id)
+      shows.set(id, { version, review })
+      for (const old of shows.keys()) if (shows.size > KEPT) shows.delete(old)
+      return review
+    })
+
+  /** The review with its file list, read again only when it changed. */
   async function current(id: string): Promise<Review> {
-    const path = join(store(), 'reviews', id, 'review.json')
-    const at = await stat(path, { bigint: true }).catch(() => null)
-    if (!at) return show(id)
-    const stamp = `${path} ${at.ino} ${at.mtimeNs} ${at.size}`
-    const have = shows.get(id)
-    if (have?.stamp === stamp) return have.review
-    const review = show(id)
-    shows.delete(id)
-    shows.set(id, { stamp, review })
-    for (const old of shows.keys()) if (shows.size > KEPT) shows.delete(old)
-    review.catch(() => shows.get(id)?.review === review && shows.delete(id))
-    return review
+    if (shows.has(id)) {
+      const { reviews } = await look()
+      const have = shows.get(id)
+      if (have && reviews.some((r) => r.id === id && r.version === have.version)) return have.review
+    }
+    return opened(id)
   }
 
   /** What sending needs to know of a review: its workspace, who wrote it, what was sent and what the
@@ -161,31 +267,8 @@ export function createReads(cli: string, store: () => string) {
     return { root, session, sends: feedback.sends, feedback }
   }
 
-  const namesIn = async (folder: string): Promise<string[]> => {
-    try {
-      return (await readdir(folder)).sort()
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return []
-      throw e
-    }
-  }
-
-  /** A hash that changes when one of the files `names` of any review does, or one of `others`. */
-  async function stampOf(names: string[], others: string[] = []): Promise<string> {
-    const folder = join(store(), 'reviews')
-    const paths = (await namesIn(folder))
-      .filter((n) => REVIEW_ID.test(n))
-      .flatMap((id) => names.map((name) => join(folder, id, name)))
-    for (const dir of others)
-      paths.push(...(await namesIn(join(store(), dir))).map((n) => join(store(), dir, n)))
-    if (!paths.length) return ''
-    const hash = createHash('sha256')
-    for (const path of paths) {
-      const at = await stat(path, { bigint: true }).catch(() => null)
-      hash.update(`${path} ${at?.ino} ${at?.mtimeNs} ${at?.size}\n`)
-    }
-    return hash.digest('hex').slice(0, 32)
-  }
+  /** The reviews the store holds, as one text. */
+  const idsIn = (state: State) => state.reviews.map((r) => r.id).join()
 
   const found = new Map<string, { at: number; reviews: string; repos: Repo[] }>()
 
@@ -193,7 +276,7 @@ export function createReads(cli: string, store: () => string) {
    * REPOS_MS, and searched again before that when `fresh` asks or a review came or went: one may be
    * of a repository that was not there. */
   async function repos(root: string, fresh = false): Promise<Repo[]> {
-    const reviews = (await namesIn(join(store(), 'reviews'))).join()
+    const reviews = idsIn(await look())
     const have = found.get(root)
     if (!fresh && have && have.reviews === reviews && Date.now() - have.at < REPOS_MS)
       return have.repos
@@ -213,8 +296,7 @@ export function createReads(cli: string, store: () => string) {
 
   /** The reviews and the waiting requests of the workspace at `root`: those of its repositories. */
   async function listed(root: string, recent = false): Promise<Listing> {
-    const names = (await namesIn(join(store(), 'reviews'))).join()
-    const reviews = `${store()} ${names} ${await stampOf(['archived'])}`
+    const reviews = (await look()).reviews.map((r) => `${r.id} ${r.archived}`).join()
     const have = listings.get(root)
     if (recent && have?.reviews === reviews) return have.listing
     const all = await repos(root)
@@ -246,26 +328,26 @@ export function createReads(cli: string, store: () => string) {
   }
 
   return {
-    show,
-
-    /** A value that changes when a review is saved, updated, archived, restored or deleted. Each save
-     * replaces review.json with a new file. */
-    stamp: () => stampOf(['review.json', 'unseen', 'archived'], ['requests']),
-    /** The same for what the reviewer added: each change replaces feedback.json. */
-    notes: () => stampOf(['feedback.json']),
+    look,
+    /** The review with its file list, of the same moment. */
+    show: current,
 
     listed,
     repos,
     holds,
     /** Whether the store has the review. */
-    exists: (id: string): boolean => existsSync(join(store(), 'reviews', id)),
+    exists: async (id: string): Promise<boolean> => has(await look(), id),
+    /** Whether it had it when it was last looked at. */
+    had: (id: string): boolean => has(known, id),
     async archive(id: string, archived: boolean): Promise<void> {
       await command([archived ? 'archive' : 'restore', id])
     },
     /** Deletes a review for good, for the user alone (docs/store.md, "Deleting"). */
     async remove(id: string): Promise<void> {
       await command(['user-delete', id])
+      removed.add(id)
       shows.delete(id)
+      for (const key of rowsKept.keys()) if (key.startsWith(`${id} `)) rowsKept.delete(key)
     },
     async markSeen(id: string): Promise<void> {
       await command(['seen', id])
@@ -346,7 +428,7 @@ export function createReads(cli: string, store: () => string) {
       if (shown !== undefined) reviewId(shown)
       return cut(`list ${root}`, input, async (): Promise<Listing> => {
         const listing = await listed(root, field(input, 'recent') === true)
-        const here = shown === undefined || existsSync(join(store(), 'reviews', String(shown)))
+        const here = shown === undefined || has(await look(), String(shown))
         return here ? listing : { ...listing, gone: true }
       })
     },
@@ -356,38 +438,24 @@ export function createReads(cli: string, store: () => string) {
       return cut(`show ${id}`, input, () => current(id))
     },
 
-    /** Part of a rows file, by its bytes: the file is immutable, so nothing is kept. */
+    /** Part of a file's rows, by their bytes. The diff's id is their version: they never change. */
     async rows(input: unknown): Promise<Part> {
       const id = reviewId(field(input, 'id'))
       const diff = matching(field(input, 'diff'), DIFF_ID, 'diff id')
-      const name = matching(field(input, 'rows'), ROWS_NAME, 'rows file')
+      const name = matching(field(input, 'rows'), ROWS_NAME, 'rows name')
       const part = partOf(input)
-      const folder = join(store(), 'reviews', id, 'diffs', diff)
-      try {
-        const real = await realpath(join(folder, name))
-        if (!real.startsWith((await realpath(join(store(), 'reviews'))) + sep))
-          throw refuse('That is not a file of the store')
-        const file = await open(real, constants.O_RDONLY | constants.O_NOFOLLOW)
-        try {
-          const { size } = await file.stat()
-          const parts = Math.max(1, Math.ceil(size / PART_BYTES))
-          if (part >= parts) throw refuse('Invalid part')
-          const start = part * PART_BYTES
-          const bytes = Buffer.alloc(Math.min(PART_BYTES, size - start))
-          let got = 0
-          while (got < bytes.length) {
-            const { bytesRead } = await file.read(bytes, got, bytes.length - got, start + got)
-            if (!bytesRead) throw gone()
-            got += bytesRead
-          }
-          return { version: diff, parts, data: bytes.toString('base64') }
-        } finally {
-          await file.close()
-        }
-      } catch (e) {
-        if ((e as NodeJS.ErrnoException).code === 'ENOENT') throw gone()
-        throw e
+      const key = rowsKey(id, diff, name)
+      let rows = rowsKept.get(key)
+      if (!rows) {
+        const { stdout } = await shared(key, () => output(['rows', id, diff, name]))
+        rows = stdout.subarray(0, -1)
+        if (rows.equals(NO_ROWS)) throw gone()
       }
+      keepRows(key, rows)
+      const parts = Math.ceil(rows.length / PART_BYTES)
+      if (part >= parts) throw refuse('Invalid part')
+      const data = rows.subarray(part * PART_BYTES, (part + 1) * PART_BYTES).toString('base64')
+      return { version: diff, parts, data }
     },
   }
 }

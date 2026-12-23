@@ -1,6 +1,6 @@
 """The diffs the store keeps, as `core.placing` looks in them."""
 
-import os
+import json
 
 from core import placing
 
@@ -8,31 +8,38 @@ from . import storage
 
 
 class Stored(placing.Diff):
-    """A diff of the store. Its rows are read when they are asked for."""
+    """A diff of a review in the store. Its rows are read when they are asked for."""
 
-    def __init__(self, folder, diff_id):
+    def __init__(self, review_id, diff_id, files):
+        self.review_id = review_id
         self.id = diff_id
-        self.folder = storage.diff_folder(folder, diff_id)
-        index = storage.read_json(os.path.join(self.folder, "index.json"))
-        super().__init__({f["path"]: f for f in index["files"]})
+        super().__init__({f["path"]: f for f in files})
         self.read = {}
 
     def rows(self, path):
         if path not in self.read:
             name = self.files[path]["rows"]
-            self.read[path] = storage.read_list(os.path.join(self.folder, name)) if name else []
+            self.read[path] = self.stored(name) if name else []
         return self.read[path]
+
+    def stored(self, name):
+        text = storage.read_rows(self.review_id, self.id, name)
+        if text is None:
+            # An update or a refresh removed the diff meanwhile.
+            raise placing.Again
+        return json.loads(text)
 
     def unchanged(self, path):
         return None
 
 
-def opener(folder):
-    """What answers a diff of the review in `folder` by its id, or None when the store has none."""
+def open_stored(review_id, diff_id):
+    """The review's diff of that id, or None when it has none."""
+    known = isinstance(diff_id, str) and storage.DIFF_ID.fullmatch(diff_id)
+    files = storage.read_files(review_id, diff_id) if known else None
+    return None if files is None else Stored(review_id, diff_id, files)
 
-    def open_diff(diff_id):
-        known = isinstance(diff_id, str) and storage.DIFF_ID.fullmatch(diff_id)
-        there = known and os.path.isdir(storage.diff_folder(folder, diff_id))
-        return Stored(folder, diff_id) if there else None
 
-    return open_diff
+def opener(review_id):
+    """What answers a diff of the review by its id, or None."""
+    return lambda diff_id: open_stored(review_id, diff_id)

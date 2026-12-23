@@ -1,10 +1,8 @@
-// `flow-review feedback`: the reviewer's comments and failed tests, from a feedback.json written in
-// the format docs/store.md describes.
+// `flow-review feedback`: the reviewer's comments and failed tests, from feedback in the format
+// docs/store.md describes.
 import { Repo, temp } from './testenv'
-import { writeFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { assert, test } from 'orca/testing'
-import { cli, reviewOf, save, show } from './testreview'
+import { cli, reviewOf, rewrite, save, show } from './testreview'
 
 function reviewed() {
   const r = new Repo()
@@ -22,9 +20,8 @@ function reviewed() {
       ],
     }),
   )
-  const { folder, diff } = show(store, id)
-  const write = (feedback: object) =>
-    writeFileSync(join(folder, 'feedback.json'), JSON.stringify({ format: 1, ...feedback }))
+  const { diff } = show(store, id)
+  const write = (feedback: object) => rewrite(store, 'feedback', id, { format: 1, ...feedback })
   return { r, store, id, diff, write }
 }
 
@@ -122,12 +119,12 @@ test('a comment on many lines arrives whole', () => {
   assert.ok(out.includes('\nBelow: 1 comment.\n'), out)
 })
 
-test('a malformed feedback.json is named, and an update still leaves it alone', () => {
+test('malformed feedback is named, and an update still leaves it alone', () => {
   const { r, store, id, write } = reviewed()
   write({ comments: [{ id: 'c' }] })
   let done = cli(store, ['feedback', id])
   assert.equal(done.code, 1)
-  assert.match(done.err, /feedback\.json: comment number 1 is malformed/)
+  assert.match(done.err, /the feedback of review \S+: comment number 1 is malformed/)
   r.write('a.py', 'changed\n')
   save(store, r.dir, reviewOf([{ file: 'a.py', lines: [1, 1] }]), '--update', id)
   done = cli(store, ['feedback', id])

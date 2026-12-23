@@ -18,12 +18,12 @@ alone.
 |---|---|
 | `orca-plugin.json` | The manifest: the sidebar panel, the custom editor for files named `Flow Review`, the capabilities. |
 | `core/` | What a review is, whatever keeps or shows it: `gitdiff.py` reads the change, `repos.py` finds the repositories of a workspace, `spec.py` checks the review, `coverage.py` its references, `placing.py` finds comments, refs and marks in a later diff, `matching.py` finds lines in another version of a text, `classes.py` works out the classes and functions of a change and how they connect (no page shows it yet), `feedback.py` turns the reviewer's part into a prompt. It imports nothing of the other folders and names no frontend. |
-| `store/` | What is kept, and each change to it: `storage.py` the store, `diffs.py` its diffs as `placing.py` reads them, `refresh.py` brings a review to the present code, `answers.py` changes the reviewer's part, `sends.py` keeps what went to an agent, `requests.py` the requests for new reviews, `launcher.py` names the command as an agent types it. It imports `core`. |
+| `store/` | What is kept, and each change to it: `storage.py` the SQLite database and all that opens it, `diffs.py` its diffs as `placing.py` reads them, `refresh.py` brings a review to the present code, `answers.py` changes the reviewer's part, `sends.py` keeps what went to an agent, `requests.py` the requests for new reviews, `launcher.py` names the command as an agent types it. It imports `core`. |
 | `guide/` | The guide agents follow: `writing.txt`, how to write a review, the same for every frontend; `orca.txt`, the parts that depend on Orca (intro, handing over, updating, comments, archive); `request.txt`, what a request asks. |
 | `cli/` | The `flow-review` command over those: the entry point `flow-review`, `main.py` the commands, `session.py` the Orca session it runs in. All four are Python 3.9 or later, standard library only; `src/layers.test.ts` checks who imports whom. |
-| `docs/store.md` | The review's JSON and the store's files: the contract between the command, the worker, the tab and the skill. A change to either goes in both. |
+| `docs/store.md` | The review's JSON and the store's database: the contract between the command, the worker, the tab and the skill. A change to either goes in both. |
 | `src/worker.ts` | The worker: writes the launcher when it starts, and answers the pages' requests: `review.here` names the focused workspace's root, `review.openTab` writes the tab's placeholder and opens it, `review.openPanel` shows the sidebar panel, `review.choose`, `review.reveal` and `review.seen` share the selection, `review.view` keeps whether the sidebar shows its list, the archive or a review, `review.stamp`, `review.list`, `review.show`, `review.rows` and `review.feedback` read the store, `review.answer` saves one change of the reviewer's, `review.changed` asks whether the code differs from the review's, `review.refresh` loads the present code, `review.place` finds a draft's lines in it, `review.sendPreview`, `review.targets`, `review.setSurface` and `review.send` send the comments to an agent, `review.agent` and `review.showAgent` follow that agent, `review.agents` and `review.setAgents` read and turn the skill for agents, `review.draft`, `review.branches`, `review.compare`, `review.newTargets`, `review.request` and `review.dismiss` ask an agent for a new review, `review.board` answers the agents' states for the list, `review.markSeen` takes a review's New mark, `review.archive` archives or restores a review, `review.deletion` says what goes with one and whether an agent is at work on it, `review.delete` deletes it, `review.openFile` opens a file in Orca. It runs in Node with the user's access. |
-| `src/reviews.ts` | Reads the store for the tab, through the command and from the rows' files, and cuts each answer into parts under Orca's 1 MiB cap. |
+| `src/reviews.ts` | Reads the store for the pages through the command, keeps what it read while the database file does not change, and cuts each answer into parts under Orca's 1 MiB cap. |
 | `src/shown.ts` | The selection both pages show, one for each workspace root: numbers each choice, posts it as `review.shown`, keeps whether the sidebar showed the list, the archive or a review, drops a deleted review, and knows whether the sidebar is in view. |
 | `src/sends.ts` | Sends the comments of a review: the preview, the record in the store around the send, and the state of the agent it went to. |
 | `src/requests.ts` | New reviews asked for from the sidebar: the request around the send, and the states the list shows. |
@@ -85,6 +85,9 @@ cli/flow-review save review.json           # check and store a review; --update 
 cli/flow-review list | show <id> | feedback <id>   # each takes --json
 cli/flow-review answer <id>                 # one change to the feedback, as JSON on stdin
 cli/flow-review refresh <id> [--check]     # load the present code; --check only says whether it differs
+cli/flow-review show <id> --rows           # what a page opens a review with: the review, then rows, as lines of JSON
+cli/flow-review rows <id> <diff> <name>    # the rows of one file of a stored diff
+cli/flow-review state                      # what tells that the store has changed
 cli/flow-review send <id> --preview        # what a send to an agent would hold; without it, one step of a send on stdin
 cli/flow-review feedback <id> --send <send id>   # the text of one send
 cli/flow-review place <id>                 # where rows of an earlier diff are now, as JSON on stdin
@@ -98,12 +101,20 @@ cli/flow-review archive <id> | restore <id>    # out of the list, and back; list
 ```
 
 `-h` holds the JSON format, and `show <id> --source` prints a review as `save` takes it. The store is `~/.local/share/flow-review`; set `FLOW_REVIEW_HOME` to a
-temporary folder when trying things out.
+temporary folder when trying things out. The command keeps its compiled Python in `~/.cache/flow-review` (or under
+`XDG_CACHE_HOME`), never in the plugin's folder.
 
 ## Conventions
 
 - No dashes in prose (em or en); use a comma, colon, parentheses or a new sentence.
 - Tests use temporary folders and a stand-in host, never a real workspace.
+- Only `store/storage.py` opens the database, and nothing but the launcher builds a path into the store
+  (`src/layers.test.ts`). A test that looks into the database, or breaks it, does so through `inStore` in
+  `src/testreview.ts`.
+- Every change to the store runs inside `storage.writing()`, reads included, and calls `storage.changed` with its kind:
+  the reviews and requests, or the feedback. A read never writes, or every page would ask again.
+- The worker reads the mark of the database file before the state it vouches for, never after (`look` in
+  `src/reviews.ts`).
 - A page's `root` is the workspace: selection, tab, placeholder, targets and the agent's workspace. A review's `root` is its repository. A check that a review belongs to a page asks `reads.holds`, and the worker takes a repository path from a page only when it is one of `reads.repos` ("Repositories of a workspace" in `docs/store.md`). The stamp never searches, a page that asks for a `recent` list takes the last one read, and the list searches only when what was found is old or a review came or went.
 - A command printed for an agent names the repository with `--repo`: the agent works in the workspace's folder.
 - A page asks the worker through `orca.plugin.request`; request and answer types live in `src/protocol.ts`. A request
@@ -240,7 +251,7 @@ Orca asks the user to approve the access first (fingerprints look like `ap1-...`
 
 | Grant | Used for |
 |---|---|
-| `trusted-worker` | The worker runs in Node with the user's access: it writes the tab's placeholder in the focused workspace, and the command's launcher in the review store (`~/.local/share/flow-review/bin`). It writes the skill for agents in the user's skills folders once they turn it on. It reads the store through the command, and runs Orca's command-line tool to open a file at a line, to show the sidebar panel, to list the chats and installed agents, and to hand a prompt to a chat or a new one. |
+| `trusted-worker` | The worker runs in Node with the user's access: it writes the tab's placeholder in the focused workspace, and the command's launcher in the review store (`~/.local/share/flow-review/bin`). The command keeps its compiled Python, and nothing of a review, in `~/.cache/flow-review`. It writes the skill for agents in the user's skills folders once they turn it on. It reads the store through the command, looks at the database file for changes, and runs Orca's command-line tool to open a file at a line, to show the sidebar panel, to list the chats and installed agents, and to hand a prompt to a chat or a new one. |
 | `workspace:read` | `workspace.readContext` and `workspace.list`: the focused workspace and its folder. |
 | `workspace:write` | `editor.open`: opening the review tab on the placeholder. `terminal.focus`: showing the terminal of the agent the comments went to. |
 | `agent:launch` | `agent.launch`: starting a new agent in a terminal with the prompt. |

@@ -1,8 +1,8 @@
 # The review store
 
-Reviews live in one store outside the repositories. The `flow-review` command (`cli/flow-review`) writes it; agents, the plugin's worker and the review tab read it. This page is the contract between them.
+Reviews live in one store outside the repositories. The `flow-review` command (`cli/flow-review`) reads and writes it; agents, the plugin's worker and the review tab go through the command. This page is the contract between them.
 
-The store is `~/.local/share/flow-review`, or the absolute path in `FLOW_REVIEW_HOME`. Folders have mode 0700 and files 0600 (the launcher is 0700).
+The store is `~/.local/share/flow-review`, or the absolute path in `FLOW_REVIEW_HOME`. Its folder has mode 0700 and its files 0600, the database's journal included (the launcher is 0700).
 
 ## The review an agent writes
 
@@ -64,23 +64,27 @@ In a stored review a reference can be outdated: it has a `diff`, the id of the s
 
 ```
 <store>/
-  .lock                            the lock every command takes
-  bin/flow-review                  the launcher, written by the plugin's worker when it starts
-  requests/<request id>.json       a request for a new review (see Requests)
-  reviews/<review id>/
-    review.json                    what the agent wrote, and what it was written against
-    feedback.json                  what the reviewer added
-    unseen                         empty; there until a page has shown the review
-    archived                       empty; there while the review is archived
-    sends/<send id>.md             the text of one send to an agent
-    diffs/<diff id>/
-      index.json                   the changed files, without their code
-      files/00001.json             the rows of one file
+  reviews.db          the SQLite database, with everything of the reviews
+  bin/flow-review     the launcher, written by the plugin's worker when it starts
 ```
 
-A review id is the UTC date and six hex digits (`20260131-3fa9c1`). Names that start with `.new-` or `.tmp-` are unfinished writes: skip them. Every object file has `"format": 1`; refuse a higher number. Times are UTC, as `2026-01-31T09:30:00.000Z`.
+Only `store/storage.py` opens the database. While a write is under way SQLite keeps `reviews.db-journal` beside it. The command makes the store with the first write; reading one that is not there answers that there is nothing.
 
-### review.json
+| Table | Key | Holds |
+| --- | --- | --- |
+| `reviews` | `id` | `body`: the review, as JSON (see [The review](#the-review)). `root` and `updated` are copies of its fields, for lists. `version`: a random value, new with each change of `body`. `unseen`: 1 until a page has shown the review. `archived`: 1 while it is in the archive. |
+| `feedback` | `review` | `body`: what the reviewer added, as JSON (see [The feedback](#the-feedback)). |
+| `sends` | `review`, `id` | `text`: the text of one send to an agent. |
+| `diffs` | `review`, `id` | `files`: the diff's file list, as JSON, without the code. |
+| `diff_rows` | `review`, `diff`, `name` | `body`: the rows of one file, as JSON in UTF-8, compressed with zlib. `size`: its bytes before that. |
+| `requests` | `id` | `body`: a request for a new review, as JSON (see [Requests](#requests)). `root`, `at` and `review` are copies of its fields. |
+| `changes` | `kind` | `value`: a random value, new with each write of that kind (see [Noticing a change](#noticing-a-change)). |
+
+The database's `user_version` is its format, 1. A later one is refused by every command, and nothing is changed. The JSON of a review, a feedback and a request has `"format": 1` too, under the same rule.
+
+A review id is the UTC date and six hex digits (`20260131-3fa9c1`). Times are UTC, as `2026-01-31T09:30:00.000Z`.
+
+### The review
 
 The agent's fields as above, with the defaults filled in (`kind`, `change`, `side`, and empty lists for `built`, `requirements`, `flows`, `refs`, `edges`, `tests`, `covers`, `steps`; `overview` is always there). Other optional fields are absent when unset. And:
 
@@ -97,9 +101,9 @@ The agent's fields as above, with the defaults filled in (`kind`, `change`, `sid
 | `session` | The Orca session `save` ran in. A chat: `{"kind": "chat", "chat": <its id>}`. An agent in a terminal: `{"kind": "terminal", "terminal": <its handle>}`, with `pane` and `worktree` when Orca gives them. Absent when it was saved outside Orca. An update outside Orca keeps the one there, and a refresh never changes it. The worker keeps it from the pages. |
 | `coverage` | `changed`: the number of added and deleted lines. `inFlows`: how many of them a reference takes. `leftOut`: the others, as references. |
 
-### diffs/&lt;diff id&gt;/index.json
+### The file list of a diff
 
-`id`, and `files`, sorted by path. The id is a hash of the content: the same code gives the same id, and a stored diff never changes.
+The files, sorted by path. A diff's id is a hash of the content: the same code gives the same id, and a stored diff never changes.
 
 | Field of a file | Holds |
 | --- | --- |
@@ -109,9 +113,9 @@ The agent's fields as above, with the defaults filled in (`kind`, `change`, `sid
 | `binary` | Whether git treats it as binary. |
 | `noFinalNewline` | The sides (`new`, `old`) whose last line has no newline. |
 | `added`, `removed`, `rowCount` | Numbers of rows. |
-| `rows` | The rows' file, relative to the diff's folder, or null when there are none: a binary or empty file, or one with no changed line that no reference names. |
+| `rows` | The name of its rows (`files/00001.json`), which `flow-review rows` takes, or null when there are none: a binary or empty file, or one with no changed line that no reference names. |
 
-### diffs/&lt;diff id&gt;/files/*.json
+### The rows of a file
 
 A list of rows, `[type, old line, new line, text]`:
 
@@ -121,7 +125,7 @@ A list of rows, `[type, old line, new line, text]`:
 
 The type is `" "`, `"+"` or `"-"`, and the side a line is not on is null. The rows hold the whole file, unchanged lines included, at any length. The text has no newline and keeps a `\r`; bytes that are not UTF-8 become U+FFFD.
 
-### feedback.json
+### The feedback
 
 ```json
 {
@@ -157,9 +161,9 @@ The type is `" "`, `"+"` or `"-"`, and the side a line is not on is null. The ro
 - **reviewed:** by flow id, then step id. A step that is not marked is absent.
 - **overallUpdated:** when the overall note last changed. Empty while it never did.
 - **sends:** what went to an agent, oldest first. See [Sends](#sends).
-- **diff:** on every comment, test and mark, the diff it was made on. An entry is current when it equals the `diff` in `review.json`. A comment that is not current is outdated: its file, lines and code are those of its own diff. A mark that is not current was made on an earlier version of the step.
+- **diff:** on every comment, test and mark, the diff it was made on. An entry is current when it equals the review's `diff`. A comment that is not current is outdated: its file, lines and code are those of its own diff. A mark that is not current was made on an earlier version of the step.
 
-A save creates this file empty. `flow-review answer` writes the reviewer's changes to it, and `flow-review send` the sends; a refresh and an update write only the places of comments and the diffs of marks. Entries can name flows, steps and tests the review does not have any more.
+A save creates it empty. `flow-review answer` writes the reviewer's changes to it, and `flow-review send` the sends; a refresh and an update write only the places of comments and the diffs of marks. Entries can name flows, steps and tests the review does not have any more.
 
 ## Finding the code again
 
@@ -185,7 +189,7 @@ One copy left is no proof: it can be another blank line or brace, or the same ca
 
 A send hands the reviewer's comments, failed tests and overall note to an agent. The prompt the agent gets holds none of them: it names the send, and the agent reads its text with `flow-review feedback <id> --send <send id>`.
 
-The text is stored when the send starts, in `sends/<send id>.md`, and never changes. The command prints it byte for byte, so the agent reads what the preview showed, whatever was edited, removed or refreshed since. A send id is `s-` and 8 to 32 hex digits, made by the plugin's worker.
+The text is stored when the send starts, and never changes. The command prints it byte for byte, so the agent reads what the preview showed, whatever was edited, removed or refreshed since. A send id is `s-` and 8 to 32 hex digits, made by the plugin's worker.
 
 | Field of a send | Holds |
 | --- | --- |
@@ -210,25 +214,21 @@ The prompt goes out between the two, so an agent that reads at once finds the te
 
 ## New reviews and requests
 
-`save` creates `unseen` in the folder of a new review. `flow-review seen <id>`, which the plugin runs once a page has shown the review, removes it. A refresh does not bring it back, nor does an update, unless the review was archived. A review without the file is not new.
+A review is saved as `unseen`. `flow-review seen <id>`, which the plugin runs once a page has shown the review, clears that. A refresh does not bring it back, nor does an update, unless the review was archived.
 
 ## Archiving
 
-`flow-review archive <id>` creates `archived` in the review's folder, and `flow-review restore <id>` removes it. Nothing else changes: an archived review keeps its diff, comments, test results, marks and sends, and every command works on it. `list` leaves archived reviews out and says how many there are; with `--archived` it lists them too.
+`flow-review archive <id>` sets `archived`, and `flow-review restore <id>` clears it. Nothing else changes: an archived review keeps its diff, comments, test results, marks and sends, and every command works on it. `list` leaves archived reviews out and says how many there are; with `--archived` it lists them too.
 
-`save --update` on an archived review removes `archived` and creates `unseen`, so the review is back in the list as a new one. A refresh leaves it in the archive.
+`save --update` on an archived review clears `archived` and sets `unseen`, so the review is back in the list as a new one. A refresh leaves it in the archive.
 
 ## Deleting
 
-Only the user deletes a review, in the sidebar and after a confirmation. The worker then runs `flow-review user-delete <id>`. The command's help, its errors and the guide do not name that step, and it is refused in an agent's session. Under the exclusive lock it:
+Only the user deletes a review, in the sidebar and after a confirmation. The worker then runs `flow-review user-delete <id>`. The command's help, its errors and the guide do not name that step, and it is refused in an agent's session. In one write it removes the review from every table.
 
-1. Checks the id, and refuses when `reviews` or the review's folder is a symlink.
-2. Renames the folder to `.new-<id>-<six hex digits>`, so the review is gone at once.
-3. Removes that folder. A symlink in it is removed, never followed.
+The file keeps its size: SQLite uses the space for what is written later, and bytes of the review can stay in it until then.
 
-A deletion cut short after the rename leaves that folder, which readers skip. The next write that adds or deletes a review removes it.
-
-Files outside the review's folder stay as they are, the text of its requests included.
+The requests stay as they are.
 
 ## Repositories of a workspace
 
@@ -248,7 +248,7 @@ A request is what Flow Review sends an agent to get a new review. Its prompt is 
 | `at` | When it started. |
 | `to` | Who it went to, with the fields of a send's `to`. |
 | `ended` | True once the agent finished its turn and no review was saved. |
-| `review` | The id of the review saved with it. |
+| `review` | The id of the review saved with it. The two are one write. |
 
 `flow-review request` reads one step as JSON from standard input. Every step has `do` and `id`.
 
@@ -265,7 +265,7 @@ The plugin stores the repository picked in the dialog as the request's `root`. T
 
 ## Reading
 
-Use the command when it answers the question:
+Every reader goes through the command:
 
 | Command | Answers |
 | --- | --- |
@@ -275,28 +275,46 @@ Use the command when it answers the question:
 | `flow-review branches --repo <folder>` | As JSON: `current` (null on a detached HEAD), `default` (what `origin/HEAD` names, else `main` or `master`) and `branches`, the default first, then by last commit: the local ones, and each remote one unless the local branch of its name is at the same commit, 500 at most. For the default, `origin/<name>` is picked over the local branch when that one is behind it, has diverged from it or does not exist. |
 | `flow-review compare --repo <folder> --base <base>` | As JSON: `files`, how many files a review against that base would hold. |
 | `flow-review show <id> --source` | The agent's fields alone, as `save` takes them, to edit and save with `--update`. |
-| `flow-review show <id> --json` | `review.json`, with `folder` (the review's folder), `files` (from `index.json`) and `feedback`. |
+| `flow-review show <id> --json` | The review, with `files` (its diff's file list) and `feedback`. |
+| `flow-review show <id> --rows` | What a page opens a review with, as lines of JSON. The first has `version`, `review` (with `files`, without `feedback` and `session`) and `rows`: names of rows. Then the rows of each of those names, one line each: first the files of the flows, then the others, as many as fit in 8 MiB. |
+| `flow-review rows <id> <diff> <name>` | The rows of one file of a stored diff, or null when the review does not have them any more. |
+| `flow-review state` | What tells that the store has changed. See [Noticing a change](#noticing-a-change). |
 | `flow-review refresh <id> --check` | Whether a refresh would load other code: `changed` or `same`. |
 | `flow-review place <id>` | Where rows of a stored diff are in the review's: `{diff, file, rows}` on standard input, the same with `code` as the answer, or null. |
 | `flow-review feedback <id> --json` | `overall`, `comments` in file order with `current`, and `failedTests` with the test's fields, `note`, `inReview` and `current`. Without `--json`, the prompt an agent works through. |
 | `flow-review feedback <id> --send <send id>` | The text of one send, as its preview showed it. |
 | `flow-review send <id> --preview` | What a send would hold now, for both scopes. See [Sends](#sends). |
 
-Read a file's rows directly, from `<folder>/diffs/<diff>/<rows>`. Rows of a stored diff never change, so they can be cached by diff id. When the file is gone, a refresh or an update has replaced the diff: run `show` again.
+Rows of a stored diff never change, so they can be kept by review and diff id. When the command answers null for them, a refresh or an update has replaced the diff: run `show` again.
+
+### Noticing a change
+
+`flow-review state` prints one JSON object:
+
+| Field | Holds |
+| --- | --- |
+| `database` | The path of the database. It is there also while there is no such file. |
+| `stamp` | Changes when a review is saved, updated, refreshed, shown for the first time, archived, restored or deleted, and when a request changes. |
+| `notes` | Changes when the feedback of a review does: the reviewer's changes, the sends, and what a refresh or an update moves. |
+| `reviews` | `id`, `version` and `archived` of each review. |
+
+The two values are apart because a page answers them differently: a change of the feedback never makes it read rows, scroll or change the selection. Both are random, so a value never comes back, and empty while there is no database.
+
+A reader that polls does not run the command each time. It takes the path from `state` and looks at the file: SQLite raises the four bytes at 24 with each commit. That count is one for both values, so a change of it says no more than "ask again". It can also repeat, as a commit that was cut short is rolled back with its count, so the reader compares the file's inode, size and modification time with it (`markOf` in `src/reviews.ts`). It reads the file before it runs `state`, never after: a change between the two then shows as one more question, and is not missed.
 
 ## Writing
 
-Only the command writes in `reviews/`.
+Only the command writes in the database.
 
 ### The present code
 
 `flow-review refresh <id>` stores the change as it is now, places what the review holds in it, and says whether anything changed. The commit it compares with is `base.commit` while `base.ref` is `HEAD`, also after the changes were committed; for another `ref` the merge base is worked out again. `save --update` without `--base` picks the commit the same way. A commit or repository that is gone is refused: exit 1, nothing changed.
 
-Git is read before the store is locked. When the review changed meanwhile, the work starts over.
+Git is read before the write starts. When the review changed meanwhile, the work starts over.
 
 ### One change to the feedback
 
-`flow-review answer <id>` reads one JSON object from standard input and applies it to `feedback.json` under the exclusive lock. Each change touches its own entry, so pages and agents writing at once keep each other's. The whole document is never sent back.
+`flow-review answer <id>` reads one JSON object from standard input and applies it to the feedback in one write. Each change touches its own entry, so pages and agents writing at once keep each other's. The whole document is never sent back.
 
 | `do` | Fields | What it does |
 | --- | --- | --- |
@@ -313,12 +331,12 @@ The `id` of a comment is 1 to 64 letters, digits, dots, dashes or underscores, m
 
 A comment or a mark names the diff the reader saw, which need not be the review's current one: it is accepted while that diff is stored. The comment is placed in the current diff as it is added, or stays on its own as outdated.
 
-### How files are written
+### How a write works
 
-A write:
+Each write is one SQLite transaction, which starts by taking the write lock (`BEGIN IMMEDIATE`). It waits up to 30 seconds for another command's write, then gives up with nothing changed. All reads of the write come after the lock, so two writers at once keep each other's changes.
 
-1. Takes an exclusive `flock` on `<store>/.lock` (readers take a shared one) and gives up after 30 seconds.
-2. Writes each file beside its final name, flushes it to disk and renames it into place.
-3. For a new review, builds the whole folder as `.new-<id>` and renames it. For an update or a refresh, puts the new diff in place first, then replaces `feedback.json`, then `review.json`, which names the diff. Each file is whole at any moment, and a reader that takes the lock never sees them between. A write cut short leaves the review on its former diff, with the comments placed in either one, and the next refresh finishes it.
+A command that is killed leaves the review as it was or fully changed: SQLite rolls back what was cut short as the next command opens the database. When a command answers, its write is on disk (`synchronous = EXTRA`).
 
-After an update or a refresh, the diffs that nothing names are removed: neither `diff`, `previous` or a reference in `review.json`, nor an entry of `feedback.json`.
+A read of several parts of a review is a transaction too, so they are of the same moment.
+
+After an update or a refresh, the diffs that nothing names are removed in the same write: neither `diff`, `previous` or a reference of the review, nor an entry of its feedback.

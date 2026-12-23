@@ -23,6 +23,7 @@ for (const name of Object.keys(process.env))
 Object.assign(process.env, {
   HOME: TEST_HOME,
   XDG_CONFIG_HOME: join(TEST_HOME, '.config'),
+  XDG_CACHE_HOME: join(TEST_HOME, '.cache'),
   XDG_DATA_HOME: join(TEST_HOME, '.local', 'share'),
   FLOW_REVIEW_HOME: TEST_STORE,
   GIT_CONFIG_GLOBAL: join(TEST_HOME, '.gitconfig'),

@@ -1,19 +1,8 @@
 // `flow-review archive` and `restore`, the archive in `list`, what an update and a refresh do to an
 // archived review, and the worker's step that deletes one.
 import { CLI, Repo, run, temp } from './testenv'
-import {
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs'
-import { join } from 'node:path'
 import { assert, test } from 'orca/testing'
-import { cli, reviewOf, save, show, tree } from './testreview'
+import { cli, contents, reviewOf, save, show } from './testreview'
 
 const small = reviewOf([{ file: 'a.txt', lines: [1, 1] }], { tests: [{ id: 't1', title: 'T' }] })
 
@@ -41,20 +30,28 @@ function two() {
   })
   ok(['answer', id], { do: 'test', test: 't1', diff, result: 'fail', note: 'No' })
   ok(['answer', id], { do: 'mark', flow: 'f', step: 's', diff })
-  const at = join(store, 'reviews', id)
+  /** What the store holds of the review, and its marks. */
+  const stored = () => contents(store, id)
+  const marks = () => {
+    const [row] = JSON.parse(ok(['list', '--json', '--archived'])).filter(
+      (r: { id: string }) => r.id === id,
+    )
+    return { new: row.new, archived: row.archived ?? false }
+  }
   const list = (...args: string[]) =>
     JSON.parse(ok(['list', '--json', ...args])).map((r: { id: string }) => r.id)
-  return { store, repo, id, other, ok, at, list }
+  return { store, repo, id, other, ok, stored, marks, list }
 }
 const DELETE = 'user-delete'
 
-test('an archived review leaves the list, keeps every file, and comes back as it was', () => {
+test('an archived review leaves the list, keeps every part, and comes back as it was', () => {
   const t = two()
   t.ok(['seen', t.id])
-  const before = tree(t.at)
+  const before = t.stored()
   assert.equal(t.ok(['archive', t.id]), `archived review ${t.id}\n`)
   assert.match(t.ok(['archive', t.id]), /archived already/)
-  assert.deepEqual(tree(t.at), { ...before, archived: '600 ' })
+  assert.deepEqual(t.marks(), { new: false, archived: true })
+  assert.deepEqual({ ...t.stored(), reviews: [] }, { ...before, reviews: [] })
   assert.deepEqual(t.list(), [t.other])
   assert.deepEqual(t.list('--archived').sort(), [t.id, t.other].sort())
   const rows = JSON.parse(t.ok(['list', '--json', '--archived']))
@@ -69,7 +66,7 @@ test('an archived review leaves the list, keeps every file, and comes back as it
   assert.match(t.ok(['list', '--archived']), /1 failed test, archived\)/)
   assert.equal(t.ok(['restore', t.id]), `restored review ${t.id}\n`)
   assert.match(t.ok(['restore', t.id]), /is not archived/)
-  assert.deepEqual(tree(t.at), before)
+  assert.deepEqual(t.stored(), before)
   assert.equal(t.list().length, 2)
   assert.equal(cli(t.store, ['archive', '20200101-000000']).code, 1)
   assert.equal(cli(t.store, ['archive', '../x']).code, 1)
@@ -81,12 +78,10 @@ test('an update brings an archived review back as new, with its feedback; a refr
   t.ok(['archive', t.id])
   t.repo.write('b.txt', 'new\n')
   assert.match(t.ok(['refresh', t.id]), /^refreshed review/)
-  assert.deepEqual(t.list(), [t.other])
-  assert.ok(!existsSync(join(t.at, 'unseen')))
+  assert.deepEqual(t.marks(), { new: false, archived: true })
   const done = t.ok(['save', '-', '--update', t.id], { ...small, title: 'Again' })
   assert.match(done, /it was archived, and is back in the list/)
-  assert.ok(!existsSync(join(t.at, 'archived')))
-  assert.ok(existsSync(join(t.at, 'unseen')))
+  assert.deepEqual(t.marks(), { new: true, archived: false })
   const { title, diff, feedback } = show(t.store, t.id)
   assert.equal(title, 'Again')
   assert.equal(feedback.comments[0].text, 'Why?')
@@ -95,25 +90,32 @@ test('an update brings an archived review back as new, with its feedback; a refr
   // An update of one that is not archived does not make it new.
   t.ok(['seen', t.id])
   assert.ok(!/archived/.test(t.ok(['save', '-', '--update', t.id], small)))
-  assert.ok(!existsSync(join(t.at, 'unseen')))
+  assert.deepEqual(t.marks(), { new: false, archived: false })
 })
 
-test('deleting removes only that review, and what an interrupted one left goes with the next', () => {
+test('deleting removes only that review, and leaves nothing of it in the store', () => {
   const t = two()
-  const outside = temp()
-  writeFileSync(join(outside, 'keep'), 'keep')
-  symlinkSync(outside, join(t.at, 'link'))
-  symlinkSync(join(outside, 'keep'), join(t.at, 'sends'))
-  const reviews = join(t.store, 'reviews')
-  const kept = tree(join(reviews, t.other))
-  const cut = join(reviews, `.new-${t.id}-abcdef`)
-  mkdirSync(cut)
-  writeFileSync(join(cut, 'review.json'), '{}')
-  assert.deepEqual(t.list().sort(), [t.id, t.other].sort())
+  const word = (n: number) => `SECRET${n}word`
+  const secret = { ...small, title: word(1), summary: word(2).repeat(3000) }
+  t.repo.write('b.txt', Array.from({ length: 4000 }, (_, i) => `${word(3)} ${i}\n`).join(''))
+  t.repo.write('c.txt', `${word(3)}\n`)
+  t.ok(['save', '-', '--update', t.id], secret)
+  t.ok(['answer', t.id], { do: 'overall', text: word(4) })
+  const { key } = JSON.parse(t.ok(['send', t.id, '--preview'])).all
+  const to = { kind: 'chat', chat: 'c' }
+  t.ok(['send', t.id], { do: 'start', send: 's-aaaaaaaa', scope: 'all', key, to })
+  // Written over and removed again before the deletion.
+  t.ok(['answer', t.id], { do: 'overall', text: word(5) })
+  t.ok(['answer', t.id], { do: 'overall', text: '' })
+  t.repo.write('b.txt', 'nothing\n').write('c.txt', 'nothing\n')
+  t.ok(['refresh', t.id])
+  const stored = () => JSON.stringify(contents(t.store))
+  assert.ok(stored().includes('SECRET') && stored().includes(t.id))
+  const kept = contents(t.store, t.other)
   assert.equal(t.ok([DELETE, t.id]), '')
-  assert.deepEqual(readdirSync(reviews), [t.other])
-  assert.deepEqual(tree(join(reviews, t.other)), kept)
-  assert.equal(readFileSync(join(outside, 'keep'), 'utf8'), 'keep')
+  assert.ok(!stored().includes('SECRET') && !stored().includes(t.id))
+  assert.deepEqual(contents(t.store, t.other), kept)
+  assert.deepEqual(t.list(), [t.other])
   for (const args of [
     [DELETE, t.id],
     ['show', t.id],
@@ -123,26 +125,9 @@ test('deleting removes only that review, and what an interrupted one left goes w
     assert.match(cli(t.store, args).err, /no review/)
   const late = cli(t.store, ['save', '-', '--update', t.id], small)
   assert.equal(late.code, 1)
-  assert.deepEqual(readdirSync(reviews), [t.other])
-})
-
-test('deleting refuses a symlink in place of a review or of the reviews, and a name that is no id', () => {
-  const t = two()
-  const reviews = join(t.store, 'reviews')
-  const away = join(temp(), 'away')
-  renameSync(t.at, away)
-  symlinkSync(away, t.at)
-  assert.match(cli(t.store, [DELETE, t.id]).err, /is a symlink; nothing was deleted/)
-  assert.ok(lstatSync(t.at).isSymbolicLink())
-  assert.ok(existsSync(join(away, 'review.json')))
-  for (const name of ['..', '.', '', t.other + '/', `../reviews/${t.other}`, '.new-x'])
+  for (const name of ['..', '.', '', `${t.other}/`, `${t.other}\n`, '%', '--all'])
     assert.match(cli(t.store, [DELETE, name]).err, /no review/)
-
-  const moved = join(temp(), 'moved')
-  renameSync(reviews, moved)
-  symlinkSync(moved, reviews)
-  assert.match(cli(t.store, [DELETE, t.other]).err, /is a symlink; nothing was deleted/)
-  assert.ok(existsSync(join(moved, t.other, 'review.json')))
+  assert.deepEqual(t.list(), [t.other])
 })
 
 test('no agent can delete, and nothing an agent reads names the step', () => {
@@ -155,7 +140,7 @@ test('no agent can delete, and nothing an agent reads names the step', () => {
     assert.equal(done.code, 1)
     assert.match(done.err, /only the user/)
   }
-  assert.ok(existsSync(t.at))
+  assert.equal(show(t.store, t.id).id, t.id)
   const said = [
     ['-h'],
     ['archive', '-h'],
@@ -170,5 +155,5 @@ test('no agent can delete, and nothing an agent reads names the step', () => {
     assert.ok(!`${out}${listed}`.includes(DELETE))
   }
   assert.equal(said[3].code, 2)
-  assert.ok(existsSync(t.at))
+  assert.equal(show(t.store, t.id).id, t.id)
 })

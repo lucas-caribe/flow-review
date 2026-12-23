@@ -1,10 +1,20 @@
 // `flow-review refresh`: the steps and marks of a review, the commit it compares with, an update, and a
 // refresh that is cut short or overtaken.
-import { CLI, Repo, run } from './testenv'
-import { existsSync, renameSync, writeFileSync } from 'node:fs'
+import { Repo } from './testenv'
+import { renameSync } from 'node:fs'
 import { join } from 'node:path'
 import { assert, test } from 'orca/testing'
-import { cli, json, reviewOf, rowsOf, save, tree, type Ref } from './testreview'
+import {
+  cli,
+  contents,
+  diffsOf,
+  inPython,
+  reviewOf,
+  rewrite,
+  rowsOf,
+  save,
+  type Ref,
+} from './testreview'
 import { python, review, text, two } from './testrefresh'
 
 test('the steps whose code changed are outdated or lose their mark, and the others keep it', () => {
@@ -51,7 +61,7 @@ test('the steps whose code changed are outdated or lose their mark, and the othe
   t.refresh()
   t.r.write('a.py', two('x = 6'))
   t.refresh()
-  assert.ok(existsSync(join(t.folder, 'diffs', first.diff)))
+  assert.ok(diffsOf(t.store, t.id).includes(first.diff))
   const again = t.now().flows.map(({ id, name, steps }: any) => ({ id, name, steps }))
   save(t.store, t.r.dir, { flows: again }, '--update', t.id)
   assert.ok(!JSON.stringify(t.now().flows).includes('"diff"'))
@@ -80,9 +90,9 @@ test('a second refresh changes nothing, and undoing an edit brings everything ba
   t.r.write('a.py', two('x = 4').replace('\n\n', '\n'))
   t.refresh()
   assert.deepEqual([t.at(c), t.at(blank)], ['outdated', 'outdated'])
-  const files = tree(t.folder)
+  const files = contents(t.store)
   assert.match(t.refresh(), /^nothing changed in review/)
-  assert.deepEqual(tree(t.folder), files)
+  assert.deepEqual(contents(t.store), files)
   // Undone beside another edit, so that the diff is a third one.
   t.r.write('a.py', two('x = 3')).write('other.py', 'more\n')
   t.refresh()
@@ -136,20 +146,22 @@ test('a review against a branch works out where it left it again', () => {
 test('a missing commit or repository refuses the refresh and changes nothing', () => {
   const t = review(python())
   t.comment('a.py', ['+    x = 3'])
-  const file = join(t.folder, 'review.json')
-  const good = json(file)
+  const { files: _files, feedback: _feedback, ...good } = t.now()
   const refused = (said: RegExp) => {
-    const before = tree(t.folder)
+    const before = contents(t.store)
     for (const args of [[], ['--check']]) {
       const done = cli(t.store, ['refresh', t.id, ...args])
       assert.equal(done.code, 1)
       assert.match(done.err, said)
     }
-    assert.deepEqual(tree(t.folder), before)
+    assert.deepEqual(contents(t.store), before)
   }
-  writeFileSync(file, JSON.stringify({ ...good, base: { ref: 'HEAD', commit: '1'.repeat(40) } }))
+  rewrite(t.store, 'reviews', t.id, {
+    ...good,
+    base: { ref: 'HEAD', commit: '1'.repeat(40) },
+  })
   refused(/the commit review .* compares with, 111111111111, is not in .* any more/)
-  writeFileSync(file, JSON.stringify(good))
+  rewrite(t.store, 'reviews', t.id, good)
   renameSync(join(t.r.dir, '.git'), join(t.r.dir, 'git'))
   refused(/is not a repository any more/)
 })
@@ -195,41 +207,6 @@ test('save --update moves comments and marks as a refresh does', () => {
   assert.equal(t.feedback().reviewed.f.s.diff, second)
 })
 
-test('a refresh stopped between two writes is finished by the next one', () => {
-  for (const at of ['feedback.json', 'review.json', 'drop']) {
-    const t = review(python(), [{ file: 'a.py', lines: [2, 2] }])
-    const c = t.comment('a.py', ['+    x = 3'])
-    const lost = t.comment('other.py', ['+changed'])
-    t.answer({ do: 'mark', flow: 'f', step: 's', diff: t.now().diff })
-    t.r.write('a.py', `import os\n${two('x = 3')}`).write('other.py', 'again\n')
-    const script = `
-import os, sys
-sys.path.insert(0, ${JSON.stringify(join(CLI, '../..'))})
-sys.dont_write_bytecode = True
-from store import storage
-from cli.main import main
-real = os.replace
-def stop(a, b):
-    if b.endswith("${at}"):
-        os._exit(9)
-    real(a, b)
-os.replace = stop
-if "${at}" == "drop":
-    storage.drop_diffs = lambda *_: os._exit(9)
-main(["refresh", "${t.id}"])
-`
-    const env = { FLOW_REVIEW_HOME: t.store }
-    assert.equal(run('python3', ['-I', '-c', script], { env }).code, 9)
-    assert.equal(t.feedback().comments.length, 2)
-    assert.equal(t.check(), at === 'drop' ? 'same' : 'changed')
-    t.refresh()
-    assert.deepEqual([t.at(c), t.at(lost)], ['a.py:3-3', 'outdated'], at)
-    assert.equal(t.feedback().reviewed.f.s.diff, t.now().diff, at)
-    const left = Object.keys(tree(t.store)).filter((p) => /\.new-|\.tmp-/.test(p))
-    assert.deepEqual(left, [])
-  }
-})
-
 for (const updated of [false, true])
   test(`a review that changes while git is read is read again${updated ? ', also after an update' : ''}`, () => {
     const t = review(python())
@@ -238,14 +215,12 @@ for (const updated of [false, true])
     // After git was read, a comment comes in that git was not asked about, or an agent's update first.
     const update = JSON.stringify(reviewOf([], { title: 'Updated meanwhile' }))
     const script = `
-import io, json, os, sys
-sys.path.insert(0, ${JSON.stringify(join(CLI, '../..'))})
-sys.dont_write_bytecode = True
+import io
 from store import answers, refresh
 from cli.main import main
 real, done = refresh.read_code, []
-def slow(folder, review):
-    got = real(folder, review)
+def slow(review, stored):
+    got = real(review, stored)
     if not done:
         done.append(1)
         if ${updated ? 'True' : 'False'}:
@@ -257,8 +232,7 @@ def slow(folder, review):
 refresh.read_code = slow
 sys.exit(main(["refresh", "${t.id}"]))
 `
-    const env = { FLOW_REVIEW_HOME: t.store }
-    const ran = run('python3', ['-I', '-c', script], { env })
+    const ran = inPython(t.store, script)
     assert.equal(ran.code, 0, ran.err)
     assert.deepEqual([t.at('c0'), t.at('late')], ['a.py:3-3', 'a.py:4-4'])
     if (updated) assert.equal(t.now().title, 'Updated meanwhile')

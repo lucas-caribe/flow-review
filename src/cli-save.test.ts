@@ -6,7 +6,21 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { assert, test } from 'orca/testing'
-import { cli, json, reviewOf, rowsOf, save, show, tree, type Ref } from './testreview'
+import {
+  cli,
+  contents,
+  diffsOf,
+  inPython,
+  inStore,
+  json,
+  PACKAGES,
+  reviewOf,
+  rewrite,
+  rowsOf,
+  save,
+  show,
+  type Ref,
+} from './testreview'
 
 const EXAMPLE = fileURLToPath(new URL('../example/flows.example.json', import.meta.url))
 const MAKE_DEMO = fileURLToPath(new URL('../example/make-demo.sh', import.meta.url))
@@ -36,8 +50,8 @@ test('the demo is stored, with its coverage and the example without its emoji', 
   assert.ok(!('emoji' in stored.flows[0]))
   // An unchanged file a step points at is stored with its text.
   assert.equal(rowsOf(store, listed.id, 'app/orders/service.py').length, 4)
-  for (const [path, entry] of Object.entries(tree(store)))
-    assert.match(entry, /(\.json|\.lock|unseen)/.test(path) ? /^600/ : /^700$/, path)
+  // The database is all there is.
+  assert.deepEqual(readdirSync(store), ['reviews.db'])
 })
 
 test('a bad reference refuses the save, with every problem and its flow and step named', () => {
@@ -65,7 +79,7 @@ test('a bad reference refuses the save, with every problem and its flow and step
   assert.match(done.err, new RegExp(`nothing was saved, ${cases.length} problems:`))
   for (const [, message] of cases) assert.match(done.err, message)
   assert.equal(done.err.match(/flow f, step s/g)?.length, cases.length)
-  assert.ok(!existsSync(join(store, 'reviews')))
+  assert.ok(!existsSync(store))
 })
 
 test('a malformed review is refused by name, never with a traceback', () => {
@@ -170,8 +184,7 @@ test("an update replaces the agent's part and keeps the reviewer's", () => {
   const test1 = { tests: [{ id: 't1', title: 'Check it' }] }
   const id = save(store, r.dir, reviewOf([third], test1))
   const first = show(store, id)
-  const file = join(first.folder, 'feedback.json')
-  const feedback = JSON.stringify({
+  const feedback = {
     format: 1,
     overall: 'Nearly there',
     comments: [
@@ -187,8 +200,8 @@ test("an update replaces the agent's part and keeps the reviewer's", () => {
     ],
     tests: { t1: { result: 'fail', note: 'broke', title: 'Check it', diff: first.diff } },
     reviewed: { f: { s: { diff: first.diff } } },
-  })
-  writeFileSync(file, feedback)
+  }
+  rewrite(store, 'feedback', id, feedback)
 
   r.write('a.txt', '0\n1\n2\nthree\n4\n5\n')
   const dropped = {
@@ -198,22 +211,19 @@ test("an update replaces the agent's part and keeps the reviewer's", () => {
   assert.equal(save(store, r.dir, dropped, '--update', id), id)
   const second = show(store, id)
   // The comment follows its line; the test's result and the step the review dropped stay as they were.
-  const was = JSON.parse(feedback)
+  const was = structuredClone(feedback)
   Object.assign(was.comments[0], {
     diff: second.diff,
     lines: [4, 4],
     code: [['+', null, 4, 'three']],
   })
-  assert.deepEqual(json(file), { overallUpdated: '', sends: [], ...was })
+  assert.deepEqual(second.feedback, { overallUpdated: '', sends: [], ...was })
   assert.equal(second.title, 'Second')
   assert.equal(second.created, first.created)
   assert.ok(second.updated > first.updated)
   assert.notEqual(second.diff, first.diff)
-  assert.deepEqual(
-    readdirSync(join(first.folder, 'diffs')).sort(),
-    [first.diff, second.diff].sort(),
-  )
-  assert.equal(readdirSync(join(store, 'reviews')).length, 1)
+  assert.deepEqual(diffsOf(store, id), [first.diff, second.diff].sort())
+  assert.equal(contents(store).reviews.length, 1)
 
   // The same code is the same diff; one that nothing names any more goes. The one before the update
   // stays for what is being written on it.
@@ -223,53 +233,23 @@ test("an update replaces the agent's part and keeps the reviewer's", () => {
   const ninth = show(store, id).diff
   r.write('a.txt', '8\n')
   save(store, r.dir, nine, '--update', id)
-  assert.ok(existsSync(join(first.folder, 'diffs', ninth)))
+  assert.ok(diffsOf(store, id).includes(ninth))
   r.write('a.txt', '7\n')
   save(store, r.dir, nine, '--update', id)
-  assert.ok(!existsSync(join(first.folder, 'diffs', ninth)))
+  assert.ok(!diffsOf(store, id).includes(ninth))
   r.write('a.txt', '1\n2\nthree\n4\n5\n')
   save(store, r.dir, reviewOf([third]), '--update', id)
   assert.equal(show(store, id).diff, first.diff)
 })
 
-test('a refused or interrupted update leaves the review whole', () => {
+test('a refused update leaves the review as it was', () => {
   const r = small()
   const store = temp()
   const id = save(store, r.dir, reviewOf([third]))
-  const folder = show(store, id).folder
-  const before = tree(folder)
+  const before = contents(store)
   const bad = reviewOf([{ file: 'a.txt', lines: [80, 90] }])
   assert.equal(cli(store, ['save', '-', '--update', id], bad).code, 1)
-  assert.deepEqual(tree(folder), before)
-
-  // Killed at each rename: before the new diff is in place, and before review.json is replaced.
-  r.write('a.txt', '1\n2\nTHREE\n4\n5\n')
-  const saved = JSON.stringify(reviewOf([third], { title: 'Later' }))
-  for (const at of ['os.rename', 'os.replace']) {
-    const script = `
-import os, sys
-sys.path.insert(0, ${JSON.stringify(join(CLI, '../..'))})
-sys.dont_write_bytecode = True
-from cli.main import main
-real = ${at}
-def stop(a, b):
-    if ${at === 'os.rename' ? 'True' : 'b.endswith("review.json")'}:
-        os._exit(9)
-    real(a, b)
-${at} = stop
-main(["save", "-", "--update", "${id}"])
-`
-    const env = { FLOW_REVIEW_HOME: store }
-    assert.equal(run('python3', ['-I', '-c', script], { input: saved, env }).code, 9)
-    assert.deepEqual(show(store, id).title, 'A change')
-    assert.equal(rowsOf(store, id, 'a.txt')[3][3], 'three')
-  }
-  // The next save removes what those left.
-  save(store, r.dir, reviewOf([third], { title: 'Later' }), '--update', id)
-  assert.equal(show(store, id).title, 'Later')
-  const left = Object.keys(tree(store)).filter((p) => /\.new-|\.tmp-/.test(p))
-  assert.deepEqual(left, [])
-  assert.equal(readdirSync(join(folder, 'diffs')).length, 2)
+  assert.deepEqual(contents(store), before)
 })
 
 test('an update names its review, and keeps to its workspace and base', () => {
@@ -316,41 +296,92 @@ test('list answers the reviews of one workspace, last updated first', () => {
   )
 
   // One unreadable review is named, and the others are still listed.
-  writeFileSync(join(store, 'reviews', one, 'review.json'), '{')
+  rewrite(store, 'reviews', one, '{')
   const done = cli(store, ['list', '--json', '--all'])
   assert.equal(done.code, 0)
   assert.equal(JSON.parse(done.out).length, 2)
   assert.match(done.err, new RegExp(`cannot read .*${one}`))
 })
 
-test('a save waits for the lock another command holds, and saves at once all land', async () => {
+test('a save waits for a write under way, and saves at once all land', async () => {
   const r = small()
-  const store = temp()
-  const holder = spawn('python3', [
-    '-c',
-    'import fcntl,sys,time\nf=open(sys.argv[1],"a")\nfcntl.flock(f,fcntl.LOCK_EX)\nprint("held",flush=True)\ntime.sleep(1)',
-    join(store, '.lock'),
-  ])
+  const store = join(temp(), 'store')
+  // The first saves make the database, all at once.
+  const saves = async (n: number) => {
+    const codes = await Promise.all(
+      Array.from(
+        { length: n },
+        () =>
+          new Promise((resolve) => {
+            const p = spawn(CLI, ['save', '-', '--repo', r.dir], {
+              env: { ...process.env, FLOW_REVIEW_HOME: store },
+            })
+            p.on('close', resolve)
+            p.stdin.end(JSON.stringify(reviewOf([third])))
+          }),
+      ),
+    )
+    assert.deepEqual(
+      codes,
+      codes.map(() => 0),
+    )
+  }
+  await saves(6)
+
+  const holder = spawn(
+    'python3',
+    [
+      '-I',
+      '-c',
+      `${PACKAGES}
+import time
+with storage.writing():
+    storage.changed("reviews")
+    print("held", flush=True)
+    time.sleep(1)
+`,
+    ],
+    { env: { ...process.env, FLOW_REVIEW_HOME: store } },
+  )
   await new Promise((resolve) => holder.stdout.once('data', resolve))
+  // The files SQLite keeps beside the database are the user's alone too.
+  const names = readdirSync(store).sort()
+  assert.deepEqual(names, ['reviews.db', 'reviews.db-journal'])
+  for (const name of names) assert.equal(statSync(join(store, name)).mode & 0o777, 0o600, name)
+  assert.equal(statSync(store).mode & 0o777, 0o700)
   const from = Date.now()
   save(store, r.dir, reviewOf([third]))
   assert.ok(Date.now() - from > 500)
-
-  const codes = await Promise.all(
-    Array.from(
-      { length: 6 },
-      () =>
-        new Promise((resolve) => {
-          const p = spawn(CLI, ['save', '-', '--repo', r.dir], {
-            env: { ...process.env, FLOW_REVIEW_HOME: store },
-          })
-          p.on('close', resolve)
-          p.stdin.end(JSON.stringify(reviewOf([third])))
-        }),
-    ),
-  )
-  assert.deepEqual(codes, [0, 0, 0, 0, 0, 0])
   assert.equal(JSON.parse(cli(store, ['list', '--all', '--json']).out).length, 7)
+})
+
+test('a write that waited too long says so, and changes nothing', () => {
+  const r = small()
+  const store = temp()
+  const id = save(store, r.dir, reviewOf([third]))
+  const before = contents(store)
+  const done = inPython(
+    store,
+    `
+import sqlite3
+from cli.main import main
+storage.LOCK_WAIT = 0.1
+other = sqlite3.connect(storage.database(), isolation_level=None)
+other.execute("BEGIN IMMEDIATE")
+sys.exit(main(["archive", "${id}"]))
+`,
+  )
+  assert.equal(done.code, 1)
+  assert.match(done.err, /another command held the store for 0\.1s; nothing was changed, try again/)
+  assert.deepEqual(contents(store), before)
+})
+
+test('a file that is no database is named, never with a traceback', () => {
+  const store = temp()
+  writeFileSync(join(store, 'reviews.db'), 'not a database, but long enough to be read as one')
+  const done = cli(store, ['list', '--all'])
+  assert.equal(done.code, 1)
+  assert.match(done.err, /^flow-review: cannot use \S+reviews\.db: .*not a database/)
 })
 
 test('a relative FLOW_REVIEW_HOME and a later format are refused', () => {
@@ -360,11 +391,29 @@ test('a relative FLOW_REVIEW_HOME and a later format are refused', () => {
   assert.match(done.err, /must be an absolute path/)
   const store = temp()
   const id = save(store, r.dir, reviewOf([third]))
-  const file = join(store, 'reviews', id, 'review.json')
-  writeFileSync(file, JSON.stringify({ ...json(file), format: 2 }))
-  done = cli(store, ['show', id])
-  assert.equal(done.code, 1)
-  assert.match(done.err, /later format \(2\); update the plugin/)
+  const before = contents(store)
+  inStore(store, 'storage.connect().execute("PRAGMA user_version = 2")')
+  const review = JSON.stringify(reviewOf([third]))
+  for (const [args, input] of [
+    [['show', id]],
+    [['list', '--all']],
+    [['state']],
+    [['requests', '--repo', r.dir]],
+    [['save', '-', '--repo', r.dir], review],
+    [['save', '-', '--update', id], review],
+    [['answer', id], '{"do": "overall", "text": "x"}'],
+    [['user-delete', id]],
+  ] as [string[], string?][]) {
+    done = cli(store, args, input)
+    assert.equal(done.code, 1, args[0])
+    assert.equal(done.out, '')
+    assert.match(done.err, /later format \(2\); update the plugin\n$/)
+  }
+  inStore(
+    store,
+    'import sqlite3; sqlite3.connect(storage.database()).execute("PRAGMA user_version = 1")',
+  )
+  assert.deepEqual(contents(store), before)
 })
 
 test('the CLI runs from any folder, isolated, and writes nothing in its own', () => {
@@ -375,6 +424,23 @@ test('the CLI runs from any folder, isolated, and writes nothing in its own', ()
   assert.equal(done.code, 0, done.err)
   for (const word of ['changes', 'save', 'list', 'show', 'feedback', 'guide', '"refs"'])
     assert.ok(done.out.includes(word), word)
+  for (const name of ['cli', 'core', 'guide', 'store'])
+    assert.ok(!existsSync(join(CLI, '../..', name, '__pycache__')), name)
+})
+
+test('the compiled modules go to a private cache, and the CLI runs without one', () => {
+  const dir = temp()
+  const cache = join(dir, 'cache')
+  const first = run(CLI, ['-h'], { env: { XDG_CACHE_HOME: cache } })
+  assert.equal(first.code, 0, first.err)
+  assert.equal(statSync(join(cache, 'flow-review')).mode & 0o777, 0o700)
+  assert.ok(existsSync(join(cache, 'flow-review', 'python')))
+
+  // A file where the cache would be: no folder can be made there.
+  writeFileSync(join(dir, 'file'), '')
+  const without = run(CLI, ['-h'], { env: { XDG_CACHE_HOME: join(dir, 'file') } })
+  assert.equal(without.code, 0, without.err)
+  assert.equal(without.out, first.out)
   for (const name of ['cli', 'core', 'guide', 'store'])
     assert.ok(!existsSync(join(CLI, '../..', name, '__pycache__')), name)
 })
@@ -391,6 +457,6 @@ test("the tests' store and HOME are temporary, and the real store is not touched
   const review = JSON.stringify(reviewOf([third]))
   const env = { FLOW_REVIEW_HOME: '' }
   assert.equal(run(CLI, ['save', '-', '--repo', small().dir], { input: review, env }).code, 0)
-  assert.ok(existsSync(join(TEST_HOME, '.local', 'share', 'flow-review', 'reviews')))
+  assert.deepEqual(readdirSync(join(TEST_HOME, '.local', 'share', 'flow-review')), ['reviews.db'])
   assert.equal(stamp(), before)
 })

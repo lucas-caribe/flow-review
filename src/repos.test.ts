@@ -8,7 +8,7 @@ import { createRequester } from '../ui/newreview'
 import { readDocument } from '../ui/session'
 import type { DraftResult, Listing, OpenFileResult, SendDocument } from './protocol'
 import { chatOf, standInHost, standInOrca } from './testorca'
-import { cli, json, reviewOf, save, show } from './testreview'
+import { cli, reviewOf, save, show } from './testreview'
 import { toChat } from './testsend'
 import activate from './worker'
 import { COOLDOWN } from './deliver'
@@ -169,7 +169,7 @@ test('a review of a linked repository, asked for from the workspace and followed
   assert.deepEqual(t.orca.calls()[0].a.slice(0, 3), ['file', 'open', join(dir, 'redstone', 'a.py')])
 
   // A comment, then a send to an agent of this workspace.
-  const { diff, folder } = show(store, review)
+  const { diff } = show(store, review)
   await t.ask('review.answer', {
     ...at,
     change: { do: 'comment-add', id: 'c1', diff, file: 'a.py', rows: [1, 2], text: 'Why?' },
@@ -184,7 +184,7 @@ test('a review of a linked repository, asked for from the workspace and followed
     target: toChat('c1'),
   })
   assert.equal(t.orca.prompts().length, 1)
-  const [sent] = json(join(folder, 'feedback.json')).sends
+  const [sent] = show(store, review).feedback.sends
   const text = cli(store, ['feedback', review, '--send', sent.id], undefined, dir).out
   assert.match(text, new RegExp(`The repository of this review is ${linked.dir},`))
   assert.match(text, new RegExp(`changes --repo ${linked.dir} --base`))

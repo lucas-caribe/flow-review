@@ -5,8 +5,6 @@
 // when `orca agent wait` says so for the message it took; without such an answer, when the listing
 // shows it done.
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import type { OrcaWorkerApi } from 'orca/worker'
 import type { DeliveryApi } from './deliver'
 import { STARTING_MS, stateOf } from './live'
@@ -16,7 +14,6 @@ import type { ListedAgent } from './send'
 
 export const TIMING = { storeMs: 3000, chatMs: 10_000, keptMs: 24 * 3600_000 }
 const FOLLOWS_KEY = 'follows'
-const REVIEW_ID = /^[0-9]{8}-[0-9a-f]{6}$/
 
 /** A send of a review's comments (`id` the send, `about` the review), or a request for a new review
  * (`id` the request). */
@@ -44,32 +41,23 @@ export const replyOf = (row: ListedAgent | undefined): string | null =>
 
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e))
 
-export function createWatcher(
-  orca: OrcaWorkerApi,
-  reads: Reads,
-  delivery: DeliveryApi,
-  store: () => string,
-) {
+export function createWatcher(orca: OrcaWorkerApi, reads: Reads, delivery: DeliveryApi) {
   const follows = new Map<string, Followed>()
   let chats: ReturnType<typeof setInterval> | null = null
   let looking = false
   let stopped = false
 
-  const folder = () => join(store(), 'reviews')
-  const saved = (): string[] => {
-    try {
-      return readdirSync(folder()).filter((n) => REVIEW_ID.test(n))
-    } catch {
-      return []
-    }
-  }
-  const titleOf = (id: string): string => {
-    try {
-      return String(JSON.parse(readFileSync(join(folder(), id, 'review.json'), 'utf8')).title)
-    } catch {
-      return id
-    }
-  }
+  const titleOf = (id: string): Promise<string> =>
+    reads.show(id).then(
+      (review) => review.title,
+      () => id,
+    )
+  /** Whether the review was deleted. A store that cannot be read does not say so. */
+  const gone = (id: string): Promise<boolean> =>
+    reads.exists(id).then(
+      (there) => !there,
+      () => false,
+    )
 
   async function notify(title: string, body: string): Promise<void> {
     try {
@@ -79,15 +67,24 @@ export function createWatcher(
     }
   }
 
-  /* The reviews that were there when the worker started are not announced. */
-  const known = new Set(saved())
-  const reviews = setInterval(() => {
-    for (const id of saved()) {
-      if (known.has(id)) continue
-      known.add(id)
-      void notify('Flow review ready', titleOf(id))
+  /** The reviews that are not announced: first those that were there when the worker started. */
+  let known: Set<string> | null = null
+  let problem = ''
+  async function lookForNew(): Promise<void> {
+    try {
+      const saved = (await reads.look()).reviews.map((r) => r.id)
+      if (stopped) return
+      const fresh = known ? saved.filter((id) => !known!.has(id)) : []
+      known = new Set([...(known ?? []), ...saved])
+      problem = ''
+      for (const id of fresh) await notify('Flow review ready', await titleOf(id))
+    } catch (e) {
+      if (messageOf(e) !== problem) orca.log(`new reviews: ${messageOf(e)}`)
+      problem = messageOf(e)
     }
-  }, TIMING.storeMs)
+  }
+  void lookForNew()
+  const reviews = setInterval(() => void lookForNew(), TIMING.storeMs)
   // The worker's process is Orca's to end: its own timers keep nothing alive.
   reviews.unref()
 
@@ -111,8 +108,8 @@ export function createWatcher(
     if (!follows.delete(f.id)) return
     if (f.kind === 'send') {
       // The review may be deleted, and this not told yet.
-      if (succeeded && reads.exists(f.about))
-        await notify('Agent finished your comments', titleOf(f.about))
+      if (succeeded && !(await gone(f.about)))
+        await notify('Agent finished your comments', await titleOf(f.about))
     } else
       await reads
         .requestStep({ do: 'end', id: f.id })
@@ -194,7 +191,7 @@ export function createWatcher(
   return {
     async follow(f: Followed): Promise<void> {
       await ready
-      if (f.kind === 'send' && !reads.exists(f.about)) return
+      if (f.kind === 'send' && (await gone(f.about))) return
       follows.set(f.id, f)
       await keep()
       pace()

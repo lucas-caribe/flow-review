@@ -1,4 +1,5 @@
-// What the CLI's tests share: running it, a small review, and reading what it stored.
+// What the CLI's tests share: running it, a small review, and reading what it stored. A test that has to
+// look into the database, or break it, does so with the command's own packages (`inStore`).
 import { CLI, run, type Ran } from './testenv'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -38,12 +39,12 @@ export function show(store: string, id: string): any {
   return JSON.parse(done.out)
 }
 
-/** The stored rows of one file, read the way docs/store.md says. */
+/** The stored rows of one file. */
 export function rowsOf(store: string, id: string, path: string): Row[] {
   const review = show(store, id)
   const file = review.files.find((f: { path: string }) => f.path === path)
   assert.ok(file, `${path} is not stored`)
-  return file.rows ? json(join(review.folder, 'diffs', review.diff, file.rows)) : []
+  return file.rows ? JSON.parse(cli(store, ['rows', id, review.diff, file.rows]).out) : []
 }
 
 /** Every file and folder under `dir`, with its mode and, for a file, its text. */
@@ -56,3 +57,68 @@ export function tree(dir: string): Record<string, string> {
   }
   return out
 }
+
+/** Python that can import the command's packages, as the entry point does. */
+export const PACKAGES = `
+import json, os, sys
+sys.path.insert(0, ${JSON.stringify(join(CLI, '../..'))})
+sys.dont_write_bytecode = True
+from store import storage
+`
+/** Runs Python on the store, with `storage` at hand. */
+export const inPython = (store: string, code: string, input = ''): Ran =>
+  run('python3', ['-I', '-c', PACKAGES + code], { input, env: { FLOW_REVIEW_HOME: store } })
+export function inStore(store: string, code: string, input?: unknown): string {
+  const done = inPython(store, code, input === undefined ? '' : JSON.stringify(input))
+  assert.equal(done.code, 0, done.err)
+  return done.out
+}
+
+/** Replaces what the store holds of a review: `body` is an object, or a text as it is. */
+export function rewrite(
+  store: string,
+  table: 'reviews' | 'feedback',
+  id: string,
+  body: unknown,
+): void {
+  const text = typeof body === 'string' ? body : JSON.stringify(body)
+  const key = table === 'reviews' ? 'id' : 'review'
+  inStore(
+    store,
+    `
+id, text = json.load(sys.stdin)
+with storage.writing():
+    assert storage.execute("UPDATE ${table} SET body = ? WHERE ${key} = ?", text, id) == 1
+    storage.changed("${table}")
+`,
+    [id, text],
+  )
+}
+
+/** The ids of the diffs a review has. */
+export const diffsOf = (store: string, id: string): string[] =>
+  JSON.parse(
+    inStore(
+      store,
+      `print(json.dumps([d for d, in storage.query("SELECT id FROM diffs WHERE review = ? ORDER BY id", "${id}")]))`,
+    ),
+  )
+
+/** All that the store holds, by table: the rows of the review `id`, or every row. */
+export const contents = (store: string, id?: string): Record<string, unknown[][]> =>
+  JSON.parse(
+    inStore(
+      store,
+      `
+only = json.load(sys.stdin)
+out = {}
+for table, in storage.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite%'"):
+    rows = storage.query(f"SELECT * FROM {table}")
+    if only:
+        rows = [r for r in rows if r[0] == only]
+    out[table] = sorted([c.hex() if isinstance(c, bytes) else c for c in r] for r in rows)
+print(json.dumps(out))
+`,
+      id ?? null,
+    ),
+  )

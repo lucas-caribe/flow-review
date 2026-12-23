@@ -28,6 +28,7 @@ import type {
   ArchiveInput,
   ChangedInput,
   ChangedResult,
+  ChooseInput,
   FeedbackPost,
   HereResult,
   OpenFileInput,
@@ -213,14 +214,24 @@ export default function activate(
     const view = shown.viewOf(root)
     return { root, ...(view ? { view } : {}) }
   })
-  const reads = createReads(cli, storeFolder)
+  const reads = createReads(cli)
   const shown = createShown(
     (event, payload) => orca.panels.post(event, payload),
     queueTab,
     Date.now,
-    reads.exists,
+    reads.had,
   )
-  orca.panels.handle('review.choose', (input) => shown.choose(input))
+  // Choices are numbered in the order they came, also when one waits for the store to be looked at.
+  let choosing: Promise<unknown> = Promise.resolve()
+  orca.panels.handle('review.choose', (input) => {
+    const run = choosing.then(async () => {
+      const id = (input as Partial<ChooseInput> | null)?.selection?.review
+      if (typeof id === 'string' && !reads.had(id)) await reads.look()
+      return shown.choose(input)
+    })
+    choosing = run.catch(() => undefined)
+    return run
+  })
   orca.panels.handle('review.reveal', (input) => shown.reveal(input))
   orca.panels.handle('review.view', (input) => shown.view(input))
   orca.panels.handle('review.seen', (input) => shown.seen(input))
@@ -232,9 +243,8 @@ export default function activate(
   })
 
   orca.panels.handle('review.stamp', async (input): Promise<StampResult> => {
-    const met = shown.meet(input)
-    const [stamp, notes] = await Promise.all([reads.stamp(), reads.notes()])
-    return { stamp, notes, ...met }
+    const { stamp, notes } = await reads.look()
+    return { stamp, notes, ...shown.meet(input) }
   })
   orca.panels.handle('review.list', (input) => reads.list(input))
   orca.panels.handle('review.show', (input) => reads.review(input))
@@ -269,7 +279,7 @@ export default function activate(
     return `${named ? `FLOW_REVIEW_HOME=${promptPath(store, '')} ` : ''}${promptPath(path)}`
   }
   watching?.stop()
-  const watcher = (watching = createWatcher(orca, reads, delivery, storeFolder))
+  const watcher = (watching = createWatcher(orca, reads, delivery))
   const sends = createSends(orca, reads, delivery, watcher, { entryAt, command: promptCommand })
   const requests = createRequests(reads, delivery, watcher, {
     entryAt,

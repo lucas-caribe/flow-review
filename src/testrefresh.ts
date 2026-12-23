@@ -1,8 +1,7 @@
 // What the tests of `flow-review refresh` share: a review of a real repository, and what they ask of it.
 import { Repo, temp } from './testenv'
-import { join } from 'node:path'
 import { assert } from 'orca/testing'
-import { cli, json, reviewOf, rowsOf, save, show, type Ref, type Row } from './testreview'
+import { cli, reviewOf, rowsOf, save, show, type Ref, type Row } from './testreview'
 
 export type Comment = {
   id: string
@@ -18,9 +17,8 @@ export function review(r: Repo, refs: Ref[] | object = [], ...args: string[]) {
   const store = temp()
   const spec = Array.isArray(refs) ? reviewOf(refs) : refs
   const id = save(store, r.dir, spec, ...args)
-  const { folder } = show(store, id)
-  const feedback = () => json(join(folder, 'feedback.json'))
   const now = () => show(store, id)
+  const feedback = () => now().feedback
   const answer = (change: object) => {
     const done = cli(store, ['answer', id], change)
     assert.equal(done.code, 0, done.err)
@@ -58,7 +56,7 @@ export function review(r: Repo, refs: Ref[] | object = [], ...args: string[]) {
     return c.diff === now().diff ? `${c.file}:${c.lines.join('-')}` : 'outdated'
   }
   const check = () => cli(store, ['refresh', id, '--check']).out.trim()
-  return { r, store, id, folder, feedback, now, answer, refresh, comment, get, at, check }
+  return { r, store, id, feedback, now, answer, refresh, comment, get, at, check }
 }
 export const text = (...lines: string[]) => lines.map((l) => `${l}\n`).join('')
 export const two = (f = 'x = 1', g = 'y = 2') =>

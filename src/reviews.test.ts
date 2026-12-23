@@ -1,12 +1,12 @@
 // The requests that read reviews (src/reviews.ts), through the worker and on stores the command
 // wrote, read back the way the tab does (ui/session.ts).
 import { Repo, temp } from './testenv'
-import { mkdirSync, renameSync, symlinkSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { assert, mockHost, mountWorker, test } from 'orca/testing'
 import { readDocument, type Ask } from '../ui/session'
 import type { Listing, Review, Row } from './protocol'
-import { reviewOf, rowsOf, save, show, tree } from './testreview'
+import { cli, contents, reviewOf, rewrite, rowsOf, save, show } from './testreview'
 import * as main from './worker'
 
 const MIB = 1024 * 1024
@@ -63,7 +63,7 @@ test('a review and a list over 1 MiB come in parts, without the feedback', async
     repo.dir,
     reviewOf([{ file: 'a.txt', lines: [1, 1] }], { summary: long, title: long }),
   )
-  const { feedback: _f, folder: _d, ...stored } = show(store, id)
+  const { feedback: _f, ...stored } = show(store, id)
   assert.deepEqual(await read(id), stored)
   const list = (await readDocument(ask, 'review.list', { root: repo.dir })).value as Listing
   assert.deepEqual(
@@ -105,8 +105,8 @@ test('parts of two versions are never joined: an update midway starts the review
   await worker.deactivate()
 })
 
-test('the rows of a diff an update removed are a conflict, so the page reads the review again', async () => {
-  const { store, worker, read } = await reading()
+test('rows an update removed are what a page had read, and a conflict to a new worker, so the page reads the review again', async () => {
+  const { store, worker, read, rows } = await reading()
   const repo = new Repo().write('a.txt', 'one\n')
   repo.commit()
   repo.write('a.txt', 'two\n')
@@ -116,11 +116,14 @@ test('the rows of a diff an update removed are a conflict, so the page reads the
     repo.write('a.txt', text)
     save(store, repo.dir, reviewOf([{ file: 'a.txt', lines: [1, 1] }]), '--update', id)
   }
+  assert.equal((await rows(before, 'a.txt'))[1][3], 'two')
+  await worker.deactivate()
+  const later = await mountWorker(main, { host: mockHost() })
   await assert.rejects(
-    worker.request('review.rows', { id, diff: before.diff, rows: before.files[0].rows!, part: 0 }),
+    later.request('review.rows', { id, diff: before.diff, rows: before.files[0].rows!, part: 0 }),
     (e) => (e as { code?: string }).code === 'conflict',
   )
-  await worker.deactivate()
+  await later.deactivate()
 })
 
 test('ids, names and parts from a page are checked, and nothing outside the store is read', async () => {
@@ -137,23 +140,16 @@ test('ids, names and parts from a page are checked, and nothing outside the stor
     await refused('review.show', { id: bad, part: 0 }, /Invalid review id/)
     await refused('review.rows', { ...good, id: bad }, /Invalid review id/)
     await refused('review.rows', { ...good, diff: bad }, /Invalid diff id/)
-    await refused('review.rows', { ...good, rows: bad }, /Invalid rows file/)
+    await refused('review.rows', { ...good, rows: bad }, /Invalid rows name/)
   }
-  await refused('review.rows', { ...good, rows: 'files/../../../review.json' }, /Invalid rows file/)
-  await refused('review.rows', { ...good, rows: '../index.json' }, /Invalid rows file/)
+  await refused('review.rows', { ...good, rows: 'files/../../../review.json' }, /Invalid rows name/)
+  await refused('review.rows', { ...good, rows: '../index.json' }, /Invalid rows name/)
   for (const part of [-1, 0.5, '0', null, 1, 1e30])
     await refused('review.rows', { ...good, part }, /Invalid part/)
   for (const root of ['', 'here', '--all', null, '/a\0b'])
     await refused('review.list', { root, part: 0 }, /Invalid workspace folder/)
   await refused('review.show', undefined, /Invalid review id/)
   await refused('review.show', { id: '20260101-000000', part: 0 }, /no review "20260101-000000"/)
-
-  // A rows file that is a link out of the store.
-  const rows = join(store, 'reviews', id, 'diffs', diff, good.rows)
-  const outside = join(temp(), 'secret.json')
-  renameSync(rows, outside)
-  symlinkSync(outside, rows)
-  await refused('review.rows', good, /not a file of the store/)
   await worker.deactivate()
 })
 
@@ -170,24 +166,45 @@ test('the stamp changes when a review is saved or updated, and reading changes n
   save(store, repo.dir, reviewOf([{ file: 'a.txt', lines: [1, 1] }]), '--update', id)
   seen.push(await stamp())
   assert.equal(new Set(seen).size, 3)
-  const reviews = join(store, 'reviews')
-  const before = tree(reviews)
+  assert.equal(cli(store, ['seen', id]).code, 0)
+  const last = await stamp()
+  const before = contents(store)
+  const file = () => readFileSync(join(store, 'reviews.db'))
+  const bytes = file()
   await read(id)
-  assert.deepEqual(tree(reviews), before)
-  assert.equal(await stamp(), seen[2])
+  for (const args of [
+    ['show', id],
+    ['list'],
+    ['state'],
+    ['requests'],
+    ['seen', id],
+    ['refresh', id],
+  ])
+    assert.equal(cli(store, args, undefined, repo.dir).code, 0)
+  assert.deepEqual(contents(store), before)
+  assert.deepEqual(file(), bytes)
+  assert.equal(await stamp(), last)
   await worker.deactivate()
 })
 
 test('a list says which reviews could not be read, and an unknown workspace has none', async () => {
   const { store, worker, ask } = await reading()
-  const list = async () =>
-    (await readDocument(ask, 'review.list', { root: temp() })).value as Listing
-  assert.deepEqual(await list(), { reviews: [], archived: [], requests: [], problems: [] })
-  const broken = join(store, 'reviews', '20260101-abcdef')
-  mkdirSync(broken, { recursive: true })
-  writeFileSync(join(broken, 'review.json'), '{')
-  const { reviews, problems } = await list()
-  assert.deepEqual(reviews, [])
-  assert.match(problems[0], /^cannot read .*review\.json/)
+  const list = async (root = temp()) =>
+    (await readDocument(ask, 'review.list', { root })).value as Listing
+  const none = { reviews: [], archived: [], requests: [], problems: [] }
+  assert.deepEqual(await list(), none)
+  const repo = new Repo().write('a.txt', 'one\n')
+  repo.commit()
+  repo.write('a.txt', 'two\n')
+  const broken = save(store, repo.dir, reviewOf([]))
+  const good = save(store, repo.dir, reviewOf([]))
+  rewrite(store, 'reviews', broken, '{')
+  const { reviews, problems } = await list(repo.dir)
+  assert.deepEqual(
+    reviews.map((r) => r.id),
+    [good],
+  )
+  assert.match(problems[0], new RegExp(`^cannot read review ${broken}: `))
+  assert.deepEqual(await list(), none)
   await worker.deactivate()
 })

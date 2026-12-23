@@ -1,14 +1,12 @@
 """One change to what the reviewer added to a review (`flow-review answer`): checked against the
-review, applied to feedback.json under the store's exclusive lock. Each change touches its own entry
-and leaves the others as they are."""
-
-import os
+review and applied to its feedback in one write. Each change touches its own entry and leaves the
+others as they are."""
 
 from core import placing, spec
 from core.errors import Refused
 
 from . import storage
-from .diffs import Stored, opener
+from .diffs import open_stored, opener
 
 TEXT_MAX = 100_000
 RESULTS = ("pass", "fail", None)
@@ -43,17 +41,14 @@ def comment_text(change):
     return value
 
 
-def diff_of(folder, change):
-    value = change.get("diff")
-    if (
-        not isinstance(value, str)
-        or not storage.DIFF_ID.fullmatch(value)
-        or not os.path.isdir(storage.diff_folder(folder, value))
-    ):
+def diff_of(review, change):
+    """The stored diff that the change names."""
+    found = open_stored(review["id"], change.get("diff"))
+    if found is None:
         raise Refused(
             "the review has no such diff: it was updated since this was read; try again on the new one"
         )
-    return value
+    return found
 
 
 def step_of(review, change):
@@ -68,26 +63,19 @@ def step_of(review, change):
     return flow, step
 
 
-def stored_rows(folder, diff, path):
-    base = storage.diff_folder(folder, diff)
-    index = storage.read_json(os.path.join(base, "index.json"))
-    file = next((f for f in index["files"] if f["path"] == path), None)
-    if file is None:
-        raise Refused(f"the review has no file {path}")
-    if not file["rows"]:
-        raise Refused(f"{path} has no lines to comment on")
-    return storage.read_list(os.path.join(base, file["rows"]))
-
-
 def find_comment(feedback, comment_id):
     return next((c for c in feedback["comments"] if c.get("id") == comment_id), None)
 
 
-def selection(folder, change):
-    """(diff, path, rows) of the rows a change names."""
-    diff = diff_of(folder, change)
+def selection(review, change):
+    """(diff id, path, rows) of the rows a change names."""
+    diff = diff_of(review, change)
     path = text_of(change, "file")
-    rows = stored_rows(folder, diff, path)
+    if path not in diff.files:
+        raise Refused(f"the review has no file {path}")
+    rows = diff.rows(path)
+    if not rows:
+        raise Refused(f"{path} has no lines to comment on")
     span = change.get("rows")
     if not (
         isinstance(span, list)
@@ -96,10 +84,16 @@ def selection(folder, change):
         and 0 <= span[0] <= span[1] < len(rows)
     ):
         raise Refused(f'"rows" must be [first, last] among the {len(rows)} rows of {path}')
-    return diff, path, rows[span[0] : span[1] + 1]
+    return diff.id, path, rows[span[0] : span[1] + 1]
 
 
-def add_comment(folder, review, feedback, change):
+def finder_of(review):
+    """What finds code of the review's stored diffs in its present one."""
+    review_id = review["id"]
+    return placing.Finder(opener(review_id), open_stored(review_id, review["diff"]))
+
+
+def add_comment(review, feedback, change):
     comment_id = id_of(change, "id")
     text = comment_text(change)
     have = find_comment(feedback, comment_id)
@@ -109,11 +103,11 @@ def add_comment(folder, review, feedback, change):
             return False
         have.update(text=text, updated=storage.now())
         return True
-    diff, path, code = selection(folder, change)
+    diff, path, code = selection(review, change)
     comment = {"id": comment_id, "diff": diff, "file": path, **placing.selected(code)}
     if diff != review["diff"]:
         # Written on the code of before: it goes where that code is now.
-        found = placing.Finder(opener(folder), Stored(folder, review["diff"])).comment(comment)
+        found = finder_of(review).comment(comment)
         comment.update({"diff": review["diff"], **found} if found else {})
     if change.get("flow") is not None or change.get("step") is not None:
         flow, step = step_of(review, change)
@@ -123,7 +117,7 @@ def add_comment(folder, review, feedback, change):
     return True
 
 
-def edit_comment(folder, review, feedback, change):
+def edit_comment(review, feedback, change):
     have = find_comment(feedback, id_of(change, "id"))
     if not have:
         raise Refused(GONE)
@@ -134,7 +128,7 @@ def edit_comment(folder, review, feedback, change):
     return True
 
 
-def remove_comment(folder, review, feedback, change):
+def remove_comment(review, feedback, change):
     have = find_comment(feedback, id_of(change, "id"))
     if not have:
         raise Refused(GONE)
@@ -142,7 +136,7 @@ def remove_comment(folder, review, feedback, change):
     return True
 
 
-def set_overall(folder, review, feedback, change):
+def set_overall(review, feedback, change):
     text = kept_text(text_of(change, "text"))
     if feedback["overall"] == text:
         return False
@@ -150,7 +144,7 @@ def set_overall(folder, review, feedback, change):
     return True
 
 
-def set_test(folder, review, feedback, change):
+def set_test(review, feedback, change):
     test_id = id_of(change, "test")
     test = next((t for t in review["tests"] if t["id"] == test_id), None)
     have = feedback["tests"].get(test_id)
@@ -169,7 +163,7 @@ def set_test(folder, review, feedback, change):
     entry = {"result": None, "note": "", **(have or {}), **given}
     # The diff is the one the result was given on.
     if have is None or "result" in given:
-        entry["diff"] = diff_of(folder, change)
+        entry["diff"] = diff_of(review, change).id
     if test:
         entry["title"] = test["title"]
     if have and all(have.get(k) == entry.get(k) for k in ("result", "note", "diff", "title")):
@@ -180,13 +174,13 @@ def set_test(folder, review, feedback, change):
     return True
 
 
-def remove_test(folder, review, feedback, change):
+def remove_test(review, feedback, change):
     return feedback["tests"].pop(id_of(change, "test"), None) is not None
 
 
-def mark(folder, review, feedback, change):
+def mark(review, feedback, change):
     flow, step = step_of(review, change)
-    diff = diff_of(folder, change)
+    diff = diff_of(review, change).id
     steps = feedback["reviewed"].setdefault(flow["id"], {})
     if steps.get(step["id"], {}).get("diff") == diff:
         return False
@@ -194,7 +188,7 @@ def mark(folder, review, feedback, change):
     return True
 
 
-def unmark(folder, review, feedback, change):
+def unmark(review, feedback, change):
     flow_id, step_id = id_of(change, "flow"), id_of(change, "step")
     steps = feedback["reviewed"].get(flow_id, {})
     if step_id not in steps:
@@ -212,21 +206,20 @@ def place(review_id, asked):
     fields = ("diff", "file", "rows")
     if not isinstance(asked, dict) or any(k not in fields for k in asked):
         raise Refused(f"the rows to find are an object with: {', '.join(fields)}")
-    storage.review_folder(review_id)
-    with storage.lock(shared=True):
-        folder = storage.review_folder(review_id)
-        diff, path, code = selection(folder, asked)
-        now = Stored(folder, storage.read_review(review_id)["diff"])
-        found = placing.Finder(opener(folder), now).code(diff, path, code)
+    with storage.reading():
+        review = storage.read_review(review_id)
+        diff, path, code = selection(review, asked)
+        finder = finder_of(review)
+        found = finder.code(diff, path, code)
         if found is None:
             return None
         path, rows = found
         span = [rows[0], rows[-1]]
         return {
-            "diff": now.id,
+            "diff": review["diff"],
             "file": path,
             "rows": span,
-            "code": now.rows(path)[span[0] : span[1] + 1],
+            "code": finder.now.rows(path)[span[0] : span[1] + 1],
         }
 
 
@@ -251,13 +244,11 @@ def apply(review_id, change):
     unknown = [k for k in change if k != "do" and k not in fields]
     if unknown:
         raise Refused(f'unknown field "{unknown[0]}" (known: {", ".join(fields)})')
-    storage.review_folder(review_id)
-    with storage.lock():
-        folder = storage.review_folder(review_id)
+    storage.check(review_id)
+    with storage.writing():
         review = storage.read_review(review_id)
-        feedback = storage.read_feedback(folder)
-        changed = run(folder, review, feedback, change)
+        feedback = storage.read_feedback(review_id)
+        changed = run(review, feedback, change)
         if changed:
-            storage.clean(folder)
-            storage.write_json(os.path.join(folder, "feedback.json"), feedback)
+            storage.write_feedback(review_id, feedback)
     return changed

@@ -1,4 +1,5 @@
-// Which of the command's packages may import which: `core` stands alone, so any frontend can use it.
+// Which of the command's packages may import which: `core` stands alone, so any frontend can use it. And
+// who knows the store's files.
 import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
@@ -24,6 +25,23 @@ for (const [name, may] of Object.entries(MAY))
       assert.deepEqual(others, [], `${name}/${file}`)
     }
   })
+
+test('only the store module opens the database, and the launcher is all else that has a path there', () => {
+  const files = ['cli', 'core', 'guide', 'store', 'src', 'ui', 'scripts'].flatMap((folder) =>
+    readdirSync(join(ROOT, folder), { recursive: true, encoding: 'utf8' })
+      .filter((f) => /(\.(py|ts|mjs|sh)|flow-review)$/.test(f) && !/\.test\.ts$|(^|\/)test/.test(f))
+      .map((f) => join(folder, f)),
+  )
+  const having = (pattern: RegExp) =>
+    files.filter((f) => pattern.test(readFileSync(join(ROOT, f), 'utf8'))).sort()
+  assert.deepEqual(having(/sqlite3|reviews\.db/), ['store/storage.py'])
+  assert.deepEqual(having(/\bstorage\.(store|database|connect)\(|storage\.connections/), [
+    'store/launcher.py',
+  ])
+  assert.deepEqual(having(/\bstoreFolder\(/), ['src/worker.ts'])
+  const worker = readFileSync(join(ROOT, 'src/worker.ts'), 'utf8')
+  assert.ok(!/join\((store|storeFolder)/.test(worker))
+})
 
 test('core and the shared guide name no frontend', () => {
   const files = readdirSync(join(ROOT, 'core')).filter(

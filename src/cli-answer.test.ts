@@ -1,9 +1,8 @@
 // `flow-review answer`: one change at a time to what the reviewer added, checked against the review.
 import { Repo, CLI, temp } from './testenv'
 import { spawn } from 'node:child_process'
-import { join } from 'node:path'
 import { assert, test } from 'orca/testing'
-import { cli, json, reviewOf, save, show } from './testreview'
+import { cli, reviewOf, save, show } from './testreview'
 
 const spec = () =>
   reviewOf([{ file: 'a.py', lines: [2, 3] }], {
@@ -19,8 +18,8 @@ function reviewed() {
   r.write('a.py', 'one\nTWO\nthree\nfour\nfive\n')
   const store = temp()
   const id = save(store, r.dir, spec())
-  const { diff, folder } = show(store, id)
-  const feedback = () => json(join(folder, 'feedback.json'))
+  const { diff } = show(store, id)
+  const feedback = () => show(store, id).feedback
   const answer = (change: object) => cli(store, ['answer', id], change)
   const ok = (change: object) => {
     const done = answer(change)
@@ -34,7 +33,7 @@ function reviewed() {
     assert.match(done.err, said)
     assert.deepEqual(feedback(), before)
   }
-  return { r, store, id, diff, folder, feedback, answer, ok, refused }
+  return { r, store, id, diff, feedback, answer, ok, refused }
 }
 
 // The diff of a.py: one, -two, +TWO, three, four, +five.

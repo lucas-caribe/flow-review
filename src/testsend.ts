@@ -1,11 +1,10 @@
 // What the tests of sending share (src/send.test.ts, ui/send.test.ts): a stored review with feedback,
 // and the real worker over the stand-in Orca of src/testorca.ts.
 import { CLI, Repo, temp } from './testenv'
-import { join } from 'node:path'
 import { assert, mountWorker } from 'orca/testing'
 import type { SendDocument, SendInput, SendResult, TargetsResult } from './protocol'
 import { standInHost, standInOrca } from './testorca'
-import { cli, json, reviewOf, show } from './testreview'
+import { cli, reviewOf, show } from './testreview'
 import activate from './worker'
 import { readDocument } from '../ui/session'
 
@@ -27,7 +26,7 @@ export async function setup(options: { session?: boolean; noTool?: boolean } = {
   delete process.env.ORCA_AGENT_SESSION_ID
   assert.equal(done.code, 0, done.err)
   const id = /^saved review (\S+):/.exec(done.out)![1]
-  const { diff, folder } = show(store, id)
+  const { diff } = show(store, id)
   const answer = (change: object) => {
     const ran = cli(store, ['answer', id], change)
     assert.equal(ran.code, 0, ran.err)
@@ -74,7 +73,7 @@ export async function setup(options: { session?: boolean; noTool?: boolean } = {
       const { key } = seen[scope]
       return ask('review.send', { ...at, send: seen.send, scope, key, target, ...more })
     },
-    sends: () => json(join(folder, 'feedback.json')).sends ?? [],
+    sends: () => show(store, id).feedback.sends,
     reads: (send: string) => cli(store, ['feedback', id, '--send', send]).out,
     posts: (name: string) => worker.posts.filter((p) => p.event === name).map((p) => p.payload),
     emit: (payload: object) =>

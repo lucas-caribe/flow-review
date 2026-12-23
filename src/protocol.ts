@@ -340,7 +340,7 @@ export type TestCase = {
   example?: string
 }
 
-/* What the reviewer added (feedback.json). */
+/* What the reviewer added. */
 
 export type TestResult = 'pass' | 'fail' | null
 export type Comment = {
@@ -427,7 +427,7 @@ export type ListedRequest = {
   repo?: string
 }
 /** `archived`: the reviews in the archive, which `reviews` leaves out. `problems`: a line for each
- * stored review that could not be read, of any workspace. `gone`: the review that was asked about as
+ * stored review of the workspace that could not be read. `gone`: the review that was asked about as
  * `shown` is not in the store any more. */
 export type Listing = {
   reviews: ListedReview[]

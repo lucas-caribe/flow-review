@@ -1,9 +1,8 @@
 // The command's part of a new review: the branches and files it offers, a request from its start to the
 // review saved with it, and the mark of a review no page has shown.
 import { Repo, temp } from './testenv'
-import { writeFileSync } from 'node:fs'
 import { assert, test } from 'orca/testing'
-import { cli, json, reviewOf, save } from './testreview'
+import { cli, inStore, reviewOf, save } from './testreview'
 
 const ID = 'r-0123456789abcdef'
 const small = reviewOf([{ file: 'a.txt', lines: [1, 1] }])
@@ -94,10 +93,14 @@ test('a request is dismissed, removed when it failed, and pruned after a week', 
   step({ do: 'dismiss', id: ID })
   assert.deepEqual(listed(store, repo, 'requests'), [])
   start(store, repo)
-  const file = `${store}/requests/${ID}.json`
-  const old = { ...json(file), at: '2020-01-01T00:00:00.000Z' }
-
-  writeFileSync(file, JSON.stringify(old))
+  inStore(
+    store,
+    `
+from store import requests
+with storage.writing():
+    requests.write({**requests.read("${ID}"), "at": "2020-01-01T00:00:00.000Z"})
+`,
+  )
   start(store, repo, 'HEAD', 'r-1111111111111111')
   assert.deepEqual(
     listed(store, repo, 'requests').map((r: { id: string }) => r.id),

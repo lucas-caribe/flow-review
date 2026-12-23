@@ -1,10 +1,8 @@
 // `flow-review send` and `feedback --send`: what a send holds, what it is kept as, and what counts as
 // sent. And the session `save` records, by which the chat that wrote a review is found.
 import { CLI, Repo, run, temp } from './testenv'
-import { existsSync, readdirSync, statSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { assert, test } from 'orca/testing'
-import { cli, json, reviewOf, save, show } from './testreview'
+import { cli, contents, reviewOf, rewrite, save, show } from './testreview'
 
 type View = { key: string; text: string; comments: number; tests: number; note: boolean }
 type Preview = { new: View; all: View }
@@ -24,7 +22,7 @@ function setup() {
       ],
     }),
   )
-  const { folder, diff } = show(store, id)
+  const { diff } = show(store, id)
   const ok = (args: string[], input?: unknown): string => {
     const done = cli(store, args, input)
     assert.equal(done.code, 0, done.err)
@@ -35,7 +33,6 @@ function setup() {
     repo,
     store,
     id,
-    folder,
     ok,
     answer,
     comment: (name: string, rows: [number, number], text: string) =>
@@ -46,7 +43,7 @@ function setup() {
       ok(['send', id], { do: 'start', send, scope, key, to: { kind: 'chat', chat: 'one' } }),
     finish: (send: string, outcome: string, to?: object) =>
       ok(['send', id], { do: 'finish', send, outcome, ...(to ? { to } : {}) }),
-    sends: () => json(join(folder, 'feedback.json')).sends,
+    sends: () => show(store, id).feedback.sends,
   }
 }
 
@@ -116,7 +113,7 @@ test('a send that failed leaves nothing, and one of unknown outcome marks nothin
   assert.equal(s.preview().new.comments, 1)
   s.finish(A, 'failed')
   assert.deepEqual(s.sends(), [])
-  assert.deepEqual(readdirSync(join(s.folder, 'sends')), [])
+  assert.deepEqual(contents(s.store).sends, [])
   assert.equal(cli(s.store, ['feedback', s.id, '--send', A]).code, 1)
 
   for (const outcome of ['unknown', 'unconfirmed']) {
@@ -126,7 +123,6 @@ test('a send that failed leaves nothing, and one of unknown outcome marks nothin
     assert.equal(s.preview().new.comments, 1, outcome)
   }
   assert.deepEqual(s.sends()[0].to, { kind: 'terminal', terminal: 't', started: true })
-  assert.equal(statSync(join(s.folder, 'sends', `${A}.md`)).mode & 0o777, 0o600)
   // The agent may have it: its text stays readable.
   assert.ok(s.ok(['feedback', s.id, '--send', A]).includes('First'))
 })
@@ -139,7 +135,7 @@ test('a send of another preview stores nothing', () => {
   s.answer({ do: 'comment-edit', id: 'c1', text: 'Edited' })
   assert.equal(s.start(A, 'new', key), 'changed\n')
   assert.deepEqual(s.sends(), [])
-  assert.ok(!existsSync(join(s.folder, 'sends')))
+  assert.deepEqual(contents(s.store).sends, [])
 })
 
 test('malformed steps and sends are refused, and name what is wrong', () => {
@@ -166,7 +162,7 @@ test('malformed steps and sends are refused, and name what is wrong', () => {
   s.start(A, 'new', key)
   assert.match(cli(s.store, ['send', s.id], start).err, /was sent already/)
   assert.match(cli(s.store, ['feedback', s.id, '--send', '../../x']).err, /must be a send id/)
-  writeFileSync(join(s.folder, 'feedback.json'), '{"format":1,"sends":[{}]}')
+  rewrite(s.store, 'feedback', s.id, { format: 1, sends: [{}] })
   assert.match(cli(s.store, ['feedback', s.id]).err, /send number 1 is malformed/)
 })
 

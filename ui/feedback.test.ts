@@ -1,11 +1,9 @@
 // What the reviewer adds, from the pages (ui/feedback.ts, ui/follow.ts) through the real worker and
 // command into the store, and back.
 import { Repo, temp } from '../src/testenv'
-import { writeFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { assert, mockHost, mountWorker, test } from 'orca/testing'
 import type { FeedbackPost, ShownPost } from '../src/protocol'
-import { cli, json, save, show } from '../src/testreview'
+import { cli, rewrite, save, show } from '../src/testreview'
 import * as main from '../src/worker'
 import { createFeedback, feedbackByRoot } from './feedback'
 import { createFollower } from './follow'
@@ -34,7 +32,7 @@ async function shared() {
   repo.commit()
   repo.write('a.txt', 'one\nTWO\n').write('b.txt', 'two\n')
   const id = save(store, repo.dir, review())
-  const { diff, folder } = show(store, id)
+  const { diff } = show(store, id)
   let worker = await mountWorker(main, { host: mockHost() })
   const asked: string[] = []
   const hold = { answer: null as Promise<void> | null }
@@ -77,12 +75,11 @@ async function shared() {
     repo,
     id,
     diff,
-    folder,
     asked,
     hold,
     ask,
     open,
-    stored: () => json(join(folder, 'feedback.json')),
+    stored: () => show(store, id).feedback,
     async restart() {
       await worker.deactivate()
       worker = await mountWorker(main, { host: mockHost() })
@@ -274,12 +271,12 @@ test('a refused change keeps the text and says why', async () => {
   assert.match(feedback.failure!, /not in the review any more/)
 
   // A store that cannot be written: the field keeps its text, and saves it when asked again.
-  writeFileSync(join(all.folder, 'feedback.json'), 'not JSON')
+  rewrite(all.store, 'feedback', all.id, 'not JSON')
   feedback.type({ kind: 'overall' }, 'Kept', all.diff)
   await feedback.flush()
   assert.equal(feedback.field({ kind: 'overall' }).status, 'failed')
   assert.equal(feedback.field({ kind: 'overall' }).value, 'Kept')
-  writeFileSync(join(all.folder, 'feedback.json'), JSON.stringify({ format: 1 }))
+  rewrite(all.store, 'feedback', all.id, { format: 1 })
   await feedback.flush()
   assert.equal(all.stored().overall, 'Kept')
   await all.close()
@@ -320,8 +317,11 @@ test('leaving a workspace saves the note being typed, and one that failed is the
 
   // Saved on the way out, before its own timer.
   here.type(note, 'Nothing happened', all.diff)
+  const answers = () => all.asked.filter((name) => name === 'review.answer').length
+  const before = answers()
   stores.go(other.dir)
-  await until(() => all.stored().tests.t1.note === 'Nothing happened', 500)
+  await until(() => answers() > before, 500)
+  await until(() => all.stored().tests.t1.note === 'Nothing happened')
 
   assert.equal(stores.go(all.repo.dir), here)
   all.hold.answer = Promise.reject(new Error('the store is held'))
