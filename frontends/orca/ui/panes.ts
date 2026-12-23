@@ -256,7 +256,7 @@ export function chartHtml(
     .filter((l) => l.label)
     .map(
       (l) =>
-        `<span class="edge-label" title="${esc(l.label)}" style="left:${l.at.x}px;top:${l.at.y}px">${esc(l.label)}</span>`,
+        `<span class="edge-label${l.side ? ' is-side' : ''}" title="${esc(l.label)}" style="left:${l.at.x}px;top:${l.at.y}px${l.side ? `;width:${l.side.width}px` : ''}">${esc(l.label)}</span>`,
     )
     .join('')
   const name = new Map(v.steps.map((s) => [s.id, s.label]))
@@ -302,7 +302,7 @@ export function stepHtml(
       const open =
         file?.status === 'deleted'
           ? '<span class="ref-note">Deleted, no file to open</span>'
-          : `<button class="icon-btn sm" type="button" data-open-ref="${n}" aria-label="${esc(`Open ${r.file} at line ${a}${old} in Orca`)}" title="Open in Orca">${ICON.openTab}</button>`
+          : `<button class="icon-btn sm" type="button" data-open-ref="${n}" aria-label="${esc(`Open ${r.file} at line ${a}${old} in Orca`)}" title="Open in Orca">${ICON.openFile}</button>`
       return `<li class="ref"><button class="ref-code" type="button" data-ref="${n}" data-path="${esc(r.file)}" aria-current="${r.file === current}" title="${esc(r.file)}"><span class="ref-file">${esc(baseName(r.file))}</span><span class="ref-lines">${old ? 'old ' : ''}${lines}</span></button>${open}</li>`
     })
     .join('')

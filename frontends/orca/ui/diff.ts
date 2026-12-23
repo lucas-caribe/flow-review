@@ -224,7 +224,7 @@ function rowHtml(d: Drawn, item: number, i: number, language: string): string {
       : ''
   const line = d.file.status === 'deleted' ? 0 : d.lines[i]
   const open = line
-    ? `<button class="row-open" type="button" tabindex="-1" data-open="${line}" aria-label="Open line ${line} in Orca" title="Open line ${line} in Orca (o)">${ICON.openTab}</button>`
+    ? `<button class="row-open" type="button" tabindex="-1" data-open="${line}" aria-label="Open line ${line} in Orca" title="Open line ${line} in Orca (o)">${ICON.openFile}</button>`
     : ''
   const where = now ?? old
   const add = `<button class="row-add" type="button" tabindex="-1" data-add aria-label="Comment on line ${where}" title="Comment (c); drag or Shift-press for several lines">${ICON.chat}</button>`

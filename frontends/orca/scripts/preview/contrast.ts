@@ -21,6 +21,10 @@ export const CONTRAST_BY_DESIGN: readonly { selector: string; why: string }[] = 
     why: 'the notice of an archived review stays over the rows that scroll under it, which axe counts as behind it; the list that is not scrolled measures it',
   },
   {
+    selector: '.chart-in .node-label',
+    why: 'the box around a line that goes around steps reaches over them, which axe counts as another element behind their labels; a label has its step\u2019s fill under it, which axe measures where no such line runs',
+  },
+  {
     selector: '.show-files .diff',
     why: 'in a narrow window the file list opens over the code; the same code is measured with the list closed',
   },

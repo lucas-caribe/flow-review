@@ -1556,14 +1556,15 @@ main#reviews {
   text-align: left;
 }
 
-.rv-open .rv-meta {
-  padding-right: 28px;
+/* The title line ends before the menu's button. */
+.rv-open .rv-line {
+  padding-right: 32px;
 }
 
 .rv-more {
   position: absolute;
+  top: 8px;
   right: 8px;
-  bottom: 4px;
 }
 
 .rv-archive {
@@ -3005,6 +3006,19 @@ main#reviews {
   translate: -50% -50%;
 }
 
+/* A label right of its line: its width is set on it, and it wraps. */
+.edge-label.is-side {
+  display: -webkit-box;
+  box-sizing: border-box;
+  max-width: none;
+  line-height: 14px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  translate: 0 -50%;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
 .node {
   --node: color-mix(in srgb, var(--flow) 10%, var(--bg));
   --line: var(--flow);
@@ -3035,6 +3049,11 @@ main#reviews {
 
 .node:is(.kind-entry, .kind-output) {
   border-radius: 999px;
+}
+
+/* The label's own fill stays off the hexagon's slanted edge. */
+.node.kind-decision {
+  padding-right: 16px;
 }
 
 .node-shape {

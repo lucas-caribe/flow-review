@@ -89,7 +89,7 @@ scrolling, elements past the window's edge, uneven insets around a vertical scro
 axe-core; icons, switches, pressed options, the focus ring and placeholders by measure). It exits 1 when there is any.
 The exceptions are listed, each with its reason, in `frontends/orca/scripts/preview/layout.ts` and `contrast.ts`. The states are the
 sidebar (`sidebar-*`: empty, loading, errors, the list of reviews with New, changed code, each agent state, requests being written or ended and long texts, the New review dialog with its branch and repository menus and receipts, the repository's name in the list and on an open review, the back arrow's dot, a review's menu, the Undo notice, the archive, an archived review and the question before a deletion with and without its warning, overview, flows and long content at 280, 440 and 600px, lines in no flow,
-focus, reviewed marks, outdated steps, the Tests tab, the switch of the skill for agents), the tab (`review-*`: empty, every review archived, the review deleted, loading, errors, code, lines in no flow, the panel closed,
+focus, reviewed marks, long labels on a skip and a loop, outdated steps, the Tests tab, the switch of the skill for agents), the tab (`review-*`: empty, every review archived, the review deleted, loading, errors, code, lines in no flow, the panel closed,
 focus, long content, narrow windows, comments under their lines and being written, selected lines, the
 Comments view, reviewed marks, the strip of changed code, refreshing and failed, outdated comments and steps with their
 dialog, the send dialog, its receipts, the agent's state and what was sent), `code-colors`, which shows every syntax
