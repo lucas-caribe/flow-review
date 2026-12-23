@@ -99,6 +99,9 @@ def connect(create=False):
         if db:
             db.close()
         raise failure(e) from None
+    except Refused:
+        db.close()
+        raise
     if not ready and not create:
         db.close()
         return None
