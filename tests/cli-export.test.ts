@@ -1,10 +1,10 @@
 // `flow-review export`: the standalone HTML page of a stored review, and what is in it.
 import { Repo, run, temp, CLI } from './testenv'
-import { existsSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readdirSync, statSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { assert, test } from 'orca/testing'
 import { dataOf, exported, open, scriptOf } from './testpage'
-import { cli, reviewOf, rowsOf, save, show } from './testreview'
+import { cli, inStore, reviewOf, rowsOf, save, show } from './testreview'
 import { text } from './testrefresh'
 
 const numbered = (n: number) => Array.from({ length: n }, (_, i) => `line ${i + 1}`)
@@ -156,8 +156,8 @@ test('text of the code, the review and the reviewer never ends the script or bec
   }
   const id = save(store, repo.dir, review)
   const html = exported(store, id)
-  assert.equal(html.match(/<\/script/g)?.length, 1)
-  assert.equal(html.match(/<script/g)?.length, 1)
+  assert.equal(html.match(/<\/script/gi)?.length, 1)
+  assert.equal(html.match(/<script/gi)?.length, 1)
   assert.ok(!html.includes('<img src=x'))
   assert.ok(scriptOf(html).trim().length > 1000)
   assert.equal(dataOf(html).title, HOSTILE)
@@ -169,12 +169,12 @@ test('text of the code, the review and the reviewer never ends the script or bec
     page.html,
   )
   assert.ok(drawn.join('').includes('&lt;/script'))
-  for (const part of drawn) assert.ok(!/<img|<script|<i>x/.test(part), part.slice(0, 300))
+  for (const part of drawn) assert.ok(!/<img|<script|<i>x/i.test(part), part.slice(0, 300))
   // The same after it went to the store and came back.
   const done = cli(store, ['paste', '-'], page.submit())
   assert.equal(done.code, 0, done.err)
   const next = exported(store, id)
-  assert.equal(next.match(/<\/?script/g)?.length, 2)
+  assert.equal(next.match(/<\/?script/gi)?.length, 2)
   assert.equal(open(next).answered()[0][1], HOSTILE)
 })
 
@@ -212,6 +212,41 @@ test('a page goes to a new file in the chat folder, and --out takes any other', 
   assert.ok(done.out.includes('changed lines in a flow: 0/6'))
   const out = join(temp(), 'new folder', 'x.html')
   assert.equal(cli(store, ['export', id, '--out', out]).code, 0)
+  assert.ok(existsSync(out))
+})
+
+test('with no place given, a page goes to a new folder that only the user can open', () => {
+  const store = temp()
+  const id = save(store, long().dir, reviewOf([]))
+  const env = { FLOW_REVIEW_HOME: store, TMPDIR: temp() }
+  const folders = [1, 2].map(() => {
+    const done = run(CLI, ['export', id], { env })
+    assert.equal(done.code, 0, done.err)
+    const folder = dirname(/^wrote (.+) \(\d+ KB\)$/m.exec(done.out)![1])
+    assert.equal(statSync(folder).mode & 0o777, 0o700)
+    return folder
+  })
+  assert.deepEqual(folders.map(dirname), [env.TMPDIR, env.TMPDIR])
+  assert.notEqual(folders[0], folders[1])
+})
+
+test('the class diagram, which runs git, is worked out while others can write', () => {
+  const store = temp()
+  const id = save(store, long().dir, reviewOf([]))
+  const out = join(temp(), 'x.html')
+  const seen = inStore(
+    store,
+    `
+from frontends.html import page
+build = page.classes.build
+def watched(*args):
+    print(storage.connect().in_transaction)
+    return build(*args)
+page.classes.build = watched
+page.write(${JSON.stringify(id)}, ${JSON.stringify(out)}, "flow-review")
+`,
+  )
+  assert.equal(seen.trim(), 'False')
   assert.ok(existsSync(out))
 })
 

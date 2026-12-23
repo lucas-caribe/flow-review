@@ -764,7 +764,7 @@ def parser():
         "--out",
         metavar="FILE",
         help="the page to write (default: a new file in $ORCA_CHAT_SCRATCH_DIR, else in"
-        " /tmp/flow-review)",
+        " a new temporary folder)",
     )
 
     p = command(

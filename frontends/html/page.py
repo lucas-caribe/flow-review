@@ -4,6 +4,7 @@ so far as one JSON object. docs/store.md, "The HTML page", describes it."""
 import json
 import os
 import re
+import tempfile
 import time
 
 from core import classes, coverage, feedback as prompts, ranges
@@ -23,7 +24,8 @@ DATA = "/*__DATA__*/null"
 
 
 class Code:
-    """The files of a review's diff and the rows of each that the page shows."""
+    """The files of a review's diff and the rows of each that the page shows. It reads all rows at once:
+    the store is not asked again."""
 
     def __init__(self, diff):
         self.diff = diff
@@ -153,11 +155,10 @@ def reviewed_steps(review, answers, record, report):
     return out
 
 
-def prior(review, answers, code):
+def prior(review, answers, report, code):
     """What the reviewer did so far, for the page to start from, or None when that is nothing."""
     number, record, send = rounds.last(answers)
     found = prompts.gather(review, answers)
-    report = marks.report(review["id"])
     known = record["tests"] if record else {}
     tests = {}
     for test_id, entry in answers["tests"].items():
@@ -207,11 +208,9 @@ def prior(review, answers, code):
     return None if empty else out
 
 
-def build(review, answers, command):
-    """(the page's data, notes to print)."""
+def build(review, answers, report, code, command):
+    """(the page's data, notes to print). It runs git, so it is called outside a transaction."""
     notes = []
-    diff = open_stored(review["id"], review["diff"])
-    code = Code(diff)
     flows, outdated = [], []
     for flow in review["flows"]:
         steps = []
@@ -232,7 +231,7 @@ def build(review, answers, command):
     except Exception as e:  # the page is whole without its diagram
         notes.append(f"no class diagram ({type(e).__name__}: {e})")
         graph = {"nodes": [], "edges": []}
-    carried = prior(review, answers, code)
+    carried = prior(review, answers, report, code)
     for flow in flows:
         for step in flow["steps"]:
             step["spans"] = code.spans(step)
@@ -270,9 +269,10 @@ def html_of(data):
 
 
 def path_for(data):
-    """Where a page goes when no place is given: the chat's scratch folder in Orca, else /tmp/flow-review."""
+    """Where a page goes when no place is given: the chat's scratch folder in Orca, else a new
+    folder that only the user can open."""
     slug = re.sub(r"[^A-Za-z0-9_-]+", "-", f"{data['repo']}-{data['branch']}").strip("-")[:60]
-    folder = os.environ.get("ORCA_CHAT_SCRATCH_DIR") or "/tmp/flow-review"
+    folder = os.environ.get("ORCA_CHAT_SCRATCH_DIR") or tempfile.mkdtemp(prefix="flow-review-")
     return os.path.join(folder, f"flow-review-{slug}-{int(time.time()) % 0xFFFFF:x}.html")
 
 
@@ -280,19 +280,22 @@ def write(review_id, out, command):
     """Writes the page of a review. Answers (its path, its size in bytes, the review, notes to print)."""
     with storage.reading():
         review, answers = storage.read_review(review_id), storage.read_feedback(review_id)
-        data, notes = build(review, answers, command)
-        _, _, send = rounds.last(answers)
-        if data["prior"] and data["prior"]["round"]:
-            notes.append(carried_over(data["prior"]))
-            waiting = replies.unanswered(review, answers, send) if send else []
-            if waiting:
-                notes.append(f"no reply yet to: {', '.join(waiting)} (of {send['id']})")
+        report = marks.report(review_id)
+        code = Code(open_stored(review_id, review["diff"]))
+    # Before the slow part, in which a refresh could remove the diff.
+    rounds.note_page(review_id, review["diff"])
+    data, notes = build(review, answers, report, code, command)
+    _, _, send = rounds.last(answers)
+    if data["prior"] and data["prior"]["round"]:
+        notes.append(carried_over(data["prior"]))
+        waiting = replies.unanswered(review, answers, send) if send else []
+        if waiting:
+            notes.append(f"no reply yet to: {', '.join(waiting)} (of {send['id']})")
     html = html_of(data).encode("utf-8")
     path = os.path.abspath(out or path_for(data))
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "wb") as f:
         f.write(html)
-    rounds.note_page(review_id, review["diff"])
     return path, len(html), review, notes
 
 

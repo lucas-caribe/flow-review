@@ -390,7 +390,7 @@ Every reader goes through the command:
 | `flow-review ranges <id>` | As JSON, the review's `diff`; `flows` with their `steps`, each with `id`, `reviewed` and `ranges`; and `earlier`, the marks on earlier diffs. A range has `file`, `rows` (first and last, from 0), `side` and `lines` of those rows, `core` (its first and last row) and `reviewed`. |
 | `flow-review feedback <id> --json` | `overall`, `comments` in file order with `current` and `replies`, and `failedTests` with the test's fields, `note`, `inReview`, `current`, `updated` and `replies`. Without `--json`, the prompt an agent works through. |
 | `flow-review feedback <id> --send <send id>` | The text of one send, as its preview showed it. |
-| `flow-review export <id>` | Writes the review as an HTML page and prints its path: `--out <file>`, else a new file in `$ORCA_CHAT_SCRATCH_DIR` or `/tmp/flow-review`. It writes the page's diff to `pages`. See [The HTML page](#the-html-page). |
+| `flow-review export <id>` | Writes the review as an HTML page and prints its path: `--out <file>`, else a new file in `$ORCA_CHAT_SCRATCH_DIR`, or in a new temporary folder that only the user can open. It writes the page's diff to `pages`. See [The HTML page](#the-html-page). |
 | `flow-review send <id> --preview` | What a send would hold now, for both scopes. See [Sends](#sends). |
 
 Rows of a stored diff never change, so they can be kept by review and diff id. When the command answers null for them, a refresh or an update has replaced the diff: run `show` again.

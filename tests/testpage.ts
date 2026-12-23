@@ -34,7 +34,7 @@ export function exported(store: string, id: string): string {
 
 /** The page's script, as a browser would cut it out: up to the first `</script`. */
 export function scriptOf(html: string): string {
-  const [, script] = /<script[^>]*>([\s\S]*?)<\/script/.exec(html)!
+  const [, script] = /<script[^>]*>([\s\S]*?)<\/script/i.exec(html)!
   return script
 }
 
@@ -65,31 +65,49 @@ export function open(html: string, browser = new Map<string, string>()) {
   context.tick = () => ticks++
   runInContext('Date.now = tick', context) // a comment's id is the time, and here two take less than 1 ms
   runInContext(scriptOf(html), context)
-  /** Runs code of the page and answers its result. */
-  const run = (code: string) => {
-    const json = runInContext(`JSON.stringify((() => { ${code} })() ?? null)`, context)
+  /** Runs code of the page and answers its result. The code finds `args` under that name: a value never
+   * becomes a part of the code. */
+  const run = (code: string, ...args: unknown[]) => {
+    context.input = JSON.stringify(args)
+    const json = runInContext(
+      `JSON.stringify(((args) => { ${code} })(JSON.parse(input)) ?? null)`,
+      context,
+    )
     return JSON.parse(json)
   }
-  const step = (key: string) =>
-    `const [fl, st] = ALLSTEPS.find(([, s]) => s.key === ${JSON.stringify(key)}); S.flow = fl.id; S.step = st.id;`
+  // Selects the step that the first argument names.
+  const step =
+    'const [fl, st] = ALLSTEPS.find(([, s]) => s.key === args[0]); S.flow = fl.id; S.step = st.id;'
   return {
     run,
     /** Marks a step as reviewed, or takes the mark away. */
-    mark: (key: string) => run(`${step(key)} toggleRv(fl, st)`),
+    mark: (key: string) => run(`${step} toggleRv(fl, st)`, key),
     /** Marks the range `n` of a step, or takes the mark away. */
-    markRange: (key: string, n: number) => run(`${step(key)} toggleRange(st.ranges[${n}].id)`),
+    markRange: (key: string, n: number) =>
+      run(`${step} toggleRange(st.ranges[args[1]].id)`, key, n),
     /** Comments on the rows of a file from the one that has `first` to the one that has `last`. */
     comment: (file: string, first: string, text: string, last = first) =>
-      run(`const rows = FILES[${JSON.stringify(file)}].rows, at = (t) => rows.findIndex((r) => r.text?.includes(t));
-        S.file = ${JSON.stringify(file)};
-        S.sel = { file: S.file, a: at(${JSON.stringify(first)}), b: at(${JSON.stringify(last)}) };
-        $('cbox').value = ${JSON.stringify(text)}; addComment()`),
-    remove: (text: string) =>
-      run(`cmAction('del', CM.find((c) => c.text === ${JSON.stringify(text)}).id)`),
+      run(
+        `const [file, first, last, text] = args;
+        const rows = FILES[file].rows, at = (t) => rows.findIndex((r) => r.text?.includes(t));
+        S.file = file;
+        S.sel = { file, a: at(first), b: at(last) };
+        $('cbox').value = text; addComment()`,
+        file,
+        first,
+        last,
+        text,
+      ),
+    remove: (text: string) => run("cmAction('del', CM.find((c) => c.text === args[0]).id)", text),
     test: (id: string, result: 'pass' | 'fail' | '', note = '') =>
-      run(`const t = D.tests.find((x) => x.id === '${id}');
-        TS[t.id] = { s: '${result}', cleared: ${!result}, note: ${JSON.stringify(note)}, fp: testFp(t) }; saveTS()`),
-    note: (text: string) => run(`OVERALL = ${JSON.stringify(text)}; saveCM()`),
+      run(
+        `const [id, s, note] = args, t = D.tests.find((x) => x.id === id);
+        TS[t.id] = { s, cleared: !s, note, fp: testFp(t) }; saveTS()`,
+        id,
+        result,
+        note,
+      ),
+    note: (text: string) => run('OVERALL = args[0]; saveCM()', text),
     submit: (): string => run('return buildPrompt()'),
     copyState: (): string => run('return stateBlock(false)'),
     /** Each step with ✓ when it is reviewed, else what happened to it since. */
@@ -99,7 +117,7 @@ export function open(html: string, browser = new Map<string, string>()) {
       ),
     /** Of a step, each range with whether it is reviewed. */
     ranges: (key: string): [string, boolean][] =>
-      run(`${step(key)} return st.ranges.map((r) => [rngLabel(r), isRr(r.id)])`),
+      run(`${step} return st.ranges.map((r) => [rngLabel(r), isRr(r.id)])`, key),
     /** The comments that will go with the next Submit: text, place, and whether the code is gone. */
     comments: (): [string, string, boolean][] =>
       run('return CM.map((c) => [c.text, c.file + " " + c.label, c.out])'),
@@ -114,6 +132,6 @@ export function open(html: string, browser = new Map<string, string>()) {
       ),
     round: (): number => run('return ROUND'),
     /** What an element of the page holds. */
-    html: (id: string): string => String(run(`return $('${id}').innerHTML`)),
+    html: (id: string): string => String(run('return $(args[0]).innerHTML', id)),
   }
 }
