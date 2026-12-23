@@ -238,6 +238,7 @@ def build(review, answers, report, code, command):
     base = review["base"]
     data = {
         "id": review["id"],
+        "created": review["created"],
         "diff": review["diff"],
         "command": command,
         "title": review["title"],

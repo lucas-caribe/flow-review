@@ -25,6 +25,7 @@ class Paste(Case):
         self.block = {
             "v": 2,
             "review": self.review_id,
+            "created": self.show(self.store, self.review_id)["created"],
             "diff": self.show(self.store, self.review_id)["diff"],
             "at": 1_800_000_000_000,
             "round": 1,
@@ -52,6 +53,17 @@ class Paste(Case):
             "failed": [{"id": "t2", "title": "T"}],
             "overall": "Nearly there.",
         }
+
+    def test_a_page_of_another_review_with_the_same_id_is_refused_and_changes_nothing(self):
+        other = {**self.block, "created": "2020-01-01T00:00:00.000Z"}
+        before = contents(self.store)
+        said = f'this page is of another review, not of the {self.review_id} .*"A change".* Nothing was'
+        self.refused(said, self.store, ["paste", "-"], prompt_of(other))
+        for wrong in ("", "yesterday", "2020-01-01T00:00:00.000Z\n", 5):
+            given = prompt_of({**self.block, "created": wrong})
+            self.refused('"created" is', self.store, ["paste", "-"], given)
+        self.assertEqual(contents(self.store), before)
+        self.ok(self.store, ["paste", "-"], prompt_of(self.block))
 
     def test_a_file_with_a_byte_order_mark_is_read_and_one_that_is_not_text_or_not_there_is_refused(
         self,

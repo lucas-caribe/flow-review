@@ -11,6 +11,7 @@ from store import answers, storage
 
 FENCE = re.compile(r"^[ \t]*```flow-review-state[ \t]*$", re.M)
 END = re.compile(r"^[ \t]*```[ \t]*$", re.M)
+TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z")
 VERSION = 2
 RESULTS = ("pass", "fail", None)
 ITEMS = 100_000
@@ -18,6 +19,7 @@ KEY_MAX = 5_000
 FIELDS = {
     "v": int,
     "review": str,
+    "created": str,
     "diff": str,
     "at": int,
     "round": int,
@@ -155,6 +157,7 @@ def check(state):
         need(type(state.get(key)) is kind, f'"{key}" is missing or of another type')
         need(kind not in (list, dict) or len(state[key]) <= ITEMS, f'"{key}" is too long')
     need(storage.REVIEW_ID.fullmatch(state["review"]), '"review" is not the id of a review')
+    need(TIME.fullmatch(state["created"]), '"created" is not a time')
     need(storage.DIFF_ID.fullmatch(state["diff"]), '"diff" is not the id of a diff')
     need(1 <= state["round"] <= 1_000_000, '"round"')
     for key in ("reviewed", "unreviewed"):
@@ -168,7 +171,7 @@ def check(state):
     failed = failed_of(state["failed"], tests)
     need(len({t["id"] for t in failed}) == len(failed), "a failed check is there twice")
     out = {
-        **{k: state[k] for k in ("review", "diff", "round", "sent", "steps", "removed")},
+        **{k: state[k] for k in ("review", "created", "diff", "round", "sent", "steps", "removed")},
         **{k: list(dict.fromkeys(state[k])) for k in ("reviewed", "unreviewed")},
         "ranges": ranges_of(state, "ranges"),
         "unranged": ranges_of(state, "unranged"),

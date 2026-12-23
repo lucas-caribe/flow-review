@@ -7,6 +7,7 @@ back to you.
 Pick the part you need. A workspace can hold several repositories, and a review is of one of them:
 `changes` and `save` take it with `--repo <its folder>`, without which they take the current folder's.
 `{cmd} list` shows the reviews of every repository of the current folder with their ids.
+The user can name a review by its id, like `fr-12`: that is the `<id>` of the commands below.
 
 - A change to review: "Write a review".
 - A review that no longer fits the code, or that the user wants corrected or extended: "Update a review".
@@ -20,7 +21,7 @@ Pick the part you need. A workspace can hold several repositories, and a review 
 - Put code, values and commands in single backticks. `**bold**` works too; other Markdown, such as code
   blocks and lists, shows as plain text.
 === reply
-6. **Reply in a few lines:** that the review is in Orca's Flow Review sidebar, its coverage, the
+6. **Reply in a few lines:** the review's id, that it is in Orca's Flow Review sidebar, its coverage, the
    requirements that are partial or missing, and the 2 to 4 things most worth checking. Do not repeat the
    review.
 === update
@@ -31,17 +32,24 @@ and marks stay, and follow their code.
 
 1. `{cmd} refresh <id>` loads the code as it is now and moves the review's
    ranges with it.
-2. `{cmd} show <id> --source` prints the review as `save` takes it. Put it in
+2. `{cmd} todo <id>` lists what the changed code needs: the outdated steps, the
+   changed lines in no flow, and the files that changed since the review was written. Read the code it names,
+   and work from this list and what the user asked for. Everything else stays word for word: do not go
+   through the whole change again.
+3. `{cmd} show <id> --source` prints the review as `save` takes it. Put it in
    a file in a temporary folder.
-3. Edit it. Keep the ids of the flows, steps, tests and requirements that are still there: the reviewer's
+4. Edit it. Keep the ids of the flows, steps, tests and requirements that are still there: the reviewer's
    marks and results are tied to them.
    - A ref with a `diff` is outdated: its code changed or is gone, and its lines are those of earlier code.
      Give it the lines of the present code and take the `diff` out, or remove the ref.
-   - Correct the texts and requirement statuses that no longer hold.
+   - Put the listed lines in no flow in the steps they belong to, or in a new step or flow.
+   - Correct the flow texts, step texts, tests and requirement statuses that the listed code made wrong.
    - `{cmd} changes --repo <folder> --base <commit>` lists the present lines, with
      the base commit and the `workspace` folder that `show <id>` prints.
-4. `{cmd} save <file> --update <id>`. It compares with the review's own base,
+5. `{cmd} save <file> --update <id>`, also when nothing had to be corrected: it
+   says that the review fits the code. It compares with the review's own base,
    also when the work was committed since. Then look at the lines it lists as in no flow, as for a new review.
+6. Reply in a few lines: what you changed in the review, and what you left as it was.
 === comments
 ## Work through the comments
 

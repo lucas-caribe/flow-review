@@ -58,13 +58,19 @@
   --fg-2: var(--orca-muted-foreground, var(--fb-muted));
   /* Text takes --fg or --fg-2, a placeholder --placeholder. --fg-3 is for icons and marks only. */
   --fg-3: color-mix(in srgb, var(--fg-2) 82%, var(--bg));
-  /* A field's placeholder: lighter than typed text so it does not read as typed, and at 3:1. */
-  --placeholder: color-mix(in srgb, var(--fg-2) 74%, var(--bg));
+  /* A field's placeholder: lighter than typed text so it does not read as typed, and at 3:1 on
+     --field. */
+  --placeholder: color-mix(in srgb, var(--fg-2) 86%, var(--bg));
   --border: var(--orca-border, var(--fb-border));
   --border-strong: color-mix(in srgb, var(--fg) 15%, var(--bg));
   --hover: color-mix(in srgb, var(--fg) 5%, transparent);
   --active: color-mix(in srgb, var(--fg) 9%, transparent);
   --well: color-mix(in srgb, var(--fg) 3.2%, var(--bg));
+  /* A text field's box, and the fainter box of a card. */
+  --field: color-mix(in srgb, var(--fg) 7%, var(--bg));
+  --field-border: color-mix(in srgb, var(--fg) 26%, var(--bg));
+  --card: color-mix(in srgb, var(--fg) 4%, var(--bg));
+  --card-border: color-mix(in srgb, var(--fg) 14%, var(--bg));
   --float: var(--bg);
   --float-hover: color-mix(in srgb, var(--fg) 6%, var(--bg));
   --float-border: color-mix(in srgb, var(--fg) 22%, var(--bg));
@@ -146,7 +152,7 @@ html.dark {
   --fb-primary: #e6e7ea;
   --fb-primary-fg: #18191d;
 
-  --placeholder: color-mix(in srgb, var(--fg-2) 68%, var(--bg));
+  --placeholder: color-mix(in srgb, var(--fg-2) 74%, var(--bg));
   --border-strong: color-mix(in srgb, var(--fg) 14%, var(--bg));
   --hover: color-mix(in srgb, var(--fg) 5.5%, transparent);
   --active: color-mix(in srgb, var(--fg) 9%, transparent);
@@ -460,10 +466,10 @@ kbd {
   gap: 8px;
   height: 32px;
   padding: 0 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--field-border);
   border-radius: var(--radius);
+  background: var(--field);
   color: var(--fg-3);
-  transition: border-color 120ms;
 }
 
 .search svg.i {
@@ -761,18 +767,15 @@ kbd {
 /* A multiline field: the box, then the text field in it. */
 
 .field {
-  border: 1px solid var(--border);
+  border: 1px solid var(--field-border);
   border-radius: 8px;
-  background: var(--bg);
-  transition:
-    border-color 120ms,
-    box-shadow 120ms;
+  background: var(--field);
+  transition: box-shadow 120ms;
 }
 
 /* Field boxes: the box draws the border and, while its text field has focus, the ring. Its buttons
    ring themselves, so the box stays plain while one of them has focus. */
 :is(.search, .field):has(:is(input, textarea):focus) {
-  border-color: var(--border-strong);
   box-shadow: 0 0 0 2px var(--ring);
 }
 
@@ -1485,8 +1488,55 @@ main#reviews {
 }
 
 /* The sidebar's header: the title takes what its buttons leave. */
-.surface-sidebar .head-title {
+.head-name {
+  display: grid;
   flex: 1 1 0;
+  justify-items: start;
+  min-width: 0;
+  margin-left: -8px;
+}
+
+.surface-sidebar .head-title {
+  max-width: 100%;
+  margin-left: 0;
+}
+
+/* With a review, its id sits close under the title. */
+.has-review .head-title {
+  height: 20px;
+}
+
+.copy-id {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 16px;
+  margin-left: 4px;
+  padding: 0 4px;
+  border-radius: 4px;
+  color: var(--fg-2);
+  font-size: 11px;
+}
+
+/* The hit area is taller than the text. */
+.copy-id::after {
+  position: absolute;
+  inset: -4px;
+  content: '';
+}
+
+.copy-id .rv-id {
+  color: inherit;
+}
+
+.copy-id:hover {
+  color: var(--fg);
+}
+
+.copy-id svg.i {
+  width: 12px;
+  height: 12px;
 }
 
 .surface-sidebar .head-actions {
@@ -1497,14 +1547,6 @@ main#reviews {
 .back {
   position: relative;
   flex: none;
-  margin-left: -8px;
-}
-
-.back + .head-title {
-  margin-left: -8px;
-}
-
-.back[hidden] + .head-title {
   margin-left: -8px;
 }
 
@@ -1522,8 +1564,9 @@ main#reviews {
 
 /* The list of reviews. */
 .rows {
-  border: 1px solid var(--border);
+  border: 1px solid var(--card-border);
   border-radius: 8px;
+  background: var(--card);
 }
 
 .rv {
@@ -1537,7 +1580,7 @@ main#reviews {
 }
 
 .rv + .rv {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--card-border);
 }
 
 /* A review's row holds two buttons: the row itself, and the one of its menu over the row's corner. */
@@ -1638,6 +1681,17 @@ main#reviews {
   max-width: 100%;
 }
 
+.rv-id {
+  flex: none;
+  color: var(--fg);
+  font-family: var(--mono);
+}
+
+/* A long name beside the id ends in dots, and leaves the id its line. */
+.rv-id + .rv-part {
+  max-width: calc(100% - 64px);
+}
+
 .rv-part > span {
   padding-right: 2px;
   overflow: hidden;
@@ -1695,8 +1749,9 @@ main#reviews {
   display: grid;
   gap: 8px;
   padding: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--card-border);
   border-radius: 8px;
+  background: var(--card);
   color: var(--fg-2);
   font-size: 12px;
 }
@@ -1829,8 +1884,9 @@ main#reviews {
 
 .stale-in {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  gap: 8px 16px;
   padding: 8px 20px;
   border-top: 1px solid var(--border);
   background: color-mix(in srgb, var(--st-review) 12%, var(--bg));
@@ -1844,10 +1900,34 @@ main#reviews {
 
 .stale-text {
   display: grid;
-  flex: 1;
+  flex: 1 1 160px;
   gap: 4px;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.stale-more {
+  overflow: hidden;
+  color: var(--fg-2);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stale-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* In the sidebar it is a box. */
+.surface-sidebar .stale-in {
+  padding: 8px;
+  border-top: 0;
+  border-radius: 8px;
+  margin-bottom: 8px;
 }
 
 .stale-error {
@@ -1878,22 +1958,15 @@ main#reviews {
   height: 14px;
 }
 
-.head-change span,
-.head-sum {
+.head-change span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.head-sum {
-  flex: 1 1 0;
-  min-width: 0;
-  color: var(--fg-2);
-  font-size: 12px;
-}
-
 .head-time {
   flex: none;
+  margin-left: auto;
   color: var(--fg-2);
   font-size: 11px;
 }
@@ -2595,7 +2668,7 @@ main#reviews {
 }
 
 .overview,
-.step,
+.step-body,
 .tests {
   padding: 12px calc(12px - var(--scrollbar)) 16px 12px;
   overflow-y: auto;
@@ -2607,7 +2680,7 @@ main#reviews {
   grid-template-columns: minmax(0, 1fr);
   flex: 1;
   align-content: start;
-  gap: 20px;
+  gap: 24px;
   min-height: 0;
 }
 
@@ -2657,6 +2730,7 @@ main#reviews {
   display: flex;
   align-items: center;
   gap: 8px;
+  height: max-content;
   min-height: 32px;
   padding: 4px 8px;
   border: 1px solid color-mix(in srgb, var(--st-progress) 45%, var(--bg));
@@ -2682,7 +2756,7 @@ main#reviews {
 
 .overview h2 {
   margin-bottom: 8px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -2691,6 +2765,14 @@ main#reviews {
   overflow-wrap: anywhere;
   color: var(--fg-2);
   font-weight: 400;
+}
+
+.built-sum {
+  overflow-wrap: anywhere;
+}
+
+.built-sum + .built {
+  margin-top: 8px;
 }
 
 .built {
@@ -2754,32 +2836,130 @@ main#reviews {
   margin-bottom: 8px;
 }
 
-.reqs {
-  border: 1px solid var(--border);
+/* A box of lines that fold open: the requirements and the tests. */
+.folds:has(.fold) {
+  border: 1px solid var(--card-border);
   border-radius: 8px;
+  background: var(--card);
 }
 
-.req {
+.folds > * + * {
+  border-top: 1px solid var(--card-border);
+}
+
+.fold-line {
+  font: inherit;
+}
+
+.fold {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 0 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 12px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  line-height: 18px;
+}
+
+/* Beside a title of several lines, the rest sits on the first one. */
+.fold > :not(.fold-title, .fold-problem) {
+  align-self: flex-start;
+  min-height: 18px;
+}
+
+button.fold:hover {
+  background: var(--hover);
+}
+
+/* Inside the box, whose lines touch. */
+.fold:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+
+.fold > svg.i {
+  width: 16px;
+  height: 18px;
+  color: var(--fg-2);
+  transition: rotate 120ms;
+}
+
+.fold[aria-expanded='true'] > svg.i {
+  rotate: 90deg;
+}
+
+.fold-title {
+  flex: 1 1 0;
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.fold[aria-expanded='true'] .fold-title {
+  /* Beside a long id it takes the next line. */
+  min-width: 80px;
+  font-weight: 600;
+}
+
+.fold[aria-expanded='false'] :is(.fold-title, .req-id) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Under the titles, past the arrow. */
+.fold-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
-  padding: 12px;
+  padding: 0 12px 12px 36px;
   font-size: 12.5px;
+  overflow-wrap: anywhere;
 }
 
-.req + .req {
-  border-top: 1px solid var(--border);
+.fold.is-plain {
+  padding-left: 36px;
 }
 
-.req-head {
+.fold-state {
   display: flex;
-  align-items: baseline;
+  flex: none;
+  align-items: center;
   gap: 8px;
 }
 
-.req-head .status {
-  align-self: center;
-  margin-left: auto;
+.fold-earlier {
+  display: flex;
+  position: relative;
+  color: var(--fg-2);
+}
+
+.fold-earlier svg.i {
+  width: 14px;
+  height: 14px;
+}
+
+/* A line of its own under the title. */
+.fold-problem {
+  display: flex;
+  flex: 0 0 100%;
+  align-items: center;
+  gap: 4px;
+  padding-top: 4px;
+  padding-left: 48px;
+  color: color-mix(in srgb, var(--danger) 70%, var(--fg));
+  font-size: 11px;
+}
+
+.fold-problem svg.i {
+  width: 14px;
+  height: 14px;
+}
+
+:is(.fold-state, .fold-problem):empty {
+  display: none;
 }
 
 .req-id {
@@ -2788,25 +2968,26 @@ main#reviews {
   color: var(--fg-2);
   font: 500 11px var(--mono);
   letter-spacing: 0;
+  line-height: 18px;
   overflow-wrap: anywhere;
 }
 
-.req-title {
-  min-width: 0;
-  font-size: 13px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-/* In a narrow sidebar the title takes a line of its own. */
+/* In a narrow sidebar a folded line keeps its room for the title. */
 @media (max-width: 380px) {
-  .req-head {
-    flex-wrap: wrap;
+  .fold[aria-expanded='false'] .status {
+    position: relative;
   }
 
-  .req-title {
-    order: 1;
-    width: 100%;
+  .fold[aria-expanded='false'] .status-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .fold-body {
+    padding-left: 12px;
   }
 }
 
@@ -2872,13 +3053,88 @@ main#reviews {
   min-height: 0;
 }
 
-.flow-list {
+/* How much of the review is reviewed. */
+.progress {
+  display: flex;
   flex: none;
-  max-height: 156px;
-  padding: 8px calc(12px - var(--scrollbar)) 8px 12px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px 4px;
+  color: var(--fg-2);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.progress:empty {
+  display: none;
+}
+
+.progress b {
+  color: var(--fg);
+  font-weight: 500;
+}
+
+.bar-done {
+  flex: none;
+  width: 48px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fg) 16%, var(--bg));
+}
+
+.bar-done i {
+  display: block;
+  height: 100%;
+  background: var(--st-done);
+}
+
+.progress .bar-done {
+  flex: 1;
+}
+
+/* The list scrolls. While flows lie past its end, that end fades under a button that says so. */
+.flow-pick {
+  flex: none;
+  max-height: min(152px, 28%);
+  padding: 0 calc(12px - var(--scrollbar)) 0 12px;
   border-bottom: 1px solid var(--border);
   overflow-y: auto;
   scrollbar-gutter: stable;
+}
+
+.flow-list {
+  padding: 8px 0;
+}
+
+.flow-more {
+  display: flex;
+  position: sticky;
+  bottom: 0;
+  align-items: end;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 36px;
+  margin-top: -36px;
+  padding-bottom: 4px;
+  background: linear-gradient(transparent, var(--bg) 60%);
+  color: var(--fg-2);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.flow-more:hover {
+  color: var(--fg);
+}
+
+.flow-more:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+
+.flow-more svg.i {
+  width: 12px;
+  height: 16px;
 }
 
 .flow {
@@ -2890,6 +3146,8 @@ main#reviews {
   padding: 0 8px;
   border-radius: var(--radius);
   font-size: 12.5px;
+  /* Brought into view, it is clear of the button at the end of the list. */
+  scroll-margin: 8px 0 36px;
 }
 
 .flow:hover {
@@ -2934,14 +3192,30 @@ main#reviews {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   color: var(--fg-2);
   font-size: 11px;
   font-weight: 400;
 }
 
+.flow-done {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 36px;
+  font-variant-numeric: tabular-nums;
+}
+
+.flow-done svg.i {
+  width: 12px;
+  height: 12px;
+  color: var(--st-done);
+}
+
 .flow-head {
-  flex: none;
+  flex: 0 10 auto;
+  min-height: 36px;
   max-height: 25%;
   padding: 12px calc(12px - var(--scrollbar)) 4px 12px;
   overflow-y: auto;
@@ -2960,19 +3234,113 @@ main#reviews {
   font-size: 12px;
 }
 
+.chart-frame {
+  position: relative;
+  /* In a short window the texts around it give way first, down to their least height. */
+  flex: 1 1 112px;
+  min-height: 0;
+}
+
+/* It is dragged, and clips what it does not show: with no scroll of its own, a focus never moves it. */
 .chart {
-  display: flex;
-  flex: 1;
-  min-height: 96px;
-  padding: 16px 12px;
-  overflow: auto;
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.chart.is-dragging,
+.chart.is-dragging .node {
+  cursor: grabbing;
 }
 
 .chart-in {
-  position: relative;
-  flex: none;
-  align-self: flex-start;
-  margin: 0 auto;
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.chart-in.is-gliding {
+  transition: transform 200ms;
+}
+
+/* The buttons over the chart. */
+.zoom {
+  display: flex;
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  gap: 8px;
+}
+
+/* The icon of Open tab, or a spinner in its place while the tab opens. */
+.open-icon {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+}
+
+/* How to open a step's code, while a step is pointed at or has the keyboard's focus. */
+.chart-hint {
+  display: flex;
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--float-border);
+  border-radius: var(--radius);
+  background: var(--float);
+  box-shadow: var(--float-shadow);
+  color: var(--fg);
+  font-size: 11px;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.chart-frame:not(.is-known):has(.node:is(:hover, :focus-visible)) .chart-hint,
+.chart-frame.is-opening .chart-hint {
+  visibility: visible;
+}
+
+.chart-frame:not(:has(.node:focus-visible)) .by-key,
+.chart-frame:has(.node:focus-visible) .by-pointer {
+  display: none;
+}
+
+.chart-frame:not(:has(.node)) .zoom {
+  display: none;
+}
+
+.float {
+  display: flex;
+  border: 1px solid var(--float-border);
+  border-radius: var(--radius);
+  background: var(--float);
+  box-shadow: var(--float-shadow);
+}
+
+.float .icon-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+  color: var(--fg);
+}
+
+.float .icon-btn:hover {
+  background: var(--float-hover);
+}
+
+.float .icon-btn[aria-disabled='true'] {
+  background: none;
+  color: color-mix(in srgb, var(--fg) 45%, var(--float));
+  cursor: default;
 }
 
 .edges {
@@ -3143,37 +3511,40 @@ main#reviews {
   color: var(--fg);
 }
 
+/* On a card, apart from the chart over it and the footer under it. */
 .step {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  flex: 0 1 auto;
-  align-content: start;
-  gap: 8px;
-  min-height: 0;
+  display: flex;
+  flex: 0 100 auto;
+  flex-direction: column;
+  min-height: 96px;
   max-height: 45%;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--card-border);
+  background: var(--card);
 }
 
 .step:empty {
   display: none;
 }
 
-.step-top {
+.step-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 8px;
+  min-height: 0;
+}
+
+/* Under the text, which scrolls: its buttons stay in place from step to step. */
+.step-bar {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--card-border);
   color: var(--fg-2);
   font-size: 11px;
-}
-
-/* Where the step is and the way to the next one: on a line of its own when the tags leave no room. */
-.step-go {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 8px;
-  white-space: nowrap;
 }
 
 .step-kind {
@@ -3188,12 +3559,39 @@ main#reviews {
   color: var(--flow);
 }
 
-.step-at {
-  margin-left: auto;
+.step-bar .icon-btn + .icon-btn {
+  margin-left: -4px;
 }
 
-.step-top .icon-btn + .icon-btn {
-  margin-left: -4px;
+.step-text {
+  display: grid;
+  gap: 4px;
+}
+
+@media (max-width: 380px) {
+  .flow .bar-done {
+    width: 32px;
+  }
+
+  /* The button stays on the line of the step's number. */
+  .step-bar {
+    gap: 4px;
+  }
+
+  .step-mark .btn {
+    gap: 4px;
+    padding: 0 8px;
+  }
+}
+
+/* What the step is and its code. */
+.step-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 11px;
 }
 
 .tag {
@@ -3237,6 +3635,8 @@ main#reviews {
 .refs {
   display: flex;
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
   gap: 4px 12px;
 }
 
@@ -3269,6 +3669,10 @@ main#reviews {
 .ref-code[aria-current='true'] {
   background: var(--active);
   box-shadow: inset 0 0 0 1px var(--fg-3);
+}
+
+.ref-code[aria-current='true'] .ref-lines {
+  color: var(--fg);
 }
 
 .ref-code:focus-visible {
@@ -3328,9 +3732,9 @@ main#reviews {
   gap: 8px;
   max-width: 720px;
   padding: 8px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--card-border);
   border-radius: 8px;
-  background: var(--bg);
+  background: var(--card);
   color: var(--fg);
   font: 12.5px/1.45 var(--font);
   font-variant-ligatures: normal;
@@ -3404,6 +3808,7 @@ main#reviews {
 .note .note {
   padding: 0;
   border: 0;
+  background: none;
 }
 
 .note .note > .note-head {
@@ -3465,7 +3870,7 @@ main#reviews {
   color: var(--fg);
 }
 
-/* The Comments view and the Tests tab: one column of boxes. */
+/* The Comments view: one column of boxes, in the middle of the tab. */
 .sheet {
   flex: 1;
   min-height: 0;
@@ -3481,6 +3886,7 @@ main#reviews {
   align-content: start;
   gap: 12px;
   max-width: 760px;
+  margin: 0 auto;
 }
 
 .notes {
@@ -3633,33 +4039,14 @@ button.note-goto:hover .note-where {
   padding-left: 9ch;
 }
 
-.test {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  padding: 8px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  overflow-wrap: anywhere;
-}
-
-.test-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
 .test-num {
+  min-width: 16px;
   color: var(--fg-2);
   font-variant-numeric: tabular-nums;
 }
 
-.test-title {
-  flex: 1;
-  min-width: 160px;
-  font-size: 13px;
-  font-weight: 600;
+.is-gone .fold-title {
+  color: var(--fg-2);
 }
 
 .test-covers {
@@ -3672,11 +4059,18 @@ button.note-goto:hover .note-where {
   max-width: none;
 }
 
+.test-part {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 8px;
+}
+
 .test-part h4 {
   margin: 0;
   color: var(--fg-2);
   font-size: 11px;
   font-weight: 500;
+  line-height: 18px;
 }
 
 .test-part ol {
@@ -3693,6 +4087,7 @@ button.note-goto:hover .note-where {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  margin-top: 4px;
 }
 
 .test-act .flow-link {
@@ -3727,20 +4122,25 @@ button.note-goto:hover .note-where {
 }
 
 /* The reviewed mark, on the line that names the step and on the step in the sidebar. */
-.walk-mark,
-.step-mark {
+.walk-mark {
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
 }
 
+/* The button ends the line, and a mark of an earlier version takes the one above. */
 .step-mark {
-  flex-wrap: wrap;
+  display: contents;
 }
 
-.step-mark:empty {
-  display: none;
+.step-mark .btn {
+  margin-left: auto;
+}
+
+.step-mark .earlier {
+  order: -1;
+  flex: 0 0 100%;
 }
 
 /* The step's name gives way before its mark. */
@@ -3792,12 +4192,6 @@ button.note-goto:hover .note-where {
   stroke-width: 2;
 }
 
-.flow-count.is-done svg.i {
-  width: 12px;
-  height: 12px;
-  color: var(--st-done);
-}
-
 /* The pages while the first review loads. */
 
 .tab-wait {
@@ -3826,6 +4220,10 @@ button.note-goto:hover .note-where {
   align-items: center;
   gap: 8px;
   margin-left: auto;
+}
+
+.head-time + .head-agent {
+  margin-left: 0;
 }
 
 .agent-state {
@@ -4086,12 +4484,12 @@ button.target:hover:not(:disabled),
     box-shadow: var(--float-shadow);
   }
 
-  .head-sum {
+  .head-time {
     display: none;
   }
 
-  .head-time {
-    display: none;
+  .head-time + .head-agent {
+    margin-left: auto;
   }
 }
 
@@ -4117,6 +4515,10 @@ button.target:hover:not(:disabled),
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .chart-in {
+    transition: none !important;
+  }
+
   .agent-dot {
     animation: none !important;
   }

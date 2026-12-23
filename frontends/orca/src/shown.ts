@@ -6,6 +6,7 @@ import { isAbsolute } from 'node:path'
 import type {
   ChooseInput,
   ChooseResult,
+  LandedResult,
   RevealResult,
   Selection,
   Shown,
@@ -24,6 +25,8 @@ const TEXT_MAX = 4096
 const SEEN_MS = 400
 /** A page in view asks every 2 s: one that has not for this long is out of view. */
 const PAGE_MS = 5000
+/** The longest a page waits for a tab it opened to load. */
+const LAND_MS = 8000
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object'
 
@@ -84,6 +87,9 @@ export function createShown(
   const views = new Map<string, SidebarView>()
   /** When the tab of each workspace last asked while in view. */
   const tabAt = new Map<string, number>()
+  /** When the tab of each workspace was last opened from here, and who waits for it to load. */
+  const openedAt = new Map<string, number>()
+  const landing = new Map<string, Set<() => void>>()
   let asks = 0
   const asked = new Map<number, () => void>()
   /** Workspaces whose sidebar should show the review, not the list, when it next asks. */
@@ -104,7 +110,36 @@ export function createShown(
     for (const old of views.keys()) if (views.size > KEPT) views.delete(old)
   }
 
+  async function open(root: string): Promise<unknown> {
+    openedAt.delete(root)
+    openedAt.set(root, now())
+    for (const old of openedAt.keys()) if (openedAt.size > KEPT) openedAt.delete(old)
+    return openTab(root)
+  }
+
   return {
+    open,
+    /** Waits until the tab that was opened for a root is in view and has loaded. False when it takes
+     * too long. */
+    async landed(input: unknown): Promise<LandedResult> {
+      const root = rootOf(isRecord(input) ? input.root : undefined)
+      if ((tabAt.get(root) ?? -Infinity) >= (openedAt.get(root) ?? -Infinity))
+        return { landed: tabAt.has(root) }
+      const waiting = landing.get(root) ?? new Set()
+      landing.set(root, waiting)
+      const landed = await new Promise<boolean>((done) => {
+        const late = setTimeout(() => {
+          waiting.delete(here)
+          done(false)
+        }, LAND_MS)
+        const here = () => {
+          clearTimeout(late)
+          done(true)
+        }
+        waiting.add(here)
+      })
+      return { landed }
+    },
     view(input: unknown): null {
       const asking = (isRecord(input) ? input : {}) as Partial<ViewInput>
       keepView(rootOf(asking.root), asking.view)
@@ -149,7 +184,11 @@ export function createShown(
       const mine = said && exists(said.review) ? said : null
       if (asking.on === 'tab') {
         tabAt.delete(root)
-        if (!asking.hidden) tabAt.set(root, now())
+        if (!asking.hidden) {
+          tabAt.set(root, now())
+          for (const here of landing.get(root) ?? []) here()
+          landing.delete(root)
+        }
         for (const old of tabAt.keys()) if (tabAt.size > KEPT) tabAt.delete(old)
       }
       if (asking.view !== undefined) keepView(root, asking.view)
@@ -173,7 +212,7 @@ export function createShown(
       const root = rootOf(isRecord(input) ? input.root : undefined)
       const lately = Math.max(started, tabAt.get(root) ?? -Infinity)
       if (now() - lately >= PAGE_MS) {
-        await openTab(root)
+        await open(root)
         return { opened: true }
       }
       const ask = ++asks
@@ -186,7 +225,7 @@ export function createShown(
         post('review.who', { root, ask })
       })
       asked.delete(ask)
-      if (!seen) await openTab(root)
+      if (!seen) await open(root)
       return { opened: !seen }
     },
 

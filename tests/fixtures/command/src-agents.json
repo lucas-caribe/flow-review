@@ -1,9 +1,9 @@
 {
  "texts": [
-  "{\n  \"database\": \"{tmp}/t1/store/reviews.db\",\n  \"stamp\": \"\",\n  \"notes\": \"\",\n  \"reviews\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/store/reviews.db\",\n  \"stamp\": \"\",\n  \"notes\": \"\",\n  \"reviews\": [],\n  \"updates\": []\n}\n",
   "",
-  "{\n  \"database\": \"{tmp}/t2/store/reviews.db\",\n  \"stamp\": \"\",\n  \"notes\": \"\",\n  \"reviews\": []\n}\n",
-  "{\n  \"database\": \"{tmp}/t3/store/reviews.db\",\n  \"stamp\": \"\",\n  \"notes\": \"\",\n  \"reviews\": []\n}\n"
+  "{\n  \"database\": \"{tmp}/t2/store/reviews.db\",\n  \"stamp\": \"\",\n  \"notes\": \"\",\n  \"reviews\": [],\n  \"updates\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t3/store/reviews.db\",\n  \"stamp\": \"\",\n  \"notes\": \"\",\n  \"reviews\": [],\n  \"updates\": []\n}\n"
  ],
  "tests": {
   "the skill sends agents to the guide, by the path of the launcher": [

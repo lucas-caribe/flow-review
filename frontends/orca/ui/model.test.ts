@@ -56,7 +56,7 @@ const file = (path: string, more: Partial<FileEntry> = {}): FileEntry => ({
   ...more,
 })
 const review = (flows: Flow[], leftOut: Ref[] = []): Review => ({
-  id: '20260131-3fa9c1',
+  id: 'fr-12',
   title: 'A change',
   created: '',
   updated: '',
@@ -65,6 +65,7 @@ const review = (flows: Flow[], leftOut: Ref[] = []): Review => ({
   base: { ref: 'HEAD', commit: null },
   head: null,
   diff: '22fcad7ebcf32e62',
+  written: '22fcad7ebcf32e62',
   coverage: { changed: 0, inFlows: 0, leftOut },
   overview: { built: [], requirements: [] },
   flows,

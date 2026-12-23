@@ -4,7 +4,7 @@
 import type { BoardResult, ListedRequest, ListedReview, SidebarView } from '../src/protocol'
 import { moreHtml } from './archive'
 import { AGENT_MS, STATES } from './send'
-import type { Ask, State } from './session'
+import { rowOf, type Ask, type State } from './session'
 import { LOOK_MS } from './stale'
 import { esc, ICON } from './view'
 
@@ -32,6 +32,7 @@ export function headOf(
   const dot = back && newElsewhere(state.list, review?.id ?? null)
   const to = review && backTo(state, review.id) === 'archive' ? 'Archived reviews' : 'All reviews'
   return {
+    id: review?.id ?? '',
     title: review?.title ?? (back ? 'Archived' : 'Flow Review'),
     back,
     dot,
@@ -40,6 +41,10 @@ export function headOf(
     newButton: !back && !!(state.list.length || state.requests.length),
   }
 }
+
+/** What the button under an open review's title holds: the id, and `copied` once it was copied. */
+export const idHtml = (id: string, copied = false): string =>
+  `<span class="rv-id">${esc(id)}</span>${copied ? `${ICON.check}<span>Copied</span>` : ICON.copy}`
 
 /** Where the way back from review `id` leads: to the list that has it. */
 export const backTo = (state: Pick<State, 'archived'>, id: string): SidebarView =>
@@ -62,23 +67,32 @@ export function ageText(iso: string, now = new Date(), locale?: string): string 
 export const baseText = (base: string): string =>
   base === 'HEAD' ? 'Uncommitted changes' : `Against ${base}`
 
-const agentState = (state: keyof typeof STATES) =>
+export const agentState = (state: keyof typeof STATES) =>
   `<span class="agent-state" data-state="${state}"><span class="agent-dot"></span><span class="agent-name">${STATES[state]}</span></span>`
 const meta = (parts: string[]) => `<span class="rv-meta">${parts.filter(Boolean).join('')}</span>`
 const part = (text: string, icon = '') =>
   text ? `<span class="rv-part">${icon}<span>${esc(text)}</span></span>` : ''
 
-function requestHtml(r: ListedRequest, state: BoardResult['requests'][string] | undefined) {
+/** `of` is the review a request is to update. */
+function requestHtml(
+  r: ListedRequest,
+  state: BoardResult['requests'][string] | undefined,
+  of?: ListedReview,
+) {
   const ended = state === 'ended'
-  const name = ended ? 'No review was saved' : 'Writing a review'
+  const [going, over] = r.update
+    ? ['Updating a review', 'The review was not updated']
+    : ['Writing a review', 'No review was saved']
+  const name = ended ? over : going
   const dismiss =
     ended || state === 'unknown'
       ? `<button class="link-btn" type="button" data-dismiss="${esc(r.id)}">Dismiss</button>`
       : ''
   const right = ended || !state ? '' : agentState(state)
-  const what = baseText(r.base)
+  const what = r.update ? (of?.title ?? '') : baseText(r.base)
+  const id = r.update ? `<span class="rv-part rv-id">${esc(r.update)}</span>` : ''
   const repo = part(r.repo ?? '', ICON.folder)
-  return `<div class="rv is-request"><span class="rv-line"><span class="rv-name">${name}</span>${right}</span>${meta([repo, `<span class="rv-part" title="${esc(what)}"><span>${esc(what)}</span></span>`, part(r.to.label ?? ''), dismiss])}</div>`
+  return `<div class="rv is-request"><span class="rv-line"><span class="rv-name">${name}</span>${right}</span>${meta([id, repo, `<span class="rv-part" title="${esc(what)}"><span>${esc(what)}</span></span>`, part(r.to.label ?? ''), dismiss])}</div>`
 }
 
 function reviewHtml(r: ListedReview, board: BoardResult, changed: boolean, now: Date) {
@@ -86,6 +100,7 @@ function reviewHtml(r: ListedReview, board: BoardResult, changed: boolean, now: 
   const right = r.new ? '<span class="rv-new">New</span>' : state ? agentState(state) : ''
   return `<div class="rv is-review"><button class="rv-open" type="button" data-review="${esc(r.id)}"><span class="rv-line"><span class="rv-name" title="${esc(r.title)}">${esc(r.title)}</span>${right}</span>${meta(
     [
+      `<span class="rv-part rv-id">${esc(r.id)}</span>`,
       part(r.repo ?? '', ICON.folder),
       part(r.branch ?? '', ICON.branch),
       part(ageText(r.updated, now)),
@@ -104,7 +119,7 @@ export function listHtml(
   now = new Date(),
 ): string {
   const rows = [
-    ...state.requests.map((r) => requestHtml(r, board.requests[r.id])),
+    ...state.requests.map((r) => requestHtml(r, board.requests[r.id], rowOf(state, r.update))),
     ...state.list.map((r) => reviewHtml(r, board, changed.has(r.id), now)),
   ]
   const n = state.archived.length

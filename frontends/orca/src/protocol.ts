@@ -59,6 +59,9 @@ export type ChooseResult = { shown: Shown }
 export type RevealInput = { root: string }
 export type RevealResult = { opened: boolean }
 
+/** `review.landed` answers once the tab of `root` that was opened last has loaded, or took too long. */
+export type LandedResult = { landed: boolean }
+
 /** Posted to the pages: what `root` shows now. */
 export type ShownPost = { root: string; shown: Shown }
 /** Posted to the pages: a tab of `root` that is in view answers with `review.seen` and `ask`. */
@@ -162,13 +165,14 @@ export type PlaceResult = {
 export type ArchiveInput = { root: string; id: string; archived: boolean }
 /** `review.deletion` answers what goes with review `id` when it is deleted: its comments, whether it
  * has an overall note, and the tests with a result or a note. `working`: an agent still works through
- * its comments. `agent` is that one's name for the reader. */
+ * its comments, or updates it when `updating` says so. `agent` is that one's name for the reader. */
 export type DeletionInput = { root: string; id: string }
 export type DeletionResult = {
   comments: number
   note: boolean
   tests: number
   working: boolean
+  updating?: true
   agent?: string
 }
 /** `review.delete` deletes a review for good. It takes what `review.deletion` takes. */
@@ -324,6 +328,8 @@ export type Review = {
   base: { ref: string; commit: string | null }
   head: string | null
   diff: string
+  /** The diff the agent wrote it for: another one than `diff` once a refresh loaded later code. */
+  written: string
   coverage: { changed: number; inFlows: number; leftOut: Ref[] }
   overview: { source?: string; built: string[]; requirements: Requirement[] }
   flows: Flow[]
@@ -433,9 +439,11 @@ export type ListedReview = Pick<Review, 'id' | 'title' | 'branch' | 'updated' | 
   root: string
   repo?: string
 }
-/** A request for a new review that has none yet. `ended`: the agent finished its turn without one. */
+/** A request for a new review that has none yet, or for the update of the review `update` that is not
+ * saved yet. `ended`: the agent finished its turn without a save. */
 export type ListedRequest = {
   id: string
+  update?: string
   root: string
   base: string
   at: string
@@ -455,7 +463,7 @@ export type Listing = {
   gone?: true
 }
 
-/* New reviews (frontends/orca/src/requests.ts). */
+/* New reviews and updates (frontends/orca/src/requests.ts). */
 
 /** A git repository of a workspace (`flow-review repos`): `path` is its real folder, `at` that folder
  * as reached from the workspace, `name` how it is told apart, and `own` whether the workspace's
@@ -466,7 +474,9 @@ export type Repo = { path: string; at: string; name: string; own: boolean }
  * detached HEAD. */
 export type Branches = { current: string | null; default: string | null; branches: string[] }
 /** `review.draft` opens the dialog: the id the request will take, its prompt, the workspace's
- * repositories and the branches of `repo`, the first of them. */
+ * repositories and the branches of `repo`, the first of them. For the update of a review it has the
+ * review's repository alone, and no branches. */
+export type DraftInput = { root: string; update?: string }
 export type DraftResult = Branches & {
   request: string
   prompt: string
@@ -477,18 +487,17 @@ export type DraftResult = Branches & {
  * `review.compare` counts the files of it that differ from `base`, `HEAD` for the uncommitted
  * changes. */
 export type CompareResult = { files: number }
-/** `review.request` sends a request. A failure means that nothing was sent. */
+/** `review.request` sends a request: for a new review of `repo` against `base`, or for an update of the
+ * review `update`, which takes one at a time. A failure means that nothing was sent. */
 export type RequestInput = {
   root: string
-  repo: string
   request: string
-  base: string
   target: SendInput['target']
   surface?: Surface
   extra?: string
-}
+} & ({ repo: string; base: string; update?: undefined } | { update: string })
 /** `review.board` answers the agent's state for each row of the list: by review id, for the last send
- * of its comments, and by request id. `ended`: no review will come unless the agent is asked again. */
+ * of its comments, and by request id. `ended`: nothing will be saved unless the agent is asked again. */
 export type BoardResult = {
   reviews: Record<string, AgentState>
   requests: Record<string, AgentState | 'ended'>

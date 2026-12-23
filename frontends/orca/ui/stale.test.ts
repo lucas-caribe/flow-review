@@ -10,8 +10,8 @@ import * as main from '../src/worker'
 import { isCurrent } from './comments'
 import { createFeedback } from './feedback'
 import { createFollower } from './follow'
-import { staleHtml } from './panes'
 import { createWatch, LOOK_MS, type Watched } from './stale'
+import { staleHtml } from './update'
 
 /** A watch whose questions the test answers. */
 function watching() {

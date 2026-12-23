@@ -2,6 +2,7 @@
 write, as a round, and the next page is written from it. docs/store.md, "Rounds", has the rules."""
 
 from core import feedback as prompts, placing, ranges
+from core.errors import Refused
 
 from . import answers, marks, sends, storage
 from .diffs import open_stored
@@ -208,6 +209,11 @@ def take(state, text, command):
     storage.check(review_id)
     with storage.writing():
         review, feedback = storage.read_review(review_id), storage.read_feedback(review_id)
+        if review["created"] != state["created"]:
+            raise Refused(
+                f"this page is of another review, not of the {review_id} in this store"
+                f' ("{review["title"]}"). Nothing was stored'
+            )
         have = next((r for r in feedback["rounds"] if r["id"] == state["id"]), None)
         if have:
             return review, feedback, have, True, []

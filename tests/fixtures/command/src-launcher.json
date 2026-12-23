@@ -1,9 +1,9 @@
 {
  "texts": [
-  "{\n  \"database\": \"{tmp}/t1/it's a store/reviews.db\",\n  \"stamp\": \"\",\n  \"notes\": \"\",\n  \"reviews\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/it's a store/reviews.db\",\n  \"stamp\": \"\",\n  \"notes\": \"\",\n  \"reviews\": [],\n  \"updates\": []\n}\n",
   "",
   "flow-review: FLOW_REVIEW_HOME must be an absolute path, not relative/store\n",
-  "{\n  \"database\": \"{tmp}/t1/file/reviews.db\",\n  \"stamp\": \"\",\n  \"notes\": \"\",\n  \"reviews\": []\n}\n"
+  "{\n  \"database\": \"{tmp}/t1/file/reviews.db\",\n  \"stamp\": \"\",\n  \"notes\": \"\",\n  \"reviews\": [],\n  \"updates\": []\n}\n"
  ],
  "tests": {
   "the worker writes a private launcher that runs its own CLI on its own store": [

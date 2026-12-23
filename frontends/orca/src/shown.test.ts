@@ -5,7 +5,7 @@ import type { Selection, WhoPost } from './protocol'
 import { createShown } from './shown'
 
 const selection = (step: string, more: Partial<Selection> = {}): Selection => ({
-  review: '20260131-3fa9c1',
+  review: 'fr-12',
   flow: 'f',
   step,
   file: 'a.txt',
@@ -112,6 +112,29 @@ test('the tab opens at once when none was lately in view', async () => {
   const asked = shown.reveal({ root: '/w' })
   shown.seen({ ask: (posts[0][1] as WhoPost).ask })
   assert.deepEqual(await asked, { opened: false })
+})
+
+test('a page can wait until the tab it opened has loaded', async () => {
+  const { shown, clock } = made()
+  const tab = { on: 'tab', root: '/w' }
+  shown.meet(tab)
+  clock.now += 10
+  await shown.open('/w')
+  let landed = false
+  const waits = shown.landed({ root: '/w' }).then((r) => {
+    landed = r.landed
+  })
+  // The page before the opening, a hidden one and one of another workspace do not count.
+  shown.meet({ ...tab, hidden: true })
+  shown.meet({ ...tab, root: '/v' })
+  await Promise.resolve()
+  assert.equal(landed, false)
+  shown.meet(tab)
+  await waits
+  assert.equal(landed, true)
+  // One that loaded before the question is not waited for.
+  assert.deepEqual(await shown.landed({ root: '/w' }), { landed: true })
+  await assert.rejects(shown.landed({ root: 'w' }), /Invalid/)
 })
 
 test('the sidebar is told once that the tab asked for it, when it is in view', () => {

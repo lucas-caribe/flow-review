@@ -18,17 +18,17 @@ linters leave `SKILL.md`, `README.md`, `example/`, `docs/` and `frontends/html/v
 |---|---|
 | `orca-plugin.json` | The manifest: the sidebar panel, the custom editor for files named `Flow Review`, the capabilities. |
 | `core/` | What a review is, whatever keeps or shows it: `gitdiff.py` reads the change, `repos.py` finds the repositories of a workspace, `spec.py` checks the review, `coverage.py` its references, `ranges.py` the ranges of a step and what tells them apart, `placing.py` finds comments, refs and marks in a later diff, `matching.py` finds lines in another version of a text, `classes.py` works out the classes and functions of a change and how they connect (no page shows it yet), `feedback.py` turns the reviewer's part into a prompt. It imports nothing of the other folders and names no frontend. |
-| `store/` | What is kept, and each change to it: `storage.py` the SQLite database and all that opens it, `diffs.py` its diffs as `placing.py` reads them, `refresh.py` brings a review to the present code, `answers.py` changes the reviewer's part, `marks.py` the marks on steps and ranges, `replies.py` the agent's replies, `sends.py` keeps what went to an agent, `rounds.py` stores what comes back from an HTML page, `requests.py` the requests for new reviews, `launcher.py` names the command as an agent types it. It imports `core`. |
-| `guide/` | The guide agents follow: `writing.txt`, how to write a review and store replies, the same for every frontend; `orca.txt` and `html.txt`, the parts that depend on the frontend (intro, tests, Markdown, handing over, updating, comments, archive); `request.txt`, what a request asks. |
+| `store/` | What is kept, and each change to it: `storage.py` the SQLite database and all that opens it, `diffs.py` its diffs as `placing.py` reads them, `refresh.py` brings a review to the present code, `answers.py` changes the reviewer's part, `marks.py` the marks on steps and ranges, `replies.py` the agent's replies, `sends.py` keeps what went to an agent, `rounds.py` stores what comes back from an HTML page, `requests.py` the requests for new reviews and updates, `todo.py` lists what an update has to look at, `launcher.py` names the command as an agent types it. It imports `core`. |
+| `guide/` | The guide agents follow: `writing.txt`, how to write a review and store replies, the same for every frontend; `orca.txt` and `html.txt`, the parts that depend on the frontend (intro, tests, Markdown, handing over, updating, comments, archive); `request.txt` and `update.txt`, what a request for a new review or an update asks. |
 | `frontends/html/` | The standalone HTML page: `page.py` writes it from a stored review, `viewer.html` is the page, `pasted.py` checks the prompt that comes back. It imports `core` and `store`. |
 | `cli/` | The `flow-review` command over those: the entry point `flow-review`, `main.py` the commands, `session.py` the Orca session it runs in. All five are Python 3.9 or later, standard library only; `tests/layers.test.ts` checks who imports whom. |
 | `docs/store.md` | The review's JSON and the store's database: the contract between the command, the worker, the tab and the skill. A change to either goes in both. |
-| `frontends/orca/src/worker.ts` | The worker: writes the launcher when it starts, and answers the pages' requests: `review.here` names the focused workspace's root, `review.openTab` writes the tab's placeholder and opens it, `review.openPanel` shows the sidebar panel, `review.choose`, `review.reveal` and `review.seen` share the selection, `review.view` keeps whether the sidebar shows its list, the archive or a review, `review.stamp`, `review.list`, `review.show`, `review.rows` and `review.feedback` read the store, `review.answer` saves one change of the reviewer's, `review.changed` asks whether the code differs from the review's, `review.refresh` loads the present code, `review.place` finds a draft's lines in it, `review.sendPreview`, `review.targets`, `review.setSurface` and `review.send` send the comments to an agent, `review.agent` and `review.showAgent` follow that agent, `review.agents` and `review.setAgents` read and turn the skill for agents, `review.draft`, `review.branches`, `review.compare`, `review.newTargets`, `review.request` and `review.dismiss` ask an agent for a new review, `review.board` answers the agents' states for the list, `review.markSeen` takes a review's New mark, `review.archive` archives or restores a review, `review.deletion` says what goes with one and whether an agent is at work on it, `review.delete` deletes it, `review.openFile` opens a file in Orca. It runs in Node with the user's access. |
+| `frontends/orca/src/worker.ts` | The worker: writes the launcher when it starts, and answers the pages' requests: `review.here` names the focused workspace's root, `review.openTab` writes the tab's placeholder and opens it, `review.openPanel` shows the sidebar panel, `review.choose`, `review.reveal` and `review.seen` share the selection, `review.landed` answers once an opened tab has loaded, `review.view` keeps whether the sidebar shows its list, the archive or a review, `review.stamp`, `review.list`, `review.show`, `review.rows` and `review.feedback` read the store, `review.answer` saves one change of the reviewer's, `review.changed` asks whether the code differs from the review's, `review.refresh` loads the present code, `review.place` finds a draft's lines in it, `review.sendPreview`, `review.targets`, `review.setSurface` and `review.send` send the comments to an agent, `review.agent` and `review.showAgent` follow that agent, `review.agents` and `review.setAgents` read and turn the skill for agents, `review.draft`, `review.branches`, `review.compare`, `review.newTargets`, `review.request` and `review.dismiss` ask an agent for a new review or an update of one, `review.board` answers the agents' states for the list, `review.markSeen` takes a review's New mark, `review.archive` archives or restores a review, `review.deletion` says what goes with one and whether an agent is at work on it, `review.delete` deletes it, `review.openFile` opens a file in Orca. It runs in Node with the user's access. |
 | `frontends/orca/src/reviews.ts` | Reads the store for the pages through the command, keeps what it read while the database file does not change, and cuts each answer into parts under Orca's 1 MiB cap. |
 | `frontends/orca/src/shown.ts` | The selection both pages show, one for each workspace root: numbers each choice, posts it as `review.shown`, keeps whether the sidebar showed the list, the archive or a review, drops a deleted review, and knows whether the sidebar is in view. |
 | `frontends/orca/src/sends.ts` | Sends the comments of a review: the preview, the record in the store around the send, and the state of the agent it went to. |
-| `frontends/orca/src/requests.ts` | New reviews asked for from the sidebar: the request around the send, and the states the list shows. |
-| `frontends/orca/src/watch.ts` | What the worker follows with no page in view: saved reviews and the agents that hold a send or a request. Shows the notifications. |
+| `frontends/orca/src/requests.ts` | New reviews and updates asked for from the pages: the request around the send, and the states the pages show. |
+| `frontends/orca/src/watch.ts` | What the worker follows with no page in view: saved reviews, saved updates that were asked for, and the agents that hold a send or a request. Shows the notifications. |
 | `frontends/orca/src/deliver.ts` | Hands a prompt to an open chat or a new agent, whatever it is about, and lists who can take one in a workspace. |
 | `frontends/orca/src/send.ts`, `frontends/orca/src/live.ts` | The pure parts of that: targets, arguments and what Orca's answers mean; the state of a chat and of a terminal agent. |
 | `frontends/orca/src/orca.ts`, `frontends/orca/src/env.ts`, `frontends/orca/src/run.ts` | Finds and runs Orca's command-line tool; the environment its runs and the command's get, with no agent session in it; the one place that starts a program. |
@@ -37,9 +37,9 @@ linters leave `SKILL.md`, `README.md`, `example/`, `docs/` and `frontends/html/v
 | `frontends/orca/src/launcher.ts` | The launcher `<store>/bin/flow-review`, the path agents call the command by. |
 | `frontends/orca/src/protocol.ts` | Types shared by the worker and the pages. |
 | `frontends/orca/ui/` | The sandboxed pages: the sidebar (`sidebar.html`, `sidebar.ts`) and the tab (`review.html`, `review.ts`), with `app.css`, `view.ts` (markup as strings, `esc`, the `ICON` set), `menu.ts` (the popover menu), `modal.ts` (a modal's keys, focus trap, backdrop and paging) and the fonts. |
-| `frontends/orca/ui/` (the review's parts) | `review.ts` wires the tab and `sidebar.ts` the sidebar, both with `page.ts` (shared page helpers) and `follow.ts` (keeps a page on the shared selection). `session.ts` follows the workspace's reviews, `model.ts` works out rows, flows and the lines in no flow, `feedback.ts` holds what the reviewer adds (stored, on its way and being typed), `comments.ts` places it in the review, `stale.ts` asks whether the code has changed and runs Refresh, `sheets.ts` draws it and `cards.ts` keeps its boxes on the page, `panes.ts` draws the panes, `diff.ts` the code, `highlight.ts` its colors, `layout.ts` places a chart's steps, `tree.ts` the file list, `typography.ts` follows the editor's font, `agents.ts` holds the sidebar's switch for the skill, `board.ts` the sidebar's list of reviews and its archive, `archive.ts` a review's menu, the Undo notice and the question before a deletion, and `newreview.ts` its New review dialog. `send.ts` holds what is new, the send dialog and the agent's state, `target.ts` its picker and receipt, which know nothing of reviews. All but `review.ts`, `sidebar.ts`, `page.ts` and `cards.ts` run in Node. |
+| `frontends/orca/ui/` (the review's parts) | `review.ts` wires the tab and `sidebar.ts` the sidebar, both with `page.ts` (shared page helpers) and `follow.ts` (keeps a page on the shared selection). `session.ts` follows the workspace's reviews, `model.ts` works out rows, flows and the lines in no flow, `feedback.ts` holds what the reviewer adds (stored, on its way and being typed), `comments.ts` places it in the review, `stale.ts` asks whether the code has changed and runs Refresh, `update.ts` draws the strip that says so, with Update review and its agent's state, `sheets.ts` draws it, `folds.ts` holds which requirements and which test are open in the sidebar, and `cards.ts` keeps its boxes on the page, `panes.ts` draws the panes, `diff.ts` the code, `highlight.ts` its colors, `layout.ts` places a chart's steps, `zoom.ts` works out where the chart sits in its box and how large, `chart.ts` drags, scrolls and zooms it there, `tree.ts` the file list, `typography.ts` follows the editor's font, `agents.ts` holds the sidebar's switch for the skill, `board.ts` the sidebar's list of reviews and its archive, `archive.ts` a review's menu, the Undo notice and the question before a deletion, `newreview.ts` what the dialog for a new review or an update holds, and `asking.ts` runs that dialog on both pages. `send.ts` holds what is new, the send dialog and the agent's state, `target.ts` its picker and receipt, which know nothing of reviews. All but `review.ts`, `sidebar.ts`, `page.ts`, `asking.ts`, `cards.ts` and `chart.ts` run in Node. |
 | `frontends/orca/icons/` | The tab icon. The panel icon is an SVG path in the manifest. |
-| `frontends/orca/scripts/` | `preview.sh` and `preview/`: every page state rendered, screenshotted and checked for layout and contrast (`pages.ts` builds them, `tab.ts` the review's from the stored review in `demo.json`, `shoot.mjs` shoots them with Playwright core, `layout.ts` and `contrast.ts` measure); `chrome.sh`, the Chromium lookup. |
+| `frontends/orca/scripts/` | `preview.sh` and `preview/`: every page state rendered, screenshotted and checked for layout and contrast (`pages.ts` builds them, `tab.ts` the review's from the stored review in `demo.json`, `updating.ts` those of an update, `shoot.mjs` shoots them with Playwright core, `layout.ts` and `contrast.ts` measure); `chrome.sh`, the Chromium lookup. |
 | `.github/` | What runs on GitHub: the workflows, `actions/setup-orca/` (the pinned Orca the checks run on) and Dependabot's settings. |
 | `.orca/`, `node_modules/` | Generated (`orca plugin types .`, `npm install`) and ignored. Dev tools only: the plugin needs neither at runtime. |
 
@@ -88,13 +88,13 @@ headless shell, then `chromium` or Chrome on PATH). Below each shot's path it pr
 scrolling, elements past the window's edge, uneven insets around a vertical scroller) and the contrast problems (text by
 axe-core; icons, switches, pressed options, the focus ring and placeholders by measure). It exits 1 when there is any.
 The exceptions are listed, each with its reason, in `frontends/orca/scripts/preview/layout.ts` and `contrast.ts`. The states are the
-sidebar (`sidebar-*`: empty, loading, errors, the list of reviews with New, changed code, each agent state, requests being written or ended and long texts, the New review dialog with its branch and repository menus and receipts, the repository's name in the list and on an open review, the back arrow's dot, a review's menu, the Undo notice, the archive, an archived review and the question before a deletion with and without its warning, overview, flows and long content at 280, 440 and 600px, lines in no flow,
-focus, reviewed marks, long labels on a skip and a loop, outdated steps, the Tests tab, the switch of the skill for agents), the tab (`review-*`: empty, every review archived, the review deleted, loading, errors, code, lines in no flow, the panel closed,
+sidebar (`sidebar-*`: empty, loading, errors, the list of reviews with New, changed code, each agent state, requests being written or ended and long texts, the New review dialog with its branch and repository menus and receipts, the repository's name in the list and on an open review, the back arrow's dot, a review's menu, the Undo notice, the archive, an archived review and the question before a deletion with and without its warning, overview with its requirements folded and open, flows and long content at 280, 440 and 600px, lines in no flow,
+more flows than fit, a chart zoomed, fitted and scrolled to a step, the tab opening, focus, the review's id just copied, reviewed marks, long labels on a skip, a loop and a diagonal line, outdated steps, the Tests tab with a test open, all folded and a folded note that is not saved, the switch of the skill for agents), the tab (`review-*`: empty, every review archived, the review deleted, loading, errors, code, lines in no flow, the panel closed,
 focus, long content, narrow windows, comments under their lines and being written, selected lines, the
-Comments view, reviewed marks, the strip of changed code, refreshing and failed, outdated comments and steps with their
+Comments view, reviewed marks, the strip of changed code, refreshing and failed, asking for an update on both pages (`*-update-*`: the strip in each state, the dialog and its picker), outdated comments and steps with their
 dialog, the send dialog, its receipts, the agent's state and what was sent), `code-colors`, which shows every syntax
 color on every fill of a row, and `controls`, which shows every control of `app.css`. A new state of a review goes
-into `frontends/orca/scripts/preview/tab.ts`, any other state or control into `pages.ts`.
+into `frontends/orca/scripts/preview/tab.ts`, one of an update into `updating.ts`, any other state or control into `pages.ts`.
 
 ### The flow-review command
 
@@ -109,6 +109,7 @@ cli/flow-review answer <id>                 # one change to the feedback, as JSO
 cli/flow-review reply <id> replies.json --send <send id>   # an agent's replies to the comments and failed tests
 cli/flow-review ranges <id>                # the ranges of each step and which are reviewed, as JSON
 cli/flow-review refresh <id> [--check]     # load the present code; --check only says whether it differs
+cli/flow-review todo <id>                  # what an update has to look at once the present code is loaded
 cli/flow-review show <id> --rows           # what a page opens a review with: the review, then rows, as lines of JSON
 cli/flow-review rows <id> <diff> <name>    # the rows of one file of a stored diff
 cli/flow-review state                      # what tells that the store has changed
@@ -169,8 +170,16 @@ temporary folder when trying things out. The command keeps its compiled Python i
 - A post reaches every open page of the plugin, so each one carries its root and a page ignores the others' roots.
 - Orca does not tell the worker the plugin's key. `pluginKey` in `frontends/orca/src/open.ts` reads it from the folder the copy runs
   from: `<publisher>.<id>` for an installed copy, `local.<id>` for a development one.
+- A review's one id is `fr-<n>` (`docs/store.md`, "A review id"): `next_review_id` in `store/storage.py` takes the number
+  inside the write that stores the review. Ids are no order: `fr-10` sorts before `fr-9` as text. Two stores have the
+  same ids, so what outlives a store, such as the HTML page's browser storage, goes by the id and `created`.
+- A page copies text with `copy` in `frontends/orca/ui/page.ts`, within a click or key press. Orca denies its frames
+  every permission, `navigator.clipboard` included.
 - A prompt for an agent is one line that names a command, never the reviewer's text: a shell or a terminal may read it.
   The text is stored with the send and printed as the preview showed it (`docs/store.md`, "Sends").
+- The chart has no scroll of its own: `frontends/orca/ui/chart.ts` moves it with a transform. A redraw of the same flow keeps its
+  zoom and position, and only a newly selected step, or Tab onto it, brings the step into view (`revealStep` in
+  `frontends/orca/ui/sidebar.ts`).
 - A review saved while another is on screen never takes its place, on either page. Nor does another one when the review on
   screen is archived or deleted: the tab keeps an archived one and says when one was deleted (`Listing.gone`), until the
   reader picks another.
@@ -180,6 +189,9 @@ temporary folder when trying things out. The command keeps its compiled Python i
   (`row:<review id>`, `define` in `frontends/orca/ui/menu.ts`).
 - Orca's tool is polled by the worker only while a chat holds a send or a request (`frontends/orca/src/watch.ts`), and by a page only
   for what is in view.
+- A review has one update asked for at a time, and `save` takes its request only with `--update` and that review. What a
+  page says needs work comes from `written`, the diff the agent last wrote the review for ("The review" in
+  `docs/store.md`): a refresh never sets it.
 - A chat's turn ends when `orca agent wait` says so for the request id `agent send` gave. Without an id, or when Orca
   cannot prove the turn, a chat counts as finished only after it was seen at work or its last reply changed, and then
   found done twice. A turn that failed or was cancelled is not announced.
@@ -221,7 +233,9 @@ not a reference for looks.
 | `--bg`, `--fg`, `--fg-2` | Background, text, muted text. |
 | `--fg-3` | Icons and marks only, never text. |
 | `--placeholder` | Placeholders only. |
-| `--border`, `--border-strong` | Hairlines and boxes; a focused field, an outlined control. |
+| `--field`, `--field-border` | The fill and border of text fields and search boxes. |
+| `--card`, `--card-border` | The fainter fill and border of cards: requirements, tests, comments, the list of reviews, the selected step; the lines between their rows. |
+| `--border`, `--border-strong` | Hairlines and boxes; an outlined control. |
 | `--hover`, `--active`, `--well` | Hover fill, pressed or selected fill, a segmented control's track. |
 | `--menu`, `--menu-border`, `--float-shadow` | Menus. |
 | `--float`, `--float-hover`, `--float-border` | A control that floats over content. |
@@ -252,7 +266,7 @@ around it (`.search`, `.field`) takes the ring.
 
 **Controls** to reuse: `.head`, `.head-title`, `.picker`; `.btn` (`primary`, `success`, `ghost`, `outline`),
 `.link-btn`, `.icon-btn` (`sm`); `.search`, `.label`, `.field` with `.input`, `.hint` with `kbd`; `.tabs`, `.tab`;
-`.toggle`, `.switch`; `.target` (a field that opens a menu), `.send-text` (a text to be sent), `.agent-state`, `.sent`
+`.toggle`, `.switch`; `.folds` with `foldHtml` (a card of lines that fold open); `.bar-done` (a progress bar, with its numbers beside it); `.float` (icon buttons over content); `.target` (a field that opens a menu), `.send-text` (a text to be sent), `.agent-state`, `.sent`
 (a notice or receipt); the menu (`frontends/orca/ui/menu.ts`); `.dialog`; `.setup` (a card that offers something), `.foot`; `.empty`,
 `.error`, `.sk`, `.spinner`. Hover fills with `--hover`; a selected or pressed state fills with `--active`. Disabled
 controls fade and stay legible.
@@ -260,9 +274,9 @@ controls fade and stay legible.
 **Icons** are line icons on a 16px grid, stroke 1.4, in the current text color (`ICON` in `frontends/orca/ui/view.ts`). No emoji.
 
 **Contrast** meets WCAG 2.2 AA in both themes: 4.5:1 for text (3:1 at 24px, or 18.66px bold), 3:1 for icons that carry
-meaning, marks that show a state and focus rings. Placeholders stay lighter than typed text, at 3:1 or more. A field's
-border stays at the theme's border, since a label, placeholder, icon or button identifies the field. Disabled controls
-are exempt.
+meaning, marks that show a state and focus rings. Placeholders stay lighter than typed text, at 3:1 or more on
+`--field`. A field's border takes `--field-border`, which may stay under 3:1, since a label, placeholder, icon or button
+identifies the field. Disabled controls are exempt.
 
 ## Checks on GitHub
 
@@ -329,7 +343,7 @@ Orca asks the user to approve the access first (fingerprints look like `ap1-...`
 | `agent:launch` | `agent.launch`: starting a new agent in a terminal with the prompt. |
 | `agent:read` | `agents.list`, and the event `agent.status.changed`: the state of the terminal agent the comments went to. |
 | `storage:own` | The plugin's own storage: whether the user turned the skill for agents on or off, the agent and the surface (chat or terminal) picked last for a send, and the sends and requests the worker follows. |
-| `notifications:show` | `notifications.show`: a review is ready, and an agent finished the comments it was sent. |
+| `notifications:show` | `notifications.show`: a review is ready, an update that was asked for is saved, and an agent finished the comments it was sent. |
 
 The tab opens on `.flow-review/Flow Review` in the focused workspace's folder, a self-ignoring placeholder that names
 the workspace root. A workspace on another host is refused.

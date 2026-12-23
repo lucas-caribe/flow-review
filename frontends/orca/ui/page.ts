@@ -3,6 +3,7 @@
 import type { FeedbackPost, ShownPost, WhoPost } from '../src/protocol'
 import { marking } from './comments'
 import type { Follower } from './follow'
+import { trapTab } from './modal'
 import { patient } from './session'
 import { ICON } from './view'
 
@@ -32,12 +33,37 @@ export function sayStep(at: Follower): void {
     say(`Step ${view.steps.indexOf(step) + 1} of ${view.steps.length}: ${step.label}`)
 }
 
+/** Puts `text` on the clipboard, within a click or key press. Orca denies its pages the permission that
+ * `navigator.clipboard` asks for; the copy command needs none. False when nothing was copied. */
+export function copy(text: string): boolean {
+  let done = false
+  const put = (e: ClipboardEvent) => {
+    e.clipboardData?.setData('text/plain', text)
+    e.preventDefault()
+    done = !!e.clipboardData
+  }
+  document.addEventListener('copy', put, { once: true })
+  const ran = document.execCommand('copy')
+  document.removeEventListener('copy', put)
+  return ran && done
+}
+
+/** Keeps Tab within a dialog's box. */
+export function keepTab(e: KeyboardEvent, box: HTMLElement, stops: string): void {
+  const all = [...box.querySelectorAll<HTMLElement>(stops)]
+  const to = trapTab(all.length, all.indexOf(document.activeElement as HTMLElement), e.shiftKey)
+  if (to === null) return
+  e.preventDefault()
+  ;(all[to] ?? box).focus()
+}
+
 export const attr = (e: Event, name: string) =>
   (e.target as Element).closest<HTMLElement>(`[data-${name}]`)?.getAttribute(`data-${name}`)
 
 const NAMED = [
   'step',
   'flow',
+  'req',
   'file',
   'folder',
   'move',

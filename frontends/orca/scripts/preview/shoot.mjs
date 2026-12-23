@@ -10,6 +10,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium } from 'playwright-core'
 import {
+  CLIPPED,
   collectMarks,
   CONTRAST_BY_DESIGN,
   contrastProblems,
@@ -79,6 +80,7 @@ async function shoot(p) {
     const axe = await page.evaluate(runAxe, {
       byDesign: CONTRAST_BY_DESIGN.map((s) => s.selector),
       covers: COVERS.map((s) => s.selector),
+      clipped: CLIPPED,
     })
     const marks = await page.evaluate(collectMarks, {
       fields: FIELDS,

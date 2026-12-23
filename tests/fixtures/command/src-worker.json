@@ -1,6 +1,6 @@
 {
  "texts": [
-  "{\n  \"database\": \"{home}/store/reviews.db\",\n  \"stamp\": \"\",\n  \"notes\": \"\",\n  \"reviews\": []\n}\n",
+  "{\n  \"database\": \"{home}/store/reviews.db\",\n  \"stamp\": \"\",\n  \"notes\": \"\",\n  \"reviews\": [],\n  \"updates\": []\n}\n",
   ""
  ],
  "tests": {

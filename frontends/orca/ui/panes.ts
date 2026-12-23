@@ -2,12 +2,13 @@
 // selected step; the sidebar's overview, flows, chart and step. frontends/orca/ui/diff.ts draws the code.
 import type { Marking } from './comments'
 import type { FileEntry, Requirement, RequirementStatus, Review, Step } from '../src/protocol'
+import { inOrder } from './folds'
 import { baseName, count, isOutdated, type View } from './model'
-import type { Stale } from './stale'
 import { layout, layoutIn, NODE } from './layout'
 import type { TreeRow } from './tree'
 import { fileNotes } from './diff'
 import { esc, ICON, KIND, richHtml } from './view'
+import type { Place } from './zoom'
 
 const number = (n: number) => n.toLocaleString('en-US')
 /** The class that hands an element its flow's color as `--flow`. */
@@ -58,18 +59,6 @@ export function markHtml(mark: Marking): string {
   return `<button class="btn outline mark" type="button" data-action="mark" aria-pressed="${on}" aria-keyshortcuts="r" aria-label="${name}" title="${name} (r)">${on ? ICON.checkCircle : ICON.circle}<span class="mark-name">${name}</span></button>${mark === 'earlier' ? `<span class="earlier" title="Reviewed on an earlier version">${ICON.later}<span>Reviewed on an earlier version</span></span>` : ''}`
 }
 
-/** The strip under the header while the code is not the one the review is about. */
-export function staleHtml(stale: Stale): string {
-  if (stale.is === 'same') return ''
-  const busy = stale.is === 'refreshing'
-  const button = `<button class="btn outline" type="button" data-action="refresh"${busy ? ' disabled' : ''}>${busy ? '<span class="spinner"></span>Refreshing' : `${ICON.refresh}Refresh`}</button>`
-  const failed =
-    stale.is === 'failed'
-      ? `<span class="stale-error" role="alert">Not refreshed: ${esc(stale.error)}</span>`
-      : ''
-  return `<div class="stale-in"><span class="stale-text"><span>The code has changed since this review.</span>${failed}</span>${button}</div>`
-}
-
 /** Marks what has lost its code. */
 export const outdatedTag = (title: string): string =>
   `<span class="tag is-outdated" title="${esc(title)}">Outdated</span>`
@@ -87,7 +76,7 @@ export function headHtml(
 ): string {
   const title = `<h1 class="head-title" title="${esc(review.title)}"><span class="picker-label">${esc(review.title)}</span></h1>`
   const change = repo ? `${repo} · ${changeText(review)}` : changeText(review)
-  return `${title}${tabs ? viewTabsHtml(tabs) : ''}<span class="head-change" title="${esc(change)}">${ICON.branch}<span>${esc(change)}</span></span><span class="head-sum" title="${esc(review.summary ?? '')}">${esc(review.summary ?? '')}</span><span class="head-time">Updated ${esc(updated)}</span>${agent ? `<span class="head-agent">${agent}</span>` : ''}`
+  return `${title}${tabs ? viewTabsHtml(tabs) : ''}<span class="head-change" title="${esc(change)}">${ICON.branch}<span>${esc(change)}</span></span><span class="head-time">Updated ${esc(updated)}</span>${agent ? `<span class="head-agent">${agent}</span>` : ''}`
 }
 
 /** The line over the code: the selected flow, which is a menu of them all, and its step, with the way
@@ -141,7 +130,22 @@ export const STATUS: Record<RequirementStatus, { name: string; icon: string }> =
 const exampleHtml = (text?: string) =>
   text ? `<p class="example"><span class="example-label">Example</span>${richHtml(text)}</p>` : ''
 
-function requirementHtml(r: Requirement, views: readonly View[]): string {
+/** The line of something that folds open. `names`: its data attribute. `lead` goes before the title and
+ * `tail` after it. What it opens comes next, in a `fold-body`. */
+export const foldHtml = (
+  names: string,
+  open: boolean,
+  lead: string,
+  title: string,
+  tail: string,
+): string =>
+  `<h3 class="fold-line"><button class="fold" type="button" ${names} aria-expanded="${open}">${ICON.chevronRight}${lead}<span class="fold-title" title="${esc(title)}">${richHtml(title)}</span>${tail}</button></h3>`
+
+/** A status. Where there is no room only its icon shows, and its name is for screen readers. */
+export const statusTag = (is: RequirementStatus, icon: string, name: string): string =>
+  `<span class="status is-${is}">${icon}<span class="status-name">${name}</span></span>`
+
+function requirementHtml(r: Requirement, views: readonly View[], open: boolean): string {
   const links = r.flows
     .map((id) => views.find((v) => v.id === id))
     .filter((v): v is View => !!v)
@@ -151,10 +155,22 @@ function requirementHtml(r: Requirement, views: readonly View[]): string {
     )
     .join('')
   const { name, icon } = STATUS[r.status]
-  return `<li class="req"><div class="req-head"><span class="req-id">${esc(r.id)}</span><h3 class="req-title">${richHtml(r.title)}</h3><span class="status is-${r.status}">${icon}${name}</span></div>${r.text ? `<p>${richHtml(r.text)}</p>` : ''}${r.note ? `<p class="req-note">${ICON.warn}<span>${richHtml(r.note)}</span></p>` : ''}${exampleHtml(r.example)}${links ? `<div class="flow-links">${links}</div>` : ''}</li>`
+  const id = `<span class="req-id">${esc(r.id)}</span>`
+  const status = statusTag(r.status, icon, name)
+  const body = `${r.text ? `<p>${richHtml(r.text)}</p>` : ''}${r.note ? `<p class="req-note">${ICON.warn}<span>${richHtml(r.note)}</span></p>` : ''}${exampleHtml(r.example)}${links ? `<div class="flow-links">${links}</div>` : ''}`
+  // With nothing to open it is a line and no button.
+  if (!body)
+    return `<li class="req"><h3 class="fold-line"><span class="fold is-plain">${id}<span class="fold-title">${richHtml(r.title)}</span>${status}</span></h3></li>`
+  return `<li class="req">${foldHtml(`data-req="${esc(r.id)}"`, open, id, r.title, status)}<div class="fold-body"${open ? '' : ' hidden'}>${body}</div></li>`
 }
 
-export function overviewHtml(review: Review, views: readonly View[], repo?: string): string {
+/** `isOpen`: the requirements that are not folded. */
+export function overviewHtml(
+  review: Review,
+  views: readonly View[],
+  isOpen: (r: Requirement) => boolean,
+  repo?: string,
+): string {
   const from = repo
     ? `<p class="from-repo" title="${esc(review.root)}">${ICON.folder}<span>Repository <b>${esc(repo)}</b></span></p>`
     : ''
@@ -175,15 +191,45 @@ export function overviewHtml(review: Review, views: readonly View[], repo?: stri
     )
     .join('')
   return `${from}<dl class="stats">${stat(number(t.files), t.files === 1 ? 'file' : 'files')}${stat(`+${number(t.added)}`, 'added', 'is-add')}${stat(`-${number(t.removed)}`, 'removed', 'is-del')}${stat(number(flows), flows === 1 ? 'flow' : 'flows')}${stat(`${t.covered}%`, 'in a flow')}</dl>${left}<section><h2>What was built</h2>${
+    review.summary || !built.length
+      ? `<p class="built-sum">${review.summary ? richHtml(review.summary) : 'The review gives no summary.'}</p>`
+      : ''
+  }${
     built.length
       ? `<ul class="built">${built.map((b) => `<li>${richHtml(b)}</li>`).join('')}</ul>`
-      : `<p>${review.summary ? richHtml(review.summary) : 'The review gives no summary.'}</p>`
+      : ''
   }</section><section><h2>Requirements${source ? `<span class="source">from ${richHtml(source)}</span>` : ''}</h2>${
     requirements.length
-      ? `<div class="req-counts">${counts}</div><ul class="reqs">${requirements.map((r) => requirementHtml(r, views)).join('')}</ul>`
+      ? `<div class="req-counts">${counts}</div><ul class="folds reqs">${inOrder(requirements)
+          .map((r) => requirementHtml(r, views, isOpen(r)))
+          .join('')}</ul>`
       : '<p>The review lists no requirements for this change.</p>'
   }</section>`
 }
+
+/** A bar as full as `part` of `all`. The text beside it says the numbers. */
+const barHtml = (part: number, all: number): string =>
+  `<span class="bar-done" aria-hidden="true"><i style="width:${all ? (part / all) * 100 : 0}%"></i></span>`
+
+/** How much of the whole review is reviewed, once that is known. */
+export function progressHtml(
+  views: readonly View[],
+  done?: ReadonlyMap<string, ReadonlySet<string>>,
+): string {
+  const all = views.reduce((n, v) => n + (v.leftOut ? 0 : v.steps.length), 0)
+  if (!done || !all) return ''
+  const read = [...done.values()].reduce((n, steps) => n + steps.size, 0)
+  return `${barHtml(read, all)}<span><b>${read} of ${all}</b> ${all === 1 ? 'step' : 'steps'} reviewed</span>`
+}
+
+/** What the end of the list says while flows lie past it. */
+export const moreHtml = (n: number): string => `${ICON.chevron}${count(n, 'more flow')}`
+
+/** The corner of the chart: how to open a step's code, or that it is opening. */
+export const chartHintHtml = (opening = false): string =>
+  opening
+    ? '<span class="spinner"></span>Opening the code'
+    : '<span class="by-pointer">Double-click to see code</span><span class="by-key">Enter to see code</span>'
 
 /** `done`: the reviewed steps of each flow, once they are known. */
 export function flowListHtml(
@@ -198,14 +244,13 @@ export function flowListHtml(
         ? count(v.steps.length, 'file')
         : read === undefined
           ? count(v.steps.length, 'step')
-          : `${read} of ${v.steps.length}`
+          : `${barHtml(read, v.steps.length)}<span class="flow-done">${read === v.steps.length ? ICON.check : ''}${read}/${v.steps.length}</span>`
       const said =
         !v.leftOut && read !== undefined
           ? ` aria-label="${esc(`${v.name}, ${read} of ${count(v.steps.length, 'step')} reviewed`)}"`
           : ''
-      const all = !v.leftOut && read === v.steps.length ? ' is-done' : ''
       const key = !v.leftOut && i < 9 ? ` aria-keyshortcuts="${i + 1}"` : ''
-      return `<button class="flow ${flowClass(v)}" type="button" data-flow="${esc(v.id)}" aria-current="${v.id === current}"${key}${said} title="${esc(v.name)}"><span class="flow-num">${v.leftOut ? ICON.warn : i + 1}</span><span class="flow-name">${esc(v.name)}</span><span class="flow-count${all}">${all ? ICON.check : ''}${n}</span></button>`
+      return `<button class="flow ${flowClass(v)}" type="button" data-flow="${esc(v.id)}" aria-current="${v.id === current}"${key}${said} title="${esc(v.name)}"><span class="flow-num">${v.leftOut ? ICON.warn : i + 1}</span><span class="flow-name">${esc(v.name)}</span><span class="flow-count">${n}</span></button>`
     })
     .join('')
 }
@@ -237,12 +282,14 @@ function shape(step: Step, w: number): string {
 }
 
 /** The flow as a chart: the edges in one drawing, and a button for each step over it. One step takes
- * Tab, and the arrow keys go through the rest. The steps are as wide as `room` allows. */
+ * Tab, and the arrow keys go through the rest. The steps are as wide as `room` allows. `at`: where the
+ * chart sits in its box, for a page with no script to put it there. */
 export function chartHtml(
   v: View,
   selected: string | null,
   room?: number,
   done?: ReadonlySet<string>,
+  at?: Place,
 ): string {
   const c = room === undefined ? layout(v) : layoutIn(v, room)
   const width = c.node
@@ -278,7 +325,7 @@ export function chartHtml(
       return `<button class="node is-${s.change} kind-${s.kind}${read ? ' is-done' : ''}" type="button" data-step="${esc(s.id)}" data-said="${esc(said)}" aria-pressed="${on}" tabindex="${on || (!selected && !i) ? 0 : -1}" aria-label="${esc(read ? `${said}. Reviewed` : said)}" title="${esc(s.label)}" style="left:${p.x}px;top:${p.y}px;width:${width}px"><svg class="node-shape" viewBox="0 0 ${width} ${NODE.height}" aria-hidden="true">${shape(s, width)}</svg><span class="node-num">${v.leftOut ? ICON.warn : i + 1}</span><span class="node-label">${esc(s.label)}</span><span class="node-kind">${MARKED.has(s.kind) ? KIND[s.kind].icon : ''}</span>${isOutdated(s) ? '<span class="node-new is-outdated">Outdated</span>' : s.change === 'new' ? '<span class="node-new">New</span>' : ''}<span class="node-done">${ICON.check}</span></button>`
     })
     .join('')
-  return `<div class="chart-in ${flowClass(v)}" role="group" aria-label="${esc(`Steps of ${v.name}`)}" style="width:${c.width}px;height:${c.height}px"><svg class="edges" width="${c.width}" height="${c.height}" aria-hidden="true"><defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 8 4 0 8Z" fill="context-stroke"/></marker></defs>${lines}</svg>${labels}${nodes}</div>`
+  return `<div class="chart-in ${flowClass(v)}" role="group" aria-label="${esc(`Steps of ${v.name}`)}" style="width:${c.width}px;height:${c.height}px${at ? `;transform:translate(${at.x}px, ${at.y}px) scale(${at.scale})` : ''}"><svg class="edges" width="${c.width}" height="${c.height}" aria-hidden="true"><defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 8 4 0 8Z" fill="context-stroke"/></marker></defs>${lines}</svg>${labels}${nodes}</div>`
 }
 
 /** The selected step: what it does, what to check, and the code it points at. The references to
@@ -306,10 +353,11 @@ export function stepHtml(
       return `<li class="ref"><button class="ref-code" type="button" data-ref="${n}" data-path="${esc(r.file)}" aria-current="${r.file === current}" title="${esc(r.file)}"><span class="ref-file">${esc(baseName(r.file))}</span><span class="ref-lines">${old ? 'old ' : ''}${lines}</span></button>${open}</li>`
     })
     .join('')
+  const at = `${v.leftOut ? 'File' : 'Step'} ${i + 1} of ${v.steps.length}`
   const kind = v.leftOut
     ? `<span class="step-kind">${ICON.warn}Not in any flow</span>`
     : `<span class="step-kind">${KIND[step.kind].icon}${KIND[step.kind].name}</span><span class="tag is-${step.change}">${CHANGE[step.change]}</span>${isOutdated(step) ? outdatedTag(STEP_OUTDATED) : ''}`
-  return `<div class="step-top">${kind}<span class="step-go"><span class="step-at">${v.leftOut ? 'File' : 'Step'} ${i + 1} of ${v.steps.length}</span>${moveHtml('prev', v)}${moveHtml('next', v)}</span></div><h3 class="step-title">${esc(step.label)}</h3>${v.leftOut ? '' : `<div class="step-mark" id="step-mark">${mark ? markHtml(mark) : ''}</div>`}${step.note ? `<p>${richHtml(step.note)}</p>` : ''}${exampleHtml(step.example)}${step.check ? `<p class="check"><span class="check-label">Check</span>${richHtml(step.check)}</p>` : ''}${refs ? `<ul class="refs" aria-label="Code of this step">${refs}</ul>` : '<p class="muted">This step points at no code.</p>'}`
+  return `<div class="step-body"><div class="step-text"><h3 class="step-title">${esc(step.label)}</h3>${step.note ? `<p>${richHtml(step.note)}</p>` : ''}</div>${exampleHtml(step.example)}${step.check ? `<p class="check"><span class="check-label">Check</span>${richHtml(step.check)}</p>` : ''}<div class="step-foot">${kind}${refs ? `<ul class="refs" aria-label="Code of this step">${refs}</ul>` : '<span class="muted">This step points at no code.</span>'}</div></div><div class="step-bar"><span>${at}</span>${moveHtml('prev', v)}${moveHtml('next', v)}${v.leftOut ? '' : `<div class="step-mark" id="step-mark">${mark ? markHtml(mark) : ''}</div>`}</div>`
 }
 
 const LETTER: Record<FileEntry['status'], [letter: string, name: string]> = {

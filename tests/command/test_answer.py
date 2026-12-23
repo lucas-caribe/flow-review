@@ -161,4 +161,4 @@ class Answer(Case):
         self.assertEqual(got["reviewed"]["f"]["s"]["diff"], self.diff)
 
     def test_an_answer_to_a_review_that_is_not_there_is_refused(self):
-        self.assertEqual(cli(self.store, ["answer", "20200101-000000"], {"do": "overall"}).code, 1)
+        self.assertEqual(cli(self.store, ["answer", "fr-404"], {"do": "overall"}).code, 1)

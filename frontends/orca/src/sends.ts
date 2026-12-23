@@ -264,3 +264,4 @@ export function createSends(
     },
   }
 }
+export type SendsApi = ReturnType<typeof createSends>

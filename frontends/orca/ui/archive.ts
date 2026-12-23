@@ -136,7 +136,7 @@ export function deletingHtml(s: Deleting): string {
       ? ''
       : '<p class="dlg-text is-quiet">Reading what goes with it</p>'
   const warn = what?.working
-    ? `<div class="sent is-warn">${ICON.warn}<div class="sent-text"><p class="sent-name">An agent is still working through its comments</p><p>${what.agent ? `${esc(what.agent)}. ` : ''}It can no longer read them once the review is deleted.</p></div></div>`
+    ? `<div class="sent is-warn">${ICON.warn}<div class="sent-text"><p class="sent-name">An agent is still ${what.updating ? 'updating this review' : 'working through its comments'}</p><p>${what.agent ? `${esc(what.agent)}. ` : ''}It can no longer ${what.updating ? 'save its update' : 'read them'} once the review is deleted.</p></div></div>`
     : ''
   return `<p class="dlg-text delete-name">${esc(s.title)}</p>${lost}${warn}${s.error ? errorHtml(s.error) : ''}`
 }

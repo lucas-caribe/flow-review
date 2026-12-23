@@ -16,7 +16,16 @@ import {
   type Drawn,
 } from './diff'
 import { openLines, viewsOf, type View } from './model'
-import { chartHtml, overviewHtml, overviewTotals, stepHtml, timeText } from './panes'
+import {
+  chartHtml,
+  flowListHtml,
+  overviewHtml,
+  progressHtml,
+  overviewTotals,
+  stepHtml,
+  timeText,
+} from './panes'
+import { noteLostHtml, resultHtml } from './sheets'
 import { ICON } from './view'
 
 const same = (n: number, text = 'x'): Row => [' ', n, n, text]
@@ -161,7 +170,7 @@ test('a file with no rows says why', () => {
 })
 
 const review = (): Review => ({
-  id: '20260131-3fa9c1',
+  id: 'fr-12',
   title: 'T',
   created: '',
   updated: '',
@@ -170,6 +179,7 @@ const review = (): Review => ({
   base: { ref: 'main', commit: null },
   head: 'abcdef0123',
   diff: '22fcad7ebcf32e62',
+  written: '22fcad7ebcf32e62',
   coverage: {
     changed: 1000,
     inFlows: 999,
@@ -195,11 +205,45 @@ test('the overview counts the changed files, rounds coverage down and links what
   const r = review()
   const { files, covered, leftOut } = overviewTotals(r)
   assert.deepEqual([files, covered, leftOut], [1, 99, 1])
-  const out = overviewHtml(r, viewsOf(r))
+  const out = overviewHtml(r, viewsOf(r), () => true)
   assert.match(out, /1 changed line is not in any flow/)
   assert.ok(out.includes('<b>Bold</b> <code>&lt;i&gt;</code>'))
   assert.ok(out.includes('&lt;x&gt;') && out.includes('&lt;Flow&gt;'))
   assert.equal(out.match(/class="flow-link /g)?.length, 1)
+})
+
+test('a folded requirement hides its text, and one with nothing to open is no button', () => {
+  const r = review()
+  r.overview.requirements = [
+    { id: 'a', title: 'Bare', status: 'covered', flows: [] },
+    { id: 'b', title: 'Told', text: 'More', status: 'missing', flows: [] },
+  ]
+  const folded = overviewHtml(r, viewsOf(r), () => false)
+  assert.equal(folded.match(/data-req=/g)?.length, 1)
+  assert.ok(folded.includes('data-req="b" aria-expanded="false"'))
+  assert.ok(folded.includes('<div class="fold-body" hidden><p>More</p>'))
+  assert.ok(folded.indexOf('Told') < folded.indexOf('Bare'))
+  const open = overviewHtml(r, viewsOf(r), () => true)
+  assert.ok(open.includes('aria-expanded="true"') && !open.includes('class="fold-body" hidden'))
+})
+
+test('the summary stands over what was built, and alone when there are no points', () => {
+  const r = { ...review(), summary: 'In `short`' }
+  const sum = '<p class="built-sum">In <code>short</code></p>'
+  assert.ok(overviewHtml(r, viewsOf(r), () => false).includes(`${sum}<ul class="built">`))
+  r.overview.built = []
+  assert.ok(overviewHtml(r, viewsOf(r), () => false).includes(`${sum}</section>`))
+})
+
+test("a test's line says its result, an earlier version and a note that is not saved", () => {
+  const entry = { result: 'fail' as const, note: 'n', diff: 'd', updated: '' }
+  assert.equal(resultHtml(undefined, 'd', ''), '')
+  assert.match(resultHtml(entry, 'd', ''), /is-missing.*Failed/)
+  assert.ok(!resultHtml(entry, 'd', '').includes('earlier version'))
+  assert.match(resultHtml({ ...entry, result: 'pass' }, 'e', ''), /earlier version.*Passed/)
+  assert.match(resultHtml(entry, 'd', 'unsaved'), /Saving note/)
+  assert.equal(noteLostHtml('saved'), '')
+  assert.match(noteLostHtml('failed'), /Note not saved/)
 })
 
 test('each step of a chart is a named button, and one takes Tab', () => {
@@ -224,6 +268,30 @@ test('a step names its code, and a deleted file has no way to open it', () => {
   assert.equal(out.match(/data-open-ref/g)?.length, 1)
   assert.ok(out.includes(`title="Open in Orca">${ICON.openFile}</button>`))
   assert.match(out, /Deleted, no file to open/)
+})
+
+test('the progress counts the steps of the flows, and not the files in none', () => {
+  const flow = (id: string, ids: string[], leftOut = false): View => ({
+    id,
+    name: id,
+    steps: ids.map((s) => step(s)),
+    edges: [],
+    color: 1,
+    leftOut,
+  })
+  const views = [flow('a', ['1', '2']), flow('b', ['1', '2']), flow('rest', ['f'], true)]
+  const done = new Map([
+    ['a', new Set(['1', '2'])],
+    ['b', new Set(['1'])],
+  ])
+  assert.match(progressHtml(views, done), /width:75%.*<b>3 of 4<\/b> steps reviewed/)
+  assert.equal(progressHtml(views), '')
+  assert.equal(progressHtml([views[2]], new Map()), '')
+  const [a, b, rest] = flowListHtml(views, 'a', done).split('</button>')
+  assert.ok(a.includes('width:100%') && a.includes(`${ICON.check}2/2`))
+  assert.ok(b.includes('width:50%') && b.includes('>1/2<') && !b.includes(ICON.check))
+  assert.ok(rest.includes('1 file') && !rest.includes('bar-done'))
+  assert.ok(flowListHtml(views, 'a').includes('2 steps'))
 })
 
 test('a time shows its day only when it is not today', () => {

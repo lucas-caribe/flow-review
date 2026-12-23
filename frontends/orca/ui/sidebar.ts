@@ -6,11 +6,13 @@ import type {
   ArchiveInput,
   HereResult,
   OpenFileInput,
-  RevealInput,
+  OpenTabResult,
+  RevealResult,
   SidebarView,
   ViewInput,
 } from '../src/protocol'
 import * as agents from './agents'
+import { createAskDialog } from './asking'
 import {
   archivedHtml,
   createRemover,
@@ -20,36 +22,51 @@ import {
   undoHtml,
   type Act,
 } from './archive'
-import { archiveHtml, backTo, createBoard, headOf, listHtml, noneHtml, viewOf } from './board'
+import {
+  archiveHtml,
+  backTo,
+  createBoard,
+  headOf,
+  idHtml,
+  listHtml,
+  noneHtml,
+  viewOf,
+} from './board'
+import { createChartBox } from './chart'
 import { reconcile, setHtml, setValue, type Card } from './cards'
 import { doneSteps, marking, testsDone } from './comments'
 import { feedbackByRoot } from './feedback'
+import { createFolds } from './folds'
 import { createFollower, type Cause, type Follower, type Where } from './follow'
 import { createMenus, type MenuSpec } from './menu'
-import { backdropCloses, modalKey, trapTab } from './modal'
+import { backdropCloses, modalKey } from './modal'
 import { baseName, openLines, refRanges } from './model'
 import {
   $,
   ask,
   attr,
+  copy,
   fillIcons,
   follow,
   hidden,
   inField,
   keepingFocus,
+  keepTab,
   say,
   sayStep,
   toggleMark,
   walkKey,
 } from './page'
 import * as panes from './panes'
-import { canRequest, createRequester, requestParts } from './newreview'
 import { messageOf, rowOf, STALE, type State } from './session'
-import { goneTestHtml, noTestsHtml, statusHtml, testHtml } from './sheets'
-import { footHtml, needsReading, pickerMenu, receiptFootHtml, receiptHtml } from './target'
-import { errorHtml, esc } from './view'
+import { goneTestHtml, noteLostHtml, noTestsHtml, resultHtml, statusHtml, testHtml } from './sheets'
+import { createWatch } from './stale'
+import { staleHtml, updateOf } from './update'
+import { errorHtml, esc, ICON } from './view'
 
 fillIcons()
+
+const chart = createChartBox($('chart-frame'), $('chart'), $('zoom'))
 
 let here: Follower | null = null
 /** Whether the workspace shows its list, its archive or a review. */
@@ -78,30 +95,57 @@ const markOf = () => {
   return data && review && view && step ? marking(data, review, view.id, step.id) : undefined
 }
 
+/** The progress of the review, and the list of its flows. */
+function drawPicker(flow: string | null, read: ReturnType<typeof done>): void {
+  setHtml($('progress'), panes.progressHtml(here?.views ?? [], read))
+  $('flow-list').innerHTML = panes.flowListHtml(here?.views ?? [], flow, read)
+  tellMore()
+}
+/** The first flow of the list that is past its end or under the button there, or -1. */
+function firstHidden(): number {
+  const box = $('flow-pick')
+  const rows = [...$('flow-list').children]
+  if (!rows.length || box.scrollTop + box.clientHeight >= box.scrollHeight - 1) return -1
+  const { scrollMarginBottom } = getComputedStyle(rows[0])
+  const end = box.getBoundingClientRect().bottom - parseFloat(scrollMarginBottom)
+  return rows.findIndex((el) => el.getBoundingClientRect().bottom > end + 1)
+}
+/** Says how many flows lie past the end of the list. */
+function tellMore(): void {
+  const rows = $('flow-list').children
+  const more = $('flow-more')
+  const first = firstHidden()
+  const focused = document.activeElement === more
+  more.hidden = first < 0
+  if (first >= 0) setHtml(more, panes.moreHtml(rows.length - first))
+  else if (focused) (rows[rows.length - 1] as HTMLElement).focus({ preventScroll: true })
+}
+
 function drawFlows(): void {
   const v = here?.view
-  const { flow = null, step = null } = here?.where ?? {}
+  const { flow = null } = here?.where ?? {}
   $('panel').className = `panel ${panes.flowClass(v)}`
-  $('flow-list').innerHTML = panes.flowListHtml(here?.views ?? [], flow, done())
+  drawPicker(flow, done())
   $('flow-list').querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' })
   $('flow-head').innerHTML = v ? panes.flowHeadHtml(v) : ''
-  $('chart').innerHTML = v ? panes.chartHtml(v, step, room(), done()?.get(v.id)) : ''
+  drawChart()
   drawStep()
+  revealStep(false)
+}
+function drawChart(): void {
+  const v = here?.view
+  chart.draw(
+    `${here?.review?.id} ${v?.id}`,
+    v ? panes.chartHtml(v, here!.where.step, chart.room(), done()?.get(v.id)) : '',
+  )
 }
 function drawStep(): void {
   const v = here?.view
   const s = here?.step
   $('step').innerHTML =
     v && s ? panes.stepHtml(v, s, here!.review!.files, here!.where.file, markOf()) : ''
-  $('step').scrollTop = 0
 }
 
-/** The width a chart can take without a scrollbar. */
-function room(): number {
-  const box = $('chart')
-  const { paddingLeft, paddingRight } = getComputedStyle(box)
-  return box.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight)
-}
 /** Moves the chart's marks to the selected step, without drawing it again. */
 function markChart(): void {
   const step = here?.where.step
@@ -113,32 +157,36 @@ function markChart(): void {
   for (const el of $('chart').querySelectorAll<SVGElement>('.edge'))
     el.classList.toggle('is-hot', el.dataset.from === step || el.dataset.to === step)
 }
-/** Scrolls the chart, and only it, to the selected step. */
-function revealStep(): void {
-  const box = $('chart')
-  const node = box.querySelector<HTMLElement>('.node[aria-pressed="true"]')
-  if (!node || !box.clientHeight) return
-  const b = box.getBoundingClientRect()
-  const n = node.getBoundingClientRect()
-  box.scrollTo({
-    top: box.scrollTop + n.top - b.top - (box.clientHeight - n.height) / 2,
-    left: box.scrollLeft + n.left - b.left - (box.clientWidth - n.width) / 2,
-    behavior: calm() ? 'instant' : 'smooth',
-  })
+/** The step that was last brought into view. */
+let revealed = ''
+/** Moves the chart, and only it, to a step that was just selected. Drawn again, the chart stays where
+ * the reader left it. */
+function revealStep(glide = true): void {
+  const { flow, step } = here?.where ?? {}
+  const at = `${here?.review?.id} ${flow} ${step}`
+  if (at !== revealed && chart.reveal(glide)) revealed = at
 }
+
+/* What is folded, in the Overview and the Tests tab. */
+
+const folds = createFolds()
 
 /* The manual tests. */
 
 const testBox = $('test-list')
 const cardOf = (el: Element) => el.closest<HTMLElement>('[data-card]')?.dataset.card ?? ''
 
+/** The boxes are being put in place: one that goes away takes the focus from the note in it. */
+let redrawing = false
 function drawTests(): void {
   const review = here?.review
   const feedback = here?.feedback
-  const data = feedback?.data
+  const data = feedback?.review === review?.id ? feedback?.data : null
   $('test-total').textContent = review ? panes.testCount(testsDone(data ?? null, review)) : ''
   if (!review || !feedback || !data) return void reconcile(testBox, [])
-  const noteOf = (id: string, el: HTMLElement) => {
+  folds.show(review.id)
+  const open = folds.openTest(review.tests, data.tests)
+  const patchTest = (id: string, el: HTMLElement, gone = false) => {
     const entry = data.tests[id]
     const field = feedback.field({ kind: 'note', test: id })
     const box = el.querySelector<HTMLElement>('.test-note')!
@@ -151,6 +199,13 @@ function drawTests(): void {
       (field.status === '' || field.status === 'saved')
     setValue(input, field.value)
     setHtml(box.querySelector('.save-state')!, statusHtml(field))
+    const on = open === id
+    el.querySelector('.fold')!.setAttribute('aria-expanded', String(on))
+    el.querySelector<HTMLElement>('.fold-body')!.hidden = !on
+    // An open test shows the state of its note under it.
+    const status = on ? '' : field.status
+    setHtml(el.querySelector('.fold-state')!, resultHtml(entry, review.diff, status, gone))
+    setHtml(el.querySelector('.fold-problem')!, noteLostHtml(status))
   }
   const cards: Card[] = review.tests.map((t, i) => ({
     key: `t:${t.id}`,
@@ -165,17 +220,23 @@ function drawTests(): void {
       el.querySelector<HTMLElement>('.earlier')!.hidden = !(
         entry?.result && entry.diff !== review.diff
       )
-      noteOf(t.id, el)
+      patchTest(t.id, el)
     },
   }))
   for (const [id, entry] of Object.entries(data.tests))
     if (!review.tests.some((t) => t.id === id))
-      cards.push({ key: `g:${id}`, html: goneTestHtml(id, entry), patch: (el) => noteOf(id, el) })
+      cards.push({
+        key: `g:${id}`,
+        html: goneTestHtml(id, entry),
+        patch: (el) => patchTest(id, el, true),
+      })
   // An update can make the box of the note being written anew: the caret goes back where it was.
   const was = document.activeElement
   const typing = was instanceof HTMLTextAreaElement && testBox.contains(was) ? was : null
   const caret = typing ? [typing.selectionStart, typing.selectionEnd] : []
+  redrawing = true
   reconcile(testBox, cards.length ? cards : [{ key: 'none', html: noTestsHtml() }])
+  redrawing = false
   if (!typing || typing.isConnected) return
   const next = testBox.querySelector<HTMLTextAreaElement>(
     `[data-note="${CSS.escape(typing.dataset.note!)}"]`,
@@ -221,10 +282,7 @@ function noted(): void {
   drawTests()
   const read = done()
   keepingFocus(() => {
-    const list = $('flow-list')
-    const top = list.scrollTop
-    list.innerHTML = panes.flowListHtml(here!.views, here!.where.flow, read)
-    list.scrollTop = top
+    drawPicker(here!.where.flow, read)
     const slot = document.getElementById('step-mark')
     const mark = markOf()
     if (slot) setHtml(slot, mark ? panes.markHtml(mark) : '')
@@ -241,8 +299,16 @@ function noted(): void {
 
 const board = createBoard(
   ask,
-  () => (here && view === 'list' ? { root: here.root, state: here.state } : null),
-  drawList,
+  () => {
+    if (here && view === 'list') return { root: here.root, state: here.state }
+    // An open review needs only the agent that updates it.
+    const request = reading() ? updateOf(here!.state, here!.review!.id) : undefined
+    return request ? { root: here!.root, state: { list: [], requests: [request] } } : null
+  },
+  () => {
+    drawList()
+    drawStrip()
+  },
 )
 
 function drawList(): void {
@@ -269,6 +335,32 @@ function drawUndo(): void {
   setHtml($('undo'), undo && view === 'list' ? undoHtml(undo.title) : '')
 }
 
+const COPIED_MS = 2000
+/** The id copied last, for as long as the header says so. */
+let copied = ''
+let copiedTimer = 0
+function drawId(id: string): void {
+  const button = $('copy-id')
+  button.hidden = !id
+  button.setAttribute('aria-label', `Copy the id ${id}`)
+  setHtml(button, id ? idHtml(id, id === copied) : '')
+}
+$('copy-id').addEventListener('click', () => {
+  const id = here?.review?.id
+  if (!id) return
+  if (!copy(id)) return fail(`${id} could not be copied`)
+  // Emptied first: the same words are told again only when the text changes.
+  say('')
+  setTimeout(() => say(`Copied ${id}`), 50)
+  copied = id
+  drawId(id)
+  clearTimeout(copiedTimer)
+  copiedTimer = window.setTimeout(() => {
+    copied = ''
+    if (reading()) drawId(here!.review!.id)
+  }, COPIED_MS)
+})
+
 /** The header: the way back with a title, or the plugin's name with what starts a review. */
 function drawHead(state: State): void {
   const head = headOf(state, view)
@@ -279,6 +371,7 @@ function drawHead(state: State): void {
   $('back').title = head.backName
   $('head-title').title = head.title
   setHtml($('head-title'), `<span class="picker-label">${esc(head.title)}</span>`)
+  drawId(head.id)
   $('open-tab').className = head.review ? 'btn outline' : 'icon-btn'
   $('open-name').hidden = !head.review
   $('review-more').hidden = !head.review
@@ -296,17 +389,16 @@ function draw(state: State, fresh: boolean): void {
   $('panel').hidden = !review
   drawHead(state)
   drawUndo()
+  watch.follow()
+  drawStrip()
   menus.sync()
   const asked = remover.state
   const read = state.phase !== 'loading' && state.phase !== 'error'
   if (asked && read && here?.root === asked.root && !rowOf(state, asked.id)) closeDelete()
   if (state.error) fail(state.error, true)
   else if ($('error-slot').querySelector('[data-action="retry"]')) fail('')
-  if (!review) {
-    drawList()
-    void board.look()
-    return
-  }
+  void board.look()
+  if (!review) return drawList()
   fresh ||= review !== drawn
   drawn = review
   setHtml($('reviews'), '')
@@ -319,7 +411,8 @@ function draw(state: State, fresh: boolean): void {
   $('flow-total').textContent = String(review.flows.length)
   keepingFocus(() => {
     const repo = rowOf(state, review.id)?.repo
-    $('overview').innerHTML = panes.overviewHtml(review, here!.views, repo)
+    folds.show(review.id)
+    $('overview').innerHTML = panes.overviewHtml(review, here!.views, folds.isOpen, repo)
     drawFlows()
   })
   if (here!.picked) showTab(panes.tabAfterPick(tab))
@@ -341,26 +434,39 @@ function move(was: Where, cause: Cause): void {
 
 /* What the reader does. */
 
-let revealing = false
-/** Opens the tab on what was picked, unless it is in view. */
-async function reveal(): Promise<void> {
-  if (revealing || !here) return
-  revealing = true
-  const input: RevealInput = { root: here.root }
+/** The tab is on its way: a page that loads takes a moment. */
+let opening = false
+/** How long an opening goes on before the page says so: a tab in view answers sooner. */
+const WAIT_MS = 120
+/** Asks for the tab, and shows that it is opening until it has loaded. */
+async function openTab(name: 'review.reveal' | 'review.openTab'): Promise<void> {
+  if (opening) return
+  opening = true
+  const root = here?.root
+  const show = (on: boolean) => {
+    $('chart-frame').classList.toggle('is-opening', on)
+    setHtml($('chart-hint'), panes.chartHintHtml(on))
+    $('open-tab').setAttribute('aria-busy', String(on))
+    setHtml($('open-icon'), on ? '<span class="spinner"></span>' : ICON.openTab)
+    if (on) say('Opening the review tab')
+  }
+  const wait = setTimeout(() => show(true), WAIT_MS)
   try {
-    await ask('review.reveal', input)
+    const got = (await ask(name, root === undefined ? undefined : { root })) as
+      OpenTabResult | RevealResult
+    if (root !== undefined && got.opened) await ask('review.landed', { root })
   } catch (e) {
     fail(messageOf(e))
   }
-  revealing = false
+  clearTimeout(wait)
+  show(false)
+  opening = false
 }
-function selectStep(id: string): void {
-  here?.selectStep(id)
-  void reveal()
-}
-function moveStep(by: 1 | -1): void {
-  here?.moveStep(by)
-  void reveal()
+setHtml($('chart-hint'), panes.chartHintHtml())
+/** Opens the tab on what was picked, unless it is in view. Only for a clear wish to see code: moving
+ * from step to step never opens it. */
+async function reveal(): Promise<void> {
+  if (here) await openTab('review.reveal')
 }
 
 let asking = false
@@ -386,16 +492,9 @@ async function openRef(n: number): Promise<void> {
   asking = false
 }
 
-const button = $<HTMLButtonElement>('open-tab')
-button.addEventListener('click', async () => {
+$('open-tab').addEventListener('click', () => {
   fail('')
-  button.disabled = true
-  try {
-    await ask('review.openTab', here ? { root: here.root } : undefined)
-  } catch (e) {
-    fail(messageOf(e))
-  }
-  button.disabled = false
+  void openTab('review.openTab')
 })
 $('error-slot').addEventListener('click', (e) => {
   const action = attr(e, 'action')
@@ -418,8 +517,21 @@ $('tests').addEventListener('input', (e) => {
 })
 $('tests').addEventListener('focusout', (e) => {
   const test = (e.target as HTMLElement).dataset.note
-  if (test) void here?.feedback.flush({ kind: 'note', test })
+  // A save draws the tests again, which cannot start inside a drawing: the note saves by its timer.
+  if (test && !redrawing) void here?.feedback.flush({ kind: 'note', test })
 })
+/** Runs `draw`, which can fold what is above `el`, and leaves `el` where it is on screen. */
+function keepingPlace(el: HTMLElement, draw: () => void): void {
+  const was = el.getBoundingClientRect().top
+  draw()
+  $('tests').scrollTop += el.getBoundingClientRect().top - was
+}
+/** Gives the focus to the line of a test that opened, and shows as much of the test as fits. */
+function landOnTest(id: string): void {
+  const card = testBox.querySelector<HTMLElement>(`[data-card="${CSS.escape(`t:${id}`)}"]`)
+  card?.scrollIntoView({ block: 'nearest' })
+  card?.querySelector<HTMLElement>('.fold')?.focus()
+}
 testBox.addEventListener('click', (e) => {
   const button = (e.target as Element).closest<HTMLElement>('[data-act]')
   const review = here?.review
@@ -427,7 +539,10 @@ testBox.addEventListener('click', (e) => {
   const act = button.dataset.act!
   const id = cardOf(button).slice(2)
   const { feedback } = here
-  if (act === 'flow') {
+  if (act === 'fold') {
+    folds.toggleTest(id)
+    keepingPlace(button, drawTests)
+  } else if (act === 'flow') {
     here.selectFlow(button.dataset.flow!)
     showTab('flows')
     $('tab-flows').focus()
@@ -435,23 +550,45 @@ testBox.addEventListener('click', (e) => {
   else if (act === 'remove') void feedback.removeTest(id)
   else if (act === 'pass' || act === 'fail') {
     void feedback.flush({ kind: 'note', test: id })
-    const next = feedback.data?.tests[id]?.result === act ? null : act
-    void feedback.result(id, review.diff, next)
+    const results = feedback.data?.tests ?? {}
+    const result = results[id]?.result === act ? null : act
+    const next = result === 'pass' ? folds.passed(review.tests, results, id) : null
+    void feedback.result(id, review.diff, result)
+    if (next !== null) landOnTest(next)
   }
 })
 for (const event of ['visibilitychange', 'pagehide', 'resize'])
   (event === 'visibilitychange' ? document : window).addEventListener(event, () => {
     if (document.hidden || !innerWidth || event === 'pagehide') void here?.feedback.flush()
   })
+/** Opens the selected step's code. A reader who did it once needs no hint any more. */
+function openStep(): void {
+  $('chart-frame').classList.add('is-known')
+  void reveal()
+}
 $('chart').addEventListener('click', (e) => {
   const id = attr(e, 'step')
-  if (id) selectStep(id)
+  if (!id || !here) return
+  // Enter on the selected step is the keyboard's double-click. A click from the keyboard has no count.
+  if (!e.detail && id === here.step?.id) return openStep()
+  here.selectStep(id)
+})
+$('chart').addEventListener('dblclick', (e) => {
+  if (attr(e, 'step')) openStep()
+})
+$('chart').addEventListener('keyup', (e) => {
+  if (e.key === 'Tab') chart.reveal()
+})
+$('flow-pick').addEventListener('scroll', tellMore)
+$('flow-more').addEventListener('click', () => {
+  const row = $('flow-list').children[firstHidden()]
+  row?.scrollIntoView({ block: 'start', behavior: calm() ? 'instant' : 'smooth' })
 })
 $('chart').addEventListener('keydown', (e) => {
   const by = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]
   if (!by || e.ctrlKey || e.metaKey || e.altKey) return
   e.preventDefault()
-  moveStep(by as 1 | -1)
+  here?.moveStep(by as 1 | -1)
   $('chart')
     .querySelector<HTMLElement>('.node[aria-pressed="true"]')
     ?.focus({ preventScroll: true })
@@ -461,10 +598,18 @@ for (const id of ['flow-list', 'overview'])
     const flow = attr(e, 'flow')
     if (flow) here?.selectFlow(flow)
   })
+$('overview').addEventListener('click', (e) => {
+  const button = (e.target as Element).closest<HTMLElement>('[data-req]')
+  const r = here?.review?.overview.requirements.find((x) => x.id === button?.dataset.req)
+  if (!button || !r) return
+  const on = folds.toggle(r)
+  button.setAttribute('aria-expanded', String(on))
+  button.closest('.req')!.querySelector<HTMLElement>('.fold-body')!.hidden = !on
+})
 $('step').addEventListener('click', (e) => {
   if (attr(e, 'action') === 'mark' && here) return toggleMark(here)
   const way = attr(e, 'move')
-  if (way) return moveStep(way === 'next' ? 1 : -1)
+  if (way) return here?.moveStep(way === 'next' ? 1 : -1)
   const open = attr(e, 'open-ref')
   if (open) return void openRef(Number(open))
   const ref = attr(e, 'ref')
@@ -490,34 +635,25 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'r' && tab === 'flows') return toggleMark(here)
   // From the tests the selected step is out of sight: only the digits, which pick a flow, act.
   if (tab === 'tests' && !/^[1-9]$/.test(e.key)) return
-  if (!walkKey(e, here)) return
-  e.preventDefault()
-  if (!/^[1-9]$/.test(e.key)) void reveal()
+  if (walkKey(e, here)) e.preventDefault()
 })
 
 let width = 0
 new ResizeObserver(() => {
   const v = here?.view
-  if (!v || !room() || room() === width) return
-  width = room()
-  keepingFocus(
-    () => ($('chart').innerHTML = panes.chartHtml(v, here!.where.step, width, done()?.get(v.id))),
-  )
+  const { clientWidth } = $('chart')
+  if (!v || !clientWidth) return
+  if (clientWidth === width) return chart.settle()
+  width = clientWidth
+  keepingFocus(drawChart)
 }).observe($('chart'))
+new ResizeObserver(tellMore).observe($('flow-pick'))
 
 /* The skill that lets agents write reviews. */
 
 /** Under a dialog nothing of the panel can be reached. */
 function coverApp(): void {
-  $('app').inert = skill.now.asking || !!requester.state || !!remover.state
-}
-/** Keeps Tab within a dialog's box. */
-function keepTab(e: KeyboardEvent, box: HTMLElement, stops: string): void {
-  const all = [...box.querySelectorAll<HTMLElement>(stops)]
-  const to = trapTab(all.length, all.indexOf(document.activeElement as HTMLElement), e.shiftKey)
-  if (to === null) return
-  e.preventDefault()
-  ;(all[to] ?? box).focus()
+  $('app').inert = skill.now.asking || !!asker.state || !!remover.state
 }
 
 const skill = agents.createSwitch(ask, drawSkill)
@@ -609,168 +745,75 @@ $('reviews').addEventListener('click', (e) => {
   const id = attr(e, 'review')
   if (id) return void pick(id)
   const action = attr(e, 'action')
-  if (action === 'new') return void openNew()
+  if (action === 'new') return openNew()
   if (action === 'archive') {
     show('archive')
     scrollTo(0, 0)
     return $('back').focus({ preventScroll: true })
   }
   const request = attr(e, 'dismiss')
-  if (request && here)
-    void ask('review.dismiss', { root: here.root, request }).then(
-      () => here?.poll(),
-      (err) => fail(messageOf(err)),
-    )
+  if (request) dismiss(request)
 })
-$('new-review').addEventListener('click', () => void openNew())
+function dismiss(request: string): void {
+  if (!here) return
+  void ask('review.dismiss', { root: here.root, request }).then(
+    async () => {
+      await here?.poll()
+      land()
+    },
+    (err) => fail(messageOf(err)),
+  )
+}
+$('new-review').addEventListener('click', openNew)
 setInterval(() => {
   if (!hidden()) void board.look()
 }, 1000)
 
-/* The New review dialog. */
+/* Asking an agent for a new review, or for an update of the open one. */
 
 const menus = createMenus()
-const requester = createRequester(ask, () => here?.root ?? null, drawNew)
-const MOD = /mac/i.test(navigator.platform) ? 'Cmd' : 'Ctrl'
-/** A receipt with no more to say than that it went closes by itself after this long. */
-const RECEIPT_MS = 4000
-
-const newControl = (selector: string) => $('new').querySelector<HTMLElement>(selector)
-
-function drawNew(): void {
-  const s = requester.state
-  if (!s) return
-  if (s.sent) {
-    reconcile($('new-body'), [{ key: 'receipt', html: receiptHtml(s.sent) }])
-    setHtml($('new-foot'), receiptFootHtml())
-    return
-  }
-  reconcile(
-    $('new-body'),
-    requestParts(s).map(({ key, html }) => ({
-      key,
-      html,
-      patch:
-        key === 'extra'
-          ? (el) => {
-              const field = el.querySelector('textarea')!
-              setValue(field, s.extra)
-              field.readOnly = s.busy
-            }
-          : undefined,
-    })),
-  )
-  setHtml($('new-foot'), footHtml(MOD, canRequest(s), s.busy))
-  menus.sync()
-}
-
-async function openNew(): Promise<void> {
-  if (requester.state || !here) return
+const asker = createAskDialog(menus, /mac/i.test(navigator.platform) ? 'Cmd' : 'Ctrl', {
+  root: () => here?.root ?? null,
+  covered: coverApp,
+  poll: () => void here?.poll(),
+  leave: () => {
+    const update = $('stale').querySelector<HTMLElement>('[data-action="update"]')
+    if (reading()) return (update ?? $('back')).focus({ preventScroll: true })
+    const button = $('new-review').hidden
+      ? $('reviews').querySelector<HTMLElement>('[data-action="new"]')
+      : $('new-review')
+    button?.focus({ preventScroll: true })
+  },
+})
+function openNew(): void {
   fail('')
-  const loaded = requester.open()
-  $('new').hidden = false
-  coverApp()
-  $('new-body').scrollTop = 0
-  drawNew()
-  $('new-box').focus({ preventScroll: true })
-  await loaded
-  if (document.activeElement === $('new-box'))
-    newControl('[data-act="against-uncommitted"]')?.focus()
-}
-function closeNew(): void {
-  if (!requester.close()) return
-  $('new').hidden = true
-  coverApp()
-  reconcile($('new-body'), [])
-  const button = $('new-review').hidden
-    ? $('reviews').querySelector<HTMLElement>('[data-action="new"]')
-    : $('new-review')
-  button?.focus({ preventScroll: true })
-  void here?.poll()
-}
-async function sendRequest(): Promise<void> {
-  const s = requester.state
-  if (!s || !canRequest(s)) return
-  // The buttons are off while it sends, and one that is off cannot hold the focus.
-  $('new-box').focus({ preventScroll: true })
-  const went = await requester.send()
-  if (requester.state !== s) return
-  if (document.activeElement === $('new-box') || document.activeElement === document.body)
-    newControl(went ? '[data-act="cancel"]' : '[data-act="target"]')?.focus()
-  void here?.poll()
-  if (!went || !s.sent || needsReading(s.sent)) return
-  const close = () => {
-    if (requester.state !== s) return
-    if ($('new-box').matches(':hover')) setTimeout(close, RECEIPT_MS)
-    else closeNew()
-  }
-  setTimeout(close, RECEIPT_MS)
+  void asker.open()
 }
 
-$('new').addEventListener('click', (e) => {
-  const on = attr(e, 'act')
-  const action = attr(e, 'action')
-  if (on === 'cancel' || backdropCloses(e.target === $('new-backdrop'), false)) closeNew()
-  else if (on === 'send') void sendRequest()
-  else if (on === 'against-uncommitted') void requester.against('uncommitted')
-  else if (on === 'against-branch') void requester.against('branch')
-  else if (action === 'dismiss') requester.dismiss()
-  else if (action === 'retry') void requester.retry()
-})
-$('new').addEventListener('input', (e) => {
-  const field = e.target as HTMLTextAreaElement
-  if (field.id === 'extra') requester.type(field.value)
-})
-// Before the page's own keys: under the dialog none of them act.
-document.addEventListener('keydown', (e) => {
-  if (!requester.state || e.defaultPrevented) return
-  const box = $('new-box')
-  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !requester.state.sent) {
-    e.preventDefault()
-    void sendRequest()
-  } else if (e.key === 'Escape') closeNew()
-  else if (e.key === 'Tab') keepTab(e, box, 'button:not(:disabled), textarea, [tabindex="0"]')
-})
-menus.define('target', () => {
-  const s = requester.state
-  if (!s?.picker || s.loading || s.busy) return null
-  return pickerMenu(s.picker, {
-    pick: (key) => requester.pick(key),
-    surface: (to) => requester.surface(to),
-  })
-})
-menus.define('repo', () => {
-  const s = requester.state
-  if (!s?.draft || s.busy) return null
-  return {
-    label: 'Repository',
-    current: s.repo,
-    pick: (path) => void requester.repository(path),
-    groups: [
-      {
-        items: s.draft.repos.map((r) => ({ value: r.path, label: r.name, detail: r.path })),
-      },
-    ],
+const watch = createWatch(
+  ask,
+  () => (reading() ? { root: here!.root, review: here!.review, load: () => here!.load() } : null),
+  drawStrip,
+)
+/** What the open review says of its code and of the agent that updates it. */
+function drawStrip(): void {
+  const review = reading() ? here!.review : null
+  const request = here && review ? updateOf(here.state, review.id) : undefined
+  const agent = request && board.board.requests[request.id]
+  const strip = { review, request, agent, refresh: false }
+  keepingFocus(() => setHtml($('stale'), review ? staleHtml(watch.state, strip) : ''))
+}
+$('stale').addEventListener('click', (e) => {
+  const request = attr(e, 'dismiss')
+  if (request) dismiss(request)
+  else if (attr(e, 'action') === 'update' && here?.review) {
+    fail('')
+    void asker.open({ id: here.review.id, title: here.review.title })
   }
 })
-menus.define('branch', () => {
-  const s = requester.state
-  if (!s?.branches?.branches.length || s.busy) return null
-  return {
-    label: 'Base branch',
-    current: s.branch,
-    pick: (name) => void requester.branch(name),
-    groups: [
-      {
-        items: s.branches.branches.map((name) => ({
-          value: name,
-          label: name,
-          ...(name === s.branches!.default ? { detail: 'Default branch' } : {}),
-        })),
-      },
-    ],
-  }
-})
+setInterval(() => {
+  if (!hidden()) void watch.look()
+}, 1000)
 
 /* Archiving, restoring and deleting. */
 
@@ -928,7 +971,7 @@ async function find(): Promise<void> {
   view = 'list'
   drawn = null
   undo = null
-  if (requester.state && requester.state.root !== root) closeNew()
+  if (asker.state && asker.state.root !== root) asker.close()
   if (remover.state && remover.state.root !== root) closeDelete()
   reconcile(testBox, [])
   testsTop = $('tests').scrollTop = 0

@@ -3,6 +3,7 @@
 // of frontends/orca/ui/app.css. `npm run preview` photographs them; the test renders them without a browser.
 import { readFileSync } from 'node:fs'
 import { menuFooterHtml, menuListHtml, menuNoteHtml, type MenuGroup } from '../../ui/menu'
+import { foldHtml, statusTag } from '../../ui/panes'
 import * as v from '../../ui/view'
 import { fill, sidebarStates, swap, tabStates } from './tab'
 
@@ -78,6 +79,7 @@ const controls = () =>
     `<p><label class="toggle"><input type="checkbox" /><span class="toggle-track" aria-hidden="true"></span>Off</label> <label class="toggle"><input type="checkbox" checked /><span class="toggle-track" aria-hidden="true"></span>On</label> <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Off"></button> <button class="switch" type="button" role="switch" aria-checked="true" aria-label="On"></button> <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Disabled" disabled></button></p>`,
     menu(),
     `<div class="dialog-box"><div class="dlg-head"><h2 class="dlg-title">Dialog</h2></div><div class="dlg-body"><p class="dlg-text">What the dialog asks.</p>${v.errorHtml('An error in a dialog.', 'dismiss')}</div><div class="dlg-foot"><span class="hint"><kbd>Esc</kbd> to cancel</span><span class="dlg-actions"><button class="btn ghost" type="button">Cancel</button><button class="btn primary" type="button">Confirm</button></span></div></div>`,
+    `<div class="folds"><div>${foldHtml('', true, '', 'Open line', '')}<div class="fold-body"><p>What it opens.</p></div></div><div>${foldHtml('', false, '', 'Folded line', statusTag('covered', v.ICON.checkCircle, 'Status'))}</div></div>`,
     v.errorHtml('Something failed.', 'retry'),
     `<div class="empty">${v.ICON.inbox}<p class="empty-title">Nothing here</p><p class="empty-sub">A second line about it.</p><button class="btn outline" type="button">Action</button></div>`,
     v.skeletonHtml('Loading'),
@@ -113,7 +115,7 @@ export function renderPages(cssUrl: string): Page[] {
     {
       name: 'controls',
       width: 480,
-      height: 1720,
+      height: 1840,
       key: 'class="menu-pop"',
       html: swap(
         fill(blank, 'controls', controls()),

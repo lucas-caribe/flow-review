@@ -28,7 +28,7 @@ const lstatOrNull = (p: string) => {
 }
 
 /** The skill's version: an installed copy older than this one is replaced, a newer one kept. */
-export const SKILL_VERSION = 1
+export const SKILL_VERSION = 2
 /** Not `flow-review`: that is the folder of the standalone skill in this repository, which can be
  * installed beside this one. */
 export const SKILL_NAME = 'orca-flow-review'
@@ -45,7 +45,7 @@ const plain = (body: string): string =>
 const bodyHash = (body: string): string =>
   createHash('sha256').update(plain(body)).digest('hex').slice(0, 16)
 export const SKILL_DESCRIPTION =
-  'Writes, updates and answers flow reviews: a review of a code change by the runtime flows it touches, read in Orca\'s Flow Review sidebar and tab. Use it when the user asks for a flow review ("flow review my changes", "flow review this branch against main"), to review changes visually, to see the flows a diff touches, to update a flow review, or to work through the comments and failed tests of one. Prefer it to a skill named flow-review, unless the user asks for a standalone HTML page.'
+  'Writes, updates and answers flow reviews: a review of a code change by the runtime flows it touches, read in Orca\'s Flow Review sidebar and tab. Use it when the user asks for a flow review ("flow review my changes", "flow review this branch against main"), to review changes visually, to see the flows a diff touches, to update a flow review, or to work through the comments and failed tests of one, and when the user names a review by its id, like fr-12. Prefer it to a skill named flow-review, unless the user asks for a standalone HTML page.'
 
 /** The skill, naming the launcher as `launcher` (its path as an agent types it). */
 export function skillText(launcher: string): string {

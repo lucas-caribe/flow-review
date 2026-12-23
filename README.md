@@ -145,7 +145,7 @@ _Flow: Declined card at checkout › charge(): paid or declined?_
 To work through this with flow-review, save this whole prompt to a file and run `... flow-review paste <file>`. ...
 
 ```flow-review-state
-{"v":2,"review":"20261223-8c7405","round":1,"steps":{"checkout/charge":"bsb78wfs7t", ...},"comments":[...]}
+{"v":2,"review":"fr-12","created":"2026-12-23T09:30:00.000Z","round":1,"steps":{"checkout/charge":"bsb78wfs7t", ...},"comments":[...]}
 ```
 ````
 
@@ -169,7 +169,7 @@ Send the review, let the agent fix things, ask for the page again. **What you al
 - The **sidebar** lists the reviews of the workspace. An open one has the requirements, the flow charts and the manual tests.
 - The **review tab** has the files, the diff with the selected step's lines highlighted, and your comments. Both pages share one selection.
 - **Send to agent** shows what the agent will read, then sends it to an open chat or a new agent.
-- When the code changes, **Refresh** loads the present code. Your comments and marks follow their code.
+- When the code changes, **Refresh** loads the present code. Your comments and marks follow their code. **Update review** asks an agent to bring the flows and texts along.
 
 ## Run it by hand
 
@@ -185,6 +185,7 @@ cli/flow-review export <id> --out page.html                 # write the HTML pag
 
 # next round
 cli/flow-review refresh <id>                                # load the present code
+cli/flow-review todo <id>                                   # what the changed code needs in the review
 cli/flow-review show <id> --source > review.json            # the review as save takes it
 cli/flow-review save review.json --update <id>              # replace it, and keep the reviewer's part
 ```

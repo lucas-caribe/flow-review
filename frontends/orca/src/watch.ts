@@ -1,6 +1,6 @@
-// What the worker follows with no page in view: reviews as they are saved, and the agents that hold a
-// send or a request for a new review. It shows the desktop notifications, and records that an agent
-// ended its turn without the review it was asked for. Chats are asked for by Orca's command-line tool,
+// What the worker follows with no page in view: reviews and updates as they are saved, and the agents that
+// hold a send or a request. It shows the desktop notifications, and records that an agent ended its turn
+// without the review or the update it was asked for. Chats are asked for by Orca's command-line tool,
 // only while one is followed; a terminal agent is heard by `agent.status.changed`. A chat's turn ends
 // when `orca agent wait` says so for the message it took; without such an answer, when the listing
 // shows it done.
@@ -15,8 +15,8 @@ import type { ListedAgent } from './send'
 export const TIMING = { storeMs: 3000, chatMs: 10_000, keptMs: 24 * 3600_000 }
 const FOLLOWS_KEY = 'follows'
 
-/** A send of a review's comments (`id` the send, `about` the review), or a request for a new review
- * (`id` the request). */
+/** A send of a review's comments (`id` the send, `about` the review), or a request (`id` the
+ * request) for a new review or for an update (`about` the review). */
 export type Followed = {
   kind: 'send' | 'request'
   id: string
@@ -67,17 +67,22 @@ export function createWatcher(orca: OrcaWorkerApi, reads: Reads, delivery: Deliv
     }
   }
 
-  /** The reviews that are not announced: first those that were there when the worker started. */
+  /** The reviews and the saved updates that are not announced, by the ids of the reviews and of the
+   * requests: first those that were there when the worker started. */
   let known: Set<string> | null = null
   let problem = ''
   async function lookForNew(): Promise<void> {
     try {
-      const saved = (await reads.look()).reviews.map((r) => r.id)
+      const { reviews, updates } = await reads.look()
       if (stopped) return
-      const fresh = known ? saved.filter((id) => !known!.has(id)) : []
-      known = new Set([...(known ?? []), ...saved])
+      const saved = [
+        ...reviews.map(({ id }) => ({ id, review: id, said: 'Flow review ready' })),
+        ...updates.map((u) => ({ ...u, said: 'Flow review updated' })),
+      ]
+      const fresh = known ? saved.filter(({ id }) => !known!.has(id)) : []
+      known = new Set([...(known ?? []), ...saved.map(({ id }) => id)])
       problem = ''
-      for (const id of fresh) await notify('Flow review ready', await titleOf(id))
+      for (const { review, said } of fresh) await notify(said, await titleOf(review))
     } catch (e) {
       if (messageOf(e) !== problem) orca.log(`new reviews: ${messageOf(e)}`)
       problem = messageOf(e)
@@ -191,7 +196,7 @@ export function createWatcher(orca: OrcaWorkerApi, reads: Reads, delivery: Deliv
   return {
     async follow(f: Followed): Promise<void> {
       await ready
-      if (f.kind === 'send' && (await gone(f.about))) return
+      if (f.about !== f.id && (await gone(f.about))) return
       follows.set(f.id, f)
       await keep()
       pace()
@@ -201,10 +206,10 @@ export function createWatcher(orca: OrcaWorkerApi, reads: Reads, delivery: Deliv
       await ready
       return follows.has(id)
     },
-    /** Review `id` was deleted: the agents that hold its comments are followed no more. */
+    /** Review `id` was deleted: the agents that hold its comments or update it are followed no more. */
     async drop(id: string): Promise<void> {
       await ready
-      const held = [...follows.values()].filter((f) => f.kind === 'send' && f.about === id)
+      const held = [...follows.values()].filter((f) => f.about === id)
       if (!held.length) return
       for (const f of held) follows.delete(f.id)
       await keep()

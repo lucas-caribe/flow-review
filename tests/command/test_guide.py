@@ -6,7 +6,7 @@ import re
 from tests.support.case import CLI, HOME, Case, Repo, cli, ref, review_of, temp
 
 NAMED = {
-    "orca": "archive changes feedback list refresh reply restore save show",
+    "orca": "archive changes feedback list refresh reply restore save show todo",
     "html": "archive changes export feedback list paste refresh reply restore save show",
 }
 

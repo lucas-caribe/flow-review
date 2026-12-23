@@ -3,7 +3,7 @@
 import { test } from '../../../tests/testenv'
 import { assert } from 'orca/testing'
 import type { ListedRequest, ListedReview } from '../src/protocol'
-import { ageText, archiveHtml, createBoard, headOf, listHtml, viewOf } from './board'
+import { ageText, archiveHtml, createBoard, headOf, idHtml, listHtml, viewOf } from './board'
 
 const row = (id: string, more: Partial<ListedReview> = {}): ListedReview => ({
   id,
@@ -65,6 +65,30 @@ test('a row says what is new, open and changed', () => {
   assert.equal(html.match(/Code changed/g)?.length, 1)
   assert.match(html, /No review was saved[^]*data-dismiss="r-1"/)
   assert.equal(ageText('2026-01-31T10:00:00.000Z', now), '2 h ago')
+})
+
+test('a row starts with its id, in the list and the archive, and an open review has it to copy', () => {
+  const none = { reviews: {}, requests: {} }
+  const state = { list: [row('fr-2')], archived: [row('fr-1')], requests: [] }
+  const first = (id: string) => new RegExp(`class="rv-meta"><span class="[^"]*rv-id">${id}</span>`)
+  assert.match(listHtml(state, none, new Set()), first('fr-2'))
+  assert.match(archiveHtml(state), first('fr-1'))
+  const review = { id: 'fr-1', title: 'A' } as never
+  assert.equal(headOf({ ...state, review }, 'review').id, 'fr-1')
+  assert.equal(headOf({ ...state, review }, 'archive').id, '')
+  assert.match(idHtml('fr-1'), /rv-id">fr-1<\/span><svg/)
+  assert.ok(!idHtml('fr-1').includes('Copied'))
+  assert.match(idHtml('fr-1', true), /fr-1<\/span>.*Copied/)
+})
+
+test('an update names its review, and ends like a new one', () => {
+  const update = { ...request, update: 'fr-2' }
+  const state = { list: [], archived: [row('fr-2')], requests: [update] }
+  const html = (is: 'working' | 'ended') =>
+    listHtml(state, { reviews: {}, requests: { 'r-1': is } }, new Set())
+  assert.match(html('working'), /Updating a review[^]*Working[^]*fr-2[^]*Review fr-2/)
+  assert.ok(!html('working').includes('data-dismiss'))
+  assert.match(html('ended'), /The review was not updated[^]*data-dismiss="r-1"/)
 })
 
 test('the archive has a row of its own, last, and each review a menu beside its row', () => {

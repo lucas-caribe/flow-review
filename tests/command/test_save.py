@@ -249,8 +249,15 @@ class Save(Case):
         self.assertNotEqual(self.saved(repo, SPEC, "--base", "HEAD~1"), review_id)
         args = ["save", "-", "--update", review_id, "--repo", small().dir]
         self.refused("is of .*, not of", self.store, args, SPEC)
-        for name in ("20200101-aaaaaa", "../reviews", ""):
+        for name in ("fr-404", "fr-0", "fr-01", "../reviews", ""):
             self.refused('no review "', self.store, ["save", "-", "--update", name], SPEC)
+
+    def test_reviews_of_one_moment_are_listed_last_saved_first(self):
+        repo = small()
+        self.patch(storage, "now", lambda: "2026-01-01T00:00:00.000Z")
+        saved = [self.saved(repo) for _ in range(11)]
+        self.assertEqual(saved[-2:], ["fr-10", "fr-11"])
+        self.assertEqual(self.ids("--repo", repo.dir), saved[::-1])
 
     def test_list_answers_the_reviews_of_one_repository_last_updated_first(self):
         a, b = small(), small()
@@ -286,7 +293,7 @@ class Save(Case):
         review_id = self.saved(repo)
         before = contents(self.store)
         with inside(self.store):
-            storage.connect().execute("PRAGMA user_version = 2")
+            storage.connect().execute("PRAGMA user_version = 3")
         for args, given in (
             (["show", review_id], ""),
             (["list", "--all"], ""),
@@ -297,11 +304,11 @@ class Save(Case):
             (["answer", review_id], {"do": "overall", "text": "x"}),
             (["user-delete", review_id], ""),
         ):
-            said = r"later format \(2\); update the plugin\n$"
+            said = r"later format \(3\); update the plugin\n$"
             self.refused(said, self.store, args, given)
         with inside(self.store):
             db = storage.sqlite3.connect(storage.database())
-            db.execute("PRAGMA user_version = 1")
+            db.execute("PRAGMA user_version = 2")
             db.close()
         self.assertEqual(contents(self.store), before)
 

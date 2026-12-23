@@ -12,6 +12,8 @@ import type {
   Row,
   ShowAgentResult,
 } from '../src/protocol'
+import { createAskDialog, RECEIPT_MS } from './asking'
+import { createBoard } from './board'
 import { reconcile, setHtml, setValue, type Card } from './cards'
 import {
   byFile,
@@ -95,6 +97,7 @@ import {
   statusHtml,
 } from './sheets'
 import { createWatch } from './stale'
+import { staleHtml, updateOf } from './update'
 import { footHtml, needsReading, pickerMenu, receiptFootHtml, receiptHtml } from './target'
 import { treeOf, treeRows, type Folder } from './tree'
 import { followTypography, ROW_HEIGHT } from './typography'
@@ -909,7 +912,7 @@ $('outdated').addEventListener('click', (e) => {
 document.addEventListener(
   'keydown',
   (e) => {
-    const open = ['outdated', 'send'].find((id) => !$(id).hidden)
+    const open = ['outdated', 'send', 'new'].find((id) => !$(id).hidden)
     if (!open) return
     const box = $(`${open}-box`)
     const at = document.activeElement as HTMLElement | null
@@ -1392,6 +1395,7 @@ function draw(state: State, fresh: boolean): void {
   $('reviews').hidden = !none
   $('notice').innerHTML = state.review && state.error ? errorHtml(state.error, 'retry') : ''
   watch.follow()
+  drawStrip()
   if (!state.review) {
     review = null
     drawn = null
@@ -1519,8 +1523,6 @@ function closeSend(): void {
   reconcile($('send-body'), [])
   if (held) $('head').querySelector<HTMLElement>('[data-action="send"]')?.focus()
 }
-/** A receipt with no more to say than that it went closes by itself after this long. */
-const RECEIPT_MS = 4000
 async function sendNow(): Promise<void> {
   const s = sender.state
   if (!s || !canSend(s)) return
@@ -1577,21 +1579,65 @@ async function showAgent(): Promise<void> {
   }
 }
 
-/* The strip that tells the code has changed, and Refresh. */
+/* The strip that tells the code has changed: Refresh, and the update of the review by an agent. */
+
+const asker = createAskDialog(menus, MOD, {
+  root: () => here?.root ?? null,
+  covered: () => {},
+  poll: () => void here?.poll(),
+  leave: () => leaveStrip('[data-action="update"]'),
+})
+/** The agent that updates the review on screen. */
+const board = createBoard(
+  ask,
+  () => {
+    const request = here && updateOf(here.state, here.review?.id)
+    return request ? { root: here!.root, state: { list: [], requests: [request] } } : null
+  },
+  () => drawStrip(),
+)
+function drawStrip(): void {
+  const review = here?.review ?? null
+  const request = here ? updateOf(here.state, review?.id) : undefined
+  const agent = request && board.board.requests[request.id]
+  keepingFocus(() => setHtml($('stale'), staleHtml(watch.state, { review, request, agent })))
+}
+/** Gives the focus to a control of the strip, or to the view when it is gone. */
+function leaveStrip(selector: string): void {
+  const button = $('stale').querySelector<HTMLElement>(selector)
+  ;(button ?? (tabView === 'code' ? code : $(`view-${tabView}`))).focus({ preventScroll: true })
+}
 
 const watch = createWatch(
   ask,
   () => here && { root: here.root, review: here.review, load: () => here!.load() },
-  () => setHtml($('stale'), panes.staleHtml(watch.state)),
+  () => drawStrip(),
 )
 const look = (soon = false) => {
   if (!hidden()) void watch.look(soon)
 }
-setInterval(() => look(), 1000)
+setInterval(() => {
+  look()
+  if (!hidden()) void board.look()
+}, 1000)
 document.addEventListener('visibilitychange', () => look(true))
 addEventListener('focus', () => look(true))
 $('stale').addEventListener('click', async (e) => {
-  if (attr(e, 'action') !== 'refresh') return
+  const action = attr(e, 'action')
+  const request = attr(e, 'dismiss')
+  if (action === 'update' && here?.review) {
+    closeOutdated()
+    return void asker.open({ id: here.review.id, title: here.review.title })
+  }
+  if (request && here) {
+    await ask('review.dismiss', { root: here.root, request }).then(
+      () => here?.poll(),
+      (err) => showOpenError(messageOf(err)),
+    )
+    if (document.activeElement === document.body) leaveStrip('button')
+    return
+  }
+  if (action !== 'refresh') return
   say('Refreshing')
   const done = await watch.refresh()
   if (done) {
@@ -1601,8 +1647,7 @@ $('stale').addEventListener('click', async (e) => {
   }
   // The button that held the focus was drawn again, or is gone.
   if (document.activeElement !== document.body) return
-  const button = $('stale').querySelector<HTMLElement>('button')
-  ;(button ?? (tabView === 'code' ? code : $(`view-${tabView}`))).focus({ preventScroll: true })
+  leaveStrip('button')
 })
 
 menus.define('flows', () => {
@@ -1846,6 +1891,7 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeSend()
     return
   }
+  if (!$('new').hidden) return
   if (tabView !== 'code' || inField(e.target)) return
   if (walkKey(e, here)) e.preventDefault()
   else if (e.key === 'r') toggleMark(here)

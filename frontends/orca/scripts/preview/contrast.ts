@@ -25,6 +25,10 @@ export const CONTRAST_BY_DESIGN: readonly { selector: string; why: string }[] = 
     why: 'the box around a line that goes around steps reaches over them, which axe counts as another element behind their labels; a label has its step\u2019s fill under it, which axe measures where no such line runs',
   },
   {
+    selector: '.flow-more',
+    why: 'its fill fades out above its text, which axe reads as a gradient; the text is --fg-2 where the fill is solid --bg, a pair axe measures elsewhere',
+  },
+  {
     selector: '.show-files .diff',
     why: 'in a narrow window the file list opens over the code; the same code is measured with the list closed',
   },
@@ -42,9 +46,24 @@ export const COVERS: readonly { selector: string; why: string }[] = [
     why: 'the notice of an archived review covers the rows that scroll under it; the list that is not scrolled measures them',
   },
   {
-    selector: '.panel .step',
-    why: 'a chart node scrolled partly out of the chart\u2019s box counts as under the step below it; the other states measure it in view',
+    selector: '.chart-hint',
+    why: 'the hint lies over the corner of the chart, whose parts under it other states measure in view',
   },
+  {
+    selector: '.zoom',
+    why: 'the buttons float over the chart, whose parts under them other states measure in view',
+  },
+  {
+    selector: '.flow-more',
+    why: 'the end of the flow list fades under the button there; the same rows are measured above it and in the states whose list fits',
+  },
+]
+
+/** Boxes that clip what they hold. axe counts the parts past their edges as drawn over what is there,
+ * so whatever crosses an edge is hidden while axe runs. */
+export const CLIPPED: readonly { selector: string; parts: string }[] = [
+  { selector: '.chart', parts: '.chart-in, .node, .edge-label, .edges' },
+  { selector: '.step-body', parts: '.step-title, p, .step-kind, .tag, .ref, .muted' },
 ]
 
 /** Marks whose non-text contrast is not checked, each for its reason. An element is left out when it
@@ -59,7 +78,11 @@ export const GRAPHICS: readonly {
   on: 'own' | 'behind'
 }[] = [
   { selector: '.shape, .shape-line, .edge', paint: 'stroke', on: 'behind' },
-  { selector: '.flow-dot, .flow-num, .node-num, .ruler i', paint: 'background', on: 'behind' },
+  {
+    selector: '.flow-dot, .flow-num, .node-num, .ruler i, .bar-done i',
+    paint: 'background',
+    on: 'behind',
+  },
   { selector: '.row.held .gut', paint: 'shadow', on: 'own' },
   {
     selector: '.agent-state:not([data-state="closed"], [data-state="unknown"]) .agent-dot',
@@ -101,9 +124,11 @@ export type AxeSummary = { violations: AxeNode[]; incomplete: AxeNode[] }
 export async function runAxe({
   byDesign,
   covers,
+  clipped,
 }: {
   byDesign: readonly string[]
   covers: readonly string[]
+  clipped: readonly { selector: string; parts: string }[]
 }): Promise<AxeSummary> {
   type Check = {
     message: string
@@ -116,12 +141,25 @@ export async function runAxe({
     opts: object,
   ) => Promise<{ violations: { nodes: Node[] }[]; incomplete: { nodes: Node[] }[] }>
   const axe = (window as unknown as { axe: { run: Run } }).axe
+  const held: HTMLElement[] = []
+  for (const { selector, parts } of clipped)
+    for (const box of document.querySelectorAll(selector)) {
+      const b = box.getBoundingClientRect()
+      for (const el of box.querySelectorAll<HTMLElement>(parts)) {
+        const r = el.getBoundingClientRect()
+        const cut = r.left < b.left || r.top < b.top || r.right > b.right || r.bottom > b.bottom
+        // Named on each one: a part in view can be inside one that crosses an edge.
+        el.style.visibility = cut ? 'hidden' : 'visible'
+        held.push(el)
+      }
+    }
   const res = await axe.run(document, {
     runOnly: { type: 'rule', values: ['color-contrast'] },
     // One character (a count, a separator) is text like any other.
     checks: { 'color-contrast': { options: { ignoreLength: true } } },
     resultTypes: ['violations', 'incomplete'],
   })
+  for (const el of held) el.style.visibility = ''
   const any = byDesign.join(',')
   const coverAny = covers.join(',')
   const nameOf = (el: Element) => {

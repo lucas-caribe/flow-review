@@ -29,6 +29,7 @@ import type {
   ChangedInput,
   ChangedResult,
   ChooseInput,
+  DeletionResult,
   FeedbackPost,
   HereResult,
   OpenFileInput,
@@ -205,7 +206,7 @@ export default function activate(
   }
   orca.panels.handle('review.openTab', (input) => {
     const { root } = (input ?? {}) as OpenTabInput
-    return queueTab(root === undefined ? undefined : rootOf(root))
+    return root === undefined ? queueTab() : shown.open(rootOf(root))
   })
   orca.panels.handle('review.here', async (): Promise<HereResult> => {
     const workspace = await focusedEntry()
@@ -234,6 +235,7 @@ export default function activate(
     return run
   })
   orca.panels.handle('review.reveal', (input) => shown.reveal(input))
+  orca.panels.handle('review.landed', (input) => shown.landed(input))
   orca.panels.handle('review.view', (input) => shown.view(input))
   orca.panels.handle('review.seen', (input) => shown.seen(input))
   orca.panels.handle('review.openPanel', async (input) => {
@@ -286,6 +288,7 @@ export default function activate(
     entryAt,
     command: promptCommand,
     stateOf: sends.stateNow,
+    reviewAt: sends.reviewAt,
   })
   orca.panels.handle('review.draft', (input) => requests.draft(input))
   orca.panels.handle('review.branches', (input) => requests.branches(input))
@@ -305,7 +308,10 @@ export default function activate(
     await reads.archive(id, archived)
     return null
   })
-  orca.panels.handle('review.deletion', (input) => sends.deletion(input))
+  orca.panels.handle('review.deletion', async (input): Promise<DeletionResult> => {
+    const what = await sends.deletion(input)
+    return { ...what, ...(await requests.updating(input)) }
+  })
   orca.panels.handle('review.delete', (input) => sends.remove(input))
   orca.panels.handle('review.sendPreview', (input) => sends.preview(input))
   orca.panels.handle('review.targets', (input) => sends.targets(input))

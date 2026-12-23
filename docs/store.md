@@ -77,12 +77,13 @@ Only `store/storage.py` opens the database. While a write is under way SQLite ke
 | `sends` | `review`, `id` | `text`: the text of one send to an agent. |
 | `diffs` | `review`, `id` | `files`: the diff's file list, as JSON, without the code. |
 | `diff_rows` | `review`, `diff`, `name` | `body`: the rows of one file, as JSON in UTF-8, compressed with zlib. `size`: its bytes before that. |
-| `requests` | `id` | `body`: a request for a new review, as JSON (see [Requests](#requests)). `root`, `at` and `review` are copies of its fields. |
+| `requests` | `id` | `body`: a request for a new review or an update of one, as JSON (see [Requests](#requests)). `root`, `at` and `review` are copies of its fields. |
+| `counts` | `name` | `last`: the number given last. `review` is the count of review ids. |
 | `changes` | `kind` | `value`: a random value, new with each write of that kind (see [Noticing a change](#noticing-a-change)). |
 
-The database's `user_version` is its format, 1. A later one is refused by every command, and nothing is changed. The JSON of a review, a feedback and a request has `"format": 1` too, under the same rule.
+The database's `user_version` is the format of its tables, 2 (`LAYOUT` in `store/storage.py`). A database in a later or an earlier one is refused by every command, and nothing is changed: a later one needs a newer plugin, and an earlier one is the user's to move or delete. The JSON of a review, a feedback and a request has a format of its own, `"format": 1`, and a later one is refused.
 
-A review id is the UTC date and six hex digits (`20260131-3fa9c1`). Times are UTC, as `2026-01-31T09:30:00.000Z`.
+A review id is `fr-` and a number (`fr-12`), short enough to say to an agent. The number is counted over the whole store, in the write that stores the review, and is never used again, also when the newest review is deleted. It has no leading zeros. The command takes an id in any case (`FR-12`), and stores and prints it in lower case. Another store has reviews of the same ids. Times are UTC, as `2026-01-31T09:30:00.000Z`.
 
 ### The review
 
@@ -97,6 +98,7 @@ The agent's fields as above, with the defaults filled in (`kind`, `change`, `sid
 | `head` | The HEAD commit when the diff was read, or null. In a review of a range of commits, the commit the range ends at. |
 | `headRef` | For a range of commits only: its end as asked (`--head`). `branch` is the same text. The working tree is not read, and a refresh looks the ref up again. |
 | `diff` | The id of the diff the review is about. |
+| `written` | The id of the diff an agent last saved the review for. A save sets it, and a refresh leaves it, so while it differs from `diff` the flows and texts may be of earlier code. Its diff stays in the store, and `flow-review todo` compares the two. |
 | `previous` | The id of the diff before that one, absent until there was one. It stays in the store for the comments that pages still open on it send. |
 | `session` | The Orca session `save` ran in. A chat: `{"kind": "chat", "chat": <its id>}`. An agent in a terminal: `{"kind": "terminal", "terminal": <its handle>}`, with `pane` and `worktree` when Orca gives them. Absent when it was saved outside Orca. An update outside Orca keeps the one there, and a refresh never changes it. The worker keeps it from the pages. |
 | `coverage` | `changed`: the number of added and deleted lines. `inFlows`: how many of them a reference takes. `leftOut`: the others, as references. |
@@ -277,7 +279,7 @@ The prompt goes out between the two, so an agent that reads at once finds the te
 
 | Field of the data | Holds |
 | --- | --- |
-| `id`, `diff`, `title`, `summary`, `overview`, `tests` | As in the review. |
+| `id`, `created`, `diff`, `title`, `summary`, `overview`, `tests` | As in the review. |
 | `repo`, `branch`, `base`, `head` | The name of the repository's folder, the branch, the base as asked, and `headRef` or null. |
 | `command` | The command as the prompt names it. |
 | `flows` | The review's, without the outdated references. A step has `partial`, true when some were left out, and `spans`: its ranges, as `[file, first row, last row]`. |
@@ -285,7 +287,7 @@ The prompt goes out between the two, so an agent that reads at once finds the te
 | `graph` | The classes and functions of the change and how they connect (`core/classes.py`). |
 | `prior` | What the reviewer did so far, or null: `round`, the number of the last round, with its `steps`; `reviewed`, `ranges` (as `[file, first row, last row]`, by core), `tests`, `overall`; the `comments` and `failed` tests of the last send, each with its number and the last `reply`; the `drafts`, which are not sent; and `sent`, the ids of all sent comments. |
 
-The page keeps what the reviewer does in the browser, by the review's id, until they paste it. An entry of the browser wins over `prior` where it says more.
+The page keeps what the reviewer does in the browser, by the review's id and `created`, until they paste it. An entry of the browser wins over `prior` where it says more.
 
 **Submit** copies a prompt with the comments and failed tests, numbered as in the text of a send. **Copy state** copies the progress alone. Both end with a fenced `flow-review-state` block, which `flow-review paste` reads:
 
@@ -293,6 +295,7 @@ The page keeps what the reviewer does in the browser, by the review's id, until 
 | --- | --- |
 | `v` | 2, the version of the block. |
 | `review`, `diff` | The ids of the review and of the diff the page shows. |
+| `created` | When the review was created. With the id it tells the review from one of another store. |
 | `at`, `round`, `sent` | The time in milliseconds, the round the page was in, and whether it is a Submit. |
 | `steps` | By step (`<flow id>/<step id>`, or `u:<file>` for the lines of a file in no flow), a hash of its code. |
 | `reviewed`, `unreviewed` | Steps, as in `steps`: those reviewed, and those whose mark was taken away. |
@@ -305,7 +308,7 @@ The page keeps what the reviewer does in the browser, by the review's id, until 
 
 ## Rounds
 
-`flow-review paste <file>`, or `-` for standard input, takes the whole paste, or its block with or without the fence. Of several blocks it reads the last one, since a comment can quote one. The paste is text from outside: every field is checked, and when one is wrong nothing is stored. A block of version 1, from a page that has no stored review, is refused with a message of its own.
+`flow-review paste <file>`, or `-` for standard input, takes the whole paste, or its block with or without the fence. Of several blocks it reads the last one, since a comment can quote one. The paste is text from outside: every field is checked, and when one is wrong nothing is stored. A block of version 1, from a page that has no stored review, is refused with a message of its own. So is a page of another review: one whose `created` is not that of the stored review with its id.
 
 All of it is stored in one write:
 
@@ -334,7 +337,7 @@ Only the user deletes a review, in the sidebar and after a confirmation. The wor
 
 The file keeps its size: SQLite uses the space for what is written later, and bytes of the review can stay in it until then.
 
-The requests stay as they are.
+The requests to update the review go with it, in the same write. An agent that is still at work on one then finds no such review and no such request, and the guide tells it to stop. The request the review was written for stays.
 
 ## Repositories of a workspace
 
@@ -344,13 +347,14 @@ A review's `root` is its repository. It belongs to a workspace when that is one 
 
 ## Requests
 
-A request is what Flow Review sends an agent to get a new review. Its prompt is one line that names the request, and `flow-review guide --request <id>` prints what to compare, with the `changes` and `save` commands to run, ahead of the guide.
+A request is what Flow Review sends an agent to get a new review, or an update of one. Its prompt is one line that names the request, and `flow-review guide --request <id>` prints what is asked, ahead of the guide: for a new review what to compare, with the `changes` and `save` commands to run (`guide/request.txt`), and for an update the review and the `save` command (`guide/update.txt`).
 
 | Field | Holds |
 | --- | --- |
 | `format`, `id` | The id is `r-` and 16 hex digits. |
 | `root` | The working tree's top folder, symlinks resolved. |
 | `base` | `HEAD` for the uncommitted changes, else a branch. |
+| `update` | The id of the review to update. Absent for a new review. `root` and `base` are then the review's. |
 | `at` | When it started. |
 | `to` | Who it went to, with the fields of a send's `to`. |
 | `ended` | True once the agent finished its turn and no review was saved. |
@@ -361,13 +365,14 @@ A request is what Flow Review sends an agent to get a new review. Its prompt is 
 | `do` | Fields | What it does |
 | --- | --- | --- |
 | `start` | `root`, `base`, `to` | Stores the request before its prompt goes. |
+| `start` | `update`, `to` | The same for an update. A review has one at a time: it is refused while another waits, and takes the place of one that `ended`. |
 | `finish` | `to`, or `failed` | Records who took it. With `failed` nothing went, and the request is removed. |
 | `end` | none | Sets `ended`. |
 | `dismiss` | none | Removes the request. |
 
 The plugin stores the repository picked in the dialog as the request's `root`. The agent works in the workspace's folder, so what `guide --request` prints names that repository by path.
 
-`save --request <id>` sets `review` on a request of the same `root` that has none. With an id that is unknown, used or of another workspace, the review is saved all the same and the command prints a warning. A request is removed when it is dismissed or fails, and any request older than 7 days is removed when another one starts.
+`save --request <id>` sets `review` on a request of the same `root` that has none. With an id that is unknown, used or of another workspace, the review is saved all the same and the command prints a warning. `save` refuses a request to update a review unless it runs with `--update` and that review, so what was asked as an update never ends as a second review. A request is removed when it is dismissed or fails, or when the review it updates is deleted, and any request older than 7 days is removed when another one starts.
 
 ## Reading
 
@@ -377,7 +382,7 @@ Every reader goes through the command:
 | --- | --- |
 | `flow-review repos --repo <folder>` | As JSON, the repositories of a workspace, its own first: `path` (the real folder), `at` (as reached from the workspace), `name` (the folder's name for its own, else the path from the workspace) and `own`. |
 | `flow-review list --repo <folder> --json` | The reviews of a workspace's repositories, last updated first: `id`, `title`, `root`, `branch`, `base`, `head`, `created`, `updated`, `diff`, `changed`, `inFlows`, the numbers `comments` and `failedTests`, `new`, `archived` (true, absent when it is not), and `send` (`id`, `at`, `to` of the last send, absent without one). `--all` for every workspace, `--archived` for the archived ones too. `--root <repository>`, repeated, names the repositories without a search. |
-| `flow-review requests --repo <folder> --json` | The requests of a workspace's repositories that have no review, newest first. Takes `--root` as `list` does. |
+| `flow-review requests --repo <folder> --json` | The requests of a workspace's repositories that have nothing saved yet, newest first. Takes `--root` as `list` does. |
 | `flow-review branches --repo <folder>` | As JSON: `current` (null on a detached HEAD), `default` (what `origin/HEAD` names, else `main` or `master`) and `branches`, the default first, then by last commit: the local ones, and each remote one unless the local branch of its name is at the same commit, 500 at most. For the default, `origin/<name>` is picked over the local branch when that one is behind it, has diverged from it or does not exist. |
 | `flow-review compare --repo <folder> --base <base>` | As JSON: `files`, how many files a review against that base would hold. |
 | `flow-review show <id> --source` | The agent's fields alone, as `save` takes them, to edit and save with `--update`. |
@@ -386,6 +391,7 @@ Every reader goes through the command:
 | `flow-review rows <id> <diff> <name>` | The rows of one file of a stored diff, or null when the review does not have them any more. |
 | `flow-review state` | What tells that the store has changed. See [Noticing a change](#noticing-a-change). |
 | `flow-review refresh <id> --check` | Whether a refresh would load other code: `changed` or `same`. |
+| `flow-review todo <id>` | What an update has to look at, for an agent to read: the outdated steps with their former lines, the changed lines in no flow, and the files whose change is not what it was in the diff `written`, each with its new and edited lines and the steps that point into it. Lines in no flow of the other files are only counted. It reads the diff the last refresh stored, never git. |
 | `flow-review place <id>` | Where rows of a stored diff are in the review's: `{diff, file, rows}` on standard input, the same with `code` as the answer, or null. |
 | `flow-review ranges <id>` | As JSON, the review's `diff`; `flows` with their `steps`, each with `id`, `reviewed` and `ranges`; and `earlier`, the marks on earlier diffs. A range has `file`, `rows` (first and last, from 0), `side` and `lines` of those rows, `core` (its first and last row) and `reviewed`. |
 | `flow-review feedback <id> --json` | `overall`, `comments` in file order with `current` and `replies`, and `failedTests` with the test's fields, `note`, `inReview`, `current`, `updated` and `replies`. Without `--json`, the prompt an agent works through. |
@@ -405,6 +411,7 @@ Rows of a stored diff never change, so they can be kept by review and diff id. W
 | `stamp` | Changes when a review is saved, updated, refreshed, shown for the first time, archived, restored or deleted, and when a request changes. |
 | `notes` | Changes when the feedback of a review does: the reviewer's changes, the replies, the sends, and what a refresh or an update moves. |
 | `reviews` | `id`, `version` and `archived` of each review. |
+| `updates` | `id` and `review` of each request to update a review that was saved. A reader that notifies tells by it an update the user asked for. |
 
 The two values are apart because a page answers them differently: a change of the feedback never makes it read rows, scroll or change the selection. Both are random, so a value never comes back, and empty while there is no database.
 
@@ -449,4 +456,4 @@ A command that is killed leaves the review as it was or fully changed: SQLite ro
 
 A read of several parts of a review is a transaction too, so they are of the same moment.
 
-After an update or a refresh, the diffs that nothing names are removed in the same write: neither `diff`, `previous` or a reference of the review, nor an entry of its feedback.
+After an update or a refresh, the diffs that nothing names are removed in the same write: neither `diff`, `written`, `previous` or a reference of the review, nor an entry of its feedback.

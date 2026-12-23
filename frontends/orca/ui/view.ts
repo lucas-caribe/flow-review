@@ -61,6 +61,8 @@ export const ICON = {
     '<rect x="5.5" y="5.5" width="8" height="8" rx="1"/><path d="M2.5 10.5v-7a1 1 0 0 1 1-1h7"/>',
   ),
   send: svg('<path d="M13.25 2.75 2.75 7l4.5 1.75L9 13.25z"/><path d="m7.25 8.75 6-6"/>'),
+  minus: svg('<path d="M3.5 8h9"/>'),
+  fit: svg('<path d="M2.75 6V2.75H6M10 2.75h3.25V6M13.25 10v3.25H10M6 13.25H2.75V10"/>'),
   plus: svg('<path d="M8 3.5v9M3.5 8h9"/>'),
   checkCircle: svg('<circle cx="8" cy="8" r="5.75"/><path d="m5.6 8.1 1.7 1.7 3.2-3.5"/>'),
   inbox: svg(
