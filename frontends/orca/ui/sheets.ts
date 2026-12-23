@@ -37,7 +37,7 @@ function actionsHtml(c: Comment, m: CommentMarks): string {
   const where = `${c.file} ${linesLabel(c.code)}`
   const button = (act: string, name: string, icon: string) =>
     `<button class="icon-btn sm" type="button" data-act="${act}" aria-label="${esc(`${name}: ${where}`)}" title="${name}">${icon}</button>`
-  return `<span class="note-actions">${button('edit', 'Edit', ICON.edit)}${m.open ? button('open', 'Open in Orca', ICON.openTab) : ''}${button('ask-delete', 'Delete', ICON.trash)}</span>`
+  return `<span class="note-actions">${button('edit', 'Edit', ICON.edit)}${m.open ? button('open', 'Open in Orca', ICON.openFile) : ''}${button('ask-delete', 'Delete', ICON.trash)}</span>`
 }
 const contextHtml = (c: Comment) =>
   c.context

@@ -12,6 +12,7 @@ import type {
   ListedRequest,
   ListedReview,
   Review,
+  Step,
   Row,
   Send,
   SendDocument,
@@ -518,6 +519,37 @@ function withLeftOut(): Stored {
       s.refs = s.refs.filter(
         (r) => !coverage.leftOut.some((l) => l.file === r.file && r.lines[1] >= l.lines[0]),
       )
+  return d
+}
+
+/** A flow with long labels on a skip and on a loop, which run over the same rows or `apart`. */
+function labelled(skip: string, loop: string, apart = false): Stored {
+  const d = demo()
+  const step = (id: string, kind: Step['kind'], label: string): Step => ({
+    id,
+    kind,
+    label,
+    change: 'changed',
+    refs: [],
+  })
+  d.review.flows[0] = {
+    ...d.review.flows[0],
+    steps: [
+      step('a', 'decision', 'Is the kept review still current?'),
+      step('b', 'step', 'Read the review and its code'),
+      step('c', 'data', 'Keep the review and its rows'),
+      step('d', 'output', "Show the file's rows"),
+      step('e', 'step', 'Pick another file'),
+    ],
+    edges: [
+      ['a', 'b', 'no'],
+      ['b', 'c'],
+      ['c', 'd'],
+      apart ? ['a', 'c', skip] : ['a', 'd', skip],
+      ['d', 'e'],
+      ['e', apart ? 'd' : 'b', loop],
+    ],
+  }
   return d
 }
 
@@ -1404,10 +1436,10 @@ function archiveStates(shell: string, state: SidebarState): TabState[] {
     page('archive-row', 'Archived (3)', w, {}),
     page('archive-only', 'Every review is archived', w, { list: [], height: 560 }),
     page('archive-list', 'id="back"', w, { view: 'archive' }),
-    page('archive-menu', 'Archive</span>', w, { menu: { title: rows[1].title, top: 176 } }),
+    page('archive-menu', 'Archive</span>', w, { menu: { title: rows[1].title, top: 150 } }),
     page('archive-menu-restore', 'Restore</span>', w, {
       view: 'archive',
-      menu: { title: kept[0].title, archived: true, top: 128 },
+      menu: { title: kept[0].title, archived: true, top: 89 },
     }),
     page('archive-undo', 'data-action="undo"', w, {
       undo: rows[1].title,
@@ -1775,6 +1807,29 @@ export function sidebarStates(shell: string): TabState[] {
       state(`long-${w}`, 'class="node', long(), { tab: 'flows', step: 'step' }, w),
       state(`long-overview-${w}`, 'is-later', long(), {}, w),
     ]),
+    ...[280, 440].flatMap((w) =>
+      (
+        [
+          ['apart', 'yes, nothing was saved since', 'the file is not in the kept rows', true],
+          ['overlap', 'yes, nothing was saved since', 'the file is not in the kept rows', false],
+          [
+            'wide',
+            'WWWWW MMMMM WWWWW MMMMM WWWWW MMMMM',
+            'ConfigurableRetryableSoftDeclineSchedulerFactory',
+            false,
+          ],
+        ] as const
+      ).map(([name, skip, loop, apart]) =>
+        state(
+          `labels-${name}-${w}`,
+          'edge-label is-side',
+          labelled(skip, loop, apart),
+          { flow: demo().review.flows[0].id, step: 'a', tab: 'flows' },
+          w,
+          1000,
+        ),
+      ),
+    ),
     state('left-out', 'no flow covers', withLeftOut(), { flow: LEFT_OUT, tab: 'flows' }),
     state('new-elsewhere', 'id="back-dot"', demo(), { newElsewhere: true }, 280),
     state('repo-overview-280', 'class="from-repo"', demo(), { repo: LONG_REPO }, 280),

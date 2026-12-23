@@ -595,7 +595,6 @@ async function pick(id: string): Promise<void> {
   if (here !== at || at.review?.id !== id) return
   show('review')
   $('back').focus({ preventScroll: true })
-  void reveal()
 }
 
 $('back').addEventListener('click', () => {

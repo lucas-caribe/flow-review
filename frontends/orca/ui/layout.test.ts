@@ -1,7 +1,7 @@
 // The chart's layout and the file tree (frontends/orca/ui/layout.ts, frontends/orca/ui/tree.ts).
 import { assert, test } from 'orca/testing'
 import type { Edge, FileEntry, Step } from '../src/protocol'
-import { layout, layoutIn, NODE } from './layout'
+import { labelSize, layout, layoutIn, NODE } from './layout'
 import { treeOf, treeRows } from './tree'
 
 const steps = (...ids: string[]) =>
@@ -103,4 +103,100 @@ test('a chart takes the widest steps that fit, and keeps the usual ones when it 
   const narrow = layoutIn(pair, wide.width - 1)
   assert.ok(narrow.node < wide.node && narrow.width < wide.width)
   assert.equal(layoutIn(pair, 100).node, NODE.width)
+})
+
+type Box = { x: number; y: number; width: number; height: number }
+const meets = (a: Box, b: Box) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+
+/** No label beside a line meets a step or another label, and each is inside the chart. */
+function assertClear(c: ReturnType<typeof layout>, what: string): void {
+  const steps = [...c.at.values()].map((p) => ({ ...p, width: c.node, height: NODE.height }))
+  const sides = c.lines.filter((l) => l.side)
+  const boxes = sides.map((l) => ({ ...l.side!, x: l.at.x, y: l.at.y - l.side!.height / 2 }))
+  // The labels between neighboring rows are centered on their place, at most 120 wide.
+  const middles = c.lines
+    .filter((l) => !l.side && l.label)
+    .map((l) => ({ x: l.at.x - 8, y: l.at.y - 8, width: 16, height: 16 }))
+  boxes.forEach((box, i) => {
+    const at = `${what}: ${sides[i].label}`
+    assert.ok(box.x >= 0 && box.y >= 0, at)
+    assert.ok(box.x + box.width <= c.width && box.y + box.height <= c.height, at)
+    for (const other of [...steps, ...middles, ...boxes.slice(i + 1)])
+      assert.ok(!meets(box, other), at)
+  })
+}
+
+const LABELS = [
+  'yes, nothing was saved since',
+  'WWWWWWWW MMMMMMMM WWWWWWWW MMMMMMMM WWWWWWWW',
+  'ConfigurableRetryableSoftDeclineSchedulerFactoryBeanPostProcessor',
+  'no',
+]
+
+test('a label right of its line covers no step and no label, and stays in the chart', () => {
+  for (const skip of LABELS)
+    for (const loop of LABELS) {
+      const flows: Edge[][] = [
+        // Over the same rows, apart, a step that leads to itself, and a loop past a wider row.
+        [
+          ['a', 'b', 'no'],
+          ['b', 'c'],
+          ['c', 'd'],
+          ['a', 'd', skip],
+          ['d', 'e'],
+          ['e', 'b', loop],
+        ],
+        [
+          ['a', 'b'],
+          ['b', 'c'],
+          ['c', 'd'],
+          ['a', 'c', skip],
+          ['d', 'e'],
+          ['e', 'd', loop],
+        ],
+        [
+          ['a', 'b'],
+          ['b', 'b', skip],
+          ['b', 'c'],
+          ['c', 'c', loop],
+          ['c', 'd'],
+          ['d', 'e'],
+        ],
+        [
+          ['a', 'b'],
+          ['a', 'c'],
+          ['a', 'd'],
+          ['b', 'e', 'yes'],
+          ['b', 'b', skip],
+          ['e', 'a', loop],
+        ],
+      ]
+      flows.forEach((edges, n) => {
+        for (const room of [200, 246, 406, 566, 900])
+          assertClear(layoutIn({ steps: steps('a', 'b', 'c', 'd', 'e'), edges }, room), `flow ${n}`)
+      })
+    }
+})
+
+test('steps, then labels, narrow before a chart scrolls sideways', () => {
+  const flow = {
+    steps: steps('a', 'b', 'c'),
+    edges: [
+      ['a', 'b'],
+      ['b', 'c'],
+      ['c', 'a', 'the file is not in the kept rows'],
+    ] as Edge[],
+  }
+  const narrow = layoutIn(flow, 246)
+  assert.ok(narrow.width <= 246)
+  assert.equal(narrow.node, 144)
+  assert.ok(narrow.lines[2].side!.width < layoutIn(flow, 600).lines[2].side!.width)
+})
+
+test('a label wraps to four lines at most, and a long word breaks', () => {
+  assert.equal(labelSize('no', 100).height, 14)
+  assert.ok(labelSize('no', 100).width < 30)
+  assert.deepEqual(labelSize('W'.repeat(80), 100), { width: 100, height: 56 })
+  assert.ok(labelSize('yes, nothing was saved since', 100).height > 14)
 })

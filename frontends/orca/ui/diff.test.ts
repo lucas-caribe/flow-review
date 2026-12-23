@@ -17,6 +17,7 @@ import {
 } from './diff'
 import { openLines, viewsOf, type View } from './model'
 import { chartHtml, overviewHtml, overviewTotals, stepHtml, timeText } from './panes'
+import { ICON } from './view'
 
 const same = (n: number, text = 'x'): Row => [' ', n, n, text]
 const lines = (n: number) => Array.from({ length: n }, (_, i) => same(i + 1))
@@ -221,6 +222,7 @@ test('a step names its code, and a deleted file has no way to open it', () => {
   const out = stepHtml(v, s, [file(), file({ path: 'gone.ts', status: 'deleted' })])
   assert.ok(out.includes('3-9') && out.includes('old 2'))
   assert.equal(out.match(/data-open-ref/g)?.length, 1)
+  assert.ok(out.includes(`title="Open in Orca">${ICON.openFile}</button>`))
   assert.match(out, /Deleted, no file to open/)
 })
 
