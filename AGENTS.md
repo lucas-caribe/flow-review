@@ -81,7 +81,7 @@ orca plugin validate . && orca plugin check .
 ```
 
 `npm run check` needs `ruff` and `shellcheck` on PATH. Some of the tests alone:
-`python3 -m unittest tests.command.test_save`, or `tests.git` for those over git.
+`python3 -m unittest tests.command.test_save`, or `tests.git.test_diff` for one over git.
 
 `npm run preview` shoots each state in dark and light (`-light`) with one Chromium (`PREVIEW_CHROME`, then Playwright's
 headless shell, then `chromium` or Chrome on PATH). Below each shot's path it prints the layout problems (sideways
