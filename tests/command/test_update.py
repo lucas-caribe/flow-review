@@ -1,7 +1,7 @@
 """An update of a review that Flow Review asks an agent for: its request, what the guide and `todo` tell the
 agent, and what the save with it leaves as it was."""
 
-from tests.support.case import cli, ref, review_of, text
+from tests.support.case import cli, contents, ref, review_of, rewrite, text
 from tests.support.reviewed import Reviewed, python, two
 
 ID = "r-0123456789abcdef"
@@ -123,6 +123,19 @@ class Update(Reviewed):
         for part in ("comments", "tests", "reviewed"):
             self.assertEqual(after["feedback"][part], before["feedback"][part])
         self.refused("has its review already", self.store, ["guide", "--request", ID])
+
+    def test_feedback_that_is_malformed_stops_no_update_and_stays_as_it_is(self):
+        later = '{"format": 2}'
+        for body in ("{", "[]", later, {"format": 1, "comments": [{"id": "c"}]}):
+            rewrite(self.store, "feedback", self.review_id, body)
+            before = contents(self.store)
+            self.repo.write("a.py", two(f"x = {len(str(body))}"))
+            self.update({**steps(F, G), "title": f"With {body}"})
+            after = contents(self.store)
+            self.assertEqual(after["feedback"], before["feedback"])
+            [review] = self.data(self.store, ["state"])["reviews"]
+            self.assertNotEqual(review["version"], before["reviews"][0][3])
+            self.refused("the feedback of review", self.store, ["feedback", self.review_id])
 
     def test_a_review_takes_one_update_at_a_time_and_another_after_one_that_ended(self):
         self.assertEqual(self.start().code, 0)

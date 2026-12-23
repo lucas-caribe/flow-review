@@ -285,6 +285,39 @@ test('a target takes one prompt at a time, with a pause after it', async () => {
   await s.stop()
 })
 
+test('a review takes one send at a time, whatever the target', async () => {
+  const s = await setup()
+  s.orca.change({ chats: [chatOf('one'), chatOf('two')] })
+  const seen = [await s.preview(), await s.preview()]
+  assert.notEqual(seen[0].send, seen[1].send)
+  const [first, second] = await Promise.allSettled([
+    s.send(seen[0], toChat('one')),
+    s.send(seen[1], toChat('two')),
+  ])
+  assert.equal(first.status, 'fulfilled')
+  assert.ok(second.status === 'rejected')
+  assert.match(
+    String(second.reason),
+    /Another send of this review is on its way\. Nothing was sent/,
+  )
+  assert.equal(s.orca.prompts().length, 1)
+  const [stored, ...more] = s.sends()
+  assert.deepEqual([stored.id, more], [seen[0].send, []])
+  await s.stop()
+})
+
+test('a review is not deleted while a send of it is on its way', async () => {
+  const s = await setup()
+  const seen = await s.preview()
+  s.world.launch = (async () => {
+    await assert.rejects(s.ask('review.delete', s.at), /on their way to an agent/)
+    return { terminalId: 'term-new' }
+  }) as never
+  assert.ok(!(await s.send(seen, NEW, { surface: 'terminal' })).changed)
+  assert.equal(s.sends().length, 1)
+  await s.stop()
+})
+
 test("without Orca's tool a new agent still starts in a terminal", async () => {
   const s = await setup({ noTool: true })
   const got = await s.targets()

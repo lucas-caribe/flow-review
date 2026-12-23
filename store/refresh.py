@@ -143,8 +143,8 @@ def measured(now, files, flows):
 
 def update(review_id, review, files, beside):
     """Replaces what the agent wrote in a review, and its diff. The reviewer's comments and marks are
-    placed in the new one. Feedback that cannot be read is left as it is. An archived review comes back
-    to the list. `beside` takes the stored review, as a part of the same write."""
+    placed in the new one. Malformed feedback is left as it is. An archived review comes back to the
+    list. `beside` takes the stored review, as a part of the same write."""
     commit = review["base"]["commit"]
 
     def prepare():
@@ -183,9 +183,11 @@ def update(review_id, review, files, beside):
 
 
 def read_both(review_id):
-    """(review, feedback), with None for a feedback that cannot be read."""
+    """(review, feedback), with None for a feedback whose text is malformed or in a later format. When
+    the database does not give the text, that is refused."""
     review = storage.read_review(review_id)
+    text = storage.field(review_id, "feedback", "body")
     try:
-        return review, storage.read_feedback(review_id)
+        return review, storage.parse_feedback(review_id, text)
     except Refused:
         return review, None

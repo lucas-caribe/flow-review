@@ -1,7 +1,7 @@
 """How the command reads a change from git: `changes`, and the diff `save` stores."""
 
 from core import gitdiff
-from tests.support.case import Case, Repo, numbered, ref, review_of, temp, text
+from tests.support.case import Case, Repo, contents, numbered, ref, review_of, temp, text
 from tests.support.oddcases import Odd, Saved
 
 
@@ -36,6 +36,24 @@ class Diffs(Case):
         ]
         self.assertEqual(self.rows_of(store, review_id, "q.sql"), expected)
         self.assertEqual(len(self.show(store, review_id)["files"]), 1)
+
+    def test_a_diff_that_ends_inside_a_hunk_is_refused(self):
+        repo = Repo().write("a.txt", text(*numbered(9)))
+        repo.commit()
+        repo.write("a.txt", text("first", *numbered(9)))
+
+        def cut(folder, *args, **more):
+            done = self.git(folder, *args, **more)
+            if "diff" in args:
+                done.stdout = done.stdout[: done.stdout.index(b" line 5")]
+            return done
+
+        self.patch(gitdiff, "run_git", cut)
+        store = temp()
+        for args in (["changes"], ["save", "-"]):
+            given = review_of([ref("a.txt", 1)])
+            self.refused("it ends inside a hunk", store, [*args, "--repo", repo.dir], given)
+        self.assertEqual(contents(store), {})
 
     def test_a_file_of_any_length_is_stored_whole(self):
         long = text(*numbered(7000))
