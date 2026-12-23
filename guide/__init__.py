@@ -1,6 +1,6 @@
 """The guide an agent follows. `writing.txt` is how to write a review, the same for every frontend. Each
-frontend has a file of its own (`orca.txt`), with the parts that depend on where the review is read:
-how it is introduced, handed over, updated and answered. A `{name}` in `writing.txt` stands for the part
+frontend has a file of its own (`orca.txt`, `html.txt`), with the parts that depend on where the review is
+read: how it is introduced, handed over, updated and answered. A `{name}` in `writing.txt` stands for the part
 of that name."""
 
 import os
@@ -8,6 +8,8 @@ import re
 import shlex
 
 FOLDER = os.path.dirname(os.path.realpath(__file__))
+# Each has a file here. The first is the one `flow-review guide` prints when none is named.
+FRONTENDS = ("orca", "html")
 PART = re.compile(r"^=== ([a-z]+)\n", re.M)
 
 

@@ -10,13 +10,16 @@ const MAY: Record<string, string[]> = {
   core: [],
   guide: [],
   store: ['core'],
-  cli: ['core', 'guide', 'store'],
+  frontends: ['core', 'store'],
+  cli: ['core', 'frontends', 'guide', 'store'],
 }
 
 for (const [name, may] of Object.entries(MAY))
   test(`${name} imports ${may.join(', ') || 'no other package'}`, () => {
     const folder = join(ROOT, name)
-    const files = readdirSync(folder).filter((f) => f.endsWith('.py'))
+    const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((f) =>
+      f.endsWith('.py'),
+    )
     assert.ok(files.length)
     for (const file of files) {
       const text = readFileSync(join(folder, file), 'utf8')
@@ -27,10 +30,13 @@ for (const [name, may] of Object.entries(MAY))
   })
 
 test('only the store module opens the database, and the launcher is all else that has a path there', () => {
-  const files = ['cli', 'core', 'guide', 'store', 'src', 'ui', 'scripts'].flatMap((folder) =>
-    readdirSync(join(ROOT, folder), { recursive: true, encoding: 'utf8' })
-      .filter((f) => /(\.(py|ts|mjs|sh)|flow-review)$/.test(f) && !/\.test\.ts$|(^|\/)test/.test(f))
-      .map((f) => join(folder, f)),
+  const files = ['cli', 'core', 'frontends', 'guide', 'store', 'src', 'ui', 'scripts'].flatMap(
+    (folder) =>
+      readdirSync(join(ROOT, folder), { recursive: true, encoding: 'utf8' })
+        .filter(
+          (f) => /(\.(py|ts|mjs|sh)|flow-review)$/.test(f) && !/\.test\.ts$|(^|\/)test/.test(f),
+        )
+        .map((f) => join(folder, f)),
   )
   const having = (pattern: RegExp) =>
     files.filter((f) => pattern.test(readFileSync(join(ROOT, f), 'utf8'))).sort()

@@ -93,6 +93,15 @@ def finder_of(review):
     return placing.Finder(opener(review_id), open_stored(review_id, review["diff"]))
 
 
+def placed(review, comment):
+    """A comment written on an earlier diff of the review: where that code is now, or as it is when it is
+    not found."""
+    if comment["diff"] == review["diff"]:
+        return comment
+    found = finder_of(review).comment(comment)
+    return {**comment, "diff": review["diff"], **found} if found else comment
+
+
 def add_comment(review, feedback, change):
     comment_id = id_of(change, "id")
     text = comment_text(change)
@@ -104,11 +113,9 @@ def add_comment(review, feedback, change):
         have.update(text=text, updated=storage.now())
         return True
     diff, path, code = selection(review, change)
-    comment = {"id": comment_id, "diff": diff, "file": path, **placing.selected(code)}
-    if diff != review["diff"]:
-        # Written on the code of before: it goes where that code is now.
-        found = finder_of(review).comment(comment)
-        comment.update({"diff": review["diff"], **found} if found else {})
+    comment = placed(
+        review, {"id": comment_id, "diff": diff, "file": path, **placing.selected(code)}
+    )
     if change.get("flow") is not None or change.get("step") is not None:
         flow, step = step_of(review, change)
         comment["context"] = f"{flow['name']} › {step['label']}"

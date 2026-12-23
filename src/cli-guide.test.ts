@@ -27,26 +27,53 @@ test('the guide shortens the home folder, and quotes a path the shell would spli
   assert.ok(done.out.includes("`~/'my store/bin/flow-review' save <file>`"), done.err)
 })
 
-test('every command and option the guide names exists', () => {
-  const { out } = cli(temp(), ['guide'])
-  const named = [...out.matchAll(/`[^`\n]*\/flow-review ([a-z]+)([^`]*)`/g)]
-  assert.deepEqual([...new Set(named.map((m) => m[1]))].sort(), [
+const NAMED = {
+  orca: ['archive', 'changes', 'feedback', 'list', 'refresh', 'reply', 'restore', 'save', 'show'],
+  html: [
     'archive',
     'changes',
+    'export',
     'feedback',
     'list',
+    'paste',
     'refresh',
     'reply',
     'restore',
     'save',
     'show',
-  ])
-  for (const [, command, rest] of named) {
-    const help = cli(temp(), [command, '-h'])
-    assert.equal(help.code, 0, command)
-    for (const option of rest.match(/--[a-z]+/g) ?? [])
-      assert.ok(help.out.includes(option), `${command} ${option}`)
-  }
+  ],
+}
+for (const [frontend, commands] of Object.entries(NAMED))
+  test(`every command and option the guide for ${frontend} names exists`, () => {
+    const { out } = cli(temp(), ['guide', '--for', frontend])
+    const named = [...out.matchAll(/`[^`\n]*\/flow-review ([a-z]+)([^`]*)`/g)]
+    assert.deepEqual([...new Set(named.map((m) => m[1]))].sort(), commands)
+    for (const [, command, rest] of named) {
+      const help = cli(temp(), [command, '-h'])
+      assert.equal(help.code, 0, command)
+      for (const option of rest.match(/--[a-z]+/g) ?? [])
+        assert.ok(help.out.includes(option), `${command} ${option}`)
+    }
+  })
+
+test('the guide is for Orca unless the page is asked for, and each names its own frontend only', () => {
+  const store = temp()
+  const plain = cli(store, ['guide']).out
+  assert.equal(plain, cli(store, ['guide', '--for', 'orca']).out)
+  assert.ok(!/HTML|flow-review-state| (export|paste) </.test(plain))
+  const html = cli(store, ['guide', '--for', 'html']).out
+  assert.ok(!/sidebar|Orca's Flow Review/i.test(html))
+  assert.ok(html.includes('flow-review-state'))
+  assert.ok(!/\{[a-z]+\}/.test(html))
+  assert.equal(cli(store, ['guide', '--for', 'other']).code, 2)
+})
+
+test('the guide for the page names the command by its own path, whatever launcher there is', () => {
+  const store = temp()
+  writeLauncher(store, CLI, false)
+  const { out } = cli(store, ['guide', '--for', 'html'])
+  assert.ok(out.includes(`\`${CLI} save <file>\``))
+  assert.ok(!out.includes(launcherPath(store)))
 })
 
 test('show --source answers what save takes, and saving it changes nothing', () => {

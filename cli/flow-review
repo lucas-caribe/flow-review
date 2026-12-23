@@ -1,11 +1,11 @@
 #!/usr/bin/env -S python3 -I
 """The Flow Review CLI: the entry point. The commands live in main.py beside this file, over the
-packages core, store and guide; `flow-review -h` prints the usage."""
+packages core, store, guide and frontends; `flow-review -h` prints the usage."""
 
 import os
 import sys
 
-PACKAGES = ("cli", "core", "guide", "store")
+PACKAGES = ("cli", "core", "frontends", "guide", "store")
 
 
 def silence_stdout():

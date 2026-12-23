@@ -1,6 +1,6 @@
 # The review store
 
-Reviews live in one store outside the repositories. The `flow-review` command (`cli/flow-review`) reads and writes it; agents, the plugin's worker and the review tab go through the command. This page is the contract between them.
+Reviews live in one store outside the repositories. The `flow-review` command (`cli/flow-review`) reads and writes it; agents, the plugin's worker and the review tab go through the command. The standalone HTML page is written from it and read back by the same command. This page is the contract between them.
 
 The store is `~/.local/share/flow-review`, or the absolute path in `FLOW_REVIEW_HOME`. Its folder has mode 0700 and its files 0600, the database's journal included (the launcher is 0700).
 
@@ -39,7 +39,7 @@ The store is `~/.local/share/flow-review`, or the absolute path in `FLOW_REVIEW_
 | Object | Required | Rules |
 | --- | --- | --- |
 | review | `flows` | At least one flow. `title` defaults to the branch, or the folder's name. |
-| flow | `id`, `name`, `steps` | At least one step. `emoji` is accepted and not stored. |
+| flow | `id`, `name`, `steps` | At least one step. `emoji` is a text of at most 16 characters, shown by the HTML page only. |
 | step | `id`, `label` | `kind`: `entry`, `step` (default), `decision`, `data`, `config`, `output`, `test`. `change`: `new`, `changed` (default), `same`. |
 | ref | `file`, `lines` | See [References](#references). |
 | edge | from, to | Two step ids of the same flow, and an optional label. |
@@ -171,13 +171,15 @@ The type is `" "`, `"+"` or `"-"`, and the side a line is not on is null. The ro
 - **replies:** what an agent answered, oldest first. Absent while there are none. See [Replies](#replies).
 - **overallUpdated:** when the overall note last changed. Empty while it never did.
 - **sends:** what went to an agent, oldest first. See [Sends](#sends).
-- **diff:** on every comment, test and mark, the diff it was made on. An entry is current when it equals the review's `diff`. A comment that is not current is outdated: its file, lines and code are those of its own diff. A mark that is not current was made on an earlier version of the step.
+- **rounds:** what came back from HTML pages, oldest first. Absent while there are none. See [Rounds](#rounds).
+- **pages:** the `diff` of each of the last 5 versions of the code an HTML page was written of, with the time (`at`). These diffs stay in the store. Absent while there are none.
+- **diff:** on every comment, test and mark, the diff it was made on. An entry is current when it equals the review's `diff`. A comment that is not current is outdated: its file, lines and code are those of its own diff. A mark that is not current was made on an earlier version of the step. A comment from an HTML page can have a `diff` the store does not hold, or an empty one when its file is not in the diff: it is outdated, and has its own `code`.
 
 A save creates it empty. `flow-review answer` writes the reviewer's changes to it, `flow-review reply` the replies, and `flow-review send` the sends; a refresh and an update write only the places of comments and the diffs of marks. Entries can name flows, steps and tests the review does not have any more.
 
 ### Marks
 
-A **range** is a run of rows that the references of a step take in one file. Its **core** is what tells it apart: the rows from its first changed one to its last, or all of them when none changed. Steps that show the same change, with more or less code around it, have ranges with one core and share its mark. A mark is stored on the core.
+A **range** is a run of rows that the references of a step take in one file. A run with more than 8 unchanged rows between two of its changes is several ranges, one for each group of changes, with up to 4 rows around it. Its **core** is what tells it apart: the rows from its first changed one to its last, or all of them when none changed. Steps that show the same change, with more or less code around it, have ranges with one core and share its mark. A mark is stored on the core.
 
 A range is reviewed when a mark on the review's present diff has its core. A mark on another diff is of code that changed, and does not count.
 
@@ -245,13 +247,13 @@ One copy left is no proof: it can be another blank line or brace, or the same ca
 
 A send hands the reviewer's comments, failed tests and overall note to an agent. The prompt the agent gets holds none of them: it names the send, and the agent reads its text with `flow-review feedback <id> --send <send id>`.
 
-The text is stored when the send starts, and never changes. The command prints it byte for byte, so the agent reads what the preview showed, whatever was edited, removed or refreshed since. A send id is `s-` and 8 to 32 hex digits, made by the plugin's worker.
+The text is stored when the send starts, and never changes. The command prints it byte for byte, so the agent reads what the preview showed, whatever was edited, removed or refreshed since. A send id is `s-` and 8 to 32 hex digits, made by the plugin's worker. That of a pasted prompt is `s-` and the id of its round.
 
 | Field of a send | Holds |
 | --- | --- |
 | `id`, `at` | The send's id, and when it started. |
 | `outcome` | `sending`: on its way, or cut short. `delivered`: Orca took the prompt. `pending`: Orca hands it over as the new agent starts. `unconfirmed` and `unknown`: it may have arrived. |
-| `to` | Who it went to: `kind` (`chat` or `terminal`), `chat` (a chat's session id), `terminal` or `handle` (a terminal's, as the host and as the command-line tool name it), `workspace`, `agent`, `label` (its name for the reader), and `started`: true for an agent the send started. |
+| `to` | Who it went to: `kind` (`chat`, `terminal`, or `page` for a prompt the reviewer pasted from an HTML page), `chat` (a chat's session id), `terminal` or `handle` (a terminal's, as the host and as the command-line tool name it), `workspace`, `agent`, `label` (its name for the reader), and `started`: true for an agent the send started. |
 | `comments`, `tests` | By id, the `updated` of each comment and failed test it holds. |
 | `numbers` | By the number in the text (`1`, `2`, `F1`), the id of the comment or test. |
 | `overall` | The `overallUpdated` of the note, when it holds the note. |
@@ -268,6 +270,53 @@ The text is stored when the send starts, and never changes. The command prints i
 | `finish` | `send`, `outcome`, `to`? | Records what became of it: `delivered`, `pending`, `unconfirmed` or `unknown`. `failed` means that nothing went, and removes the record and the text. |
 
 The prompt goes out between the two, so an agent that reads at once finds the text.
+
+## The HTML page
+
+`flow-review export <id>` writes a review as one HTML file (`frontends/html/`) that works without a network, a server or Orca. It is `viewer.html` with one JSON object in the place of `/*__DATA__*/null`. No `<` is left in that JSON, so no text of the review or the code can end the script. Each `<script>` tag has `data-cfasync="false"`: a site behind Cloudflare's Rocket Loader rewrites the others in a downloaded page, which then stays blank.
+
+| Field of the data | Holds |
+| --- | --- |
+| `id`, `diff`, `title`, `summary`, `overview`, `tests` | As in the review. |
+| `repo`, `branch`, `base`, `head` | The name of the repository's folder, the branch, the base as asked, and `headRef` or null. |
+| `command` | The command as the prompt names it. |
+| `flows` | The review's, without the outdated references. A step has `partial`, true when some were left out, and `spans`: its ranges, as `[file, first row, last row]`. |
+| `files` | `path`, `old`, `status` (`A`, `D`, `M`, `R`, or `·` for a file the change does not touch), `binary`, `add`, `del`, and `segs`: the rows around the changes, the references and the comments. A segment has its first row (`r`), its first line on each side (`o`, `n`), and its lines with their sign (`l`). |
+| `graph` | The classes and functions of the change and how they connect (`core/classes.py`). |
+| `prior` | What the reviewer did so far, or null: `round`, the number of the last round, with its `steps`; `reviewed`, `ranges` (as `[file, first row, last row]`, by core), `tests`, `overall`; the `comments` and `failed` tests of the last send, each with its number and the last `reply`; the `drafts`, which are not sent; and `sent`, the ids of all sent comments. |
+
+The page keeps what the reviewer does in the browser, by the review's id, until they paste it. An entry of the browser wins over `prior` where it says more.
+
+**Submit** copies a prompt with the comments and failed tests, numbered as in the text of a send. **Copy state** copies the progress alone. Both end with a fenced `flow-review-state` block, which `flow-review paste` reads:
+
+| Field | Holds |
+| --- | --- |
+| `v` | 2, the version of the block. |
+| `review`, `diff` | The ids of the review and of the diff the page shows. |
+| `at`, `round`, `sent` | The time in milliseconds, the round the page was in, and whether it is a Submit. |
+| `steps` | By step (`<flow id>/<step id>`, or `u:<file>` for the lines of a file in no flow), a hash of its code. |
+| `reviewed`, `unreviewed` | Steps, as in `steps`: those reviewed, and those whose mark was taken away. |
+| `ranges`, `unranged` | Ranges by core, as `[file, first row, last row]`: those marked, and those whose mark was taken away. |
+| `tests` | By test id: `result` (`pass`, `fail`, or null when cleared), `note`, and `fp`, a hash of the code of its flow. |
+| `comments` | `id`, `file`, `rows` (first and last row, or null when the page does not have the code), `ctx` (the flow and step), `text`, and `code` as rows. |
+| `removed` | Ids of comments that were deleted on the page. |
+| `failed` | `id` and `title` of the failed tests, in the order of their numbers. |
+| `overall` | The overall note, absent when there is nothing to say about it. |
+
+## Rounds
+
+`flow-review paste <file>`, or `-` for standard input, takes the whole paste, or its block with or without the fence. Of several blocks it reads the last one, since a comment can quote one. The paste is text from outside: every field is checked, and when one is wrong nothing is stored. A block of version 1, from a page that has no stored review, is refused with a message of its own.
+
+All of it is stored in one write:
+
+- **Comments** go where their code is in the present diff, by the rules of [Finding the code again](#finding-the-code-again), or stay outdated. One that is there already takes the new text. A removed one is deleted unless it was sent.
+- **Marks** on ranges go where their code is. A step is marked when all its ranges are and none of its references is outdated, else its mark stays on the page's diff, as one made before the code changed.
+- **Test results** and the **overall note** replace those there.
+- **A Submit** is also a send, with the prompt as its text, the numbers of the prompt, and the outcome `delivered`. `flow-review reply` takes it like any other.
+
+What the block does not name is left alone, and what cannot be placed is said in the answer.
+
+Each paste adds a record to `rounds` with `id`, a hash of the block, so that the same paste again changes nothing; `at`; `round`; and `send`, the id of its send. The last record also has the `steps`, `reviewed` and `tests` of the block, by which the next page says what changed since. A send from Orca after the last paste counts as a round of its own.
 
 ## New reviews and requests
 
@@ -341,6 +390,7 @@ Every reader goes through the command:
 | `flow-review ranges <id>` | As JSON, the review's `diff`; `flows` with their `steps`, each with `id`, `reviewed` and `ranges`; and `earlier`, the marks on earlier diffs. A range has `file`, `rows` (first and last, from 0), `side` and `lines` of those rows, `core` (its first and last row) and `reviewed`. |
 | `flow-review feedback <id> --json` | `overall`, `comments` in file order with `current` and `replies`, and `failedTests` with the test's fields, `note`, `inReview`, `current`, `updated` and `replies`. Without `--json`, the prompt an agent works through. |
 | `flow-review feedback <id> --send <send id>` | The text of one send, as its preview showed it. |
+| `flow-review export <id>` | Writes the review as an HTML page and prints its path: `--out <file>`, else a new file in `$ORCA_CHAT_SCRATCH_DIR` or `/tmp/flow-review`. It writes the page's diff to `pages`. See [The HTML page](#the-html-page). |
 | `flow-review send <id> --preview` | What a send would hold now, for both scopes. See [Sends](#sends). |
 
 Rows of a stored diff never change, so they can be kept by review and diff id. When the command answers null for them, a refresh or an update has replaced the diff: run `show` again.
@@ -362,7 +412,7 @@ A reader that polls does not run the command each time. It takes the path from `
 
 ## Writing
 
-Only the command writes in the database.
+Only the command writes in the database. `flow-review paste` stores what comes back from an HTML page: see [Rounds](#rounds).
 
 ### The present code
 

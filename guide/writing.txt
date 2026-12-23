@@ -14,7 +14,8 @@ the review: say it in the step's `note` or ask about it in its `check`.
    When an earlier review is of this same change, update it instead, unless the user wants a new one.
 2. **Read the change.** `{cmd} changes` lists the changed lines of each file, as
    the ranges to reference. Read the diff against the base commit it prints, the new files, and enough of
-   the code around them to know what calls the change and what it calls.
+   the code around them to know what calls the change and what it calls. With `--head`, read the files with
+   `git show <head>:<file>`: what is checked out can be other code, with other line numbers.
 3. **Find what it was meant to do:** a story, acceptance criteria, a spec, a pull request, or the user's
    request. Look at the ticket key in the branch name, specs and plans in the repository, commit messages,
    and a tracker when you have one. When you find none, say so in `source`, leave `requirements` empty,
@@ -29,11 +30,9 @@ the review: say it in the step's `note` or ask about it in its `check`.
    - **requirements:** one for each criterion or request, with the flows that implement it. `covered`: the
      change does it. `partial`: some of it is done, and `note` says what is missing. `missing`: it was asked
      for in this change and is not there. `later`: it is not meant for this change.
-   - **tests:** 5 to 10 checks a person can run by hand in the running app or a shell: the data to have
-     first, short steps, and what to see. Use real values, and commands of one line they can paste. A check
-     that needs a script or stand-ins belongs in the automated tests: leave it out, even if few remain.
-5. **Save it:** `{cmd} save <file>`. When it lists problems, nothing was
-   saved: fix them all and save again. Then look at the lines it lists as in no flow. Add each to the step
+{tests}
+5. **Save it:** `{cmd} save <file>`, with the `--base` and `--head` that
+   `changes` had. When it lists problems, nothing was saved: fix them all and save again. Then look at the lines it lists as in no flow. Add each to the step
    it belongs to, a blank line to the range beside it, and save again with `--update <id>`. Lines that are
    part of no flow, such as formatting or a lockfile, can stay out: do not make up a flow to hold them.
 {reply}
@@ -47,8 +46,7 @@ People scan a review, so keep every text short and plain.
 - Plain words. Name code only when the reader will see that name in the code; otherwise say what it does.
 - Where a rule is hard to follow, add an `example` with real values: "`24-CI-77` and `24CI00077` -> the
   same case".
-- Put code, values and commands in single backticks. `**bold**` works too; other Markdown, such as code
-  blocks and lists, shows as plain text.
+{markdown}
 
 {update}
 
@@ -77,4 +75,4 @@ page can show it beside what the reviewer wrote. Put the replies in a JSON file 
 
 ## The format
 
-{format}
+{format}{more}

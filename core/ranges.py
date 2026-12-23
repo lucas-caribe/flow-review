@@ -1,9 +1,22 @@
-"""The ranges of a step: each run of rows its references take in one file. A range is told apart by its
-core, the rows from its first changed one to its last, or all of them when none changed: steps that
-show the same change with more or less code around it share one. docs/store.md, "Marks", has the rules
-of the marks on them."""
+"""The ranges of a step: each run of rows its references take in one file, or, when the run has changes far
+apart, each group of those. A range is told apart by its core, the rows from its first changed one to its
+last, or all of them when none changed: steps that show the same change with more or less code around it
+share one. docs/store.md, "Marks", has the rules of the marks on them."""
 
 from . import coverage
+
+# The unchanged rows around a change that a range of a group of changes has. Two changes with more than
+# twice as many between them are of two groups.
+AROUND = 4
+
+
+def parts(rows, first, last):
+    """The ranges, as [first, last], of a run of rows."""
+    changed = [i for i in range(first, last + 1) if rows[i][0] != " "]
+    groups = coverage.blocks(changed, near=2 * AROUND + 1)
+    if len(groups) < 2:
+        return [[first, last]]
+    return [[max(first, a - AROUND), min(last, b + AROUND)] for a, b in groups]
 
 
 def of_step(diff, step):
@@ -14,9 +27,10 @@ def of_step(diff, step):
         if not ref.get("diff"):
             taken.setdefault(ref["file"], set()).update(diff.hits(ref))
     return [
-        {"file": path, "rows": run}
+        {"file": path, "rows": part}
         for path in sorted(taken)
         for run in coverage.blocks(sorted(taken[path]))
+        for part in parts(diff.rows(path), *run)
     ]
 
 
@@ -36,7 +50,12 @@ def cores(diff, step):
 def marked(diff, marks, diff_id):
     """The cores that `marks` holds on `diff`, whose id is `diff_id`. A mark on another diff counts for
     nothing."""
-    return {core(diff, m) for m in marks if m["diff"] == diff_id}
+    return {
+        core(diff, {"file": m["file"], "rows": part})
+        for m in marks
+        if m["diff"] == diff_id
+        for part in parts(diff.rows(m["file"]), *m["rows"])
+    }
 
 
 def settled(step, own, held, step_mark):

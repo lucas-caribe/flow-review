@@ -33,7 +33,7 @@ function small(): Repo {
 }
 const third: Ref = { file: 'a.txt', lines: [3, 3] }
 
-test('the demo is stored, with its coverage and the example without its emoji', () => {
+test('the demo is stored, with its coverage', () => {
   const dir = join(temp(), 'demo')
   assert.equal(run('bash', [MAKE_DEMO, dir]).code, 0)
   const store = join(temp(), 'store')
@@ -47,7 +47,7 @@ test('the demo is stored, with its coverage and the example without its emoji', 
   const example = json(EXAMPLE)
   assert.deepEqual(stored.overview.built, example.overview.built)
   assert.equal(stored.flows[0].name, example.flows[0].name)
-  assert.ok(!('emoji' in stored.flows[0]))
+  assert.equal(stored.flows[0].emoji, '💳')
   // An unchanged file a step points at is stored with its text.
   assert.equal(rowsOf(store, listed.id, 'app/orders/service.py').length, 4)
   // The database is all there is.

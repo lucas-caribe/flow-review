@@ -145,9 +145,9 @@ def writing():
 
 @contextlib.contextmanager
 def reading():
-    """Reads of one moment."""
+    """Reads of one moment. Inside another transaction it is a part of that one."""
     db = connect()
-    if db is None:
+    if db is None or db.in_transaction:
         yield
         return
     with transaction(db, "BEGIN"):
@@ -219,13 +219,15 @@ def empty_feedback():
         "ranges": [],
         "replies": [],
         "sends": [],
+        "rounds": [],
+        "pages": [],
     }
 
 
 def compact(feedback):
-    """The feedback as it is stored and printed: the range marks and replies are absent while there are
-    none."""
-    return {k: v for k, v in feedback.items() if v or k not in ("ranges", "replies")}
+    """The feedback as it is stored and printed: these lists are absent while there is nothing in them."""
+    late = ("ranges", "replies", "rounds", "pages")
+    return {k: v for k, v in feedback.items() if v or k not in late}
 
 
 def is_row(row):
@@ -272,12 +274,26 @@ def is_reply(r):
     )
 
 
+def is_round(r):
+    return (
+        isinstance(r, dict)
+        and all(isinstance(r.get(k), str) for k in ("id", "at"))
+        and type(r.get("round")) is int
+    )
+
+
+def is_page(p):
+    return isinstance(p, dict) and all(isinstance(p.get(k), str) for k in ("diff", "at"))
+
+
 # The lists of the feedback, with the name of one item of each and what tells a good one.
 LISTS = {
     "comments": ("comment", is_comment),
     "ranges": ("range mark", is_range),
     "replies": ("reply", is_reply),
     "sends": ("send", is_send),
+    "rounds": ("round", is_round),
+    "pages": ("page", is_page),
 }
 
 
@@ -469,6 +485,7 @@ def drop_diffs(review, feedback):
     entries = [
         *feedback["comments"],
         *feedback["ranges"],
+        *feedback["pages"],
         *feedback["tests"].values(),
         *marks,
     ]

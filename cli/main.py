@@ -9,9 +9,10 @@ import sys
 import guide
 from core import coverage, feedback, gitdiff, repos, spec
 from core.errors import Refused
-from store import marks, refresh, replies, requests, sends, storage
+from frontends.html import page, pasted
+from store import marks, refresh, replies, requests, rounds, sends, storage
 from store.answers import apply as apply_change, place as place_rows
-from store.launcher import command
+from store.launcher import command, own_command
 
 from .session import caller_session
 
@@ -40,7 +41,8 @@ the review's JSON (* = required; any other field is refused):
      "setup": "data to have first", "steps": ["do this"], "expect": "what to see",
      "example": "..."}]}
 
-  flows   Runtime paths from entry to output, not lists of files: 4 to 8, of 4 to 8 steps each.
+  flows   Runtime paths from entry to output, not lists of files: 4 to 8, fewer for a small
+          change, of 4 to 8 steps each.
   ids     Letters, digits, dots, dashes and underscores, unique in their list. Keep them in an
           update: the reviewer's marks and test results are tied to them. A requirement's id is
           any text.
@@ -121,7 +123,8 @@ def cmd_guide(args):
     ahead = ""
     if args.request is not None:
         ahead = guide.request_text(requests.open_request(args.request), command())
-    print(ahead + guide.text("orca", FORMAT, command()), end="")
+    cmd = command() if args.frontend == "orca" else own_command()
+    print(ahead + guide.text(args.frontend, FORMAT, cmd), end="")
     return 0
 
 
@@ -400,6 +403,58 @@ def cmd_reply(args):
     return 0
 
 
+# Orca's limit for a page shown in a chat.
+INLINE_KB = 512
+
+
+def cmd_export(args):
+    path, size, review, notes = page.write(args.id, args.out, own_command())
+    covered = review["coverage"]
+    print(f"wrote {path} ({size // 1024} KB)")
+    if size >= INLINE_KB * 1024:
+        print(f"too large to show in an Orca chat ({INLINE_KB} KB at most): open it in a browser")
+    print(f"changed lines in a flow: {covered['inFlows']}/{covered['changed']}")
+    for note in notes:
+        print(note)
+    return 0
+
+
+def cmd_paste(args):
+    try:
+        with sys.stdin.buffer if args.file == "-" else open(args.file, "rb") as f:
+            data = f.read()
+    except OSError as e:
+        raise Refused(f"cannot read {args.file}: {e.strerror}") from None
+    name = "standard input" if args.file == "-" else args.file
+    state, text = pasted.read(data, name)
+    review, answers, record, known, lost = rounds.take(state, text, own_command())
+    print(
+        f"{'read already' if known else 'read'}: round {record['round']} of review {review['id']}, {review['title']}"
+    )
+    send = next((s for s in answers["sends"] if s["id"] == record.get("send")), None)
+    if send is None:
+        held = {i for s in answers["sends"] for i in s["comments"]}
+        drafts = sum(1 for c in state["comments"] if c["id"] not in held)
+        print(f"progress only: {count(drafts, 'draft comment')}, and nothing to reply to")
+    else:
+        failed = len(send["tests"])
+        print(f"{count(len(send['comments']), 'comment')}, {count(failed, 'failed check')}")
+    done = count(len(state["reviewed"]), "reviewed step")
+    print(
+        f"{done}, {count(len(state['ranges']), 'reviewed range')}, {count(len(state['tests']), 'test result')}"
+    )
+    for what in lost:
+        print(f"left out: {what}")
+    if state["diff"] != review["diff"]:
+        print("the page showed an earlier version of the code: what was found is where it is now")
+    if send and send["numbers"]:
+        print(
+            f"\nstore your replies with: {own_command()} reply {review['id']} <file> --send {send['id']}"
+        )
+        print(f"its numbers: {', '.join(send['numbers'])}")
+    return 0
+
+
 def cmd_send(args):
     if args.preview:
         print_json(sends.preview(args.id))
@@ -571,6 +626,13 @@ def parser():
         "print how to write a review, update one and work through its comments",
     )
     p.add_argument(
+        "--for",
+        dest="frontend",
+        choices=guide.FRONTENDS,
+        default=guide.FRONTENDS[0],
+        help="where the review is read: Flow Review in Orca (the default), or a standalone HTML page",
+    )
+    p.add_argument(
         "--request", metavar="ID", help="say first what a request of Flow Review asks for"
     )
 
@@ -688,6 +750,32 @@ def parser():
     p.add_argument("id")
     p.add_argument("file", help="the replies' JSON file, or - for standard input")
     p.add_argument("--send", metavar="SEND", help="the send whose numbers the replies name")
+
+    p = command(
+        "export",
+        cmd_export,
+        "write a review as a standalone HTML page",
+        "One file that works offline, with\n"
+        "the review, its code, and the marks, results, comments and replies there are. What the reviewer\n"
+        "does on it comes back with `paste`.",
+    )
+    p.add_argument("id")
+    p.add_argument(
+        "--out",
+        metavar="FILE",
+        help="the page to write (default: a new file in $ORCA_CHAT_SCRATCH_DIR, else in"
+        " /tmp/flow-review)",
+    )
+
+    p = command(
+        "paste",
+        cmd_paste,
+        "store what a reviewer did on the HTML page, from the prompt they pasted",
+        "Takes what Submit and Copy\n"
+        "state copy: the whole paste, or its flow-review-state block. The block names the review. Reading\n"
+        "the same paste again changes nothing. It prints the send whose numbers `reply` takes.",
+    )
+    p.add_argument("file", help="a file with the paste, or - for standard input")
 
     p = command(
         "ranges",

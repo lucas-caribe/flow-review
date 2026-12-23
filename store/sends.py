@@ -104,6 +104,16 @@ def target_of(asked):
     return to
 
 
+def record(review_id, answers, text, send_id, outcome, to, versions):
+    """Stores the text of a send and adds it to `answers`, as part of a write."""
+    storage.execute(
+        "INSERT INTO sends (review, id, text) VALUES (?, ?, ?)", review_id, send_id, text
+    )
+    answers["sends"].append(
+        {"id": send_id, "at": storage.now(), "outcome": outcome, "to": to, **versions}
+    )
+
+
 def start(review_id, asked):
     """Stores a send before it goes: its text, then its record as `sending`. Answers whether it was
     stored: not when the preview it names is not what the review holds now."""
@@ -119,12 +129,7 @@ def start(review_id, asked):
         now, versions = view(review, answers, scope)
         if not now["key"] or now["key"] != asked.get("key"):
             return False
-        storage.execute(
-            "INSERT INTO sends (review, id, text) VALUES (?, ?, ?)", review_id, send_id, now["text"]
-        )
-        answers["sends"].append(
-            {"id": send_id, "at": storage.now(), "outcome": "sending", "to": to, **versions}
-        )
+        record(review_id, answers, now["text"], send_id, "sending", to, versions)
         storage.write_feedback(review_id, answers)
     return True
 
