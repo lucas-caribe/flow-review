@@ -1,6 +1,8 @@
 // The worker with no page in view: the notifications, and a request for a new review from the dialog
-// to the review saved with it. A real worker and command over the stand-in Orca.
-import { assert, test } from 'orca/testing'
+// to the review saved with it. A real worker on the saved answers of the
+// command, over the stand-in Orca.
+import { test } from '../../../tests/testenv'
+import { assert } from 'orca/testing'
 import { createRequester } from '../ui/newreview'
 import { readDocument } from '../ui/session'
 import type { BoardResult, Listing } from './protocol'
@@ -10,8 +12,8 @@ import { chatOf, type StandInChat } from '../../../tests/testorca'
 import { TIMING } from './watch'
 import { COOLDOWN } from './deliver'
 
-TIMING.storeMs = 25
-TIMING.chatMs = 25
+TIMING.storeMs = 10
+TIMING.chatMs = 10
 COOLDOWN.ms = 0
 
 const small = reviewOf([{ file: 'a.py', lines: [2, 2] }])
@@ -19,7 +21,7 @@ const DONE = 'Agent finished your comments'
 const READY = 'Flow review ready'
 
 /** Long enough for several looks of the worker. */
-const later = () => new Promise((done) => setTimeout(done, 600))
+const later = () => new Promise((done) => setTimeout(done, 200))
 
 async function until<T>(get: () => T, what: (got: T) => boolean): Promise<T> {
   for (let left = 200; left; left--) {

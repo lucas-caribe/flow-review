@@ -1,7 +1,7 @@
-// What the reviewer adds, from the pages (frontends/orca/ui/feedback.ts, frontends/orca/ui/follow.ts) through the real worker and
-// command into the store, and back.
-import { Repo, temp } from '../../../tests/testenv'
-import { assert, mockHost, mountWorker, test } from 'orca/testing'
+// What the reviewer adds, from the pages (frontends/orca/ui/feedback.ts, frontends/orca/ui/follow.ts) through the real worker
+// and the saved answers of the command into the store, and back.
+import { Repo, temp, test } from '../../../tests/testenv'
+import { assert, mockHost, mountWorker } from 'orca/testing'
 import type { FeedbackPost, ShownPost } from '../src/protocol'
 import { cli, rewrite, save, show } from '../../../tests/testreview'
 import * as main from '../src/worker'

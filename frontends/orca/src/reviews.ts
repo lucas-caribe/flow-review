@@ -2,11 +2,9 @@
 // "Reading"). What was read is kept while the store does not change, which the database file tells
 // without a run of the command ("Noticing a change"). Every document goes to the page in parts under
 // Orca's 1 MiB cap on an answer.
-import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { open } from 'node:fs/promises'
 import { isAbsolute } from 'node:path'
-import { promisify } from 'node:util'
 import { withoutSession } from './env'
 import type {
   Branches,
@@ -23,8 +21,7 @@ import type {
   SendDocument,
   Session,
 } from './protocol'
-
-const run = promisify(execFile)
+import { PROGRAMS } from './run'
 
 /** The bytes one answer carries: as base64, 960 KiB of the 1 MiB an answer may have. */
 export const PART_BYTES = 720 * 1024
@@ -118,7 +115,7 @@ export function createReads(cli: string) {
     input?: string,
   ): Promise<{ stdout: Buffer; stderr: Buffer }> {
     try {
-      const running = run('python3', ['-I', cli, ...args], {
+      const running = PROGRAMS.run('python3', ['-I', cli, ...args], {
         env: withoutSession(),
         timeout: CLI_TIMEOUT_MS,
         maxBuffer: 512 * 1024 * 1024,

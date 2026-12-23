@@ -1,0 +1,47 @@
+{
+ "[\"-c\", \"core.fsmonitor=false\", \"-c\", \"core.splitIndex=false\", \"-c\", \"diff.autoRefreshIndex=true\", \"-c\", \"diff.suppressBlankEmpty=false\", \"diff\", \"--raw\", \"-p\", \"-z\", \"-M\", \"-U1000000000\", \"--no-color\", \"--no-ext-diff\", \"--no-textconv\", \"--no-relative\", \"--submodule=short\", \"--src-prefix=a/\", \"--dst-prefix=b/\", \"77540694bd6236dee4db9e88c8431c77c56bd281\", \"--\", \"\"]": [
+  0,
+  ":100644 000000 422c2b7 0000000 D\u0000deleted.txt\u0000:100644 100644 c4352f8 0000000 M\u0000edited.txt\u0000:000000 100644 0000000 e69de29 A\u0000empty.txt\u0000:100644 100644 8352675 0000000 M\u0000image.bin\u0000:100644 100755 587be6b 0000000 M\u0000mode.sh\u0000:000000 100644 0000000 b478595 A\u0000staged.txt\u0000:100644 100644 5578ccb 5578ccb R100\u0000moved.txt\u0000to.txt\u0000:000000 100644 0000000 814f4a4 A\u0000untracked.txt\u0000\u0000diff --git a/deleted.txt b/deleted.txt\ndeleted file mode 100644\nindex 422c2b7..0000000\n--- a/deleted.txt\n+++ /dev/null\n@@ -1,2 +0,0 @@\n-a\n-b\ndiff --git a/edited.txt b/edited.txt\nindex c4352f8..997a568 100644\n--- a/edited.txt\n+++ b/edited.txt\n@@ -1,20 +1,19 @@\n line 1\n line 2\n line 3\n-line 4\n line 5\n line 6\n line 7\n line 8\n line 9\n line 10\n line 11\n-line 12\n+new\n line 13\n line 14\n line 15\n line 16\n line 17\n line 18\n line 19\n line 20\ndiff --git a/empty.txt b/empty.txt\nnew file mode 100644\nindex 0000000..e69de29\ndiff --git a/image.bin b/image.bin\nindex 8352675..d0c3599 100644\nBinary files a/image.bin and b/image.bin differ\ndiff --git a/mode.sh b/mode.sh\nold mode 100644\nnew mode 100755\ndiff --git a/staged.txt b/staged.txt\nnew file mode 100644\nindex 0000000..b478595\n--- /dev/null\n+++ b/staged.txt\n@@ -0,0 +1 @@\n+s\ndiff --git a/moved.txt b/to.txt\nsimilarity index 100%\nrename from moved.txt\nrename to to.txt\ndiff --git a/untracked.txt b/untracked.txt\nnew file mode 100644\nindex 0000000..814f4a4\n--- /dev/null\n+++ b/untracked.txt\n@@ -0,0 +1,2 @@\n+one\n+two\n",
+  ""
+ ],
+ "[\"-c\", \"core.splitIndex=false\", \"-c\", \"core.fsmonitor=false\", \"-c\", \"core.sparseCheckout=false\", \"add\", \"--intent-to-add\", \"--pathspec-from-file=-\", \"--pathspec-file-nul\", \"empty.txt\\u0000to.txt\\u0000untracked.txt\"]": [
+  0,
+  "",
+  ""
+ ],
+ "[\"cat-file\", \"blob\", \"77540694bd6236dee4db9e88c8431c77c56bd281:moved.txt\", \"\"]": [
+  0,
+  "line 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\n",
+  ""
+ ],
+ "[\"ls-files\", \"--others\", \"--exclude-standard\", \"-z\", \"\"]": [
+  0,
+  "empty.txt\u0000to.txt\u0000untracked.txt\u0000",
+  ""
+ ],
+ "[\"rev-parse\", \"--git-path\", \"index\", \"\"]": [
+  0,
+  ".git/index\n",
+  ""
+ ],
+ "[\"rev-parse\", \"--git-path\", \"objects\", \"\"]": [
+  0,
+  ".git/objects\n",
+  ""
+ ],
+ "[\"rev-parse\", \"--quiet\", \"--verify\", \"HEAD^{commit}\", \"\"]": [
+  0,
+  "77540694bd6236dee4db9e88c8431c77c56bd281\n",
+  ""
+ ],
+ "[\"rev-parse\", \"--show-toplevel\", \"\"]": [
+  0,
+  "{root}\n",
+  ""
+ ],
+ "[\"symbolic-ref\", \"--quiet\", \"--short\", \"HEAD\", \"\"]": [
+  0,
+  "main\n",
+  ""
+ ]
+}

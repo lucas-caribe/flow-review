@@ -1,0 +1,47 @@
+{
+ "[\"-c\", \"core.fsmonitor=false\", \"-c\", \"core.splitIndex=false\", \"-c\", \"diff.autoRefreshIndex=true\", \"-c\", \"diff.suppressBlankEmpty=false\", \"diff\", \"--raw\", \"-p\", \"-z\", \"-M\", \"-U1000000000\", \"--no-color\", \"--no-ext-diff\", \"--no-textconv\", \"--no-relative\", \"--submodule=short\", \"--src-prefix=a/\", \"--dst-prefix=b/\", \"5348de96d82d55ef8a5a1bdc5e3cf5716312d504\", \"--\", \"\"]": [
+  0,
+  ":000000 120000 0000000 0000000 A\u0000link\u0000:100644 120000 8e27be7 0000000 T\u0000was-file\u0000\u0000diff --git a/link b/link\nnew file mode 120000\nindex 0000000..ec7a68b\n--- /dev/null\n+++ b/link\n@@ -0,0 +1 @@\n+/outside/secret.txt\n\\ No newline at end of file\ndiff --git a/was-file b/was-file\ndeleted file mode 100644\nindex 8e27be7..0000000\n--- a/was-file\n+++ /dev/null\n@@ -1 +0,0 @@\n-text\ndiff --git a/was-file b/was-file\nnew file mode 120000\nindex 0000000..ec7a68b\n--- /dev/null\n+++ b/was-file\n@@ -0,0 +1 @@\n+/outside/secret.txt\n\\ No newline at end of file\n",
+  ""
+ ],
+ "[\"-c\", \"core.splitIndex=false\", \"-c\", \"core.fsmonitor=false\", \"-c\", \"core.sparseCheckout=false\", \"add\", \"--intent-to-add\", \"--pathspec-from-file=-\", \"--pathspec-file-nul\", \"link\"]": [
+  0,
+  "",
+  ""
+ ],
+ "[\"ls-files\", \"--others\", \"--exclude-standard\", \"-z\", \"\"]": [
+  0,
+  "link\u0000",
+  ""
+ ],
+ "[\"ls-tree\", \"-z\", \"5348de96d82d55ef8a5a1bdc5e3cf5716312d504\", \"--\", \"ignored.env\", \"\"]": [
+  0,
+  "",
+  ""
+ ],
+ "[\"rev-parse\", \"--git-path\", \"index\", \"\"]": [
+  0,
+  ".git/index\n",
+  ""
+ ],
+ "[\"rev-parse\", \"--git-path\", \"objects\", \"\"]": [
+  0,
+  ".git/objects\n",
+  ""
+ ],
+ "[\"rev-parse\", \"--quiet\", \"--verify\", \"HEAD^{commit}\", \"\"]": [
+  0,
+  "5348de96d82d55ef8a5a1bdc5e3cf5716312d504\n",
+  ""
+ ],
+ "[\"rev-parse\", \"--show-toplevel\", \"\"]": [
+  0,
+  "{root}\n",
+  ""
+ ],
+ "[\"symbolic-ref\", \"--quiet\", \"--short\", \"HEAD\", \"\"]": [
+  0,
+  "main\n",
+  ""
+ ]
+}

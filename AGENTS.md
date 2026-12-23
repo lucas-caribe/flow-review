@@ -31,7 +31,7 @@ linters leave `SKILL.md`, `README.md`, `example/`, `docs/` and `frontends/html/v
 | `frontends/orca/src/watch.ts` | What the worker follows with no page in view: saved reviews and the agents that hold a send or a request. Shows the notifications. |
 | `frontends/orca/src/deliver.ts` | Hands a prompt to an open chat or a new agent, whatever it is about, and lists who can take one in a workspace. |
 | `frontends/orca/src/send.ts`, `frontends/orca/src/live.ts` | The pure parts of that: targets, arguments and what Orca's answers mean; the state of a chat and of a terminal agent. |
-| `frontends/orca/src/orca.ts`, `frontends/orca/src/env.ts` | Finds and runs Orca's command-line tool; the environment its runs and the command's get, with no agent session in it. |
+| `frontends/orca/src/orca.ts`, `frontends/orca/src/env.ts`, `frontends/orca/src/run.ts` | Finds and runs Orca's command-line tool; the environment its runs and the command's get, with no agent session in it; the one place that starts a program. |
 | `frontends/orca/src/open.ts` | Runs Orca's command-line tool: opens a file of a review at a line, and shows the sidebar panel. |
 | `frontends/orca/src/agents.ts` | The skill for agents, `orca-flow-review` in `~/.claude/skills` and `~/.agents/skills`: written when the user turns it on (`review.setAgents`), refreshed on each start while it is on, removed when they turn it off. It only sends agents to `flow-review guide`. |
 | `frontends/orca/src/launcher.ts` | The launcher `<store>/bin/flow-review`, the path agents call the command by. |
@@ -43,11 +43,24 @@ linters leave `SKILL.md`, `README.md`, `example/`, `docs/` and `frontends/html/v
 | `.github/` | What runs on GitHub: the workflows, `actions/setup-orca/` (the pinned Orca the checks run on) and Dependabot's settings. |
 | `.orca/`, `node_modules/` | Generated (`orca plugin types .`, `npm install`) and ignored. Dev tools only: the plugin needs neither at runtime. |
 
-The plugin's tests sit beside its code as `*.test.ts`; `tests/` holds the command's (`cli-*.test.ts`), the layers' and
-the helpers. A test that starts the worker or the command imports `tests/testenv.ts` first, which points HOME and the
-store at temporary folders and drops Orca's variables. A test of sending uses `tests/testsend.ts`: a review with
-feedback and the real worker over a stand-in Orca (`tests/testorca.ts`). A test of the HTML page uses
-`tests/testpage.ts`, which runs the page's script in Node.
+### Tests
+
+| Path | What it holds |
+|---|---|
+| `tests/command/` | The tests of the command and the store, in Python (`unittest`). They call `cli.main.main` in their own process, on a temporary store, over a stand-in for git. |
+| `tests/git/` | What depends on git itself: the changes git tells in odd ways, some tests of `tests/command/` run again over git, and the stand-in compared with git on repositories made by chance. |
+| `tests/support/` | What those two share: `case.py` runs the command and looks into a store, `reviewed.py` a review and what is asked of it, `standin.py` the stand-in for git, at `run_git` of `core/gitdiff.py`, `realgit.py` the same `Repo` over git, `oddcases.py` the odd changes, `player.py` the saved steps of the TypeScript tests. |
+| `tests/fixtures/` | Written by `npm run fixtures`, never by hand: `git/` what git answers in the odd changes, `command/` what the command answers in the tests in TypeScript. |
+| `frontends/orca/**/*.test.ts` | The plugin's tests, beside its code: the worker and the pages, over the command's saved answers and a stand-in for Orca. |
+| `tests/page-*.test.ts` | The HTML page: its script, run in Node (`tests/testpage.ts`) on the data the command writes. What the page hands back goes to the command as a part of the saved steps. |
+| `tests/layers.test.ts`, `tests/guard.test.ts` | Who imports whom, and that no test starts a program. |
+| `tests/test*.ts` | The helpers of the TypeScript tests: `testenv.ts` (temporary folders, fixed times and ids, the stand-in for programs, `test` and `Repo`), `testcommand.ts` (the saved answers), `testreview.ts` (the command and a small review), `testorca.ts` (Orca's tool and host), `testsend.ts` (a review with feedback and the worker over that Orca). |
+
+A TypeScript test that reaches the worker imports `test` and what else it needs from `tests/testenv.ts`, before anything
+else. Its repositories and its runs of the command are steps, saved in `tests/fixtures/command/` with the command's
+answers; `tests/command/test_recorded.py` takes the same steps with the command itself and compares the answers. A
+change of such a test, or of what the command answers, needs `npm run fixtures`: read the diff of the fixtures as a part
+of the change.
 
 ## Commands
 
@@ -58,13 +71,17 @@ Use the Orca CLI shim, `~/.config/orca/linux-orca-cli-shim/orca`. `/usr/bin/orca
 npm install              # dev tools and the pre-commit hook (husky, lint-staged)
 orca plugin types .      # .orca/, which the type check needs
 npm run check            # lint, format check, types, shellcheck, orca plugin test .
+npm run test             # the tests: test:command (Python) and test:plugin (TypeScript); neither starts a program
+npm run test:git         # the tests over git itself, which `npm run check` leaves to GitHub
+npm run fixtures         # writes tests/fixtures anew, with git and the command running
 npm run format           # Prettier and ruff format, in place
 npm run lint:fix         # ESLint and ruff, with fixes
 npm run preview [name]   # every page state, as PNGs in .preview/ (gitignored), with its layout and contrast problems
 orca plugin validate . && orca plugin check .
 ```
 
-`npm run check` needs `ruff` and `shellcheck` on PATH.
+`npm run check` needs `ruff` and `shellcheck` on PATH. Some of the tests alone:
+`python3 -m unittest tests.command.test_save`, or `tests.git.test_diff` for one over git.
 
 `npm run preview` shoots each state in dark and light (`-light`) with one Chromium (`PREVIEW_CHROME`, then Playwright's
 headless shell, then `chromium` or Chrome on PATH). Below each shot's path it prints the layout problems (sideways
@@ -115,9 +132,13 @@ temporary folder when trying things out. The command keeps its compiled Python i
 
 - No dashes in prose (em or en); use a comma, colon, parentheses or a new sentence.
 - Tests use temporary folders and a stand-in host, never a real workspace.
+- No test of `npm run test` starts a program: `tests/command/__init__.py` and `tests/testenv.ts` make that an error. The
+  worker starts programs through `PROGRAMS` in `frontends/orca/src/run.ts` only, and the command starts git through
+  `run_git` in `core/gitdiff.py` only, where tests put their stand-ins. What the stand-in for git does not know fails the
+  test. A test that needs git itself goes in `tests/git/`.
 - Only `store/storage.py` opens the database, and nothing but the launcher builds a path into the store
-  (`tests/layers.test.ts`). A test that looks into the database, or breaks it, does so through `inStore` in
-  `tests/testreview.ts`.
+  (`tests/layers.test.ts`). A test that looks into the database, or breaks it, does so through `contents`,
+  `rewrite` and `inside` in `tests/support/case.py`, or `contents`, `rewrite` and `inStore` in `tests/testreview.ts`.
 - Every change to the store runs inside `storage.writing()`, reads included, and calls `storage.changed` with its kind:
   the reviews and requests, or the feedback. A read never writes, or every page would ask again.
 - The worker reads the mark of the database file before the state it vouches for, never after (`look` in
@@ -250,10 +271,10 @@ package. It has two jobs, and a branch ruleset can require them by name, so the 
 
 | Job | What it runs |
 |---|---|
-| `check` | `npm run check` and `orca plugin validate .`, on a current Python. |
-| `test-oldest-python` | `npm run test` on Python 3.9, the lowest version the command supports. |
+| `check` | `npm run check`, `npm run test:git` and `orca plugin validate .`, on a current Python. |
+| `test-oldest-python` | `npm run test` and `npm run test:git` on Python 3.9, the lowest version the command supports. |
 
-The tests run the command with the `python3` that comes first on PATH. `.github/actions/setup-orca/action.yml` pins Orca's
+The command's tests run on the `python3` that comes first on PATH. `.github/actions/setup-orca/action.yml` pins Orca's
 version with the SHA-256 of its package, and `ci.yml` the versions of ruff and shellcheck: Dependabot does not update
 those. It does update the npm packages and the actions, each week.
 

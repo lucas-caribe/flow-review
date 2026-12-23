@@ -1,20 +1,21 @@
-// What the CLI's tests share: running it, a small review, and reading what it stored. A test that has to
-// look into the database, or break it, does so with the command's own packages (`inStore`).
-import { CLI, run, type Ran } from './testenv'
+// What the tests of the plugin and of the HTML page share: a small review, and the `flow-review` command run
+// on a store, from its saved answers (tests/testcommand.ts).
+import { TEST_HOME, type Told } from './testenv'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { assert } from 'orca/testing'
+import { take } from './testcommand'
 
 export type Row = [' ' | '+' | '-', number | null, number | null, string]
 export type Ref = { file: string; lines: unknown; side?: string }
 
-/** Runs the CLI on the store in `store`. */
-export const cli = (store: string, args: string[], input?: unknown, cwd?: string): Ran =>
-  run(CLI, args, {
-    cwd,
-    input: typeof input === 'string' ? input : input === undefined ? '' : JSON.stringify(input),
-    env: { FLOW_REVIEW_HOME: store },
-  })
+/** Runs the command on the store in `store`. */
+export function cli(store: string, args: string[], input?: unknown, cwd = TEST_HOME): Told {
+  const given = typeof input === 'string' ? input : input === undefined ? '' : JSON.stringify(input)
+  const session = process.env.ORCA_AGENT_SESSION_ID
+  const env = session ? { ORCA_AGENT_SESSION_ID: session } : {}
+  return take({ store, args, given, cwd, env }) as Told
+}
 
 /** A review with one flow, `f`, of one step, `s`, that holds `refs`. */
 export const reviewOf = (refs: Ref[], extra: object = {}) => ({
@@ -22,6 +23,8 @@ export const reviewOf = (refs: Ref[], extra: object = {}) => ({
   flows: [{ id: 'f', name: 'Flow', steps: [{ id: 's', label: 'Step', refs }] }],
   ...extra,
 })
+
+export const text = (...lines: string[]) => lines.map((l) => `${l}\n`).join('')
 
 /** Saves `review` and answers its id; `args` holds --base, --update and the like. */
 export function save(store: string, repo: string, review: unknown, ...args: string[]): string {
@@ -31,8 +34,6 @@ export function save(store: string, repo: string, review: unknown, ...args: stri
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- stored JSON, read as each test needs
-export const json = (file: string): any => JSON.parse(readFileSync(file, 'utf8'))
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- as above
 export function show(store: string, id: string): any {
   const done = cli(store, ['show', id, '--json'])
   assert.equal(done.code, 0, done.err)
@@ -58,67 +59,17 @@ export function tree(dir: string): Record<string, string> {
   return out
 }
 
-/** Python that can import the command's packages, as the entry point does. */
-export const PACKAGES = `
-import json, os, sys
-sys.path.insert(0, ${JSON.stringify(join(CLI, '../..'))})
-sys.dont_write_bytecode = True
-from store import storage
-`
-/** Runs Python on the store, with `storage` at hand. */
-export const inPython = (store: string, code: string, input = ''): Ran =>
-  run('python3', ['-I', '-c', PACKAGES + code], { input, env: { FLOW_REVIEW_HOME: store } })
-export function inStore(store: string, code: string, input?: unknown): string {
-  const done = inPython(store, code, input === undefined ? '' : JSON.stringify(input))
-  assert.equal(done.code, 0, done.err)
-  return done.out
-}
-
 /** Replaces what the store holds of a review: `body` is an object, or a text as it is. */
-export function rewrite(
+export const rewrite = (
   store: string,
   table: 'reviews' | 'feedback',
   id: string,
   body: unknown,
-): void {
-  const text = typeof body === 'string' ? body : JSON.stringify(body)
-  const key = table === 'reviews' ? 'id' : 'review'
-  inStore(
-    store,
-    `
-id, text = json.load(sys.stdin)
-with storage.writing():
-    assert storage.execute("UPDATE ${table} SET body = ? WHERE ${key} = ?", text, id) == 1
-    storage.changed("${table}")
-`,
-    [id, text],
-  )
-}
+): unknown => take({ store, rewrite: [table, id, body] })
 
-/** The ids of the diffs a review has. */
-export const diffsOf = (store: string, id: string): string[] =>
-  JSON.parse(
-    inStore(
-      store,
-      `print(json.dumps([d for d, in storage.query("SELECT id FROM diffs WHERE review = ? ORDER BY id", "${id}")]))`,
-    ),
-  )
+/** Runs one statement on the store. */
+export const inStore = (store: string, sql: string): unknown => take({ store, sql })
 
-/** All that the store holds, by table: the rows of the review `id`, or every row. */
-export const contents = (store: string, id?: string): Record<string, unknown[][]> =>
-  JSON.parse(
-    inStore(
-      store,
-      `
-only = json.load(sys.stdin)
-out = {}
-for table, in storage.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite%'"):
-    rows = storage.query(f"SELECT * FROM {table}")
-    if only:
-        rows = [r for r in rows if r[0] == only]
-    out[table] = sorted([c.hex() if isinstance(c, bytes) else c for c in r] for r in rows)
-print(json.dumps(out))
-`,
-      id ?? null,
-    ),
-  )
+/** All that the store holds, by table. */
+export const contents = (store: string): Record<string, unknown[][]> =>
+  take({ store, contents: null }) as Record<string, unknown[][]>

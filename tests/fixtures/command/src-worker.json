@@ -1,0 +1,134 @@
+{
+ "texts": [
+  "{\n  \"database\": \"{home}/store/reviews.db\",\n  \"stamp\": \"\",\n  \"notes\": \"\",\n  \"reviews\": []\n}\n",
+  ""
+ ],
+ "tests": {
+  "review.openTab writes the placeholder in the focused workspace and opens it": [
+   {
+    "reads": [
+     [
+      {
+       "store": "{home}/store",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   }
+  ],
+  "review.openTab with no focused workspace is refused": [
+   {
+    "reads": [
+     [
+      {
+       "store": "{home}/store",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   }
+  ],
+  "review.openTab on a workspace on another host is refused and writes nothing": [
+   {
+    "reads": [
+     [
+      {
+       "store": "{home}/store",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   }
+  ],
+  "a review.openTab request after focus moved opens its own workspace": [
+   {
+    "reads": [
+     [
+      {
+       "store": "{home}/store",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   }
+  ],
+  "review.here names the root of the focused workspace as its placeholder does": [
+   {
+    "reads": [
+     [
+      {
+       "store": "{home}/store",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   }
+  ],
+  "review.openTab with a root opens that workspace, whichever has the focus": [
+   {
+    "reads": [
+     [
+      {
+       "store": "{home}/store",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   }
+  ]
+ }
+}

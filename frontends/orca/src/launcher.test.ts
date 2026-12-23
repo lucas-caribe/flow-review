@@ -1,5 +1,5 @@
 // The launcher the worker writes when it starts (frontends/orca/src/launcher.ts), in temporary stores.
-import { CLI, run, temp, TEST_HOME, TEST_STORE } from '../../../tests/testenv'
+import { CLI, temp, test, TEST_HOME } from '../../../tests/testenv'
 import {
   chmodSync,
   existsSync,
@@ -11,7 +11,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { join } from 'node:path'
-import { assert, mockHost, mountWorker, test } from 'orca/testing'
+import { assert, mockHost, mountWorker } from 'orca/testing'
 import { launcherPath, launcherText, writeLauncher } from './launcher'
 import * as main from './worker'
 
@@ -65,11 +65,27 @@ test('the worker writes a private launcher that runs its own CLI on its own stor
   assert.equal(file, join(store, 'bin', 'flow-review'))
   assert.equal(readFileSync(file, 'utf8'), launcherText(CLI, store))
   assert.deepEqual([store, join(store, 'bin'), file].map(mode), [0o700, 0o700, 0o700])
-  const done = run(file, ['show', '20260101-abcdef'], { env: { FLOW_REVIEW_HOME: '' } })
-  assert.equal(done.code, 1)
-  assert.ok(done.err.includes(store), done.err)
-  // FLOW_REVIEW_HOME in the caller's environment wins.
-  assert.ok(run(file, ['show', '20260101-abcdef']).err.includes(TEST_STORE))
+})
+
+test('the text of the launcher: the command and the store are named as one word of the shell', () => {
+  assert.equal(
+    launcherText("/it's/flow-review", '/a store'),
+    `#!/bin/sh
+# The CLI of the Flow Review plugin loaded in Orca. Flow Review writes this file each time it starts.
+cli='/it'\\''s/flow-review'
+if [ ! -f "$cli" ]; then
+  printf "Flow Review's CLI is missing at %s; open Orca to restore it\\n" "$cli" >&2
+  exit 1
+fi
+if ! command -v python3 >/dev/null 2>&1; then
+  printf 'Flow Review needs python3 on PATH\\n' >&2
+  exit 1
+fi
+[ -n "$FLOW_REVIEW_HOME" ] || FLOW_REVIEW_HOME='/a store'
+export FLOW_REVIEW_HOME
+exec python3 -I "$cli" "$@"
+`,
+  )
 })
 
 test('the launcher of the default store names no store', async () => {
@@ -79,29 +95,12 @@ test('the launcher of the default store names no store', async () => {
   assert.ok(!launcherText(CLI).includes('FLOW_REVIEW_HOME'))
 })
 
-test('the launcher passes every argument on, in isolated mode, and is replaced on a new start', () => {
+test('a launcher is replaced on a new start, and nothing is left beside it', () => {
   const store = temp()
-  const python = temp()
-  writeFileSync(join(python, 'python3'), '#!/bin/sh\nfor a in "$@"; do echo "$a"; done\n')
-  chmodSync(join(python, 'python3'), 0o755)
   writeLauncher(store, '/gone/flow-review', false)
   const file = writeLauncher(store, CLI, false)
-  const env = { PATH: `${python}:${process.env.PATH}` }
-  assert.equal(
-    run(file, ['save', 'two words', '--'], { env }).out,
-    `-I\n${CLI}\nsave\ntwo words\n--\n`,
-  )
+  assert.equal(readFileSync(file, 'utf8'), launcherText(CLI, store))
   assert.deepEqual(readdirSync(join(store, 'bin')), ['flow-review'])
-})
-
-test('the launcher says what is missing: the CLI, or python3', () => {
-  const store = temp()
-  let done = run(writeLauncher(store, '/gone/flow-review', false), ['list'])
-  assert.equal(done.code, 1)
-  assert.match(done.err, /CLI is missing at \/gone\/flow-review/)
-  done = run('/bin/sh', [writeLauncher(store, CLI, false), 'list'], { env: { PATH: temp() } })
-  assert.equal(done.code, 1)
-  assert.match(done.err, /needs python3/)
 })
 
 test('a launcher is written neither through a symlink nor into a folder others can write', () => {

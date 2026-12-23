@@ -10,6 +10,8 @@ frontends/orca/ui/fonts/
 frontends/html/viewer.html
 docs/
 example/
+# Written by `npm run fixtures`
+tests/fixtures/
 # Rewritten by release-please on each release
 orca-plugin.json
 .release-please-manifest.json

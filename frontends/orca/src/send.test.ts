@@ -1,7 +1,8 @@
-// Sending a review's comments to an agent, through the real worker and command with a stand-in Orca
+// Sending a review's comments to an agent, through the real worker on the saved
+// answers of the command, with a stand-in Orca
 // (tests/testsend.ts), and the pure functions of frontends/orca/src/send.ts and frontends/orca/src/live.ts.
-import '../../../tests/testenv'
-import { assert, test } from 'orca/testing'
+import { test } from '../../../tests/testenv'
+import { assert } from 'orca/testing'
 import { COOLDOWN, ORCA_TIMEOUTS } from './deliver'
 import { orcaEnv, withoutSession } from './env'
 import { launcherPath } from './launcher'

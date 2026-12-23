@@ -1,0 +1,4233 @@
+{
+ "texts": [
+  "saved review 20260101-5feceb: A change\nworkspace {tmp}/t2\nbranch    main\nbase      c7f07763173c (uncommitted changes)\nchanged lines in a flow: 2/4\n\nin no flow (each can be used as a ref):\n  a.py old 4\n  a.py 4\n",
+  "",
+  "{\n  \"format\": 1,\n  \"id\": \"20260101-5feceb\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.001Z\",\n  \"diff\": \"630c08791868aa03\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n  },\n  \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n  \"session\": {\n    \"kind\": \"chat\",\n    \"chat\": \"writer-1\"\n  },\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"leftOut\": [\n      {\n        \"file\": \"a.py\",\n        \"side\": \"old\",\n        \"lines\": [\n          4,\n          4\n        ]\n      },\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          4,\n          4\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                2,\n                2\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"It works\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 2,\n      \"removed\": 2,\n      \"rowCount\": 6,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [],\n    \"tests\": {},\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
+  "saved\n",
+  "{\n  \"format\": 1,\n  \"id\": \"20260101-5feceb\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.001Z\",\n  \"diff\": \"630c08791868aa03\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n  },\n  \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n  \"session\": {\n    \"kind\": \"chat\",\n    \"chat\": \"writer-1\"\n  },\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"leftOut\": [\n      {\n        \"file\": \"a.py\",\n        \"side\": \"old\",\n        \"lines\": [\n          4,\n          4\n        ]\n      },\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          4,\n          4\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                2,\n                2\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"It works\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 2,\n      \"removed\": 2,\n      \"rowCount\": 6,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [\n      {\n        \"id\": \"c1\",\n        \"diff\": \"630c08791868aa03\",\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ],\n        \"code\": [\n          [\n            \"-\",\n            2,\n            null,\n            \"beta two\"\n          ],\n          [\n            \"+\",\n            null,\n            2,\n            \"BETA TWO two\"\n          ]\n        ],\n        \"text\": \"Why $(touch /tmp/x) upper case?\",\n        \"created\": \"2026-01-01T00:00:00.002Z\",\n        \"updated\": \"2026-01-01T00:00:00.002Z\"\n      }\n    ],\n    \"tests\": {},\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
+  "{\n  \"format\": 1,\n  \"id\": \"20260101-5feceb\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.001Z\",\n  \"diff\": \"630c08791868aa03\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n  },\n  \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n  \"session\": {\n    \"kind\": \"chat\",\n    \"chat\": \"writer-1\"\n  },\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"leftOut\": [\n      {\n        \"file\": \"a.py\",\n        \"side\": \"old\",\n        \"lines\": [\n          4,\n          4\n        ]\n      },\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          4,\n          4\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                2,\n                2\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"It works\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 2,\n      \"removed\": 2,\n      \"rowCount\": 6,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [\n      {\n        \"id\": \"c1\",\n        \"diff\": \"630c08791868aa03\",\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ],\n        \"code\": [\n          [\n            \"-\",\n            2,\n            null,\n            \"beta two\"\n          ],\n          [\n            \"+\",\n            null,\n            2,\n            \"BETA TWO two\"\n          ]\n        ],\n        \"text\": \"Why $(touch /tmp/x) upper case?\",\n        \"created\": \"2026-01-01T00:00:00.002Z\",\n        \"updated\": \"2026-01-01T00:00:00.002Z\"\n      }\n    ],\n    \"tests\": {\n      \"t1\": {\n        \"result\": \"fail\",\n        \"note\": \"Nothing happened\",\n        \"diff\": \"630c08791868aa03\",\n        \"title\": \"It works\",\n        \"updated\": \"2026-01-01T00:00:00.003Z\"\n      }\n    },\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"d4735e3a265e16ee\",\n  \"notes\": \"4b227777d4dd1fc6\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-5feceb\",\n      \"version\": \"6b86b273ff34fce1\",\n      \"archived\": false\n    }\n  ]\n}\n",
+  "saved review 20260101-ef2d12: A change\nworkspace {tmp}/t2\nbranch    main\nbase      c7f07763173c (uncommitted changes)\nchanged lines in a flow: 2/4\n\nin no flow (each can be used as a ref):\n  a.py old 4\n  a.py 4\n",
+  "[\n  {\n    \"id\": \"20260101-ef2d12\",\n    \"title\": \"A change\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n    },\n    \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n    \"created\": \"2026-01-01T00:00:00.004Z\",\n    \"updated\": \"2026-01-01T00:00:00.004Z\",\n    \"diff\": \"630c08791868aa03\",\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  },\n  {\n    \"id\": \"20260101-5feceb\",\n    \"title\": \"A change\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n    },\n    \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.001Z\",\n    \"diff\": \"630c08791868aa03\",\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"comments\": 1,\n    \"failedTests\": 1,\n    \"new\": true\n  }\n]\n",
+  "[\n  {\n    \"path\": \"{tmp}/t2\",\n    \"at\": \"{tmp}/t2\",\n    \"name\": \"t2\",\n    \"own\": true\n  }\n]\n",
+  "[]\n",
+  "{\"version\":\"e7f6c011776e8db7\",\"review\":{\"format\":1,\"id\":\"20260101-ef2d12\",\"created\":\"2026-01-01T00:00:00.004Z\",\"updated\":\"2026-01-01T00:00:00.004Z\",\"diff\":\"630c08791868aa03\",\"root\":\"{tmp}/t2\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"c7f07763173c79db9cd3f1b2afb377b5624492e9\"},\"head\":\"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\"coverage\":{\"changed\":4,\"inFlows\":2,\"leftOut\":[{\"file\":\"a.py\",\"side\":\"old\",\"lines\":[4,4]},{\"file\":\"a.py\",\"side\":\"new\",\"lines\":[4,4]}]},\"title\":\"A change\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.py\",\"side\":\"new\",\"lines\":[2,2]}]}],\"edges\":[]}],\"tests\":[],\"files\":[{\"path\":\"a.py\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":2,\"removed\":2,\"rowCount\":6,\"rows\":\"files/00001.json\"}]},\"rows\":[\"files/00001.json\"]}\n[[\" \",1,1,\"alpha one\"],[\"-\",2,null,\"beta two\"],[\"+\",null,2,\"BETA TWO two\"],[\" \",3,3,\"gamma three\"],[\"-\",4,null,\"delta four\"],[\"+\",null,4,\"DELTA FOUR four\"]]\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"7902699be42c8a8e\",\n  \"notes\": \"4b227777d4dd1fc6\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-5feceb\",\n      \"version\": \"6b86b273ff34fce1\",\n      \"archived\": false\n    },\n    {\n      \"id\": \"20260101-ef2d12\",\n      \"version\": \"e7f6c011776e8db7\",\n      \"archived\": false\n    }\n  ]\n}\n",
+  "archived review 20260101-5feceb\n",
+  "[\n  {\n    \"id\": \"20260101-ef2d12\",\n    \"title\": \"A change\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n    },\n    \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n    \"created\": \"2026-01-01T00:00:00.004Z\",\n    \"updated\": \"2026-01-01T00:00:00.004Z\",\n    \"diff\": \"630c08791868aa03\",\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  },\n  {\n    \"id\": \"20260101-5feceb\",\n    \"title\": \"A change\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n    },\n    \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.001Z\",\n    \"diff\": \"630c08791868aa03\",\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"comments\": 1,\n    \"failedTests\": 1,\n    \"new\": true,\n    \"archived\": true\n  }\n]\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"2c624232cdd22177\",\n  \"notes\": \"4b227777d4dd1fc6\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-5feceb\",\n      \"version\": \"6b86b273ff34fce1\",\n      \"archived\": true\n    },\n    {\n      \"id\": \"20260101-ef2d12\",\n      \"version\": \"e7f6c011776e8db7\",\n      \"archived\": false\n    }\n  ]\n}\n",
+  "restored review 20260101-5feceb\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"19581e27de7ced00\",\n  \"notes\": \"4b227777d4dd1fc6\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-5feceb\",\n      \"version\": \"6b86b273ff34fce1\",\n      \"archived\": false\n    },\n    {\n      \"id\": \"20260101-ef2d12\",\n      \"version\": \"e7f6c011776e8db7\",\n      \"archived\": false\n    }\n  ]\n}\n",
+  "[\n  {\n    \"id\": \"20260101-ef2d12\",\n    \"title\": \"A change\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n    },\n    \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n    \"created\": \"2026-01-01T00:00:00.004Z\",\n    \"updated\": \"2026-01-01T00:00:00.004Z\",\n    \"diff\": \"630c08791868aa03\",\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  }\n]\n",
+  "flow-review: no review \"20260101-5feceb\" in {tmp}/t1 (flow-review list --all --archived shows them)\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"4a44dc15364204a8\",\n  \"notes\": \"4b227777d4dd1fc6\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-ef2d12\",\n      \"version\": \"e7f6c011776e8db7\",\n      \"archived\": false\n    }\n  ]\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"ef2d127de37b942b\",\n  \"notes\": \"4b227777d4dd1fc6\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-5feceb\",\n      \"version\": \"6b86b273ff34fce1\",\n      \"archived\": true\n    }\n  ]\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"e7f6c011776e8db7\",\n  \"notes\": \"4b227777d4dd1fc6\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-5feceb\",\n      \"version\": \"6b86b273ff34fce1\",\n      \"archived\": false\n    }\n  ]\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"7902699be42c8a8e\",\n  \"notes\": \"4b227777d4dd1fc6\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-5feceb\",\n      \"version\": \"6b86b273ff34fce1\",\n      \"archived\": true\n    }\n  ]\n}\n",
+  "updated review 20260101-5feceb: A change\nit was archived, and is back in the list\nworkspace {tmp}/t2\nbranch    main\nbase      c7f07763173c (uncommitted changes)\nchanged lines in a flow: 2/4\n\nin no flow (each can be used as a ref):\n  a.py old 4\n  a.py 4\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"4a44dc15364204a8\",\n  \"notes\": \"4b227777d4dd1fc6\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-5feceb\",\n      \"version\": \"2c624232cdd22177\",\n      \"archived\": false\n    }\n  ]\n}\n",
+  "{\n  \"new\": {\n    \"key\": \"5ae3926e13de37ae6312acc097745a06\",\n    \"text\": \"Please work through my code review of the uncommitted changes in `{tmp}/t2` (branch `main`). Each comment is pinned to a file and a line range (new-side line numbers; \\\"old\\\" means removed lines), with the code I selected.\\n\\nFor each comment, either:\\n- address it: make the change, then say in one line what you changed; or\\n- reply to it: explain why the code should stay as it is, or ask what you need to know.\\n\\nAnswer per comment, by its number. Change only what the comments ask for.\\n\\nThen look into each failed manual check (F1, F2, ...): find the cause and fix it, or say why the result is expected.\\n\\nThe repository of this review is {tmp}/t2, which need not be your current folder. When you changed code, update the review: `{root}/cli/flow-review show 20260101-5feceb --source`, `{root}/cli/flow-review changes --repo {tmp}/t2 --base c7f07763173c79db9cd3f1b2afb377b5624492e9`, then `{root}/cli/flow-review save <file> --update 20260101-5feceb`.\\n\\nBelow: 1 comment and 1 failed check.\\n\\n**Overall:** Good\\n\\n---\\n\\n### 1. `a.py` L2 (with removed lines)\\n\\n```python\\n    2 - beta two\\n    2 + BETA TWO two\\n```\\n\\n**Comment:** Why $(touch /tmp/x) upper case?\\n\\n---\\n\\n### Manual checks that failed\\n\\n**F1. It works**\\n- Expected: \\n- What happened: Nothing happened\\n\",\n    \"comments\": 1,\n    \"tests\": 1,\n    \"note\": true\n  },\n  \"all\": {\n    \"key\": \"5ae3926e13de37ae6312acc097745a06\",\n    \"text\": \"Please work through my code review of the uncommitted changes in `{tmp}/t2` (branch `main`). Each comment is pinned to a file and a line range (new-side line numbers; \\\"old\\\" means removed lines), with the code I selected.\\n\\nFor each comment, either:\\n- address it: make the change, then say in one line what you changed; or\\n- reply to it: explain why the code should stay as it is, or ask what you need to know.\\n\\nAnswer per comment, by its number. Change only what the comments ask for.\\n\\nThen look into each failed manual check (F1, F2, ...): find the cause and fix it, or say why the result is expected.\\n\\nThe repository of this review is {tmp}/t2, which need not be your current folder. When you changed code, update the review: `{root}/cli/flow-review show 20260101-5feceb --source`, `{root}/cli/flow-review changes --repo {tmp}/t2 --base c7f07763173c79db9cd3f1b2afb377b5624492e9`, then `{root}/cli/flow-review save <file> --update 20260101-5feceb`.\\n\\nBelow: 1 comment and 1 failed check.\\n\\n**Overall:** Good\\n\\n---\\n\\n### 1. `a.py` L2 (with removed lines)\\n\\n```python\\n    2 - beta two\\n    2 + BETA TWO two\\n```\\n\\n**Comment:** Why $(touch /tmp/x) upper case?\\n\\n---\\n\\n### Manual checks that failed\\n\\n**F1. It works**\\n- Expected: \\n- What happened: Nothing happened\\n\",\n    \"comments\": 1,\n    \"tests\": 1,\n    \"note\": true\n  }\n}\n",
+  "{\n  \"format\": 1,\n  \"id\": \"20260101-5feceb\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.001Z\",\n  \"diff\": \"630c08791868aa03\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n  },\n  \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n  \"session\": {\n    \"kind\": \"chat\",\n    \"chat\": \"writer-1\"\n  },\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"leftOut\": [\n      {\n        \"file\": \"a.py\",\n        \"side\": \"old\",\n        \"lines\": [\n          4,\n          4\n        ]\n      },\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          4,\n          4\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                2,\n                2\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"It works\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 2,\n      \"removed\": 2,\n      \"rowCount\": 6,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"Good\",\n    \"overallUpdated\": \"2026-01-01T00:00:00.004Z\",\n    \"comments\": [\n      {\n        \"id\": \"c1\",\n        \"diff\": \"630c08791868aa03\",\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ],\n        \"code\": [\n          [\n            \"-\",\n            2,\n            null,\n            \"beta two\"\n          ],\n          [\n            \"+\",\n            null,\n            2,\n            \"BETA TWO two\"\n          ]\n        ],\n        \"text\": \"Why $(touch /tmp/x) upper case?\",\n        \"created\": \"2026-01-01T00:00:00.002Z\",\n        \"updated\": \"2026-01-01T00:00:00.002Z\"\n      }\n    ],\n    \"tests\": {\n      \"t1\": {\n        \"result\": \"fail\",\n        \"note\": \"Nothing happened\",\n        \"diff\": \"630c08791868aa03\",\n        \"title\": \"It works\",\n        \"updated\": \"2026-01-01T00:00:00.003Z\"\n      }\n    },\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"d4735e3a265e16ee\",\n  \"notes\": \"ef2d127de37b942b\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-5feceb\",\n      \"version\": \"6b86b273ff34fce1\",\n      \"archived\": false\n    }\n  ]\n}\n",
+  "{\n  \"format\": 1,\n  \"id\": \"20260101-5feceb\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.001Z\",\n  \"diff\": \"630c08791868aa03\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n  },\n  \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n  \"session\": {\n    \"kind\": \"chat\",\n    \"chat\": \"writer-1\"\n  },\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"leftOut\": [\n      {\n        \"file\": \"a.py\",\n        \"side\": \"old\",\n        \"lines\": [\n          4,\n          4\n        ]\n      },\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          4,\n          4\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                2,\n                2\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"It works\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 2,\n      \"removed\": 2,\n      \"rowCount\": 6,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"Good\",\n    \"overallUpdated\": \"2026-01-01T00:00:00.004Z\",\n    \"comments\": [\n      {\n        \"id\": \"c1\",\n        \"diff\": \"630c08791868aa03\",\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ],\n        \"code\": [\n          [\n            \"-\",\n            2,\n            null,\n            \"beta two\"\n          ],\n          [\n            \"+\",\n            null,\n            2,\n            \"BETA TWO two\"\n          ]\n        ],\n        \"text\": \"Why $(touch /tmp/x) upper case?\",\n        \"created\": \"2026-01-01T00:00:00.002Z\",\n        \"updated\": \"2026-01-01T00:00:00.002Z\"\n      }\n    ],\n    \"tests\": {\n      \"t1\": {\n        \"result\": \"fail\",\n        \"note\": \"Nothing happened\",\n        \"diff\": \"630c08791868aa03\",\n        \"title\": \"It works\",\n        \"updated\": \"2026-01-01T00:00:00.003Z\"\n      }\n    },\n    \"reviewed\": {},\n    \"sends\": [\n      {\n        \"id\": \"s-6b86b273ff34fce1\",\n        \"at\": \"2026-01-01T00:00:00.005Z\",\n        \"outcome\": \"sending\",\n        \"to\": {\n          \"kind\": \"chat\",\n          \"chat\": \"c1\",\n          \"workspace\": \"folder:here\",\n          \"agent\": \"claude\",\n          \"label\": \"Chat c1\"\n        },\n        \"comments\": {\n          \"c1\": \"2026-01-01T00:00:00.002Z\"\n        },\n        \"tests\": {\n          \"t1\": \"2026-01-01T00:00:00.003Z\"\n        },\n        \"numbers\": {\n          \"1\": \"c1\",\n          \"F1\": \"t1\"\n        },\n        \"overall\": \"2026-01-01T00:00:00.004Z\"\n      }\n    ]\n  }\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"d4735e3a265e16ee\",\n  \"notes\": \"e7f6c011776e8db7\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-5feceb\",\n      \"version\": \"6b86b273ff34fce1\",\n      \"archived\": false\n    }\n  ]\n}\n",
+  "{\n  \"format\": 1,\n  \"id\": \"20260101-5feceb\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.001Z\",\n  \"diff\": \"630c08791868aa03\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n  },\n  \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n  \"session\": {\n    \"kind\": \"chat\",\n    \"chat\": \"writer-1\"\n  },\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"leftOut\": [\n      {\n        \"file\": \"a.py\",\n        \"side\": \"old\",\n        \"lines\": [\n          4,\n          4\n        ]\n      },\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          4,\n          4\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                2,\n                2\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"It works\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 2,\n      \"removed\": 2,\n      \"rowCount\": 6,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"Good\",\n    \"overallUpdated\": \"2026-01-01T00:00:00.004Z\",\n    \"comments\": [\n      {\n        \"id\": \"c1\",\n        \"diff\": \"630c08791868aa03\",\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ],\n        \"code\": [\n          [\n            \"-\",\n            2,\n            null,\n            \"beta two\"\n          ],\n          [\n            \"+\",\n            null,\n            2,\n            \"BETA TWO two\"\n          ]\n        ],\n        \"text\": \"Why $(touch /tmp/x) upper case?\",\n        \"created\": \"2026-01-01T00:00:00.002Z\",\n        \"updated\": \"2026-01-01T00:00:00.002Z\"\n      }\n    ],\n    \"tests\": {\n      \"t1\": {\n        \"result\": \"fail\",\n        \"note\": \"Nothing happened\",\n        \"diff\": \"630c08791868aa03\",\n        \"title\": \"It works\",\n        \"updated\": \"2026-01-01T00:00:00.003Z\"\n      }\n    },\n    \"reviewed\": {},\n    \"sends\": [\n      {\n        \"id\": \"s-6b86b273ff34fce1\",\n        \"at\": \"2026-01-01T00:00:00.005Z\",\n        \"outcome\": \"delivered\",\n        \"to\": {\n          \"kind\": \"chat\",\n          \"chat\": \"c1\",\n          \"workspace\": \"folder:here\",\n          \"agent\": \"claude\",\n          \"label\": \"Chat c1\"\n        },\n        \"comments\": {\n          \"c1\": \"2026-01-01T00:00:00.002Z\"\n        },\n        \"tests\": {\n          \"t1\": \"2026-01-01T00:00:00.003Z\"\n        },\n        \"numbers\": {\n          \"1\": \"c1\",\n          \"F1\": \"t1\"\n        },\n        \"overall\": \"2026-01-01T00:00:00.004Z\"\n      }\n    ]\n  }\n}\n",
+  "{\"version\":\"6b86b273ff34fce1\",\"review\":{\"format\":1,\"id\":\"20260101-5feceb\",\"created\":\"2026-01-01T00:00:00.001Z\",\"updated\":\"2026-01-01T00:00:00.001Z\",\"diff\":\"630c08791868aa03\",\"root\":\"{tmp}/t2\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"c7f07763173c79db9cd3f1b2afb377b5624492e9\"},\"head\":\"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\"coverage\":{\"changed\":4,\"inFlows\":2,\"leftOut\":[{\"file\":\"a.py\",\"side\":\"old\",\"lines\":[4,4]},{\"file\":\"a.py\",\"side\":\"new\",\"lines\":[4,4]}]},\"title\":\"A change\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.py\",\"side\":\"new\",\"lines\":[2,2]}]}],\"edges\":[]}],\"tests\":[{\"id\":\"t1\",\"title\":\"It works\",\"covers\":[],\"steps\":[]}],\"files\":[{\"path\":\"a.py\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":2,\"removed\":2,\"rowCount\":6,\"rows\":\"files/00001.json\"}]},\"rows\":[\"files/00001.json\"]}\n[[\" \",1,1,\"alpha one\"],[\"-\",2,null,\"beta two\"],[\"+\",null,2,\"BETA TWO two\"],[\" \",3,3,\"gamma three\"],[\"-\",4,null,\"delta four\"],[\"+\",null,4,\"DELTA FOUR four\"]]\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"d4735e3a265e16ee\",\n  \"notes\": \"7902699be42c8a8e\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-5feceb\",\n      \"version\": \"6b86b273ff34fce1\",\n      \"archived\": false\n    }\n  ]\n}\n",
+  "{\n  \"new\": {\n    \"key\": \"dea903e52070ff2ab37db12b7d2f7770\",\n    \"text\": \"Please work through my code review of the uncommitted changes in `{tmp}/t2` (branch `main`). Each comment is pinned to a file and a line range (new-side line numbers; \\\"old\\\" means removed lines), with the code I selected.\\n\\nFor each comment, either:\\n- address it: make the change, then say in one line what you changed; or\\n- reply to it: explain why the code should stay as it is, or ask what you need to know.\\n\\nAnswer per comment, by its number. Change only what the comments ask for.\\n\\nThen look into each failed manual check (F1, F2, ...): find the cause and fix it, or say why the result is expected.\\n\\nThe repository of this review is {tmp}/t2, which need not be your current folder. When you changed code, update the review: `{root}/cli/flow-review show 20260101-5feceb --source`, `{root}/cli/flow-review changes --repo {tmp}/t2 --base c7f07763173c79db9cd3f1b2afb377b5624492e9`, then `{root}/cli/flow-review save <file> --update 20260101-5feceb`.\\n\\nBelow: 1 comment and 1 failed check.\\n\\n---\\n\\n### 1. `a.py` L2 (with removed lines)\\n\\n```python\\n    2 - beta two\\n    2 + BETA TWO two\\n```\\n\\n**Comment:** Why $(touch /tmp/x) upper case?\\n\\n---\\n\\n### Manual checks that failed\\n\\n**F1. It works**\\n- Expected: \\n- What happened: Nothing happened\\n\",\n    \"comments\": 1,\n    \"tests\": 1,\n    \"note\": false\n  },\n  \"all\": {\n    \"key\": \"dea903e52070ff2ab37db12b7d2f7770\",\n    \"text\": \"Please work through my code review of the uncommitted changes in `{tmp}/t2` (branch `main`). Each comment is pinned to a file and a line range (new-side line numbers; \\\"old\\\" means removed lines), with the code I selected.\\n\\nFor each comment, either:\\n- address it: make the change, then say in one line what you changed; or\\n- reply to it: explain why the code should stay as it is, or ask what you need to know.\\n\\nAnswer per comment, by its number. Change only what the comments ask for.\\n\\nThen look into each failed manual check (F1, F2, ...): find the cause and fix it, or say why the result is expected.\\n\\nThe repository of this review is {tmp}/t2, which need not be your current folder. When you changed code, update the review: `{root}/cli/flow-review show 20260101-5feceb --source`, `{root}/cli/flow-review changes --repo {tmp}/t2 --base c7f07763173c79db9cd3f1b2afb377b5624492e9`, then `{root}/cli/flow-review save <file> --update 20260101-5feceb`.\\n\\nBelow: 1 comment and 1 failed check.\\n\\n---\\n\\n### 1. `a.py` L2 (with removed lines)\\n\\n```python\\n    2 - beta two\\n    2 + BETA TWO two\\n```\\n\\n**Comment:** Why $(touch /tmp/x) upper case?\\n\\n---\\n\\n### Manual checks that failed\\n\\n**F1. It works**\\n- Expected: \\n- What happened: Nothing happened\\n\",\n    \"comments\": 1,\n    \"tests\": 1,\n    \"note\": false\n  }\n}\n",
+  "{\n  \"format\": 1,\n  \"id\": \"20260101-5feceb\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.001Z\",\n  \"diff\": \"630c08791868aa03\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n  },\n  \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n  \"session\": {\n    \"kind\": \"chat\",\n    \"chat\": \"writer-1\"\n  },\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"leftOut\": [\n      {\n        \"file\": \"a.py\",\n        \"side\": \"old\",\n        \"lines\": [\n          4,\n          4\n        ]\n      },\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          4,\n          4\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                2,\n                2\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"It works\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 2,\n      \"removed\": 2,\n      \"rowCount\": 6,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [\n      {\n        \"id\": \"c1\",\n        \"diff\": \"630c08791868aa03\",\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ],\n        \"code\": [\n          [\n            \"-\",\n            2,\n            null,\n            \"beta two\"\n          ],\n          [\n            \"+\",\n            null,\n            2,\n            \"BETA TWO two\"\n          ]\n        ],\n        \"text\": \"Why $(touch /tmp/x) upper case?\",\n        \"created\": \"2026-01-01T00:00:00.002Z\",\n        \"updated\": \"2026-01-01T00:00:00.002Z\"\n      }\n    ],\n    \"tests\": {\n      \"t1\": {\n        \"result\": \"fail\",\n        \"note\": \"Nothing happened\",\n        \"diff\": \"630c08791868aa03\",\n        \"title\": \"It works\",\n        \"updated\": \"2026-01-01T00:00:00.003Z\"\n      }\n    },\n    \"reviewed\": {},\n    \"sends\": [\n      {\n        \"id\": \"s-6b86b273ff34fce1\",\n        \"at\": \"2026-01-01T00:00:00.004Z\",\n        \"outcome\": \"sending\",\n        \"to\": {\n          \"kind\": \"chat\",\n          \"chat\": \"c1\",\n          \"workspace\": \"folder:here\",\n          \"agent\": \"claude\",\n          \"label\": \"Chat c1\"\n        },\n        \"comments\": {\n          \"c1\": \"2026-01-01T00:00:00.002Z\"\n        },\n        \"tests\": {\n          \"t1\": \"2026-01-01T00:00:00.003Z\"\n        },\n        \"numbers\": {\n          \"1\": \"c1\",\n          \"F1\": \"t1\"\n        }\n      }\n    ]\n  }\n}\n",
+  "{\n  \"new\": {\n    \"key\": \"\",\n    \"text\": \"\",\n    \"comments\": 0,\n    \"tests\": 0,\n    \"note\": false\n  },\n  \"all\": {\n    \"key\": \"dea903e52070ff2ab37db12b7d2f7770\",\n    \"text\": \"Please work through my code review of the uncommitted changes in `{tmp}/t2` (branch `main`). Each comment is pinned to a file and a line range (new-side line numbers; \\\"old\\\" means removed lines), with the code I selected.\\n\\nFor each comment, either:\\n- address it: make the change, then say in one line what you changed; or\\n- reply to it: explain why the code should stay as it is, or ask what you need to know.\\n\\nAnswer per comment, by its number. Change only what the comments ask for.\\n\\nThen look into each failed manual check (F1, F2, ...): find the cause and fix it, or say why the result is expected.\\n\\nThe repository of this review is {tmp}/t2, which need not be your current folder. When you changed code, update the review: `{root}/cli/flow-review show 20260101-5feceb --source`, `{root}/cli/flow-review changes --repo {tmp}/t2 --base c7f07763173c79db9cd3f1b2afb377b5624492e9`, then `{root}/cli/flow-review save <file> --update 20260101-5feceb`.\\n\\nBelow: 1 comment and 1 failed check.\\n\\n---\\n\\n### 1. `a.py` L2 (with removed lines)\\n\\n```python\\n    2 - beta two\\n    2 + BETA TWO two\\n```\\n\\n**Comment:** Why $(touch /tmp/x) upper case?\\n\\n---\\n\\n### Manual checks that failed\\n\\n**F1. It works**\\n- Expected: \\n- What happened: Nothing happened\\n\",\n    \"comments\": 1,\n    \"tests\": 1,\n    \"note\": false\n  }\n}\n",
+  "{\n  \"format\": 1,\n  \"id\": \"20260101-5feceb\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.001Z\",\n  \"diff\": \"630c08791868aa03\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n  },\n  \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n  \"session\": {\n    \"kind\": \"chat\",\n    \"chat\": \"writer-1\"\n  },\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"leftOut\": [\n      {\n        \"file\": \"a.py\",\n        \"side\": \"old\",\n        \"lines\": [\n          4,\n          4\n        ]\n      },\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          4,\n          4\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                2,\n                2\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"It works\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 2,\n      \"removed\": 2,\n      \"rowCount\": 6,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [\n      {\n        \"id\": \"c1\",\n        \"diff\": \"630c08791868aa03\",\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ],\n        \"code\": [\n          [\n            \"-\",\n            2,\n            null,\n            \"beta two\"\n          ],\n          [\n            \"+\",\n            null,\n            2,\n            \"BETA TWO two\"\n          ]\n        ],\n        \"text\": \"Why $(touch /tmp/x) upper case?\",\n        \"created\": \"2026-01-01T00:00:00.002Z\",\n        \"updated\": \"2026-01-01T00:00:00.002Z\"\n      }\n    ],\n    \"tests\": {\n      \"t1\": {\n        \"result\": \"fail\",\n        \"note\": \"Nothing happened\",\n        \"diff\": \"630c08791868aa03\",\n        \"title\": \"It works\",\n        \"updated\": \"2026-01-01T00:00:00.003Z\"\n      }\n    },\n    \"reviewed\": {},\n    \"sends\": [\n      {\n        \"id\": \"s-6b86b273ff34fce1\",\n        \"at\": \"2026-01-01T00:00:00.004Z\",\n        \"outcome\": \"delivered\",\n        \"to\": {\n          \"kind\": \"chat\",\n          \"chat\": \"c1\",\n          \"workspace\": \"folder:here\",\n          \"agent\": \"claude\",\n          \"label\": \"Chat c1\"\n        },\n        \"comments\": {\n          \"c1\": \"2026-01-01T00:00:00.002Z\"\n        },\n        \"tests\": {\n          \"t1\": \"2026-01-01T00:00:00.003Z\"\n        },\n        \"numbers\": {\n          \"1\": \"c1\",\n          \"F1\": \"t1\"\n        }\n      }\n    ]\n  }\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"7902699be42c8a8e\",\n  \"notes\": \"e7f6c011776e8db7\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-5feceb\",\n      \"version\": \"6b86b273ff34fce1\",\n      \"archived\": true\n    }\n  ]\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"2c624232cdd22177\",\n  \"notes\": \"e7f6c011776e8db7\",\n  \"reviews\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"7902699be42c8a8e\",\n  \"notes\": \"e7f6c011776e8db7\",\n  \"reviews\": []\n}\n",
+  "saved review 20260101-2c6242: A change\nworkspace {tmp}/t6\nbranch    main\nbase      c7f07763173c (uncommitted changes)\nchanged lines in a flow: 2/4\n\nin no flow (each can be used as a ref):\n  a.py old 4\n  a.py 4\n",
+  "{\n  \"format\": 1,\n  \"id\": \"20260101-2c6242\",\n  \"created\": \"2026-01-01T00:00:00.005Z\",\n  \"updated\": \"2026-01-01T00:00:00.005Z\",\n  \"diff\": \"630c08791868aa03\",\n  \"root\": \"{tmp}/t6\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n  },\n  \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n  \"session\": {\n    \"kind\": \"chat\",\n    \"chat\": \"writer-1\"\n  },\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"leftOut\": [\n      {\n        \"file\": \"a.py\",\n        \"side\": \"old\",\n        \"lines\": [\n          4,\n          4\n        ]\n      },\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          4,\n          4\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                2,\n                2\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"It works\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 2,\n      \"removed\": 2,\n      \"rowCount\": 6,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [],\n    \"tests\": {},\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
+  "{\n  \"format\": 1,\n  \"id\": \"20260101-2c6242\",\n  \"created\": \"2026-01-01T00:00:00.005Z\",\n  \"updated\": \"2026-01-01T00:00:00.005Z\",\n  \"diff\": \"630c08791868aa03\",\n  \"root\": \"{tmp}/t6\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n  },\n  \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n  \"session\": {\n    \"kind\": \"chat\",\n    \"chat\": \"writer-1\"\n  },\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"leftOut\": [\n      {\n        \"file\": \"a.py\",\n        \"side\": \"old\",\n        \"lines\": [\n          4,\n          4\n        ]\n      },\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          4,\n          4\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                2,\n                2\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"It works\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 2,\n      \"removed\": 2,\n      \"rowCount\": 6,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [\n      {\n        \"id\": \"c1\",\n        \"diff\": \"630c08791868aa03\",\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ],\n        \"code\": [\n          [\n            \"-\",\n            2,\n            null,\n            \"beta two\"\n          ],\n          [\n            \"+\",\n            null,\n            2,\n            \"BETA TWO two\"\n          ]\n        ],\n        \"text\": \"Why $(touch /tmp/x) upper case?\",\n        \"created\": \"2026-01-01T00:00:00.006Z\",\n        \"updated\": \"2026-01-01T00:00:00.006Z\"\n      }\n    ],\n    \"tests\": {},\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
+  "{\n  \"new\": {\n    \"key\": \"279d6e5d16257a2ba43dc4954ee37a40\",\n    \"text\": \"Please work through my code review of the uncommitted changes in `{tmp}/t6` (branch `main`). Each comment is pinned to a file and a line range (new-side line numbers; \\\"old\\\" means removed lines), with the code I selected.\\n\\nFor each comment, either:\\n- address it: make the change, then say in one line what you changed; or\\n- reply to it: explain why the code should stay as it is, or ask what you need to know.\\n\\nAnswer per comment, by its number. Change only what the comments ask for.\\n\\nThen look into each failed manual check (F1, F2, ...): find the cause and fix it, or say why the result is expected.\\n\\nThe repository of this review is {tmp}/t6, which need not be your current folder. When you changed code, update the review: `{root}/cli/flow-review show 20260101-2c6242 --source`, `{root}/cli/flow-review changes --repo {tmp}/t6 --base c7f07763173c79db9cd3f1b2afb377b5624492e9`, then `{root}/cli/flow-review save <file> --update 20260101-2c6242`.\\n\\nBelow: 1 comment and 1 failed check.\\n\\n---\\n\\n### 1. `a.py` L2 (with removed lines)\\n\\n```python\\n    2 - beta two\\n    2 + BETA TWO two\\n```\\n\\n**Comment:** Why $(touch /tmp/x) upper case?\\n\\n---\\n\\n### Manual checks that failed\\n\\n**F1. It works**\\n- Expected: \\n- What happened: Nothing happened\\n\",\n    \"comments\": 1,\n    \"tests\": 1,\n    \"note\": false\n  },\n  \"all\": {\n    \"key\": \"279d6e5d16257a2ba43dc4954ee37a40\",\n    \"text\": \"Please work through my code review of the uncommitted changes in `{tmp}/t6` (branch `main`). Each comment is pinned to a file and a line range (new-side line numbers; \\\"old\\\" means removed lines), with the code I selected.\\n\\nFor each comment, either:\\n- address it: make the change, then say in one line what you changed; or\\n- reply to it: explain why the code should stay as it is, or ask what you need to know.\\n\\nAnswer per comment, by its number. Change only what the comments ask for.\\n\\nThen look into each failed manual check (F1, F2, ...): find the cause and fix it, or say why the result is expected.\\n\\nThe repository of this review is {tmp}/t6, which need not be your current folder. When you changed code, update the review: `{root}/cli/flow-review show 20260101-2c6242 --source`, `{root}/cli/flow-review changes --repo {tmp}/t6 --base c7f07763173c79db9cd3f1b2afb377b5624492e9`, then `{root}/cli/flow-review save <file> --update 20260101-2c6242`.\\n\\nBelow: 1 comment and 1 failed check.\\n\\n---\\n\\n### 1. `a.py` L2 (with removed lines)\\n\\n```python\\n    2 - beta two\\n    2 + BETA TWO two\\n```\\n\\n**Comment:** Why $(touch /tmp/x) upper case?\\n\\n---\\n\\n### Manual checks that failed\\n\\n**F1. It works**\\n- Expected: \\n- What happened: Nothing happened\\n\",\n    \"comments\": 1,\n    \"tests\": 1,\n    \"note\": false\n  }\n}\n",
+  "{\n  \"format\": 1,\n  \"id\": \"20260101-2c6242\",\n  \"created\": \"2026-01-01T00:00:00.005Z\",\n  \"updated\": \"2026-01-01T00:00:00.005Z\",\n  \"diff\": \"630c08791868aa03\",\n  \"root\": \"{tmp}/t6\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n  },\n  \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n  \"session\": {\n    \"kind\": \"chat\",\n    \"chat\": \"writer-1\"\n  },\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"leftOut\": [\n      {\n        \"file\": \"a.py\",\n        \"side\": \"old\",\n        \"lines\": [\n          4,\n          4\n        ]\n      },\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          4,\n          4\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                2,\n                2\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"It works\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 2,\n      \"removed\": 2,\n      \"rowCount\": 6,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [\n      {\n        \"id\": \"c1\",\n        \"diff\": \"630c08791868aa03\",\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ],\n        \"code\": [\n          [\n            \"-\",\n            2,\n            null,\n            \"beta two\"\n          ],\n          [\n            \"+\",\n            null,\n            2,\n            \"BETA TWO two\"\n          ]\n        ],\n        \"text\": \"Why $(touch /tmp/x) upper case?\",\n        \"created\": \"2026-01-01T00:00:00.006Z\",\n        \"updated\": \"2026-01-01T00:00:00.006Z\"\n      }\n    ],\n    \"tests\": {\n      \"t1\": {\n        \"result\": \"fail\",\n        \"note\": \"Nothing happened\",\n        \"diff\": \"630c08791868aa03\",\n        \"title\": \"It works\",\n        \"updated\": \"2026-01-01T00:00:00.007Z\"\n      }\n    },\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
+  "{\n  \"database\": \"{tmp}/t5/reviews.db\",\n  \"stamp\": \"4a44dc15364204a8\",\n  \"notes\": \"6b51d431df5d7f14\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-2c6242\",\n      \"version\": \"19581e27de7ced00\",\n      \"archived\": false\n    }\n  ]\n}\n",
+  "{\n  \"format\": 1,\n  \"id\": \"20260101-2c6242\",\n  \"created\": \"2026-01-01T00:00:00.005Z\",\n  \"updated\": \"2026-01-01T00:00:00.005Z\",\n  \"diff\": \"630c08791868aa03\",\n  \"root\": \"{tmp}/t6\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n  },\n  \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n  \"session\": {\n    \"kind\": \"chat\",\n    \"chat\": \"writer-1\"\n  },\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"leftOut\": [\n      {\n        \"file\": \"a.py\",\n        \"side\": \"old\",\n        \"lines\": [\n          4,\n          4\n        ]\n      },\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          4,\n          4\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                2,\n                2\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"It works\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 2,\n      \"removed\": 2,\n      \"rowCount\": 6,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [\n      {\n        \"id\": \"c1\",\n        \"diff\": \"630c08791868aa03\",\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ],\n        \"code\": [\n          [\n            \"-\",\n            2,\n            null,\n            \"beta two\"\n          ],\n          [\n            \"+\",\n            null,\n            2,\n            \"BETA TWO two\"\n          ]\n        ],\n        \"text\": \"Why $(touch /tmp/x) upper case?\",\n        \"created\": \"2026-01-01T00:00:00.006Z\",\n        \"updated\": \"2026-01-01T00:00:00.006Z\"\n      }\n    ],\n    \"tests\": {\n      \"t1\": {\n        \"result\": \"fail\",\n        \"note\": \"Nothing happened\",\n        \"diff\": \"630c08791868aa03\",\n        \"title\": \"It works\",\n        \"updated\": \"2026-01-01T00:00:00.007Z\"\n      }\n    },\n    \"reviewed\": {},\n    \"sends\": [\n      {\n        \"id\": \"s-4e07408562bedb8b\",\n        \"at\": \"2026-01-01T00:00:00.008Z\",\n        \"outcome\": \"sending\",\n        \"to\": {\n          \"kind\": \"terminal\",\n          \"started\": true,\n          \"workspace\": \"folder:here\",\n          \"agent\": \"claude\",\n          \"label\": \"New Claude agent\"\n        },\n        \"comments\": {\n          \"c1\": \"2026-01-01T00:00:00.006Z\"\n        },\n        \"tests\": {\n          \"t1\": \"2026-01-01T00:00:00.007Z\"\n        },\n        \"numbers\": {\n          \"1\": \"c1\",\n          \"F1\": \"t1\"\n        }\n      }\n    ]\n  }\n}\n",
+  "{\n  \"database\": \"{tmp}/t5/reviews.db\",\n  \"stamp\": \"4a44dc15364204a8\",\n  \"notes\": \"3fdba35f04dc8c46\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-2c6242\",\n      \"version\": \"19581e27de7ced00\",\n      \"archived\": false\n    }\n  ]\n}\n",
+  "{\n  \"new\": {\n    \"key\": \"\",\n    \"text\": \"\",\n    \"comments\": 0,\n    \"tests\": 0,\n    \"note\": false\n  },\n  \"all\": {\n    \"key\": \"279d6e5d16257a2ba43dc4954ee37a40\",\n    \"text\": \"Please work through my code review of the uncommitted changes in `{tmp}/t6` (branch `main`). Each comment is pinned to a file and a line range (new-side line numbers; \\\"old\\\" means removed lines), with the code I selected.\\n\\nFor each comment, either:\\n- address it: make the change, then say in one line what you changed; or\\n- reply to it: explain why the code should stay as it is, or ask what you need to know.\\n\\nAnswer per comment, by its number. Change only what the comments ask for.\\n\\nThen look into each failed manual check (F1, F2, ...): find the cause and fix it, or say why the result is expected.\\n\\nThe repository of this review is {tmp}/t6, which need not be your current folder. When you changed code, update the review: `{root}/cli/flow-review show 20260101-2c6242 --source`, `{root}/cli/flow-review changes --repo {tmp}/t6 --base c7f07763173c79db9cd3f1b2afb377b5624492e9`, then `{root}/cli/flow-review save <file> --update 20260101-2c6242`.\\n\\nBelow: 1 comment and 1 failed check.\\n\\n---\\n\\n### 1. `a.py` L2 (with removed lines)\\n\\n```python\\n    2 - beta two\\n    2 + BETA TWO two\\n```\\n\\n**Comment:** Why $(touch /tmp/x) upper case?\\n\\n---\\n\\n### Manual checks that failed\\n\\n**F1. It works**\\n- Expected: \\n- What happened: Nothing happened\\n\",\n    \"comments\": 1,\n    \"tests\": 1,\n    \"note\": false\n  }\n}\n",
+  "{\n  \"format\": 1,\n  \"id\": \"20260101-2c6242\",\n  \"created\": \"2026-01-01T00:00:00.005Z\",\n  \"updated\": \"2026-01-01T00:00:00.005Z\",\n  \"diff\": \"630c08791868aa03\",\n  \"root\": \"{tmp}/t6\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n  },\n  \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n  \"session\": {\n    \"kind\": \"chat\",\n    \"chat\": \"writer-1\"\n  },\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"leftOut\": [\n      {\n        \"file\": \"a.py\",\n        \"side\": \"old\",\n        \"lines\": [\n          4,\n          4\n        ]\n      },\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          4,\n          4\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                2,\n                2\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"It works\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 2,\n      \"removed\": 2,\n      \"rowCount\": 6,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [\n      {\n        \"id\": \"c1\",\n        \"diff\": \"630c08791868aa03\",\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ],\n        \"code\": [\n          [\n            \"-\",\n            2,\n            null,\n            \"beta two\"\n          ],\n          [\n            \"+\",\n            null,\n            2,\n            \"BETA TWO two\"\n          ]\n        ],\n        \"text\": \"Why $(touch /tmp/x) upper case?\",\n        \"created\": \"2026-01-01T00:00:00.006Z\",\n        \"updated\": \"2026-01-01T00:00:00.006Z\"\n      }\n    ],\n    \"tests\": {\n      \"t1\": {\n        \"result\": \"fail\",\n        \"note\": \"Nothing happened\",\n        \"diff\": \"630c08791868aa03\",\n        \"title\": \"It works\",\n        \"updated\": \"2026-01-01T00:00:00.007Z\"\n      }\n    },\n    \"reviewed\": {},\n    \"sends\": [\n      {\n        \"id\": \"s-4e07408562bedb8b\",\n        \"at\": \"2026-01-01T00:00:00.008Z\",\n        \"outcome\": \"pending\",\n        \"to\": {\n          \"kind\": \"terminal\",\n          \"terminal\": \"term-new\",\n          \"workspace\": \"folder:here\",\n          \"agent\": \"claude\",\n          \"label\": \"New Claude agent\",\n          \"started\": true\n        },\n        \"comments\": {\n          \"c1\": \"2026-01-01T00:00:00.006Z\"\n        },\n        \"tests\": {\n          \"t1\": \"2026-01-01T00:00:00.007Z\"\n        },\n        \"numbers\": {\n          \"1\": \"c1\",\n          \"F1\": \"t1\"\n        }\n      }\n    ]\n  }\n}\n",
+  "{\n  \"database\": \"{tmp}/t5/reviews.db\",\n  \"stamp\": \"4a44dc15364204a8\",\n  \"notes\": \"8527a891e2241369\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-2c6242\",\n      \"version\": \"19581e27de7ced00\",\n      \"archived\": false\n    }\n  ]\n}\n",
+  "{\n  \"database\": \"{tmp}/t5/reviews.db\",\n  \"stamp\": \"e629fa6598d73276\",\n  \"notes\": \"8527a891e2241369\",\n  \"reviews\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"ef2d127de37b942b\",\n  \"notes\": \"4b227777d4dd1fc6\",\n  \"reviews\": []\n}\n"
+ ],
+ "tests": {
+  "each of archive, restore and delete changes the stamp and the lists": [
+   {
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "new",
+     "args": []
+    },
+    "got": null,
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.py",
+      "alpha one\nbeta two\ngamma three\ndelta four\n"
+     ]
+    },
+    "got": null,
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "commit",
+     "args": []
+    },
+    "got": "c7f07763173c79db9cd3f1b2afb377b5624492e9",
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.py",
+      "alpha one\nBETA TWO two\ngamma three\nDELTA FOUR four\n"
+     ]
+    },
+    "got": null,
+    "reads": []
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"A change\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"refs\":[{\"file\":\"a.py\",\"lines\":[2,2]}]}]}],\"tests\":[{\"id\":\"t1\",\"title\":\"It works\"}]}",
+     "cwd": "{home}",
+     "env": {
+      "ORCA_AGENT_SESSION_ID": "writer-1"
+     }
+    },
+    "got": {
+     "code": 0,
+     "out": 0,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 1
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 2,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "answer",
+      "20260101-5feceb"
+     ],
+     "given": "{\"do\":\"comment-add\",\"id\":\"c1\",\"diff\":\"630c08791868aa03\",\"file\":\"a.py\",\"rows\":[1,2],\"text\":\"Why $(touch /tmp/x) upper case?\"}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 2
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "answer",
+      "20260101-5feceb"
+     ],
+     "given": "{\"do\":\"test\",\"test\":\"t1\",\"diff\":\"630c08791868aa03\",\"result\":\"fail\",\"note\":\"Nothing happened\"}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 3
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 6,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"A change\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"refs\":[{\"file\":\"a.py\",\"lines\":[2,2]}]}]}]}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 7,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 4
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "list",
+        "--root={tmp}/t2",
+        "--archived",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 8,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "repos",
+        "--repo={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 9,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "requests",
+        "--root={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 10,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-ef2d12",
+        "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 11,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 12,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "archive",
+      "20260101-5feceb"
+     ],
+     "given": "",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 13,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 5
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "list",
+        "--root={tmp}/t2",
+        "--archived",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 14,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "repos",
+        "--repo={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 9,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "requests",
+        "--root={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 10,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-ef2d12",
+        "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 11,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 15,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "restore",
+      "20260101-5feceb"
+     ],
+     "given": "",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 16,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 6
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "list",
+        "--root={tmp}/t2",
+        "--archived",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 8,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "repos",
+        "--repo={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 9,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "requests",
+        "--root={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 10,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-ef2d12",
+        "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 11,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 17,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "user-delete",
+      "20260101-5feceb"
+     ],
+     "given": "",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 1,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 7
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "list",
+        "--root={tmp}/t2",
+        "--archived",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 18,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "repos",
+        "--repo={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 9,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "requests",
+        "--root={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 10,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 20,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "contents": null
+      },
+      {
+       "changes": [
+        [
+         "feedback",
+         "4b227777d4dd1fc6"
+        ],
+        [
+         "reviews",
+         "4a44dc15364204a8"
+        ]
+       ],
+       "reviews": [
+        [
+         "20260101-ef2d12",
+         "{tmp}/t2",
+         "2026-01-01T00:00:00.004Z",
+         "e7f6c011776e8db7",
+         1,
+         0,
+         "{\"format\":1,\"id\":\"20260101-ef2d12\",\"created\":\"2026-01-01T00:00:00.004Z\",\"updated\":\"2026-01-01T00:00:00.004Z\",\"diff\":\"630c08791868aa03\",\"root\":\"{tmp}/t2\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"c7f07763173c79db9cd3f1b2afb377b5624492e9\"},\"head\":\"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\"coverage\":{\"changed\":4,\"inFlows\":2,\"leftOut\":[{\"file\":\"a.py\",\"side\":\"old\",\"lines\":[4,4]},{\"file\":\"a.py\",\"side\":\"new\",\"lines\":[4,4]}]},\"title\":\"A change\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.py\",\"side\":\"new\",\"lines\":[2,2]}]}],\"edges\":[]}],\"tests\":[]}"
+        ]
+       ],
+       "feedback": [
+        [
+         "20260101-ef2d12",
+         "{\"format\":1,\"overall\":\"\",\"overallUpdated\":\"\",\"comments\":[],\"tests\":{},\"reviewed\":{},\"sends\":[]}"
+        ]
+       ],
+       "sends": [],
+       "diffs": [
+        [
+         "20260101-ef2d12",
+         "630c08791868aa03",
+         "[{\"path\":\"a.py\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":2,\"removed\":2,\"rowCount\":6,\"rows\":\"files/00001.json\"}]"
+        ]
+       ],
+       "diff_rows": [
+        [
+         "20260101-ef2d12",
+         "630c08791868aa03",
+         "files/00001.json",
+         156,
+         "78018b8e565250d2310442a5c49c828c4485fcbc54a5589d68255d251d239dbcd29c1c1da5a4d492448592f27cb0b8b61244d44847c9c935c4512124dc1f2e0734c9180895d2137373813a328a52e1669940cd4a49cd011a96965f5a84629a898e928bab0fd03837ffd020a8742c0061c12c8e"
+        ]
+       ],
+       "requests": []
+      }
+     ]
+    ]
+   }
+  ],
+  "a page can change only the reviews of its workspace": [
+   {
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "new",
+     "args": []
+    },
+    "got": null,
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.py",
+      "alpha one\nbeta two\ngamma three\ndelta four\n"
+     ]
+    },
+    "got": null,
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "commit",
+     "args": []
+    },
+    "got": "c7f07763173c79db9cd3f1b2afb377b5624492e9",
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.py",
+      "alpha one\nBETA TWO two\ngamma three\nDELTA FOUR four\n"
+     ]
+    },
+    "got": null,
+    "reads": []
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"A change\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"refs\":[{\"file\":\"a.py\",\"lines\":[2,2]}]}]}],\"tests\":[{\"id\":\"t1\",\"title\":\"It works\"}]}",
+     "cwd": "{home}",
+     "env": {
+      "ORCA_AGENT_SESSION_ID": "writer-1"
+     }
+    },
+    "got": {
+     "code": 0,
+     "out": 0,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 1
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 2,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "answer",
+      "20260101-5feceb"
+     ],
+     "given": "{\"do\":\"comment-add\",\"id\":\"c1\",\"diff\":\"630c08791868aa03\",\"file\":\"a.py\",\"rows\":[1,2],\"text\":\"Why $(touch /tmp/x) upper case?\"}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 2
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "answer",
+      "20260101-5feceb"
+     ],
+     "given": "{\"do\":\"test\",\"test\":\"t1\",\"diff\":\"630c08791868aa03\",\"result\":\"fail\",\"note\":\"Nothing happened\"}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 3
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "repos",
+        "--repo={tmp}/t4",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 10,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 6,
+       "err": 1
+      }
+     ]
+    ]
+   }
+  ],
+  "a restored review is not announced, nor one an agent brings back": [
+   {
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "new",
+     "args": []
+    },
+    "got": null,
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.py",
+      "alpha one\nbeta two\ngamma three\ndelta four\n"
+     ]
+    },
+    "got": null,
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "commit",
+     "args": []
+    },
+    "got": "c7f07763173c79db9cd3f1b2afb377b5624492e9",
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.py",
+      "alpha one\nBETA TWO two\ngamma three\nDELTA FOUR four\n"
+     ]
+    },
+    "got": null,
+    "reads": []
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"A change\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"refs\":[{\"file\":\"a.py\",\"lines\":[2,2]}]}]}],\"tests\":[{\"id\":\"t1\",\"title\":\"It works\"}]}",
+     "cwd": "{home}",
+     "env": {
+      "ORCA_AGENT_SESSION_ID": "writer-1"
+     }
+    },
+    "got": {
+     "code": 0,
+     "out": 0,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 1
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 2,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "answer",
+      "20260101-5feceb"
+     ],
+     "given": "{\"do\":\"comment-add\",\"id\":\"c1\",\"diff\":\"630c08791868aa03\",\"file\":\"a.py\",\"rows\":[1,2],\"text\":\"Why $(touch /tmp/x) upper case?\"}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 2
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "answer",
+      "20260101-5feceb"
+     ],
+     "given": "{\"do\":\"test\",\"test\":\"t1\",\"diff\":\"630c08791868aa03\",\"result\":\"fail\",\"note\":\"Nothing happened\"}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 3
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 6,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "archive",
+      "20260101-5feceb"
+     ],
+     "given": "",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 13,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 4
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 21,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "restore",
+      "20260101-5feceb"
+     ],
+     "given": "",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 16,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 5
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 22,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "archive",
+      "20260101-5feceb"
+     ],
+     "given": "",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 13,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 6
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 23,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2",
+      "--update",
+      "20260101-5feceb"
+     ],
+     "given": "{\"title\":\"A change\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"refs\":[{\"file\":\"a.py\",\"lines\":[2,2]}]}]}]}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 24,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 7
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 25,
+       "err": 1
+      }
+     ]
+    ]
+   }
+  ],
+  "what goes with a review is counted, and an agent at work on it is named": [
+   {
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "new",
+     "args": []
+    },
+    "got": null,
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.py",
+      "alpha one\nbeta two\ngamma three\ndelta four\n"
+     ]
+    },
+    "got": null,
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "commit",
+     "args": []
+    },
+    "got": "c7f07763173c79db9cd3f1b2afb377b5624492e9",
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.py",
+      "alpha one\nBETA TWO two\ngamma three\nDELTA FOUR four\n"
+     ]
+    },
+    "got": null,
+    "reads": []
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"A change\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"refs\":[{\"file\":\"a.py\",\"lines\":[2,2]}]}]}],\"tests\":[{\"id\":\"t1\",\"title\":\"It works\"}]}",
+     "cwd": "{home}",
+     "env": {
+      "ORCA_AGENT_SESSION_ID": "writer-1"
+     }
+    },
+    "got": {
+     "code": 0,
+     "out": 0,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 1
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 2,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "answer",
+      "20260101-5feceb"
+     ],
+     "given": "{\"do\":\"comment-add\",\"id\":\"c1\",\"diff\":\"630c08791868aa03\",\"file\":\"a.py\",\"rows\":[1,2],\"text\":\"Why $(touch /tmp/x) upper case?\"}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 2
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "answer",
+      "20260101-5feceb"
+     ],
+     "given": "{\"do\":\"test\",\"test\":\"t1\",\"diff\":\"630c08791868aa03\",\"result\":\"fail\",\"note\":\"Nothing happened\"}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 3
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 6,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "answer",
+      "20260101-5feceb"
+     ],
+     "given": "{\"do\":\"overall\",\"text\":\"Good\"}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 4
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "send",
+        "20260101-5feceb",
+        "--preview"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 26,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 27,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 27,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 28,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "send",
+      "20260101-5feceb"
+     ],
+     "given": "{\"do\":\"start\",\"send\":\"s-6b86b273ff34fce1\",\"scope\":\"new\",\"key\":\"5ae3926e13de37ae6312acc097745a06\",\"to\":{\"kind\":\"chat\",\"chat\":\"c1\",\"workspace\":\"folder:here\",\"agent\":\"claude\",\"label\":\"Chat c1\"}}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 5
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "send",
+        "20260101-5feceb",
+        "--preview"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 26,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 29,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 29,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 30,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "send",
+      "20260101-5feceb"
+     ],
+     "given": "{\"do\":\"finish\",\"send\":\"s-6b86b273ff34fce1\",\"outcome\":\"delivered\",\"to\":{\"kind\":\"chat\",\"chat\":\"c1\",\"workspace\":\"folder:here\",\"agent\":\"claude\",\"label\":\"Chat c1\"}}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 6
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 31,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 32,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 33,
+       "err": 1
+      }
+     ]
+    ]
+   }
+  ],
+  "a deleted review is followed no more, also after a restart, and an archived one is": [
+   {
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "new",
+     "args": []
+    },
+    "got": null,
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.py",
+      "alpha one\nbeta two\ngamma three\ndelta four\n"
+     ]
+    },
+    "got": null,
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "commit",
+     "args": []
+    },
+    "got": "c7f07763173c79db9cd3f1b2afb377b5624492e9",
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.py",
+      "alpha one\nBETA TWO two\ngamma three\nDELTA FOUR four\n"
+     ]
+    },
+    "got": null,
+    "reads": []
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"A change\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"refs\":[{\"file\":\"a.py\",\"lines\":[2,2]}]}]}],\"tests\":[{\"id\":\"t1\",\"title\":\"It works\"}]}",
+     "cwd": "{home}",
+     "env": {
+      "ORCA_AGENT_SESSION_ID": "writer-1"
+     }
+    },
+    "got": {
+     "code": 0,
+     "out": 0,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 1
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 2,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "answer",
+      "20260101-5feceb"
+     ],
+     "given": "{\"do\":\"comment-add\",\"id\":\"c1\",\"diff\":\"630c08791868aa03\",\"file\":\"a.py\",\"rows\":[1,2],\"text\":\"Why $(touch /tmp/x) upper case?\"}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 2
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "answer",
+      "20260101-5feceb"
+     ],
+     "given": "{\"do\":\"test\",\"test\":\"t1\",\"diff\":\"630c08791868aa03\",\"result\":\"fail\",\"note\":\"Nothing happened\"}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 3
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "send",
+        "20260101-5feceb",
+        "--preview"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 34,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 6,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "send",
+      "20260101-5feceb"
+     ],
+     "given": "{\"do\":\"start\",\"send\":\"s-6b86b273ff34fce1\",\"scope\":\"new\",\"key\":\"dea903e52070ff2ab37db12b7d2f7770\",\"to\":{\"kind\":\"chat\",\"chat\":\"c1\",\"workspace\":\"folder:here\",\"agent\":\"claude\",\"label\":\"Chat c1\"}}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 4
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "send",
+        "20260101-5feceb",
+        "--preview"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 34,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 35,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 35,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 28,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "send",
+      "20260101-5feceb"
+     ],
+     "given": "{\"do\":\"finish\",\"send\":\"s-6b86b273ff34fce1\",\"outcome\":\"delivered\",\"to\":{\"kind\":\"chat\",\"chat\":\"c1\",\"workspace\":\"folder:here\",\"agent\":\"claude\",\"label\":\"Chat c1\"}}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 5
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "send",
+        "20260101-5feceb",
+        "--preview"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 36,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 37,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 37,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 30,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "archive",
+      "20260101-5feceb"
+     ],
+     "given": "",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 13,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 6
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "send",
+        "20260101-5feceb",
+        "--preview"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 36,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 37,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 37,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 38,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "user-delete",
+      "20260101-5feceb"
+     ],
+     "given": "",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 1,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 7
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 39,
+       "err": 1
+      }
+     ]
+    ]
+   }
+  ],
+  "a look or an event under way as a review is deleted announces nothing": [
+   {
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "new",
+     "args": []
+    },
+    "got": null,
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.py",
+      "alpha one\nbeta two\ngamma three\ndelta four\n"
+     ]
+    },
+    "got": null,
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "commit",
+     "args": []
+    },
+    "got": "c7f07763173c79db9cd3f1b2afb377b5624492e9",
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.py",
+      "alpha one\nBETA TWO two\ngamma three\nDELTA FOUR four\n"
+     ]
+    },
+    "got": null,
+    "reads": []
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"A change\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"refs\":[{\"file\":\"a.py\",\"lines\":[2,2]}]}]}],\"tests\":[{\"id\":\"t1\",\"title\":\"It works\"}]}",
+     "cwd": "{home}",
+     "env": {
+      "ORCA_AGENT_SESSION_ID": "writer-1"
+     }
+    },
+    "got": {
+     "code": 0,
+     "out": 0,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 1
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 2,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "answer",
+      "20260101-5feceb"
+     ],
+     "given": "{\"do\":\"comment-add\",\"id\":\"c1\",\"diff\":\"630c08791868aa03\",\"file\":\"a.py\",\"rows\":[1,2],\"text\":\"Why $(touch /tmp/x) upper case?\"}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 2
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "answer",
+      "20260101-5feceb"
+     ],
+     "given": "{\"do\":\"test\",\"test\":\"t1\",\"diff\":\"630c08791868aa03\",\"result\":\"fail\",\"note\":\"Nothing happened\"}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 3
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "send",
+        "20260101-5feceb",
+        "--preview"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 34,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 6,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "send",
+      "20260101-5feceb"
+     ],
+     "given": "{\"do\":\"start\",\"send\":\"s-6b86b273ff34fce1\",\"scope\":\"new\",\"key\":\"dea903e52070ff2ab37db12b7d2f7770\",\"to\":{\"kind\":\"chat\",\"chat\":\"c1\",\"workspace\":\"folder:here\",\"agent\":\"claude\",\"label\":\"Chat c1\"}}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 4
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "send",
+        "20260101-5feceb",
+        "--preview"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 34,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 35,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 35,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 28,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "send",
+      "20260101-5feceb"
+     ],
+     "given": "{\"do\":\"finish\",\"send\":\"s-6b86b273ff34fce1\",\"outcome\":\"delivered\",\"to\":{\"kind\":\"chat\",\"chat\":\"c1\",\"workspace\":\"folder:here\",\"agent\":\"claude\",\"label\":\"Chat c1\"}}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 5
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "send",
+        "20260101-5feceb",
+        "--preview"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 36,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 37,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 37,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 30,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "user-delete",
+      "20260101-5feceb"
+     ],
+     "given": "",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 1,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 6
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "send",
+        "20260101-5feceb",
+        "--preview"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 40,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t6",
+     "do": "new",
+     "args": []
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "send",
+        "20260101-5feceb",
+        "--preview"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 40,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t6",
+     "do": "write",
+     "args": [
+      "a.py",
+      "alpha one\nbeta two\ngamma three\ndelta four\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "send",
+        "20260101-5feceb",
+        "--preview"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 40,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t6",
+     "do": "commit",
+     "args": []
+    },
+    "got": "c7f07763173c79db9cd3f1b2afb377b5624492e9",
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "send",
+        "20260101-5feceb",
+        "--preview"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 40,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t6",
+     "do": "write",
+     "args": [
+      "a.py",
+      "alpha one\nBETA TWO two\ngamma three\nDELTA FOUR four\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "send",
+        "20260101-5feceb",
+        "--preview"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 40,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t5",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t6"
+     ],
+     "given": "{\"title\":\"A change\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"refs\":[{\"file\":\"a.py\",\"lines\":[2,2]}]}]}],\"tests\":[{\"id\":\"t1\",\"title\":\"It works\"}]}",
+     "cwd": "{home}",
+     "env": {
+      "ORCA_AGENT_SESSION_ID": "writer-1"
+     }
+    },
+    "got": {
+     "code": 0,
+     "out": 41,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t5": 1
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "send",
+        "20260101-5feceb",
+        "--preview"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 40,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t5",
+       "args": [
+        "show",
+        "20260101-2c6242",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 42,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t5",
+     "args": [
+      "answer",
+      "20260101-2c6242"
+     ],
+     "given": "{\"do\":\"comment-add\",\"id\":\"c1\",\"diff\":\"630c08791868aa03\",\"file\":\"a.py\",\"rows\":[1,2],\"text\":\"Why $(touch /tmp/x) upper case?\"}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t5": 2
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "send",
+        "20260101-5feceb",
+        "--preview"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 40,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t5",
+       "args": [
+        "show",
+        "20260101-2c6242",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 43,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t5",
+     "args": [
+      "answer",
+      "20260101-2c6242"
+     ],
+     "given": "{\"do\":\"test\",\"test\":\"t1\",\"diff\":\"630c08791868aa03\",\"result\":\"fail\",\"note\":\"Nothing happened\"}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t5": 3
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "send",
+        "20260101-5feceb",
+        "--preview"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 40,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t5",
+       "args": [
+        "send",
+        "20260101-2c6242",
+        "--preview"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 44,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t5",
+       "args": [
+        "show",
+        "20260101-2c6242",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 45,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t5",
+       "args": [
+        "show",
+        "20260101-2c6242",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 45,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t5",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 46,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t5",
+     "args": [
+      "send",
+      "20260101-2c6242"
+     ],
+     "given": "{\"do\":\"start\",\"send\":\"s-4e07408562bedb8b\",\"scope\":\"new\",\"key\":\"279d6e5d16257a2ba43dc4954ee37a40\",\"to\":{\"kind\":\"terminal\",\"started\":true,\"workspace\":\"folder:here\",\"agent\":\"claude\",\"label\":\"New Claude agent\"}}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t5": 4
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "send",
+        "20260101-5feceb",
+        "--preview"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 40,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t5",
+       "args": [
+        "send",
+        "20260101-2c6242",
+        "--preview"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 44,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t5",
+       "args": [
+        "show",
+        "20260101-2c6242",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 47,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t5",
+       "args": [
+        "show",
+        "20260101-2c6242",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 47,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t5",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 48,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t5",
+     "args": [
+      "send",
+      "20260101-2c6242"
+     ],
+     "given": "{\"do\":\"finish\",\"send\":\"s-4e07408562bedb8b\",\"outcome\":\"pending\",\"to\":{\"kind\":\"terminal\",\"terminal\":\"term-new\",\"workspace\":\"folder:here\",\"agent\":\"claude\",\"label\":\"New Claude agent\",\"started\":true}}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t5": 5
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "send",
+        "20260101-5feceb",
+        "--preview"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 1,
+       "out": 1,
+       "err": 19
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 40,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t5",
+       "args": [
+        "send",
+        "20260101-2c6242",
+        "--preview"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 49,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t5",
+       "args": [
+        "show",
+        "20260101-2c6242",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 50,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t5",
+       "args": [
+        "show",
+        "20260101-2c6242",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 50,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t5",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 51,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t5",
+     "args": [
+      "user-delete",
+      "20260101-2c6242"
+     ],
+     "given": "",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 1,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t5": 6
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t5",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 52,
+       "err": 1
+      }
+     ]
+    ]
+   }
+  ],
+  "the worker shows a deleted review nowhere, whatever a page says": [
+   {
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "new",
+     "args": []
+    },
+    "got": null,
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.py",
+      "alpha one\nbeta two\ngamma three\ndelta four\n"
+     ]
+    },
+    "got": null,
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "commit",
+     "args": []
+    },
+    "got": "c7f07763173c79db9cd3f1b2afb377b5624492e9",
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.py",
+      "alpha one\nBETA TWO two\ngamma three\nDELTA FOUR four\n"
+     ]
+    },
+    "got": null,
+    "reads": []
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"A change\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"refs\":[{\"file\":\"a.py\",\"lines\":[2,2]}]}]}],\"tests\":[{\"id\":\"t1\",\"title\":\"It works\"}]}",
+     "cwd": "{home}",
+     "env": {
+      "ORCA_AGENT_SESSION_ID": "writer-1"
+     }
+    },
+    "got": {
+     "code": 0,
+     "out": 0,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 1
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 2,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "answer",
+      "20260101-5feceb"
+     ],
+     "given": "{\"do\":\"comment-add\",\"id\":\"c1\",\"diff\":\"630c08791868aa03\",\"file\":\"a.py\",\"rows\":[1,2],\"text\":\"Why $(touch /tmp/x) upper case?\"}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 2
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "answer",
+      "20260101-5feceb"
+     ],
+     "given": "{\"do\":\"test\",\"test\":\"t1\",\"diff\":\"630c08791868aa03\",\"result\":\"fail\",\"note\":\"Nothing happened\"}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 3
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 6,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "user-delete",
+      "20260101-5feceb"
+     ],
+     "given": "",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 1,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 4
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 53,
+       "err": 1
+      }
+     ]
+    ]
+   }
+  ]
+ }
+}

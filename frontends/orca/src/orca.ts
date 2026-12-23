@@ -1,14 +1,11 @@
 // Orca's command-line tool, for what the host API does not do: opening a file at a line, showing the
 // sidebar panel, and reaching the chats, which the host API neither lists nor prompts. Always an
 // argument array, never a shell.
-import { execFile } from 'node:child_process'
 import { accessSync, constants, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
-import { promisify } from 'node:util'
 import { orcaEnv } from './env'
-
-const run = promisify(execFile)
+import { PROGRAMS } from './run'
 
 const SCREEN_READERS = ['/usr/bin/orca', '/bin/orca']
 function executable(p: string): boolean {
@@ -83,7 +80,8 @@ export async function runOrca(
   cwd?: string,
 ): Promise<string> {
   try {
-    return (await run(bin, args, { cwd, env: orcaEnv(), timeout, maxBuffer: 16 << 20 })).stdout
+    const options = { cwd, env: orcaEnv(), timeout, maxBuffer: 16 << 20 }
+    return (await PROGRAMS.run(bin, args, options)).stdout
   } catch (raw) {
     const e = raw as Error & {
       stderr?: string

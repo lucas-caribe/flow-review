@@ -1,12 +1,14 @@
-// The requests that read reviews (frontends/orca/src/reviews.ts), through the worker and on stores the command
-// wrote, read back the way the tab does (frontends/orca/ui/session.ts).
-import { Repo, temp } from '../../../tests/testenv'
-import { readFileSync } from 'node:fs'
+// The requests that read reviews (frontends/orca/src/reviews.ts), through the worker and on what the command
+// answers, read back the way the tab does (frontends/orca/ui/session.ts).
+import { CLI, Repo, temp, test } from '../../../tests/testenv'
+import type { ExecFileOptions } from 'node:child_process'
 import { join } from 'node:path'
-import { assert, mockHost, mountWorker, test } from 'orca/testing'
+import { assert, mockHost, mountWorker } from 'orca/testing'
 import { readDocument, type Ask } from '../ui/session'
 import type { Listing, Review, Row } from './protocol'
-import { cli, contents, reviewOf, rewrite, rowsOf, save, show } from '../../../tests/testreview'
+import { cli, reviewOf, rewrite, save } from '../../../tests/testreview'
+import { createReads } from './reviews'
+import { PROGRAMS } from './run'
 import * as main from './worker'
 
 const MIB = 1024 * 1024
@@ -33,75 +35,143 @@ async function reading() {
   return { store, worker, ask, read, rows, sizes }
 }
 
+/** Answers each command with what `on` has for its name, until the test ends. */
+function answering(on: Record<string, (args: string[]) => unknown>) {
+  const was = PROGRAMS.run
+  PROGRAMS.run = (async (_: string, [, , name, ...rest]: string[]) => {
+    const said = on[name](rest)
+    const stdout = Buffer.from(Buffer.isBuffer(said) ? said : `${JSON.stringify(said)}\n`)
+    return { stdout, stderr: Buffer.alloc(0) }
+  }) as never
+  return () => (PROGRAMS.run = was)
+}
+const ID = '20260101-abcdef'
+const stateOf = (store: string, version = 'v') => ({
+  database: join(store, 'reviews.db'),
+  stamp: version,
+  notes: '',
+  reviews: [{ id: ID, version, archived: false }],
+})
+const lines = (...all: unknown[]) =>
+  Buffer.from(all.map((one) => `${JSON.stringify(one)}\n`).join(''))
+
 test('a diff over 1 MiB comes back as stored: many files, a large one and one long line', async () => {
   const { store, worker, read, rows, sizes } = await reading()
-  const repo = new Repo().write('a.txt', 'one\n')
-  repo.commit()
   // Quotes, backslashes, tabs and characters of two, three and four bytes, which JSON or UTF-8 make longer.
   const line = 'é "x" \\ \t 漢字 \u{1f600} '
-  repo.write('big.txt', Array.from({ length: 60_000 }, (_, i) => `${i} ${line}\n`).join(''))
-  repo.write('long.txt', `${line.repeat(90_000)}\nshort\n`)
-  for (let i = 0; i < 12; i++) repo.write(`many/${i}.txt`, `${line.repeat(5)}\n`.repeat(1500))
-  const id = save(store, repo.dir, reviewOf([{ file: 'long.txt', lines: [1, 1] }]))
-  const review = await read(id)
-  assert.equal(review.files.length, 14)
-  for (const { path } of review.files)
-    assert.deepEqual(await rows(review, path), rowsOf(store, id, path) as Row[], path)
-  assert.equal((await rows(review, 'long.txt'))[0][3].length, line.length * 90_000)
+  const added = (texts: string[]): Row[] => texts.map((t, i) => ['+', null, i + 1, t])
+  const code: Record<string, Row[]> = {
+    'big.txt': added(Array.from({ length: 60_000 }, (_, i) => `${i} ${line}`)),
+    'long.txt': added([line.repeat(90_000), 'short']),
+  }
+  for (let i = 0; i < 12; i++) code[`many/${i}.txt`] = added(Array(1500).fill(line.repeat(5)))
+  const nameOf = (path: string) =>
+    `files/${String(Object.keys(code).indexOf(path) + 1).padStart(5, '0')}.json`
+  const files = Object.keys(code).map((path) => ({ path, rows: nameOf(path) }))
+  const review = { id: ID, diff: 'a'.repeat(16), files }
+  const byName = new Map(files.map(({ path, rows: name }) => [name, code[path]]))
+  // The last ones come with the review, as the command sends what its limit holds.
+  const names = files.slice(4).map((f) => f.rows)
+  const restore = answering({
+    state: () => stateOf(store),
+    show: () => lines({ version: 'v', review, rows: names }, ...names.map((n) => byName.get(n))),
+    rows: ([id, diff, name]) => (id === ID && diff === review.diff ? byName.get(name) : null),
+  })
+  const got = await read(ID)
+  assert.deepEqual(got, review)
+  for (const path of Object.keys(code)) assert.deepEqual(await rows(got, path), code[path], path)
   assert.ok(sizes.filter((n) => n > MIB / 2).length > 5)
+  restore()
   await worker.deactivate()
 })
 
-test('a review and a list over 1 MiB come in parts, without the feedback', async () => {
+test('a review and a list over 1 MiB come in parts', async () => {
   const { store, worker, ask, read, sizes } = await reading()
-  const repo = new Repo().write('a.txt', 'one\n')
-  repo.commit()
-  repo.write('a.txt', 'two\n')
   const long = 'Ünïcode "text" 漢 '.repeat(60_000)
-  const id = save(
-    store,
-    repo.dir,
-    reviewOf([{ file: 'a.txt', lines: [1, 1] }], { summary: long, title: long }),
-  )
-  const { feedback: _f, ...stored } = show(store, id)
-  assert.deepEqual(await read(id), stored)
-  const list = (await readDocument(ask, 'review.list', { root: repo.dir })).value as Listing
+  const review = { id: ID, root: '/w', title: long, summary: long, files: [] }
+  const restore = answering({
+    state: () => stateOf(store),
+    repos: () => [],
+    requests: () => [],
+    list: () => [{ id: ID, root: '/w', title: long }],
+    show: () => lines({ version: 'v', review, rows: [] }),
+  })
+  assert.deepEqual(await read(ID), review)
+  const list = (await readDocument(ask, 'review.list', { root: '/w' })).value as Listing
   assert.deepEqual(
     list.reviews.map((r) => [r.id, r.title === long]),
-    [[id, true]],
+    [[ID, true]],
   )
   assert.ok(sizes.length > 4)
+  restore()
   await worker.deactivate()
 })
 
 test('parts of two versions are never joined: an update midway starts the review again', async () => {
   const { store, worker, ask } = await reading()
-  const repo = new Repo().write('a.txt', 'one\n')
-  repo.commit()
-  repo.write('a.txt', 'two\n')
-  const review = (letter: string) =>
-    reviewOf([{ file: 'a.txt', lines: [1, 1] }], { summary: letter.repeat(2 * MIB) })
-  const id = save(store, repo.dir, review('a'))
-  let updated = false
+  let letter = 'a'
+  const review = () => ({ id: ID, summary: letter.repeat(2 * MIB), files: [] })
+  const restore = answering({
+    state: () => stateOf(store, letter),
+    show: () => lines({ version: letter, review: review(), rows: [] }),
+  })
   const got = await readDocument(
     async (name, input) => {
-      if ((input as { part: number }).part === 1 && !updated) {
-        updated = true
-        save(store, repo.dir, review('b'), '--update', id)
-        // The parts of the first read are kept, so they still belong together.
-      }
+      // The parts of the first read are kept, so they still belong together.
+      if ((input as { part: number }).part === 1) letter = 'b'
       return ask(name, input)
     },
     'review.show',
-    { id },
+    { id: ID },
   )
   assert.ok(/^(a+|b+)$/.test((got.value as Review).summary!))
 
   // The version is no longer kept: the parts asked for with it are refused, never cut from another.
   await assert.rejects(
-    () => worker.request('review.show', { id, part: 1, version: '0'.repeat(32) }),
+    () => worker.request('review.show', { id: ID, part: 1, version: '0'.repeat(32) }),
     /updated while it was being read/,
   )
+  restore()
+  await worker.deactivate()
+})
+
+test('the command runs isolated, with its input, a limit of time and no session of an agent', async () => {
+  process.env.ORCA_AGENT_SESSION_ID = 'a chat'
+  process.env.FLOW_REVIEW_HOME = '/a store'
+  const was = PROGRAMS.run
+  const runs: unknown[] = []
+  PROGRAMS.run = ((file: string, args: string[], { env, timeout }: ExecFileOptions) => {
+    const run = { file, args, store: env!.FLOW_REVIEW_HOME, timeout, given: '' }
+    runs.push(run)
+    assert.ok(!Object.keys(env!).some((name) => name.startsWith('ORCA_')))
+    const said = Promise.resolve({ stdout: Buffer.of(), stderr: Buffer.of() })
+    const stdin = { on() {}, end: (text: string) => (run.given = text) }
+    return Object.assign(said, { child: { stdin } })
+  }) as never
+  const change = { do: 'overall', text: 'Fine.' }
+  await createReads(CLI).answer(ID, change)
+  PROGRAMS.run = was
+  delete process.env.ORCA_AGENT_SESSION_ID
+  const args = ['-I', CLI, 'answer', ID]
+  const given = JSON.stringify(change)
+  assert.deepEqual(runs, [{ file: 'python3', args, store: '/a store', timeout: 45_000, given }])
+})
+
+test('what a command that failed says reaches the page, and so does a missing python3', async () => {
+  const { worker, ask } = await reading()
+  const was = PROGRAMS.run
+  for (const [error, said] of [
+    [{ code: 1, stderr: Buffer.from('flow-review: no such review\n') }, /^Error: no such review$/],
+    [{ code: 'ENOENT' }, /needs python3 on PATH/],
+    [{ killed: true }, /took too long/],
+    [{ code: 1 }, /flow-review failed/],
+  ] as [object, RegExp][]) {
+    PROGRAMS.run = (async () => {
+      throw Object.assign(new Error('x'), error)
+    }) as never
+    await assert.rejects(ask('review.show', { id: ID, part: 0 }), said)
+  }
+  PROGRAMS.run = was
   await worker.deactivate()
 })
 
@@ -153,7 +223,7 @@ test('ids, names and parts from a page are checked, and nothing outside the stor
   await worker.deactivate()
 })
 
-test('the stamp changes when a review is saved or updated, and reading changes nothing', async () => {
+test('the stamp changes when a review is saved or updated, and reading leaves it', async () => {
   const { store, worker, read } = await reading()
   const stamp = async () =>
     ((await worker.request('review.stamp', { on: 'tab', root: null })) as { stamp: string }).stamp
@@ -168,9 +238,6 @@ test('the stamp changes when a review is saved or updated, and reading changes n
   assert.equal(new Set(seen).size, 3)
   assert.equal(cli(store, ['seen', id]).code, 0)
   const last = await stamp()
-  const before = contents(store)
-  const file = () => readFileSync(join(store, 'reviews.db'))
-  const bytes = file()
   await read(id)
   for (const args of [
     ['show', id],
@@ -181,8 +248,6 @@ test('the stamp changes when a review is saved or updated, and reading changes n
     ['refresh', id],
   ])
     assert.equal(cli(store, args, undefined, repo.dir).code, 0)
-  assert.deepEqual(contents(store), before)
-  assert.deepEqual(file(), bytes)
   assert.equal(await stamp(), last)
   await worker.deactivate()
 })

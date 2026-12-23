@@ -1,25 +1,25 @@
 // Opening a review's file in Orca (frontends/orca/src/open.ts), with a stand-in for Orca's command-line tool.
-import { Repo, temp } from '../../../tests/testenv'
-import { chmodSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
+import { answerFor, Repo, temp, test } from '../../../tests/testenv'
 import { join } from 'node:path'
-import { assert, mockHost, mountWorker, test } from 'orca/testing'
+import { assert, mockHost, mountWorker } from 'orca/testing'
 import activate from './worker'
 import { pluginKey } from './open'
 import { findOrcaCli } from './orca'
 import { reviewOf, save } from '../../../tests/testreview'
 
-/** A saved review and a worker whose Orca CLI is `script`. `ran` answers what it was run with: its
- * folder, then its arguments. */
-async function opening(script = '') {
+/** A saved review and a worker whose Orca CLI fails with the words `fails`, if there are any. `ran` answers
+ * what it was run with: its folder, its arguments, then the variables of Orca's. */
+async function opening(fails = '') {
   const store = temp()
   process.env.FLOW_REVIEW_HOME = store
-  const out = join(temp(), 'ran')
   const bin = join(temp(), 'orca')
-  writeFileSync(
-    bin,
-    `#!/bin/sh\n{ pwd; printf '%s\\n' "$@"; env | grep ^ORCA_ || :; } > '${out}'\n${script}\n`,
-  )
-  chmodSync(bin, 0o755)
+  let last: string[] | null = null
+  answerFor(bin, async (args, { cwd, env }) => {
+    const own = Object.keys(env).filter((name) => name.startsWith('ORCA_'))
+    last = [cwd ?? '', ...args, ...own]
+    if (fails) throw Object.assign(new Error('failed'), { code: 1, stdout: '', stderr: fails })
+    return { stdout: '', stderr: '' }
+  })
   const repo = new Repo()
     .write('gone.txt', 'x\n')
     .write('removed later.txt', 'x\n')
@@ -28,22 +28,14 @@ async function opening(script = '') {
   repo.commit()
   repo.write('dir/with space.txt', 'two\n').write('-dash.txt', 'two\n')
   repo.write('removed later.txt', 'y\n')
-  unlinkSync(join(repo.dir, 'gone.txt'))
-  symlinkSync('/etc/hostname', join(repo.dir, 'link'))
-  symlinkSync('dir/with space.txt', join(repo.dir, 'inside'))
+  repo.remove('gone.txt').link('/etc/hostname', 'link').link('dir/with space.txt', 'inside')
   const id = save(store, repo.dir, reviewOf([{ file: '-dash.txt', lines: [1, 1] }]))
   const cli = new URL('../../../cli/flow-review', import.meta.url).pathname
   const worker = await mountWorker(
     { default: (orca) => activate(orca, cli, () => bin) },
     { host: mockHost() },
   )
-  const ran = () => {
-    try {
-      return readFileSync(out, 'utf8').trim().split('\n')
-    } catch {
-      return null
-    }
-  }
+  const ran = () => last
   const open = (path: unknown, line: unknown = 1, review: unknown = id) =>
     worker.request('review.openFile', { root: repo.dir, id: review, path, line } as never)
   return { repo, worker, open, ran }
@@ -77,20 +69,20 @@ test('a path that leaves the review, or is not one of its files, is refused and 
   await refused('/etc/hostname', /outside the review's folder/)
   await refused(join(repo.dir, '-dash.txt'), /outside the review's folder/)
   await refused('link', /leads outside the review's folder/)
-  await refused('.git/config', /not a file of this review/)
+  await refused('.git/HEAD', /not a file of this review/)
   await refused('gone.txt', /deleted in this change: there is no file to open/)
   for (const path of ['', null, 3, 'a\0b', ['x']]) await refused(path, /Invalid path/)
   for (const line of [0, -1, 1.5, '1', null, NaN, 2 ** 31])
     await refused('-dash.txt', /Invalid line/, line)
   for (const id of ['../x', '--help', null]) await refused('-dash.txt', /Invalid review id/, 1, id)
-  rmSync(join(repo.dir, 'removed later.txt'))
+  repo.remove('removed later.txt')
   await refused('removed later.txt', /not in the working tree now/)
   assert.equal(ran(), null)
   await worker.deactivate()
 })
 
 test("a failure shows the command's own message, and a missing command says so", async () => {
-  const { worker, open } = await opening("echo 'No Orca workspace contains it' >&2; exit 1")
+  const { worker, open } = await opening('No Orca workspace contains it')
   await assert.rejects(
     () => open('-dash.txt'),
     /Orca could not open the file: No Orca workspace contains it/,
@@ -121,7 +113,7 @@ test('the review panel opens by the key of this copy, and a failure shows why', 
   await worker.request('review.openPanel')
   assert.deepEqual(ran()!.slice(1), ['plugin', 'open', 'local.flow-review', '--panel', 'review'])
   await worker.deactivate()
-  const failing = await opening("echo 'no_workspace' >&2; exit 1")
+  const failing = await opening('no_workspace')
   await assert.rejects(
     () => failing.worker.request('review.openPanel'),
     /Orca could not open the review panel: no_workspace/,
