@@ -24,6 +24,8 @@ BUILDING = ".new-"
 WRITING = ".tmp-"
 # In a review's folder until a page has shown the review.
 UNSEEN = "unseen"
+# In a review's folder while the review is archived.
+ARCHIVED = "archived"
 
 
 def store():
@@ -43,7 +45,9 @@ def review_folder(review_id):
     """The review's folder. The id is checked first, so it cannot name a folder elsewhere."""
     folder = os.path.join(reviews_folder(), review_id)
     if not REVIEW_ID.fullmatch(review_id) or not os.path.isdir(folder):
-        raise Refused(f'no review "{review_id}" in {store()} (flow-review list --all shows them)')
+        raise Refused(
+            f'no review "{review_id}" in {store()} (flow-review list --all --archived shows them)'
+        )
     return folder
 
 
@@ -341,6 +345,53 @@ def mark_seen(review_id):
     with lock():
         with contextlib.suppress(FileNotFoundError):
             os.unlink(os.path.join(review_folder(review_id), UNSEEN))
+
+
+def is_archived(review_id):
+    return os.path.lexists(os.path.join(reviews_folder(), review_id, ARCHIVED))
+
+
+def set_archived(review_id, archived):
+    """Puts a review in the archive, or takes it out. Answers whether that changed anything."""
+    review_folder(review_id)
+    with lock():
+        folder = review_folder(review_id)
+        if is_archived(review_id) == archived:
+            return False
+        if archived:
+            write_text(os.path.join(folder, ARCHIVED), "")
+        else:
+            os.unlink(os.path.join(folder, ARCHIVED))
+            sync_folder(folder)
+    return True
+
+
+def bring_back(folder):
+    """An agent updated the review in `folder`: an archived one leaves the archive, as new. Runs under
+    the store's lock."""
+    if os.path.lexists(os.path.join(folder, ARCHIVED)):
+        write_text(os.path.join(folder, UNSEEN), "")
+        os.unlink(os.path.join(folder, ARCHIVED))
+        sync_folder(folder)
+
+
+def delete(review_id):
+    """Removes a review for good. One rename takes it out of sight, under a name that `clean` removes
+    should this be cut short. A symlink in place of `reviews` or of the review is refused, and one
+    inside the review is removed, never followed."""
+    reviews = reviews_folder()
+    folder = os.path.join(reviews, review_id)
+    review_folder(review_id)
+    with lock():
+        review_folder(review_id)
+        for path in (reviews, folder):
+            if os.path.islink(path):
+                raise Refused(f"{path} is a symlink; nothing was deleted")
+        clean(reviews)
+        leftover = os.path.join(reviews, f"{BUILDING}{review_id}-{secrets.token_hex(3)}")
+        os.rename(folder, leftover)
+        sync_folder(reviews)
+        shutil.rmtree(leftover, ignore_errors=True)
 
 
 def read_review(review_id):

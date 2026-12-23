@@ -134,7 +134,8 @@ def measured(now, files, flows):
 
 def update(review_id, review, files):
     """Replaces what the agent wrote in a review, and its diff. The reviewer's comments and marks are
-    placed in the new one. A feedback.json that cannot be read is left as it is."""
+    placed in the new one. A feedback.json that cannot be read is left as it is. An archived review
+    comes back to the list."""
     commit = review["base"]["commit"]
 
     def prepare():
@@ -160,7 +161,9 @@ def update(review_id, review, files):
             kept = ("format", "id", "created", "session")
             head = {k: before[k] for k in kept if k in before}
             after = {**head, "updated": before["updated"], "diff": packed[0], **review}
-            return storage.replace(folder, before, after, packed, present, moved, always=True)[0]
+            stored = storage.replace(folder, before, after, packed, present, moved, always=True)[0]
+            storage.bring_back(folder)
+            return stored
 
         return work
 

@@ -566,6 +566,12 @@ kbd {
   font-size: 12px;
 }
 
+.gone-name {
+  color: var(--fg);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
 .empty-sub code {
   color: var(--fg-2);
   font: 11px var(--mono);
@@ -1288,6 +1294,25 @@ html.dark .dialog-backdrop {
   line-height: 1.5;
 }
 
+.dlg-text.is-quiet {
+  color: var(--fg-2);
+}
+
+/* The question before a review is deleted: its name, then what goes with it. */
+#delete-body {
+  gap: 8px;
+}
+
+.delete-name {
+  flex: none;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#delete-body .error {
+  margin: 0;
+}
+
 .dlg-body .error {
   flex: none;
   margin: 16px 0 0;
@@ -1380,13 +1405,76 @@ main#reviews {
   padding: 0 12px;
 }
 
+/* In a narrow sidebar the title needs the room of the button's name. */
+@media (max-width: 360px) {
+  .has-review #open-name {
+    display: none;
+  }
+
+  .has-review #open-tab {
+    padding: 0 8px;
+  }
+}
+
 .has-review > .notice {
   grid-column: 1 / -1;
   padding: 0 12px;
 }
 
-.has-review > #reviews {
+.has-review > #reviews,
+.has-review > #undo {
   display: none;
+}
+
+/* What was archived last, in view however far the list is scrolled. */
+#undo {
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+}
+
+.undo {
+  align-items: center;
+  border: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+
+.undo .sent-text {
+  display: flex;
+  gap: 4px;
+}
+
+.undo .sent-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.undo > .link-btn,
+.undo > .icon-btn {
+  flex: none;
+  margin: -4px 0;
+}
+
+.undo > .icon-btn {
+  margin-right: -4px;
+  margin-left: -8px;
+}
+
+.sent.undo > svg.i,
+.sent.is-archived > svg.i {
+  flex: none;
+  color: var(--fg-3);
+}
+
+.sent.undo > svg.i {
+  translate: none;
+}
+
+.sent.is-archived {
+  margin-bottom: 8px;
 }
 
 .has-review > .panel {
@@ -1452,15 +1540,62 @@ main#reviews {
   border-top: 1px solid var(--border);
 }
 
-button.rv {
+/* A review's row holds two buttons: the row itself, and the one of its menu over the row's corner. */
+.rv.is-review {
+  position: relative;
+  padding: 0;
+}
+
+.rv-open {
+  display: grid;
+  gap: 4px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.rv-open .rv-meta {
+  padding-right: 28px;
+}
+
+.rv-more {
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+}
+
+.rv-archive {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--fg-2);
+  font-size: 12px;
+}
+
+.rv-archive-name {
+  flex: 1;
+}
+
+.rv-archive svg.i {
+  width: 14px;
+  height: 14px;
+  color: var(--fg-3);
+}
+
+.rv-open,
+.rv-archive {
   cursor: pointer;
 }
 
-button.rv:hover {
+.rv.is-review:hover,
+.rv-archive:hover {
   background: var(--hover);
 }
 
-button.rv:focus-visible {
+.rv-open:focus-visible,
+.rv-archive:focus-visible {
   border-radius: var(--radius);
   outline: none;
   box-shadow: 0 0 0 2px var(--ring);

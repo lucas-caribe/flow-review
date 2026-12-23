@@ -3,6 +3,7 @@
 // on the same step.
 import type {
   AgentsState,
+  ArchiveInput,
   HereResult,
   OpenFileInput,
   RevealInput,
@@ -10,12 +11,21 @@ import type {
   ViewInput,
 } from '../src/protocol'
 import * as agents from './agents'
-import { createBoard, headOf, listHtml, noneHtml, viewOf } from './board'
+import {
+  archivedHtml,
+  createRemover,
+  deletingHtml,
+  neighbor,
+  reviewMenu,
+  undoHtml,
+  type Act,
+} from './archive'
+import { archiveHtml, backTo, createBoard, headOf, listHtml, noneHtml, viewOf } from './board'
 import { reconcile, setHtml, setValue, type Card } from './cards'
 import { doneSteps, marking, testsDone } from './comments'
 import { feedbackByRoot } from './feedback'
 import { createFollower, type Cause, type Follower, type Where } from './follow'
-import { createMenus } from './menu'
+import { createMenus, type MenuSpec } from './menu'
 import { backdropCloses, modalKey, trapTab } from './modal'
 import { baseName, openLines, refRanges } from './model'
 import {
@@ -34,7 +44,7 @@ import {
 } from './page'
 import * as panes from './panes'
 import { canRequest, createRequester, requestParts } from './newreview'
-import { messageOf, STALE, type State } from './session'
+import { messageOf, rowOf, STALE, type State } from './session'
 import { goneTestHtml, noTestsHtml, statusHtml, testHtml } from './sheets'
 import { footHtml, needsReading, pickerMenu, receiptFootHtml, receiptHtml } from './target'
 import { errorHtml, esc } from './view'
@@ -42,7 +52,7 @@ import { errorHtml, esc } from './view'
 fillIcons()
 
 let here: Follower | null = null
-/** Whether the workspace shows its list or a review. */
+/** Whether the workspace shows its list, its archive or a review. */
 let view: SidebarView = 'list'
 /** By workspace root, for as long as the page lives. */
 const kept = new Map<string, { follower: Follower; view: SidebarView }>()
@@ -231,40 +241,50 @@ function noted(): void {
 
 const board = createBoard(
   ask,
-  () => (here && !reading() ? { root: here.root, state: here.state } : null),
+  () => (here && view === 'list' ? { root: here.root, state: here.state } : null),
   drawList,
 )
 
 function drawList(): void {
   if (!here || reading()) return
   const { state } = here
+  const some = state.list.length || state.requests.length
+  const none = some || state.phase === 'error' ? '' : noneHtml(state.archived.length)
   keepingFocus(() =>
     setHtml(
       $('reviews'),
-      state.list.length || state.requests.length
-        ? listHtml(state, board.board, board.changed)
-        : state.phase === 'loading'
-          ? panes.panelSkeletonHtml()
-          : state.phase === 'empty'
-            ? noneHtml()
-            : '',
+      state.phase === 'loading'
+        ? panes.panelSkeletonHtml()
+        : view === 'archive'
+          ? archiveHtml(state)
+          : `${none}${listHtml(state, board.board, board.changed)}`,
     ),
   )
 }
 
-/** The header: the way back and the review's title, or the plugin's name with what starts a review. */
+/** The review archived last, for as long as the list shows its notice. */
+let undo: { id: string; title: string } | null = null
+function drawUndo(): void {
+  if (undo && !here?.state.archived.some((r) => r.id === undo!.id)) undo = null
+  setHtml($('undo'), undo && view === 'list' ? undoHtml(undo.title) : '')
+}
+
+/** The header: the way back with a title, or the plugin's name with what starts a review. */
 function drawHead(state: State): void {
-  const head = headOf(state, reading())
-  $('app').classList.toggle('has-review', head.back)
+  const head = headOf(state, view)
+  $('app').classList.toggle('has-review', head.review)
   $('back').hidden = !head.back
   $('back-dot').hidden = !head.dot
   $('back').setAttribute('aria-label', head.backName)
   $('back').title = head.backName
   $('head-title').title = head.title
   setHtml($('head-title'), `<span class="picker-label">${esc(head.title)}</span>`)
-  $('open-tab').className = head.back ? 'btn outline' : 'icon-btn'
-  $('open-name').hidden = !head.back
+  $('open-tab').className = head.review ? 'btn outline' : 'icon-btn'
+  $('open-name').hidden = !head.review
+  $('review-more').hidden = !head.review
   $('new-review').hidden = !head.newButton
+  const kept = head.review && state.archived.some((r) => r.id === state.review!.id)
+  setHtml($('archived'), kept ? archivedHtml() : '')
 }
 
 let drawnId = ''
@@ -275,6 +295,11 @@ function draw(state: State, fresh: boolean): void {
   const review = reading() ? state.review : null
   $('panel').hidden = !review
   drawHead(state)
+  drawUndo()
+  menus.sync()
+  const asked = remover.state
+  const read = state.phase !== 'loading' && state.phase !== 'error'
+  if (asked && read && here?.root === asked.root && !rowOf(state, asked.id)) closeDelete()
   if (state.error) fail(state.error, true)
   else if ($('error-slot').querySelector('[data-action="retry"]')) fail('')
   if (!review) {
@@ -293,7 +318,7 @@ function draw(state: State, fresh: boolean): void {
   }
   $('flow-total').textContent = String(review.flows.length)
   keepingFocus(() => {
-    const repo = state.list.find((r) => r.id === review.id)?.repo
+    const repo = rowOf(state, review.id)?.repo
     $('overview').innerHTML = panes.overviewHtml(review, here!.views, repo)
     drawFlows()
   })
@@ -482,6 +507,19 @@ new ResizeObserver(() => {
 
 /* The skill that lets agents write reviews. */
 
+/** Under a dialog nothing of the panel can be reached. */
+function coverApp(): void {
+  $('app').inert = skill.now.asking || !!requester.state || !!remover.state
+}
+/** Keeps Tab within a dialog's box. */
+function keepTab(e: KeyboardEvent, box: HTMLElement, stops: string): void {
+  const all = [...box.querySelectorAll<HTMLElement>(stops)]
+  const to = trapTab(all.length, all.indexOf(document.activeElement as HTMLElement), e.shiftKey)
+  if (to === null) return
+  e.preventDefault()
+  ;(all[to] ?? box).focus()
+}
+
 const skill = agents.createSwitch(ask, drawSkill)
 /** Where the focus goes when the control that had it is redrawn or gone: the footer's switch, or the
  * dialog's Cancel. A disabled control cannot take it, so it waits for the next drawing. */
@@ -496,7 +534,7 @@ function drawSkill(): void {
   setHtml($('foot'), agents.footHtml(now))
   setHtml($('dialog-box'), agents.askHtml(now))
   $('dialog').hidden = !now.asking
-  $('app').inert = now.asking
+  coverApp()
   const at = now.asking ? ['dialog-box'] : parts
   if (!focusSkill || at.some((id) => $(id).contains(document.activeElement))) return
   const next =
@@ -528,17 +566,7 @@ document.addEventListener(
       box.contains(document.activeElement),
     )
     if (e.key === 'Escape') skill.keep()
-    else if (does === 'tab') {
-      const stops = [...box.querySelectorAll<HTMLElement>('button:not(:disabled)')]
-      const to = trapTab(
-        stops.length,
-        stops.indexOf(document.activeElement as HTMLElement),
-        e.shiftKey,
-      )
-      if (to === null) return
-      e.preventDefault()
-      ;(stops[to] ?? box).focus()
-    }
+    else if (does === 'tab') keepTab(e, box, 'button:not(:disabled)')
     e.stopPropagation()
   },
   true,
@@ -550,12 +578,15 @@ void skill.load()
 
 function show(next: SidebarView): void {
   view = next
+  if (next !== 'list') undo = null
   if (!here) return
   // The next stamp tells the worker again, should this fail.
   void ask('review.view', { root: here.root, view } satisfies ViewInput).catch(() => {})
   draw(here.state, false)
   here.see()
 }
+
+const rowNamed = (id: string) => `[data-review="${CSS.escape(id)}"]`
 
 async function pick(id: string): Promise<void> {
   const at = here
@@ -568,18 +599,23 @@ async function pick(id: string): Promise<void> {
 }
 
 $('back').addEventListener('click', () => {
-  const id = here?.review?.id
+  const id = reading() ? here!.review!.id : null
   void here?.feedback.flush()
-  show('list')
-  if (id)
-    $('reviews')
-      .querySelector<HTMLElement>(`[data-review="${CSS.escape(id)}"]`)
-      ?.focus({ preventScroll: true })
+  show(id ? backTo(here!.state, id) : 'list')
+  $('reviews')
+    .querySelector<HTMLElement>(id ? rowNamed(id) : '[data-action="archive"]')
+    ?.focus({ preventScroll: true })
 })
 $('reviews').addEventListener('click', (e) => {
   const id = attr(e, 'review')
   if (id) return void pick(id)
-  if (attr(e, 'action') === 'new') return void openNew()
+  const action = attr(e, 'action')
+  if (action === 'new') return void openNew()
+  if (action === 'archive') {
+    show('archive')
+    scrollTo(0, 0)
+    return $('back').focus({ preventScroll: true })
+  }
   const request = attr(e, 'dismiss')
   if (request && here)
     void ask('review.dismiss', { root: here.root, request }).then(
@@ -634,7 +670,7 @@ async function openNew(): Promise<void> {
   fail('')
   const loaded = requester.open()
   $('new').hidden = false
-  $('app').inert = true
+  coverApp()
   $('new-body').scrollTop = 0
   drawNew()
   $('new-box').focus({ preventScroll: true })
@@ -645,7 +681,7 @@ async function openNew(): Promise<void> {
 function closeNew(): void {
   if (!requester.close()) return
   $('new').hidden = true
-  $('app').inert = false
+  coverApp()
   reconcile($('new-body'), [])
   const button = $('new-review').hidden
     ? $('reviews').querySelector<HTMLElement>('[data-action="new"]')
@@ -694,19 +730,7 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault()
     void sendRequest()
   } else if (e.key === 'Escape') closeNew()
-  else if (e.key === 'Tab') {
-    const stops = [
-      ...box.querySelectorAll<HTMLElement>('button:not(:disabled), textarea, [tabindex="0"]'),
-    ]
-    const to = trapTab(
-      stops.length,
-      stops.indexOf(document.activeElement as HTMLElement),
-      e.shiftKey,
-    )
-    if (to === null) return
-    e.preventDefault()
-    ;(stops[to] ?? box).focus()
-  }
+  else if (e.key === 'Tab') keepTab(e, box, 'button:not(:disabled), textarea, [tabindex="0"]')
 })
 menus.define('target', () => {
   const s = requester.state
@@ -749,6 +773,139 @@ menus.define('branch', () => {
   }
 })
 
+/* Archiving, restoring and deleting. */
+
+const remover = createRemover(ask, drawDelete)
+/** An archive or a restore is under way. */
+let filing = false
+
+function menuFor(id: string): MenuSpec | null {
+  const row = here && rowOf(here.state, id)
+  if (!row || filing) return null
+  const archived = here!.state.archived.includes(row)
+  return reviewMenu(row.title, archived, (act: Act) =>
+    act === 'delete' ? askDelete(id) : void file(id, act === 'archive'),
+  )
+}
+menus.define('row', menuFor)
+menus.define('open', () => (reading() ? menuFor(here!.review!.id) : null))
+$('reviews').addEventListener('contextmenu', (e) => {
+  const id = (e.target as Element)
+    .closest('.is-review')
+    ?.querySelector<HTMLElement>('[data-review]')?.dataset.review
+  if (!id) return
+  e.preventDefault()
+  // From the keyboard the menu opens at the row's own button.
+  const at = e.button === 2 || e.ctrlKey ? { x: e.clientX, y: e.clientY } : undefined
+  menus.openFor(`row:${id}`, `[data-menu="row:${CSS.escape(id)}"]`, at)
+})
+
+/** Gives the focus to the first of `to` in view, when the control that had it is gone. */
+function land(...to: (string | null)[]): void {
+  const at = document.activeElement as HTMLElement | null
+  if (at && at !== document.body && at.offsetParent) return
+  for (const selector of [...to, '#reviews button', '#new-review', '#back']) {
+    const el = selector && $('app').querySelector<HTMLElement>(selector)
+    if (el && el.offsetParent) return el.focus()
+  }
+}
+const nextRow = (at: Follower, id: string): string | null => {
+  const next = neighbor(view === 'archive' ? at.state.archived : at.state.list, id)
+  return next && rowNamed(next)
+}
+
+/** Puts a review in the archive, or takes it out. The open one gives way to the list. */
+async function file(id: string, archived: boolean): Promise<void> {
+  const at = here
+  const row = at && rowOf(at.state, id)
+  if (!at || !row || filing) return
+  filing = true
+  fail('')
+  const next = nextRow(at, id)
+  void at.feedback.flush()
+  try {
+    await ask('review.archive', { root: at.root, id, archived } satisfies ArchiveInput)
+    // The next drawing shows it in the archive: by then the list is what shows.
+    if (here === at && archived && view === 'review') view = 'list'
+    await at.reread()
+  } catch (e) {
+    if (here === at) fail(messageOf(e))
+    return
+  } finally {
+    filing = false
+  }
+  if (here !== at) return
+  if (archived) undo = { id, title: row.title }
+  show(view)
+  say(`${archived ? 'Archived' : 'Restored'}: ${row.title}`)
+  if (archived) land('[data-action="undo"]')
+  else land(view === 'archive' ? next : null, rowNamed(id))
+}
+$('undo').addEventListener('click', (e) => {
+  const action = attr(e, 'action')
+  if (!undo || !action) return
+  if (action === 'undo') return void file(undo.id, false)
+  undo = null
+  drawUndo()
+  land()
+})
+
+function drawDelete(): void {
+  const s = remover.state
+  $('delete').hidden = !s
+  coverApp()
+  setHtml($('delete-body'), s ? deletingHtml(s) : '')
+  $<HTMLButtonElement>('delete-cancel').disabled = !!s?.busy
+  $<HTMLButtonElement>('delete-confirm').disabled = !s?.what || s.busy
+  setHtml($('delete-confirm'), s?.busy ? '<span class="spinner"></span>Deleting' : 'Delete')
+}
+function askDelete(id: string): void {
+  const row = here && rowOf(here.state, id)
+  if (!row || remover.state) return
+  fail('')
+  void remover.open({ root: here!.root, id, title: row.title, from: view })
+  $('delete-cancel').focus()
+}
+function closeDelete(): void {
+  const s = remover.state
+  if (!remover.close()) return
+  land(s!.from === 'review' ? '#review-more' : `[data-menu="row:${CSS.escape(s!.id)}"]`)
+}
+async function deleteNow(): Promise<void> {
+  const s = remover.state
+  const at = here
+  if (!s?.what || s.busy || !at) return
+  const next = nextRow(at, s.id)
+  // The buttons are off while it deletes, and one that is off cannot hold the focus.
+  $('delete-box').focus({ preventScroll: true })
+  const gone = await remover.confirm()
+  if (!gone) {
+    if (remover.state === s) $('delete-cancel').focus()
+    return void at.reread()
+  }
+  at.feedback.forget(s.id)
+  if (here === at && reading() && at.review?.id === s.id) view = backTo(at.state, s.id)
+  await at.reread()
+  if (here !== at) return
+  show(view)
+  say(`Deleted: ${s.title}`)
+  land(next)
+}
+$('delete-cancel').addEventListener('click', closeDelete)
+$('delete-confirm').addEventListener('click', () => void deleteNow())
+$('delete-backdrop').addEventListener('click', closeDelete)
+// Before the page's own keys: under the dialog none of them act.
+document.addEventListener(
+  'keydown',
+  (e) => {
+    if (!remover.state) return
+    if (e.key === 'Escape') closeDelete()
+    else if (e.key === 'Tab') keepTab(e, $('delete-box'), 'button:not(:disabled)')
+    e.stopPropagation()
+  },
+  true,
+)
+
 /* The focused workspace. */
 
 const stores = feedbackByRoot(ask, (root) => here?.root === root && noted())
@@ -771,7 +928,9 @@ async function find(): Promise<void> {
   here = null
   view = 'list'
   drawn = null
+  undo = null
   if (requester.state && requester.state.root !== root) closeNew()
+  if (remover.state && remover.state.root !== root) closeDelete()
   reconcile(testBox, [])
   testsTop = $('tests').scrollTop = 0
   fail(refused)
@@ -779,7 +938,7 @@ async function find(): Promise<void> {
   setHtml($('reviews'), '')
   if (tab !== 'tests') showTab('overview')
   if (!root) {
-    draw({ phase: 'error', list: [], requests: [], review: null, error: null }, true)
+    draw({ phase: 'error', list: [], archived: [], requests: [], review: null, error: null }, true)
     return
   }
   const was = kept.get(root)
@@ -793,7 +952,7 @@ async function find(): Promise<void> {
         draw: (state, fresh) => here === next && draw(state, fresh),
         move: (was, cause) => here === next && move(was, cause),
         showing: () => here === next && !hidden() && reading(),
-        listing: () => view !== 'review',
+        view: () => view,
         opened: () => here === next && show('review'),
       },
       feedback!,

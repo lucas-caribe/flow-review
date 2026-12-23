@@ -10,12 +10,13 @@ import type {
   Selection,
   Shown,
   ShownPost,
+  SidebarView,
   StampInput,
   StampResult,
 } from '../src/protocol'
 import { createFeedback, type FeedbackStore } from './feedback'
 import { filesOf, keepPlace, viewsOf, type Place, type View } from './model'
-import { createSession, type Ask, type State } from './session'
+import { createSession, rowOf, type Ask, type State } from './session'
 
 /** Between two choices sent: a held arrow key would pass Orca's limit of 120 requests in 10 s. */
 const SEND_MS = 150
@@ -34,8 +35,9 @@ export type Hooks = {
   noted?(): void
   /** Whether the review is in front of the reader: one that is stops being new. Without it, never. */
   showing?(): boolean
-  /** The sidebar shows its list and no review, so what it has loaded is no choice to tell the other page. */
-  listing?(): boolean
+  /** What the sidebar shows. With a list and no review on it, what it has loaded is no choice to tell
+   * the other page. */
+  view?(): SidebarView
   /** The sidebar was asked for from the tab. */
   opened?(): void
 }
@@ -85,6 +87,7 @@ export function createFollower(
         where = { ...place, ref: kept ? from.ref : null }
         if (coming?.review === review.id) picked = coming.picked
       }
+      if (state.phase === 'gone' && before) leave(before.id)
       feedback.show(review?.id ?? null)
       if (review && fresh) feedback.arrive(review)
       hooks.draw(state, fresh)
@@ -95,12 +98,25 @@ export function createFollower(
   )
   let review = session.state.review
 
-  /** The reviews the worker was told a page has shown. */
+  /** The review on screen was deleted: nothing of the reader's place in it, or on its way, is left. */
+  function leave(id: string): void {
+    where = NOWHERE
+    views = []
+    picked = unsent = false
+    last = held = coming = null
+    told = null
+    feedback.forget(id)
+  }
+
+  /** The reviews the worker was told a page has shown, until the list says so too: an update of an
+   * archived review makes it new again. */
   const seen = new Set<string>()
   function see(): void {
+    const { state } = session
+    for (const id of seen) if (rowOf(state, id)?.new === false) seen.delete(id)
     const id = review?.id
     if (!id || seen.has(id) || !hooks.showing?.()) return
-    if (!session.state.list.some((r) => r.id === id && r.new)) return
+    if (!rowOf(state, id)?.new) return
     seen.add(id)
     void ask('review.markSeen', { id }).catch(() => seen.delete(id))
   }
@@ -113,7 +129,7 @@ export function createFollower(
 
   /** Sends the place to the worker. `quiet`: a review came in, and the reader chose nothing. */
   async function send(quiet = false): Promise<void> {
-    if (sending || !review || (quiet && hooks.listing?.())) return
+    if (sending || !review || (quiet && hooks.view && hooks.view() !== 'review')) return
     sending = true
     let refused: Shown | null = null
     try {
@@ -132,8 +148,8 @@ export function createFollower(
         quiet = false
       } while (unsent)
     } catch {
-      // The next poll sends it again.
-      if (!quiet) unsent = true
+      // The next poll sends it again, while there is a review to tell of.
+      if (!quiet && review) unsent = true
     }
     sending = false
     if (unsent) return
@@ -278,18 +294,18 @@ export function createFollower(
           root,
           mine,
           ...(hidden ? { hidden } : {}),
-          ...(hooks.listing ? { view: hooks.listing() ? 'list' : 'review' } : {}),
+          ...(hooks.view ? { view: hooks.view() } : {}),
         }
         const got = (await ask('review.stamp', input)) as StampResult
         const known = sidebar
         sidebar = got.sidebar ?? sidebar
         if (sidebar !== known) hooks.draw(session.state, false)
         if (hidden) return
-        if (got.open) hooks.opened?.()
         see()
         if (unsent && !sending) await send()
         const before = review
         if (got.shown) await take(got.shown)
+        if (got.open) hooks.opened?.()
         await session.heard(got.stamp)
         await feedback.heard(got.notes)
         // A review that came in by itself: the other page hears where this one ended up.
@@ -300,6 +316,8 @@ export function createFollower(
         polling = false
       }
     },
+    /** Reads the reviews again now: this page changed them. */
+    reread: () => session.load(),
     heard(post: ShownPost): void {
       if (post.root === root) void take(post.shown)
     },

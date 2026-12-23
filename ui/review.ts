@@ -98,7 +98,7 @@ import { createWatch } from './stale'
 import { footHtml, needsReading, pickerMenu, receiptFootHtml, receiptHtml } from './target'
 import { treeOf, treeRows, type Folder } from './tree'
 import { followTypography, ROW_HEIGHT } from './typography'
-import { errorHtml, noReviewsHtml } from './view'
+import { errorHtml, goneHtml, noReviewsHtml } from './view'
 
 /** Items drawn past each edge of the view. */
 const OVERSCAN = 30
@@ -1397,13 +1397,14 @@ function draw(state: State, fresh: boolean): void {
     drawn = null
     loaded.clear()
     closeOutdated()
+    closeSend()
     showView()
     $('failure').innerHTML = ''
     setHtml($('head'), '<h1 class="head-title">Flow Review</h1>')
     $('reviews').innerHTML =
       state.phase === 'loading'
         ? panes.tabSkeletonHtml()
-        : `${state.phase === 'empty' ? noReviewsHtml() : ''}${state.error ? errorHtml(state.error, 'retry') : ''}`
+        : `${state.phase === 'empty' ? noReviewsHtml(state.archived.length) : ''}${state.phase === 'gone' ? goneHtml(state.gone ?? '') : ''}${state.error ? errorHtml(state.error, 'retry') : ''}`
     menus.sync()
     return
   }
@@ -1878,6 +1879,7 @@ function bind(root: string | null): void {
       {
         phase: 'error',
         list: [],
+        archived: [],
         requests: [],
         review: null,
         error:

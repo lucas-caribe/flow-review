@@ -17,6 +17,10 @@ export const CONTRAST_BY_DESIGN: readonly { selector: string; why: string }[] = 
     why: 'the open menu\u2019s last line can sit over a text field, whose box axe counts as another element behind it; its text is --fg-2 on the menu\u2019s --menu fill, which passes AA when the field is not behind it',
   },
   {
+    selector: '.undo',
+    why: 'the notice of an archived review stays over the rows that scroll under it, which axe counts as behind it; the list that is not scrolled measures it',
+  },
+  {
     selector: '.show-files .diff',
     why: 'in a narrow window the file list opens over the code; the same code is measured with the list closed',
   },
@@ -28,6 +32,10 @@ export const COVERS: readonly { selector: string; why: string }[] = [
   {
     selector: '.menu-pop',
     why: 'a menu drawn open covers what lies under it, which the closed-menu states measure',
+  },
+  {
+    selector: '#undo',
+    why: 'the notice of an archived review covers the rows that scroll under it; the list that is not scrolled measures them',
   },
   {
     selector: '.panel .step',

@@ -68,11 +68,13 @@ const same = (a: Selection, b: Selection) => FIELDS.every((k) => a[k] === b[k])
 
 export type Post = (event: 'review.shown' | 'review.who', payload: ShownPost | WhoPost) => void
 
-/** `openTab` opens the tab of the workspace at a root. */
+/** `openTab` opens the tab of the workspace at a root. `exists` tells whether the store has a review: a
+ * deleted one is shown nowhere, whatever a page that has not heard of it says. */
 export function createShown(
   post: Post,
   openTab: (root: string) => Promise<unknown>,
   now: () => number = Date.now,
+  exists: (review: string) => boolean = () => true,
 ) {
   const shown = new Map<string, Shown>()
   const started = now()
@@ -96,7 +98,7 @@ export function createShown(
   }
 
   function keepView(root: string, view: unknown): void {
-    if (view !== 'list' && view !== 'review') throw refuse('Invalid view')
+    if (view !== 'list' && view !== 'archive' && view !== 'review') throw refuse('Invalid view')
     views.delete(root)
     views.set(root, view)
     for (const old of views.keys()) if (views.size > KEPT) views.delete(old)
@@ -122,6 +124,7 @@ export function createShown(
       const next = selectionOf(asking.selection)
       const known = asking.known
       if (!whole(known)) throw refuse('Invalid selection')
+      if (!exists(next.review)) throw refuse('That review was deleted')
       const have = shown.get(root)
       if (asking.quiet && have && (have.rev > known || same(have, next))) return { shown: have }
       // The clock orders a choice after the ones of an earlier worker too. A page that chose nothing
@@ -142,14 +145,19 @@ export function createShown(
           : now() - (panelAt ?? -Infinity) < PAGE_MS
       if (asking.root === null) return { shown: null, sidebar }
       const root = rootOf(asking.root)
-      const mine = shownOf(asking.mine)
+      const said = shownOf(asking.mine)
+      const mine = said && exists(said.review) ? said : null
       if (asking.on === 'tab') {
         tabAt.delete(root)
         if (!asking.hidden) tabAt.set(root, now())
         for (const old of tabAt.keys()) if (tabAt.size > KEPT) tabAt.delete(old)
       }
       if (asking.view !== undefined) keepView(root, asking.view)
-      const have = shown.get(root)
+      let have = shown.get(root)
+      if (have && !exists(have.review)) {
+        shown.delete(root)
+        have = undefined
+      }
       const open =
         asking.on === 'sidebar' && !asking.hidden && wanted.delete(root)
           ? { open: true as const }

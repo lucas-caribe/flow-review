@@ -197,7 +197,12 @@ export function placeMenu(
  * (`openFor`, a right-click menu). Call `sync()` after each render: a redraw replaces the buttons
  * and elements, and an open menu follows the new one or closes when it is gone. */
 export function createMenus(doc: Document = document) {
-  const specs = new Map<string, () => MenuSpec | null>()
+  const specs = new Map<string, (of: string) => MenuSpec | null>()
+  /** The spec of menu `id`. One defined as `row` also answers for `row:<of>`, and is told `of`. */
+  const specOf = (id: string) => {
+    const cut = id.indexOf(':')
+    return cut < 0 ? specs.get(id)?.('') : specs.get(id.slice(0, cut))?.(id.slice(cut + 1))
+  }
   let open: {
     id: string
     spec: MenuSpec
@@ -293,7 +298,7 @@ export function createMenus(doc: Document = document) {
     reveal()
   }
   function show(id: string, anchor: NonNullable<typeof open>['anchor'] = null) {
-    const spec = specs.get(id)?.()
+    const spec = specOf(id)
     const t = anchor ? doc.querySelector<HTMLElement>(anchor.selector) : trigger(id)
     if (!spec || !t || (!anchor && (t as HTMLButtonElement).disabled)) return
     close(false)
@@ -429,7 +434,9 @@ export function createMenus(doc: Document = document) {
   doc.defaultView?.addEventListener('blur', () => close(false))
 
   return {
-    define(id: string, spec: () => MenuSpec | null) {
+    /** `spec` answers what menu `id` holds, or null while it cannot open. A button of a list has a
+     * menu of its own, `<id>:<of>`, which the same spec answers for, given `of`. */
+    define(id: string, spec: (of: string) => MenuSpec | null) {
       specs.set(id, spec)
     },
     get openId(): string | null {
@@ -447,7 +454,7 @@ export function createMenus(doc: Document = document) {
     sync() {
       if (!open) return
       const t = anchorOf(open)
-      const spec = specs.get(open.id)?.()
+      const spec = specOf(open.id)
       if (!t || (!open.anchor && (t as HTMLButtonElement).disabled) || !spec) return close(false)
       if (!open.anchor) t.setAttribute('aria-expanded', 'true')
       const value = open.items[open.active]?.value

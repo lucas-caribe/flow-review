@@ -303,7 +303,7 @@ test('a sidebar on its list chooses nothing, and only a review in view stops bei
   const all = await shared()
   const repo = changed()
   save(all.store, repo.dir, review('First'))
-  const side = all.page('sidebar', repo.dir, { listing: () => true, showing: () => false })
+  const side = all.page('sidebar', repo.dir, { view: () => 'list', showing: () => false })
   await side.poll()
   await all.settled()
   assert.equal(all.counts['review.choose'], undefined)
@@ -329,7 +329,10 @@ test('a pick on the list of the review it has loaded reaches a tab that opens la
   const repo = changed()
   save(all.store, repo.dir, review('First'))
   let list = true
-  const side = all.page('sidebar', repo.dir, { listing: () => list, showing: () => !list })
+  const side = all.page('sidebar', repo.dir, {
+    view: () => (list ? 'list' : 'review'),
+    showing: () => !list,
+  })
   await side.poll()
   await all.settled()
   save(all.store, repo.dir, review('Second'))
@@ -351,14 +354,14 @@ test('a sidebar whose page loads again comes back to the review it was on', asyn
   const all = await shared()
   const repo = changed()
   save(all.store, repo.dir, review('First'))
-  const first = all.page('sidebar', repo.dir, { listing: () => false, showing: () => true })
+  const first = all.page('sidebar', repo.dir, { view: () => 'review', showing: () => true })
   await first.poll()
   await all.settled()
   await first.pick(first.review!.id)
   save(all.store, repo.dir, review('Second'))
   await first.poll(true)
   await all.settled()
-  const again = all.page('sidebar', repo.dir, { listing: () => false, showing: () => true })
+  const again = all.page('sidebar', repo.dir, { view: () => 'review', showing: () => true })
   await again.poll()
   await all.settled()
   assert.equal(again.review?.title, 'First')

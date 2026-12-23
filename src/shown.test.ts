@@ -18,12 +18,14 @@ function made() {
   const posts: [string, unknown][] = []
   const opened: string[] = []
   const clock = { now: 1000 }
+  const deleted = new Set<string>()
   const shown = createShown(
     (event, payload) => posts.push([event, payload]),
     async (root) => opened.push(root),
     () => clock.now,
+    (id) => !deleted.has(id),
   )
-  return { shown, posts, opened, clock }
+  return { shown, posts, opened, clock, deleted }
 }
 
 test('a choice always counts, a quiet one only when nothing newer is known', () => {
@@ -52,6 +54,15 @@ test('the worker learns the latest selection from the pages', () => {
   assert.equal(shown.meet(mine('b', 7)).shown?.step, 'b')
   assert.equal(shown.meet(mine('a', 5)).shown?.step, 'b')
   assert.equal(shown.meet({ on: 'tab', root: '/other' }).shown, null)
+})
+
+test('a deleted review is no longer the selection, and cannot be chosen', () => {
+  const { shown, deleted } = made()
+  const good = { root: '/w', selection: selection('a'), known: 0 }
+  const chosen = shown.choose(good).shown
+  deleted.add(chosen.review)
+  assert.equal(shown.meet({ on: 'tab', root: '/w', mine: chosen }).shown, null)
+  assert.throws(() => shown.choose(good), /was deleted/)
 })
 
 test('what is not a selection is refused', () => {

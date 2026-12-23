@@ -10,8 +10,8 @@ export type OpenTabResult = { opened: true; workspaceId: string }
  * the sidebar showed there last, when the worker knows. */
 export type HereResult = { root: string | null; refused?: string; view?: SidebarView }
 
-/** What the sidebar shows of a workspace: its list of reviews, or one of them. */
-export type SidebarView = 'list' | 'review'
+/** What the sidebar shows of a workspace: its list of reviews, the archived ones, or a review. */
+export type SidebarView = 'list' | 'archive' | 'review'
 /** `review.view` keeps `view` for the next sidebar that opens on `root`. */
 export type ViewInput = { root: string; view: SidebarView }
 
@@ -74,8 +74,9 @@ export type Part = { version: string; parts: number; data: string }
 /** The requests that read reviews, and what each part's document holds once joined. */
 export type ReadRequests = {
   /** A `Listing`: the reviews of the workspace at `root`, and what waits for one. With `recent`, the
-   * last one read will do while the store holds the same reviews: its rows may be behind. */
-  'review.list': { root: string; recent?: boolean }
+   * last one read will do while the store holds the same reviews: its rows may be behind. `shown` is
+   * the review on screen, to hear whether it was deleted. */
+  'review.list': { root: string; recent?: boolean; shown?: string }
   /** A `Review`. */
   'review.show': { id: string }
   /** A `Feedback`: what the reviewer added to a review. */
@@ -153,6 +154,23 @@ export type PlaceInput = { id: string; diff: string; file: string; rows: [number
 export type PlaceResult = {
   place: { diff: string; file: string; rows: [number, number]; code: Row[] } | null
 }
+
+/** `review.archive` puts review `id`, of the workspace at `root`, in the archive or takes it out. The
+ * pages learn of this and of a deletion by the stamps. */
+export type ArchiveInput = { root: string; id: string; archived: boolean }
+/** `review.deletion` answers what goes with review `id` when it is deleted: its comments, whether it
+ * has an overall note, and the tests with a result or a note. `working`: an agent still works through
+ * its comments. `agent` is that one's name for the reader. */
+export type DeletionInput = { root: string; id: string }
+export type DeletionResult = {
+  comments: number
+  note: boolean
+  tests: number
+  working: boolean
+  agent?: string
+}
+/** `review.delete` deletes a review for good. It takes what `review.deletion` takes. */
+export type DeleteResult = { deleted: true }
 
 /** `review.openFile` opens line `line` of a file of review `id` in Orca's editor. */
 export type OpenFileInput = { root: string; id: string; path: string; line: number }
@@ -408,8 +426,16 @@ export type ListedRequest = {
   /** The name of its repository, when that is not the workspace's own. */
   repo?: string
 }
-/** `problems`: a line for each stored review that could not be read, of any workspace. */
-export type Listing = { reviews: ListedReview[]; requests: ListedRequest[]; problems: string[] }
+/** `archived`: the reviews in the archive, which `reviews` leaves out. `problems`: a line for each
+ * stored review that could not be read, of any workspace. `gone`: the review that was asked about as
+ * `shown` is not in the store any more. */
+export type Listing = {
+  reviews: ListedReview[]
+  archived: ListedReview[]
+  requests: ListedRequest[]
+  problems: string[]
+  gone?: true
+}
 
 /* New reviews (src/requests.ts). */
 
