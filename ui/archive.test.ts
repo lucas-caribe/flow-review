@@ -103,16 +103,21 @@ test('a review that comes back from the archive as new stops being new again', a
   const id = t.make('First')
   const tab = t.page('tab')
   const isNew = () => rowOf(tab.state, id)?.new
+  /** The page marks the review as seen in its own time, with a run of the command. */
+  const seen = async () => {
+    for (const end = Date.now() + 10_000; isNew() !== false && Date.now() < end;) {
+      await settle()
+      await tab.poll()
+    }
+  }
   await tab.poll()
-  await settle()
-  await tab.poll()
+  await seen()
   assert.equal(isNew(), false)
   t.run('archive', id)
   await tab.poll()
   save(t.store, t.repo.dir, reviewOf([]), '--update', id)
   await tab.poll()
-  await settle()
-  await tab.poll()
+  await seen()
   assert.equal(isNew(), false)
   assert.equal(tab.state.archived.length, 0)
   await t.close()
