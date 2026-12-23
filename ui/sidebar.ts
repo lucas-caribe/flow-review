@@ -1,9 +1,16 @@
 // The review panel in Orca's right sidebar: the overview, the flows and the manual tests of the
 // focused workspace's review. The code is in the review tab (ui/review.ts), which ui/follow.ts keeps
 // on the same step.
-import type { AgentsState, HereResult, OpenFileInput, RevealInput } from '../src/protocol'
+import type {
+  AgentsState,
+  HereResult,
+  OpenFileInput,
+  RevealInput,
+  SidebarView,
+  ViewInput,
+} from '../src/protocol'
 import * as agents from './agents'
-import { createBoard, headOf, listHtml, modeOf, noneHtml, type Mode } from './board'
+import { createBoard, headOf, listHtml, noneHtml, viewOf } from './board'
 import { reconcile, setHtml, setValue, type Card } from './cards'
 import { doneSteps, marking, testsDone } from './comments'
 import { feedbackByRoot } from './feedback'
@@ -35,12 +42,12 @@ import { errorHtml, esc } from './view'
 fillIcons()
 
 let here: Follower | null = null
-/** Whether the workspace shows its list or a review (ui/board.ts). */
-let mode: Mode | null = null
+/** Whether the workspace shows its list or a review. */
+let view: SidebarView = 'list'
 /** By workspace root, for as long as the page lives. */
-const kept = new Map<string, { follower: Follower; mode: Mode | null }>()
+const kept = new Map<string, { follower: Follower; view: SidebarView }>()
 /** The review is what the panel shows. */
-const reading = () => mode === 'review' && !!here?.review
+const reading = () => view === 'review' && !!here?.review
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -264,7 +271,7 @@ let drawnId = ''
 /** The review whose panel is drawn. */
 let drawn: State['review'] = null
 function draw(state: State, fresh: boolean): void {
-  mode = modeOf(mode, state)
+  view = viewOf(view, state)
   const review = reading() ? state.review : null
   $('panel').hidden = !review
   drawHead(state)
@@ -541,9 +548,11 @@ void skill.load()
 
 /* The list of reviews, and the way into one and back. */
 
-function show(next: Mode): void {
-  mode = next
+function show(next: SidebarView): void {
+  view = next
   if (!here) return
+  // The next stamp tells the worker again, should this fail.
+  void ask('review.view', { root: here.root, view } satisfies ViewInput).catch(() => {})
   draw(here.state, false)
   here.see()
 }
@@ -758,9 +767,9 @@ async function find(): Promise<void> {
   if (mine !== turn || (root && root === here?.root)) return
   // Saves what is being typed before the panel leaves its workspace.
   const feedback = stores.go(root ?? null)
-  if (here) kept.set(here.root, { follower: here, mode })
+  if (here) kept.set(here.root, { follower: here, view })
   here = null
-  mode = null
+  view = 'list'
   drawn = null
   if (requester.state && requester.state.root !== root) closeNew()
   reconcile(testBox, [])
@@ -784,13 +793,13 @@ async function find(): Promise<void> {
         draw: (state, fresh) => here === next && draw(state, fresh),
         move: (was, cause) => here === next && move(was, cause),
         showing: () => here === next && !hidden() && reading(),
-        listing: () => mode !== 'review',
+        listing: () => view !== 'review',
         opened: () => here === next && show('review'),
       },
       feedback!,
     )
   here = next
-  mode = was?.mode ?? null
+  view = was?.view ?? got.view ?? 'list'
   draw(next.state, true)
   noted()
   void next.poll(hidden())

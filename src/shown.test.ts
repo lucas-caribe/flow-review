@@ -90,3 +90,15 @@ test('the sidebar is told once that the tab asked for it, when it is in view', (
   assert.equal(shown.meet({ on: 'sidebar', root: '/w' }).open, true)
   assert.equal(shown.meet({ on: 'sidebar', root: '/w' }).open, undefined)
 })
+
+test('what the sidebar showed of a workspace is kept, from a choice and from a stamp', () => {
+  const { shown } = made()
+  assert.equal(shown.viewOf('/w'), undefined)
+  shown.view({ root: '/w', view: 'review' })
+  shown.meet({ on: 'sidebar', root: '/v', view: 'list' })
+  shown.meet({ on: 'tab', root: '/w' })
+  assert.deepEqual([shown.viewOf('/w'), shown.viewOf('/v')], ['review', 'list'])
+  assert.throws(() => shown.view({ root: '/w', view: 'tab' }), /Invalid/)
+  assert.throws(() => shown.view({ root: 'w', view: 'list' }), /Invalid/)
+  assert.equal(shown.viewOf('/w'), 'review')
+})

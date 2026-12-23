@@ -10,7 +10,9 @@ import type {
   Selection,
   Shown,
   ShownPost,
+  SidebarView,
   StampInput,
+  ViewInput,
   WhoPost,
 } from './protocol'
 import { refuse, reviewId } from './reviews'
@@ -76,6 +78,8 @@ export function createShown(
   const started = now()
   /** When the sidebar last asked; null before it ever did. */
   let panelAt: number | null = null
+  /** What the sidebar shows of each workspace, or showed last: Orca loads its page anew. */
+  const views = new Map<string, SidebarView>()
   let asks = 0
   const asked = new Map<number, () => void>()
   /** Workspaces whose sidebar should show the review, not the list, when it next asks. */
@@ -89,7 +93,22 @@ export function createShown(
     return next
   }
 
+  function keepView(root: string, view: unknown): void {
+    if (view !== 'list' && view !== 'review') throw refuse('Invalid view')
+    views.delete(root)
+    views.set(root, view)
+    for (const old of views.keys()) if (views.size > KEPT) views.delete(old)
+  }
+
   return {
+    view(input: unknown): null {
+      const asking = (isRecord(input) ? input : {}) as Partial<ViewInput>
+      keepView(rootOf(asking.root), asking.view)
+      return null
+    },
+    /** What the sidebar showed of `root` last. */
+    viewOf: (root: string): SidebarView | undefined => views.get(root),
+
     /** The reader asked for the sidebar from the tab of `root`. */
     want(root: string): void {
       wanted.add(root)
@@ -122,6 +141,7 @@ export function createShown(
       if (asking.root === null) return { shown: null, sidebar }
       const root = rootOf(asking.root)
       const mine = shownOf(asking.mine)
+      if (asking.view !== undefined) keepView(root, asking.view)
       const have = shown.get(root)
       const open =
         asking.on === 'sidebar' && !asking.hidden && wanted.delete(root)

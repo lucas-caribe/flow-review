@@ -3,7 +3,7 @@
 import '../src/testenv'
 import { assert, test } from 'orca/testing'
 import type { ListedRequest, ListedReview } from '../src/protocol'
-import { ageText, createBoard, headOf, listHtml, modeOf } from './board'
+import { ageText, createBoard, headOf, listHtml, viewOf } from './board'
 
 const row = (id: string, more: Partial<ListedReview> = {}): ListedReview => ({
   id,
@@ -24,20 +24,12 @@ const request: ListedRequest = {
   at: '2026-01-31T12:00:00.000Z',
   to: { kind: 'chat' },
 }
-const ready = (list: ListedReview[], requests: ListedRequest[] = []) => ({
-  phase: 'ready' as const,
-  list,
-  requests,
-})
 
-test('one review opens, several start on the list, and what was shown stays', () => {
-  assert.equal(modeOf(null, { phase: 'loading', list: [], requests: [] }), null)
-  assert.equal(modeOf(null, ready([])), null)
-  assert.equal(modeOf(null, ready([row('a')])), 'review')
-  assert.equal(modeOf(null, ready([row('a'), row('b')])), 'list')
-  assert.equal(modeOf(null, ready([], [request])), 'list')
-  assert.equal(modeOf('review', ready([row('a'), row('b')])), 'review')
-  assert.equal(modeOf('list', ready([row('a')])), 'list')
+test('a workspace keeps the view it had, and with no reviews shows its list', () => {
+  assert.equal(viewOf('review', { phase: 'loading' }), 'review')
+  assert.equal(viewOf('review', { phase: 'ready' }), 'review')
+  assert.equal(viewOf('list', { phase: 'ready' }), 'list')
+  assert.equal(viewOf('review', { phase: 'empty' }), 'list')
 })
 
 test('the back arrow has a dot, and says it, while another review is new', () => {

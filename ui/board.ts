@@ -1,21 +1,15 @@
 // The sidebar's list of a workspace's reviews: when it shows instead of a review, its rows, and the
 // reading of what a row says that the store does not hold: the agents' states and whether the code
 // changed. No DOM, so the tests drive it.
-import type { BoardResult, ListedRequest, ListedReview } from '../src/protocol'
+import type { BoardResult, ListedRequest, ListedReview, SidebarView } from '../src/protocol'
 import { AGENT_MS, STATES } from './send'
 import type { Ask, State } from './session'
 import { LOOK_MS } from './stale'
 import { esc, ICON } from './view'
 
-export type Mode = 'list' | 'review'
-
-/** What a workspace shows. `mode` is what it showed before; null while it has shown neither: then one
- * review opens, and several reviews, or a request with none, show as the list. */
-export function modeOf(mode: Mode | null, state: Pick<State, 'phase' | 'list' | 'requests'>) {
-  if (mode || (state.phase !== 'ready' && state.phase !== 'empty')) return mode
-  if (state.list.length === 1) return 'review'
-  return state.list.length || state.requests.length ? 'list' : null
-}
+/** What a workspace shows, given what it showed before: a workspace with no reviews has only its list. */
+export const viewOf = (view: SidebarView, state: Pick<State, 'phase'>): SidebarView =>
+  state.phase === 'empty' ? 'list' : view
 
 /** Whether a review other than `current` has never been shown. */
 export const newElsewhere = (list: readonly ListedReview[], current: string | null): boolean =>

@@ -34,7 +34,7 @@ export type Hooks = {
   noted?(): void
   /** Whether the review is in front of the reader: one that is stops being new. Without it, never. */
   showing?(): boolean
-  /** The page shows no review, so what it has loaded is no choice to tell the other page. */
+  /** The sidebar shows its list and no review, so what it has loaded is no choice to tell the other page. */
   listing?(): boolean
   /** The sidebar was asked for from the tab. */
   opened?(): void
@@ -272,7 +272,13 @@ export function createFollower(
       polling = true
       try {
         const mine = review && rev ? { ...selection(), rev } : null
-        const input: StampInput = { on, root, mine, ...(hidden ? { hidden } : {}) }
+        const input: StampInput = {
+          on,
+          root,
+          mine,
+          ...(hidden ? { hidden } : {}),
+          ...(hooks.listing ? { view: hooks.listing() ? 'list' : 'review' } : {}),
+        }
         const got = (await ask('review.stamp', input)) as StampResult
         const known = sidebar
         sidebar = got.sidebar ?? sidebar

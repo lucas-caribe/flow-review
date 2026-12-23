@@ -6,8 +6,14 @@ export type OpenTabInput = { root?: string }
 export type OpenTabResult = { opened: true; workspaceId: string }
 
 /** What `review.here` answers: the focused workspace's folder, as the tab's placeholder names it.
- * Null when no workspace is focused, or when `refused` says why it can have no reviews. */
-export type HereResult = { root: string | null; refused?: string }
+ * Null when no workspace is focused, or when `refused` says why it can have no reviews. `view`: what
+ * the sidebar showed there last, when the worker knows. */
+export type HereResult = { root: string | null; refused?: string; view?: SidebarView }
+
+/** What the sidebar shows of a workspace: its list of reviews, or one of them. */
+export type SidebarView = 'list' | 'review'
+/** `review.view` keeps `view` for the next sidebar that opens on `root`. */
+export type ViewInput = { root: string; view: SidebarView }
 
 /* The skill that teaches agents to write reviews (src/agents.ts). */
 
@@ -83,12 +89,14 @@ export type ReadRequests = {
 export type PartInput = { part: number; version?: string }
 
 /** The regular question of a page in view. `mine` is what it shows, so a worker that started again
- * learns it. `hidden` says the page is going out of view. */
+ * learns it, and `view` is the sidebar's, kept as `review.view` does. `hidden` says the page is going
+ * out of view. */
 export type StampInput = {
   on: 'tab' | 'sidebar'
   root: string | null
   mine?: Shown | null
   hidden?: boolean
+  view?: SidebarView
 }
 /** `stamp` changes with any review of the store. `shown` is what the page should show. `sidebar`
  * tells whether the review panel is in view, null while the worker cannot know. */

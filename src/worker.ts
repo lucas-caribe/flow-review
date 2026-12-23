@@ -207,11 +207,15 @@ export default function activate(
   orca.panels.handle('review.here', async (): Promise<HereResult> => {
     const workspace = await focusedEntry()
     if (workspace && !isLocal(workspace)) return { root: null, refused: NOT_LOCAL }
-    return { root: workspace && real(workspace.path) }
+    if (!workspace) return { root: null }
+    const root = real(workspace.path)
+    const view = shown.viewOf(root)
+    return { root, ...(view ? { view } : {}) }
   })
   const shown = createShown((event, payload) => orca.panels.post(event, payload), queueTab)
   orca.panels.handle('review.choose', (input) => shown.choose(input))
   orca.panels.handle('review.reveal', (input) => shown.reveal(input))
+  orca.panels.handle('review.view', (input) => shown.view(input))
   orca.panels.handle('review.seen', (input) => shown.seen(input))
   orca.panels.handle('review.openPanel', async (input) => {
     const { root } = (input ?? {}) as { root?: unknown }
