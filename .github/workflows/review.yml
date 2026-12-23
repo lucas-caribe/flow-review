@@ -63,8 +63,8 @@ jobs:
             - what reaches an agent: a prompt is one line that names a command, never the reviewer's text,
               nothing is typed into an agent already running in a terminal, and a send that may have arrived
               is never recorded as sent for certain, nor as failed
-            - lost or damaged reviews: a change to the store made without its lock or in parts a reader can
-              see, one that overwrites what another page or agent wrote meanwhile, and any way to delete a
+            - lost or damaged reviews: a change to the store made outside one transaction, or from a read
+              made before it, one that overwrites what another page or agent wrote meanwhile, and any way to delete a
               review other than the user's confirmed one in the sidebar, or to do it from an agent's session
             - a comment, reference or reviewed mark moved to another diff without proof that it is the same
               code: what is not proven stays on its own diff as outdated
