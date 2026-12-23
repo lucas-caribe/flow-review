@@ -90,7 +90,8 @@ class Player:
         if page and done.code == 0:
             with open(page, encoding="utf-8") as f:
                 out["data"] = re.search(r"^const D = (.*);$", f.read(), re.M).group(1)
-            out["out"] = done.out.replace(page, "{page}")
+            # The page names folders, so its size depends on where the repository and the store are.
+            out["out"] = re.sub(r"\(\d+ KB\)", "({size} KB)", done.out.replace(page, "{page}"))
         return out
 
     def change(self, folder, what, args):
