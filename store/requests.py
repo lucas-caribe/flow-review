@@ -1,4 +1,5 @@
-"""Requests for a new review: what Flow Review asked an agent for, until a review is saved with it.
+"""Requests for a new review or an update of one: what Flow Review asked an agent for, until a review is
+saved with it.
 docs/store.md, "Requests", has the rules."""
 
 import datetime
@@ -32,7 +33,9 @@ def open_request(request_id):
     """The request a review can still be saved with."""
     found = read(request_id)
     if found is None:
-        raise Refused(f"there is no request {request_id}: it was dismissed, or it is too old")
+        raise Refused(
+            f"there is no request {request_id}: it was dismissed, its review was deleted, or it is too old"
+        )
     if found.get("review"):
         raise Refused(f"request {request_id} has its review already: {found['review']}")
     return found
@@ -46,6 +49,36 @@ def waiting(roots):
         *roots,
     )
     return [storage.parse(body, f"request {request_id}") for request_id, body in found]
+
+
+def updates_of(review_id):
+    """The requests to update a review."""
+    found = storage.query("SELECT id, body FROM requests")
+    parsed = [storage.parse(body, f"request {request_id}") for request_id, body in found]
+    return [r for r in parsed if r.get("update") == review_id]
+
+
+def answered():
+    """The updates that were asked for and saved."""
+    found = storage.query("SELECT id, body FROM requests WHERE review IS NOT NULL ORDER BY id")
+    parsed = [storage.parse(body, f"request {request_id}") for request_id, body in found]
+    return [{"id": r["id"], "review": r["review"]} for r in parsed if r.get("update")]
+
+
+def forget(review_id):
+    """The review is deleted: nothing is left to update. Part of that write."""
+    for request in updates_of(review_id):
+        storage.execute("DELETE FROM requests WHERE id = ?", request["id"])
+
+
+def check_save(request_id, review_id):
+    """Refuses to save anything but the update of the review that a request names. `review_id` is the
+    review being updated, None for a new one."""
+    wanted = (read(request_id) or {}).get("update")
+    if wanted and wanted != review_id:
+        raise Refused(
+            f"request {request_id} asks for an update of review {wanted}: save it with --update {wanted}"
+        )
 
 
 def target_of(asked):
@@ -77,6 +110,8 @@ def write(request):
 
 
 def start(request_id, asked):
+    if "update" in asked:
+        return start_update(request_id, asked)
     root, base = asked.get("root"), asked.get("base")
     if not isinstance(root, str) or not os.path.isabs(root):
         raise Refused('"root" must be an absolute path')
@@ -87,18 +122,35 @@ def start(request_id, asked):
         root = gitdiff.root_of(root)
     except Refused:
         root = os.path.realpath(root)
+    add(request_id, {"root": root, "base": base}, to)
+
+
+def add(request_id, about, to):
     prune()
     if read(request_id) is not None:
         raise Refused(f"{request_id} was sent already")
-    write(
-        {
-            "format": storage.FORMAT,
-            "id": request_id,
-            "root": root,
-            "base": base,
-            "at": storage.now(),
-            "to": to,
-        }
+    head = {"format": storage.FORMAT, "id": request_id}
+    write({**head, **about, "at": storage.now(), "to": to})
+
+
+def start_update(request_id, asked):
+    """An update of a review, one at a time. It takes the place of one that ended with nothing saved."""
+    review_id, to = asked["update"], target_of(asked)
+    if "root" in asked or "base" in asked:
+        raise Refused('an update has the "root" and "base" of its review')
+    if not isinstance(review_id, str):
+        raise Refused('"update" must be the id of a review')
+    review = storage.read_review(review_id)
+    for other in updates_of(review_id):
+        if other.get("review"):
+            continue
+        if not other.get("ended"):
+            raise Refused(f"an agent is already updating review {review_id}")
+        storage.execute("DELETE FROM requests WHERE id = ?", other["id"])
+    add(
+        request_id,
+        {"root": review["root"], "base": review["base"]["ref"], "update": review_id},
+        to,
     )
 
 
@@ -118,7 +170,7 @@ def finish(request_id, asked):
 
 
 def end(request_id, asked):
-    """The agent finished its turn and no review was saved."""
+    """The agent finished its turn and nothing was saved."""
     change(request_id, asked, lambda _: {"ended": True})
 
 
@@ -128,7 +180,7 @@ def dismiss(request_id, _asked):
 
 
 STEPS = {
-    "start": (start, ("root", "base", "to")),
+    "start": (start, ("root", "base", "update", "to")),
     "finish": (finish, ("to", "failed")),
     "end": (end, ()),
     "dismiss": (dismiss, ()),

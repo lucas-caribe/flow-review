@@ -25,7 +25,14 @@ def parts(frontend):
 
 
 def request_text(request, command):
-    """What a request for a review asks, to print before the guide."""
+    """What a request for a review or an update asks, to print before the guide."""
+    if "update" in request:
+        return read("update.txt").format(
+            review=request["update"],
+            root=shlex.quote(request["root"]),
+            cmd=command,
+            id=request["id"],
+        )
     base = request["base"]
     what = (
         "the uncommitted changes" if base == "HEAD" else f"this branch against {shlex.quote(base)}"

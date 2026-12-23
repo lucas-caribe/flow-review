@@ -6,43 +6,43 @@
   "{\n  \"files\": 0\n}\n",
   "{\n  \"files\": 1\n}\n",
   "[\n  {\n    \"path\": \"{tmp}/t2\",\n    \"at\": \"{tmp}/t2\",\n    \"name\": \"t2\",\n    \"own\": true\n  },\n  {\n    \"path\": \"{tmp}/t2/red-backend\",\n    \"at\": \"{tmp}/t2/red-backend\",\n    \"name\": \"red-backend\",\n    \"own\": false\n  },\n  {\n    \"path\": \"{tmp}/t2/red-frontend\",\n    \"at\": \"{tmp}/t2/red-frontend\",\n    \"name\": \"red-frontend\",\n    \"own\": false\n  },\n  {\n    \"path\": \"{tmp}/t3/redstone\",\n    \"at\": \"{tmp}/t2/redstone\",\n    \"name\": \"redstone\",\n    \"own\": false\n  }\n]\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"\",\n  \"notes\": \"\",\n  \"reviews\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"\",\n  \"notes\": \"\",\n  \"reviews\": [],\n  \"updates\": []\n}\n",
   "saved\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"5feceb66ffc86f38\",\n  \"notes\": \"\",\n  \"reviews\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"5feceb66ffc86f38\",\n  \"notes\": \"\",\n  \"reviews\": [],\n  \"updates\": []\n}\n",
   "[]\n",
   "[\n  {\n    \"format\": 1,\n    \"id\": \"r-6b86b273ff34fce1\",\n    \"root\": \"{tmp}/t3/redstone\",\n    \"base\": \"origin/epic/mapping-v2\",\n    \"at\": \"2026-01-01T00:00:00.002Z\",\n    \"to\": {\n      \"kind\": \"chat\",\n      \"chat\": \"c1\",\n      \"workspace\": \"folder:here\",\n      \"agent\": \"claude\",\n      \"label\": \"Chat c1\"\n    }\n  }\n]\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"\",\n  \"reviews\": []\n}\n",
-  "saved review 20260101-d4735e: A change\nworkspace {tmp}/t3/redstone\nbranch    main\nbase      a9191a331627 (uncommitted changes)\nchanged lines in a flow: 1/2\n\nin no flow (each can be used as a ref):\n  a.py 3\n",
-  "[\n  {\n    \"id\": \"20260101-d4735e\",\n    \"title\": \"A change\",\n    \"root\": \"{tmp}/t3/redstone\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"a9191a3316276ef3e3caaae53b823fb72613b491\"\n    },\n    \"head\": \"a9191a3316276ef3e3caaae53b823fb72613b491\",\n    \"created\": \"2026-01-01T00:00:00.003Z\",\n    \"updated\": \"2026-01-01T00:00:00.003Z\",\n    \"diff\": \"5520a1b3910c764b\",\n    \"changed\": 2,\n    \"inFlows\": 1,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  }\n]\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"\",\n  \"reviews\": [],\n  \"updates\": []\n}\n",
+  "saved review fr-1: A change\nworkspace {tmp}/t3/redstone\nbranch    main\nbase      a9191a331627 (uncommitted changes)\nchanged lines in a flow: 1/2\n\nin no flow (each can be used as a ref):\n  a.py 3\n",
+  "[\n  {\n    \"id\": \"fr-1\",\n    \"title\": \"A change\",\n    \"root\": \"{tmp}/t3/redstone\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"a9191a3316276ef3e3caaae53b823fb72613b491\"\n    },\n    \"head\": \"a9191a3316276ef3e3caaae53b823fb72613b491\",\n    \"created\": \"2026-01-01T00:00:00.003Z\",\n    \"updated\": \"2026-01-01T00:00:00.003Z\",\n    \"diff\": \"5520a1b3910c764b\",\n    \"changed\": 2,\n    \"inFlows\": 1,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  }\n]\n",
   "[\n  {\n    \"path\": \"{tmp}/t3/redstone\",\n    \"at\": \"{tmp}/t3/redstone\",\n    \"name\": \"redstone\",\n    \"own\": true\n  }\n]\n",
-  "{\n  \"format\": 1,\n  \"id\": \"20260101-d4735e\",\n  \"created\": \"2026-01-01T00:00:00.003Z\",\n  \"updated\": \"2026-01-01T00:00:00.003Z\",\n  \"diff\": \"5520a1b3910c764b\",\n  \"root\": \"{tmp}/t3/redstone\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"a9191a3316276ef3e3caaae53b823fb72613b491\"\n  },\n  \"head\": \"a9191a3316276ef3e3caaae53b823fb72613b491\",\n  \"coverage\": {\n    \"changed\": 2,\n    \"inFlows\": 1,\n    \"leftOut\": [\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          3,\n          3\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                2,\n                2\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [],\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 4,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [],\n    \"tests\": {},\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
-  "{\"version\":\"4e07408562bedb8b\",\"review\":{\"format\":1,\"id\":\"20260101-d4735e\",\"created\":\"2026-01-01T00:00:00.003Z\",\"updated\":\"2026-01-01T00:00:00.003Z\",\"diff\":\"5520a1b3910c764b\",\"root\":\"{tmp}/t3/redstone\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"a9191a3316276ef3e3caaae53b823fb72613b491\"},\"head\":\"a9191a3316276ef3e3caaae53b823fb72613b491\",\"coverage\":{\"changed\":2,\"inFlows\":1,\"leftOut\":[{\"file\":\"a.py\",\"side\":\"new\",\"lines\":[3,3]}]},\"title\":\"A change\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.py\",\"side\":\"new\",\"lines\":[2,2]}]}],\"edges\":[]}],\"tests\":[],\"files\":[{\"path\":\"a.py\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":4,\"rows\":\"files/00001.json\"}]},\"rows\":[\"files/00001.json\"]}\n[[\" \",1,1,\"one\"],[\" \",2,2,\"TWO\"],[\"-\",3,null,\"three\"],[\"+\",null,3,\"THREE\"]]\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"ef2d127de37b942b\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-d4735e\",\n      \"version\": \"4e07408562bedb8b\",\n      \"archived\": false\n    }\n  ]\n}\n",
-  "[\n  {\n    \"id\": \"20260101-d4735e\",\n    \"title\": \"A change\",\n    \"root\": \"{tmp}/t3/redstone\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"a9191a3316276ef3e3caaae53b823fb72613b491\"\n    },\n    \"head\": \"a9191a3316276ef3e3caaae53b823fb72613b491\",\n    \"created\": \"2026-01-01T00:00:00.003Z\",\n    \"updated\": \"2026-01-01T00:00:00.003Z\",\n    \"diff\": \"5520a1b3910c764b\",\n    \"changed\": 2,\n    \"inFlows\": 1,\n    \"comments\": 1,\n    \"failedTests\": 0,\n    \"new\": true\n  }\n]\n",
-  "{\n  \"new\": {\n    \"key\": \"3feb79c82969c22f37ab6d0d4b812126\",\n    \"text\": \"Please work through my code review of the uncommitted changes in `{tmp}/t3/redstone` (branch `main`). Each comment is pinned to a file and a line range (new-side line numbers; \\\"old\\\" means removed lines), with the code I selected.\\n\\nFor each comment, either:\\n- address it: make the change, then say in one line what you changed; or\\n- reply to it: explain why the code should stay as it is, or ask what you need to know.\\n\\nAnswer per comment, by its number. Change only what the comments ask for.\\n\\nThe repository of this review is {tmp}/t3/redstone, which need not be your current folder. When you changed code, update the review: `{root}/cli/flow-review show 20260101-d4735e --source`, `{root}/cli/flow-review changes --repo {tmp}/t3/redstone --base a9191a3316276ef3e3caaae53b823fb72613b491`, then `{root}/cli/flow-review save <file> --update 20260101-d4735e`.\\n\\nBelow: 1 comment.\\n\\n---\\n\\n### 1. `a.py` L2 (with removed lines)\\n\\n```python\\n    2   TWO\\n    3 - three\\n```\\n\\n**Comment:** Why?\\n\",\n    \"comments\": 1,\n    \"tests\": 0,\n    \"note\": false\n  },\n  \"all\": {\n    \"key\": \"3feb79c82969c22f37ab6d0d4b812126\",\n    \"text\": \"Please work through my code review of the uncommitted changes in `{tmp}/t3/redstone` (branch `main`). Each comment is pinned to a file and a line range (new-side line numbers; \\\"old\\\" means removed lines), with the code I selected.\\n\\nFor each comment, either:\\n- address it: make the change, then say in one line what you changed; or\\n- reply to it: explain why the code should stay as it is, or ask what you need to know.\\n\\nAnswer per comment, by its number. Change only what the comments ask for.\\n\\nThe repository of this review is {tmp}/t3/redstone, which need not be your current folder. When you changed code, update the review: `{root}/cli/flow-review show 20260101-d4735e --source`, `{root}/cli/flow-review changes --repo {tmp}/t3/redstone --base a9191a3316276ef3e3caaae53b823fb72613b491`, then `{root}/cli/flow-review save <file> --update 20260101-d4735e`.\\n\\nBelow: 1 comment.\\n\\n---\\n\\n### 1. `a.py` L2 (with removed lines)\\n\\n```python\\n    2   TWO\\n    3 - three\\n```\\n\\n**Comment:** Why?\\n\",\n    \"comments\": 1,\n    \"tests\": 0,\n    \"note\": false\n  }\n}\n",
-  "{\n  \"format\": 1,\n  \"id\": \"20260101-d4735e\",\n  \"created\": \"2026-01-01T00:00:00.003Z\",\n  \"updated\": \"2026-01-01T00:00:00.003Z\",\n  \"diff\": \"5520a1b3910c764b\",\n  \"root\": \"{tmp}/t3/redstone\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"a9191a3316276ef3e3caaae53b823fb72613b491\"\n  },\n  \"head\": \"a9191a3316276ef3e3caaae53b823fb72613b491\",\n  \"coverage\": {\n    \"changed\": 2,\n    \"inFlows\": 1,\n    \"leftOut\": [\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          3,\n          3\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                2,\n                2\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [],\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 4,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [\n      {\n        \"id\": \"c1\",\n        \"diff\": \"5520a1b3910c764b\",\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ],\n        \"code\": [\n          [\n            \" \",\n            2,\n            2,\n            \"TWO\"\n          ],\n          [\n            \"-\",\n            3,\n            null,\n            \"three\"\n          ]\n        ],\n        \"text\": \"Why?\",\n        \"created\": \"2026-01-01T00:00:00.004Z\",\n        \"updated\": \"2026-01-01T00:00:00.004Z\"\n      }\n    ],\n    \"tests\": {},\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"ef2d127de37b942b\",\n  \"notes\": \"e7f6c011776e8db7\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-d4735e\",\n      \"version\": \"4e07408562bedb8b\",\n      \"archived\": false\n    }\n  ]\n}\n",
-  "{\n  \"format\": 1,\n  \"id\": \"20260101-d4735e\",\n  \"created\": \"2026-01-01T00:00:00.003Z\",\n  \"updated\": \"2026-01-01T00:00:00.003Z\",\n  \"diff\": \"5520a1b3910c764b\",\n  \"root\": \"{tmp}/t3/redstone\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"a9191a3316276ef3e3caaae53b823fb72613b491\"\n  },\n  \"head\": \"a9191a3316276ef3e3caaae53b823fb72613b491\",\n  \"coverage\": {\n    \"changed\": 2,\n    \"inFlows\": 1,\n    \"leftOut\": [\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          3,\n          3\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                2,\n                2\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [],\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 4,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [\n      {\n        \"id\": \"c1\",\n        \"diff\": \"5520a1b3910c764b\",\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ],\n        \"code\": [\n          [\n            \" \",\n            2,\n            2,\n            \"TWO\"\n          ],\n          [\n            \"-\",\n            3,\n            null,\n            \"three\"\n          ]\n        ],\n        \"text\": \"Why?\",\n        \"created\": \"2026-01-01T00:00:00.004Z\",\n        \"updated\": \"2026-01-01T00:00:00.004Z\"\n      }\n    ],\n    \"tests\": {},\n    \"reviewed\": {},\n    \"sends\": [\n      {\n        \"id\": \"s-d4735e3a265e16ee\",\n        \"at\": \"2026-01-01T00:00:00.005Z\",\n        \"outcome\": \"sending\",\n        \"to\": {\n          \"kind\": \"chat\",\n          \"chat\": \"c1\",\n          \"workspace\": \"folder:here\",\n          \"agent\": \"claude\",\n          \"label\": \"Chat c1\"\n        },\n        \"comments\": {\n          \"c1\": \"2026-01-01T00:00:00.004Z\"\n        },\n        \"tests\": {},\n        \"numbers\": {\n          \"1\": \"c1\"\n        }\n      }\n    ]\n  }\n}\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"ef2d127de37b942b\",\n  \"notes\": \"7902699be42c8a8e\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-d4735e\",\n      \"version\": \"4e07408562bedb8b\",\n      \"archived\": false\n    }\n  ]\n}\n",
-  "Please work through my code review of the uncommitted changes in `{tmp}/t3/redstone` (branch `main`). Each comment is pinned to a file and a line range (new-side line numbers; \"old\" means removed lines), with the code I selected.\n\nFor each comment, either:\n- address it: make the change, then say in one line what you changed; or\n- reply to it: explain why the code should stay as it is, or ask what you need to know.\n\nAnswer per comment, by its number. Change only what the comments ask for.\n\nThe repository of this review is {tmp}/t3/redstone, which need not be your current folder. When you changed code, update the review: `{root}/cli/flow-review show 20260101-d4735e --source`, `{root}/cli/flow-review changes --repo {tmp}/t3/redstone --base a9191a3316276ef3e3caaae53b823fb72613b491`, then `{root}/cli/flow-review save <file> --update 20260101-d4735e`.\n\nBelow: 1 comment.\n\n---\n\n### 1. `a.py` L2 (with removed lines)\n\n```python\n    2   TWO\n    3 - three\n```\n\n**Comment:** Why?\n",
-  "[\n  {\n    \"id\": \"20260101-d4735e\",\n    \"title\": \"A change\",\n    \"root\": \"{tmp}/t3/redstone\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"a9191a3316276ef3e3caaae53b823fb72613b491\"\n    },\n    \"head\": \"a9191a3316276ef3e3caaae53b823fb72613b491\",\n    \"created\": \"2026-01-01T00:00:00.003Z\",\n    \"updated\": \"2026-01-01T00:00:00.003Z\",\n    \"diff\": \"5520a1b3910c764b\",\n    \"changed\": 2,\n    \"inFlows\": 1,\n    \"comments\": 1,\n    \"failedTests\": 0,\n    \"new\": true,\n    \"send\": {\n      \"id\": \"s-d4735e3a265e16ee\",\n      \"at\": \"2026-01-01T00:00:00.005Z\",\n      \"to\": {\n        \"kind\": \"chat\",\n        \"chat\": \"c1\",\n        \"workspace\": \"folder:here\",\n        \"agent\": \"claude\",\n        \"label\": \"Chat c1\"\n      }\n    }\n  }\n]\n",
-  "{\n  \"new\": {\n    \"key\": \"\",\n    \"text\": \"\",\n    \"comments\": 0,\n    \"tests\": 0,\n    \"note\": false\n  },\n  \"all\": {\n    \"key\": \"3feb79c82969c22f37ab6d0d4b812126\",\n    \"text\": \"Please work through my code review of the uncommitted changes in `{tmp}/t3/redstone` (branch `main`). Each comment is pinned to a file and a line range (new-side line numbers; \\\"old\\\" means removed lines), with the code I selected.\\n\\nFor each comment, either:\\n- address it: make the change, then say in one line what you changed; or\\n- reply to it: explain why the code should stay as it is, or ask what you need to know.\\n\\nAnswer per comment, by its number. Change only what the comments ask for.\\n\\nThe repository of this review is {tmp}/t3/redstone, which need not be your current folder. When you changed code, update the review: `{root}/cli/flow-review show 20260101-d4735e --source`, `{root}/cli/flow-review changes --repo {tmp}/t3/redstone --base a9191a3316276ef3e3caaae53b823fb72613b491`, then `{root}/cli/flow-review save <file> --update 20260101-d4735e`.\\n\\nBelow: 1 comment.\\n\\n---\\n\\n### 1. `a.py` L2 (with removed lines)\\n\\n```python\\n    2   TWO\\n    3 - three\\n```\\n\\n**Comment:** Why?\\n\",\n    \"comments\": 1,\n    \"tests\": 0,\n    \"note\": false\n  }\n}\n",
-  "{\n  \"format\": 1,\n  \"id\": \"20260101-d4735e\",\n  \"created\": \"2026-01-01T00:00:00.003Z\",\n  \"updated\": \"2026-01-01T00:00:00.003Z\",\n  \"diff\": \"5520a1b3910c764b\",\n  \"root\": \"{tmp}/t3/redstone\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"a9191a3316276ef3e3caaae53b823fb72613b491\"\n  },\n  \"head\": \"a9191a3316276ef3e3caaae53b823fb72613b491\",\n  \"coverage\": {\n    \"changed\": 2,\n    \"inFlows\": 1,\n    \"leftOut\": [\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          3,\n          3\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                2,\n                2\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [],\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 4,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [\n      {\n        \"id\": \"c1\",\n        \"diff\": \"5520a1b3910c764b\",\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ],\n        \"code\": [\n          [\n            \" \",\n            2,\n            2,\n            \"TWO\"\n          ],\n          [\n            \"-\",\n            3,\n            null,\n            \"three\"\n          ]\n        ],\n        \"text\": \"Why?\",\n        \"created\": \"2026-01-01T00:00:00.004Z\",\n        \"updated\": \"2026-01-01T00:00:00.004Z\"\n      }\n    ],\n    \"tests\": {},\n    \"reviewed\": {},\n    \"sends\": [\n      {\n        \"id\": \"s-d4735e3a265e16ee\",\n        \"at\": \"2026-01-01T00:00:00.005Z\",\n        \"outcome\": \"delivered\",\n        \"to\": {\n          \"kind\": \"chat\",\n          \"chat\": \"c1\",\n          \"workspace\": \"folder:here\",\n          \"agent\": \"claude\",\n          \"label\": \"Chat c1\"\n        },\n        \"comments\": {\n          \"c1\": \"2026-01-01T00:00:00.004Z\"\n        },\n        \"tests\": {},\n        \"numbers\": {\n          \"1\": \"c1\"\n        }\n      }\n    ]\n  }\n}\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"ef2d127de37b942b\",\n  \"notes\": \"2c624232cdd22177\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-d4735e\",\n      \"version\": \"4e07408562bedb8b\",\n      \"archived\": false\n    }\n  ]\n}\n",
+  "{\n  \"format\": 1,\n  \"id\": \"fr-1\",\n  \"created\": \"2026-01-01T00:00:00.003Z\",\n  \"updated\": \"2026-01-01T00:00:00.003Z\",\n  \"diff\": \"5520a1b3910c764b\",\n  \"written\": \"5520a1b3910c764b\",\n  \"root\": \"{tmp}/t3/redstone\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"a9191a3316276ef3e3caaae53b823fb72613b491\"\n  },\n  \"head\": \"a9191a3316276ef3e3caaae53b823fb72613b491\",\n  \"coverage\": {\n    \"changed\": 2,\n    \"inFlows\": 1,\n    \"leftOut\": [\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          3,\n          3\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                2,\n                2\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [],\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 4,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [],\n    \"tests\": {},\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
+  "{\"version\":\"d4735e3a265e16ee\",\"review\":{\"format\":1,\"id\":\"fr-1\",\"created\":\"2026-01-01T00:00:00.003Z\",\"updated\":\"2026-01-01T00:00:00.003Z\",\"diff\":\"5520a1b3910c764b\",\"written\":\"5520a1b3910c764b\",\"root\":\"{tmp}/t3/redstone\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"a9191a3316276ef3e3caaae53b823fb72613b491\"},\"head\":\"a9191a3316276ef3e3caaae53b823fb72613b491\",\"coverage\":{\"changed\":2,\"inFlows\":1,\"leftOut\":[{\"file\":\"a.py\",\"side\":\"new\",\"lines\":[3,3]}]},\"title\":\"A change\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.py\",\"side\":\"new\",\"lines\":[2,2]}]}],\"edges\":[]}],\"tests\":[],\"files\":[{\"path\":\"a.py\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":4,\"rows\":\"files/00001.json\"}]},\"rows\":[\"files/00001.json\"]}\n[[\" \",1,1,\"one\"],[\" \",2,2,\"TWO\"],[\"-\",3,null,\"three\"],[\"+\",null,3,\"THREE\"]]\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"4b227777d4dd1fc6\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"d4735e3a265e16ee\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "[\n  {\n    \"id\": \"fr-1\",\n    \"title\": \"A change\",\n    \"root\": \"{tmp}/t3/redstone\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"a9191a3316276ef3e3caaae53b823fb72613b491\"\n    },\n    \"head\": \"a9191a3316276ef3e3caaae53b823fb72613b491\",\n    \"created\": \"2026-01-01T00:00:00.003Z\",\n    \"updated\": \"2026-01-01T00:00:00.003Z\",\n    \"diff\": \"5520a1b3910c764b\",\n    \"changed\": 2,\n    \"inFlows\": 1,\n    \"comments\": 1,\n    \"failedTests\": 0,\n    \"new\": true\n  }\n]\n",
+  "{\n  \"new\": {\n    \"key\": \"63a16d71c711e07da277a326886d4c96\",\n    \"text\": \"Please work through my code review of the uncommitted changes in `{tmp}/t3/redstone` (branch `main`). Each comment is pinned to a file and a line range (new-side line numbers; \\\"old\\\" means removed lines), with the code I selected.\\n\\nFor each comment, either:\\n- address it: make the change, then say in one line what you changed; or\\n- reply to it: explain why the code should stay as it is, or ask what you need to know.\\n\\nAnswer per comment, by its number. Change only what the comments ask for.\\n\\nThe repository of this review is {tmp}/t3/redstone, which need not be your current folder. When you changed code, update the review: `{root}/cli/flow-review show fr-1 --source`, `{root}/cli/flow-review changes --repo {tmp}/t3/redstone --base a9191a3316276ef3e3caaae53b823fb72613b491`, then `{root}/cli/flow-review save <file> --update fr-1`.\\n\\nBelow: 1 comment.\\n\\n---\\n\\n### 1. `a.py` L2 (with removed lines)\\n\\n```python\\n    2   TWO\\n    3 - three\\n```\\n\\n**Comment:** Why?\\n\",\n    \"comments\": 1,\n    \"tests\": 0,\n    \"note\": false\n  },\n  \"all\": {\n    \"key\": \"63a16d71c711e07da277a326886d4c96\",\n    \"text\": \"Please work through my code review of the uncommitted changes in `{tmp}/t3/redstone` (branch `main`). Each comment is pinned to a file and a line range (new-side line numbers; \\\"old\\\" means removed lines), with the code I selected.\\n\\nFor each comment, either:\\n- address it: make the change, then say in one line what you changed; or\\n- reply to it: explain why the code should stay as it is, or ask what you need to know.\\n\\nAnswer per comment, by its number. Change only what the comments ask for.\\n\\nThe repository of this review is {tmp}/t3/redstone, which need not be your current folder. When you changed code, update the review: `{root}/cli/flow-review show fr-1 --source`, `{root}/cli/flow-review changes --repo {tmp}/t3/redstone --base a9191a3316276ef3e3caaae53b823fb72613b491`, then `{root}/cli/flow-review save <file> --update fr-1`.\\n\\nBelow: 1 comment.\\n\\n---\\n\\n### 1. `a.py` L2 (with removed lines)\\n\\n```python\\n    2   TWO\\n    3 - three\\n```\\n\\n**Comment:** Why?\\n\",\n    \"comments\": 1,\n    \"tests\": 0,\n    \"note\": false\n  }\n}\n",
+  "{\n  \"format\": 1,\n  \"id\": \"fr-1\",\n  \"created\": \"2026-01-01T00:00:00.003Z\",\n  \"updated\": \"2026-01-01T00:00:00.003Z\",\n  \"diff\": \"5520a1b3910c764b\",\n  \"written\": \"5520a1b3910c764b\",\n  \"root\": \"{tmp}/t3/redstone\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"a9191a3316276ef3e3caaae53b823fb72613b491\"\n  },\n  \"head\": \"a9191a3316276ef3e3caaae53b823fb72613b491\",\n  \"coverage\": {\n    \"changed\": 2,\n    \"inFlows\": 1,\n    \"leftOut\": [\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          3,\n          3\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                2,\n                2\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [],\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 4,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [\n      {\n        \"id\": \"c1\",\n        \"diff\": \"5520a1b3910c764b\",\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ],\n        \"code\": [\n          [\n            \" \",\n            2,\n            2,\n            \"TWO\"\n          ],\n          [\n            \"-\",\n            3,\n            null,\n            \"three\"\n          ]\n        ],\n        \"text\": \"Why?\",\n        \"created\": \"2026-01-01T00:00:00.004Z\",\n        \"updated\": \"2026-01-01T00:00:00.004Z\"\n      }\n    ],\n    \"tests\": {},\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"4b227777d4dd1fc6\",\n  \"notes\": \"ef2d127de37b942b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"d4735e3a265e16ee\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "{\n  \"format\": 1,\n  \"id\": \"fr-1\",\n  \"created\": \"2026-01-01T00:00:00.003Z\",\n  \"updated\": \"2026-01-01T00:00:00.003Z\",\n  \"diff\": \"5520a1b3910c764b\",\n  \"written\": \"5520a1b3910c764b\",\n  \"root\": \"{tmp}/t3/redstone\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"a9191a3316276ef3e3caaae53b823fb72613b491\"\n  },\n  \"head\": \"a9191a3316276ef3e3caaae53b823fb72613b491\",\n  \"coverage\": {\n    \"changed\": 2,\n    \"inFlows\": 1,\n    \"leftOut\": [\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          3,\n          3\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                2,\n                2\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [],\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 4,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [\n      {\n        \"id\": \"c1\",\n        \"diff\": \"5520a1b3910c764b\",\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ],\n        \"code\": [\n          [\n            \" \",\n            2,\n            2,\n            \"TWO\"\n          ],\n          [\n            \"-\",\n            3,\n            null,\n            \"three\"\n          ]\n        ],\n        \"text\": \"Why?\",\n        \"created\": \"2026-01-01T00:00:00.004Z\",\n        \"updated\": \"2026-01-01T00:00:00.004Z\"\n      }\n    ],\n    \"tests\": {},\n    \"reviewed\": {},\n    \"sends\": [\n      {\n        \"id\": \"s-d4735e3a265e16ee\",\n        \"at\": \"2026-01-01T00:00:00.005Z\",\n        \"outcome\": \"sending\",\n        \"to\": {\n          \"kind\": \"chat\",\n          \"chat\": \"c1\",\n          \"workspace\": \"folder:here\",\n          \"agent\": \"claude\",\n          \"label\": \"Chat c1\"\n        },\n        \"comments\": {\n          \"c1\": \"2026-01-01T00:00:00.004Z\"\n        },\n        \"tests\": {},\n        \"numbers\": {\n          \"1\": \"c1\"\n        }\n      }\n    ]\n  }\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"4b227777d4dd1fc6\",\n  \"notes\": \"e7f6c011776e8db7\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"d4735e3a265e16ee\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "Please work through my code review of the uncommitted changes in `{tmp}/t3/redstone` (branch `main`). Each comment is pinned to a file and a line range (new-side line numbers; \"old\" means removed lines), with the code I selected.\n\nFor each comment, either:\n- address it: make the change, then say in one line what you changed; or\n- reply to it: explain why the code should stay as it is, or ask what you need to know.\n\nAnswer per comment, by its number. Change only what the comments ask for.\n\nThe repository of this review is {tmp}/t3/redstone, which need not be your current folder. When you changed code, update the review: `{root}/cli/flow-review show fr-1 --source`, `{root}/cli/flow-review changes --repo {tmp}/t3/redstone --base a9191a3316276ef3e3caaae53b823fb72613b491`, then `{root}/cli/flow-review save <file> --update fr-1`.\n\nBelow: 1 comment.\n\n---\n\n### 1. `a.py` L2 (with removed lines)\n\n```python\n    2   TWO\n    3 - three\n```\n\n**Comment:** Why?\n",
+  "[\n  {\n    \"id\": \"fr-1\",\n    \"title\": \"A change\",\n    \"root\": \"{tmp}/t3/redstone\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"a9191a3316276ef3e3caaae53b823fb72613b491\"\n    },\n    \"head\": \"a9191a3316276ef3e3caaae53b823fb72613b491\",\n    \"created\": \"2026-01-01T00:00:00.003Z\",\n    \"updated\": \"2026-01-01T00:00:00.003Z\",\n    \"diff\": \"5520a1b3910c764b\",\n    \"changed\": 2,\n    \"inFlows\": 1,\n    \"comments\": 1,\n    \"failedTests\": 0,\n    \"new\": true,\n    \"send\": {\n      \"id\": \"s-d4735e3a265e16ee\",\n      \"at\": \"2026-01-01T00:00:00.005Z\",\n      \"to\": {\n        \"kind\": \"chat\",\n        \"chat\": \"c1\",\n        \"workspace\": \"folder:here\",\n        \"agent\": \"claude\",\n        \"label\": \"Chat c1\"\n      }\n    }\n  }\n]\n",
+  "{\n  \"new\": {\n    \"key\": \"\",\n    \"text\": \"\",\n    \"comments\": 0,\n    \"tests\": 0,\n    \"note\": false\n  },\n  \"all\": {\n    \"key\": \"63a16d71c711e07da277a326886d4c96\",\n    \"text\": \"Please work through my code review of the uncommitted changes in `{tmp}/t3/redstone` (branch `main`). Each comment is pinned to a file and a line range (new-side line numbers; \\\"old\\\" means removed lines), with the code I selected.\\n\\nFor each comment, either:\\n- address it: make the change, then say in one line what you changed; or\\n- reply to it: explain why the code should stay as it is, or ask what you need to know.\\n\\nAnswer per comment, by its number. Change only what the comments ask for.\\n\\nThe repository of this review is {tmp}/t3/redstone, which need not be your current folder. When you changed code, update the review: `{root}/cli/flow-review show fr-1 --source`, `{root}/cli/flow-review changes --repo {tmp}/t3/redstone --base a9191a3316276ef3e3caaae53b823fb72613b491`, then `{root}/cli/flow-review save <file> --update fr-1`.\\n\\nBelow: 1 comment.\\n\\n---\\n\\n### 1. `a.py` L2 (with removed lines)\\n\\n```python\\n    2   TWO\\n    3 - three\\n```\\n\\n**Comment:** Why?\\n\",\n    \"comments\": 1,\n    \"tests\": 0,\n    \"note\": false\n  }\n}\n",
+  "{\n  \"format\": 1,\n  \"id\": \"fr-1\",\n  \"created\": \"2026-01-01T00:00:00.003Z\",\n  \"updated\": \"2026-01-01T00:00:00.003Z\",\n  \"diff\": \"5520a1b3910c764b\",\n  \"written\": \"5520a1b3910c764b\",\n  \"root\": \"{tmp}/t3/redstone\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"a9191a3316276ef3e3caaae53b823fb72613b491\"\n  },\n  \"head\": \"a9191a3316276ef3e3caaae53b823fb72613b491\",\n  \"coverage\": {\n    \"changed\": 2,\n    \"inFlows\": 1,\n    \"leftOut\": [\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          3,\n          3\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                2,\n                2\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [],\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 4,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [\n      {\n        \"id\": \"c1\",\n        \"diff\": \"5520a1b3910c764b\",\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ],\n        \"code\": [\n          [\n            \" \",\n            2,\n            2,\n            \"TWO\"\n          ],\n          [\n            \"-\",\n            3,\n            null,\n            \"three\"\n          ]\n        ],\n        \"text\": \"Why?\",\n        \"created\": \"2026-01-01T00:00:00.004Z\",\n        \"updated\": \"2026-01-01T00:00:00.004Z\"\n      }\n    ],\n    \"tests\": {},\n    \"reviewed\": {},\n    \"sends\": [\n      {\n        \"id\": \"s-d4735e3a265e16ee\",\n        \"at\": \"2026-01-01T00:00:00.005Z\",\n        \"outcome\": \"delivered\",\n        \"to\": {\n          \"kind\": \"chat\",\n          \"chat\": \"c1\",\n          \"workspace\": \"folder:here\",\n          \"agent\": \"claude\",\n          \"label\": \"Chat c1\"\n        },\n        \"comments\": {\n          \"c1\": \"2026-01-01T00:00:00.004Z\"\n        },\n        \"tests\": {},\n        \"numbers\": {\n          \"1\": \"c1\"\n        }\n      }\n    ]\n  }\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"4b227777d4dd1fc6\",\n  \"notes\": \"7902699be42c8a8e\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"d4735e3a265e16ee\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "changed\n",
-  "refreshed review 20260101-d4735e: A change\nworkspace {tmp}/t3/redstone\nbranch    main\nbase      a9191a331627 (uncommitted changes)\nchanged lines in a flow: 1/3\n1 comment, 0 outdated\n0 steps outdated\n",
+  "refreshed review fr-1: A change\nworkspace {tmp}/t3/redstone\nbranch    main\nbase      a9191a331627 (uncommitted changes)\nchanged lines in a flow: 1/3\n1 comment, 0 outdated\n0 steps outdated\n",
   "{\n  \"diff\": \"35eee4e8e259a9b2\",\n  \"file\": \"a.py\",\n  \"rows\": [\n    2,\n    3\n  ],\n  \"code\": [\n    [\n      \" \",\n      2,\n      3,\n      \"TWO\"\n    ],\n    [\n      \"-\",\n      3,\n      null,\n      \"three\"\n    ]\n  ]\n}\n",
-  "{\n  \"format\": 1,\n  \"id\": \"20260101-d4735e\",\n  \"created\": \"2026-01-01T00:00:00.003Z\",\n  \"updated\": \"2026-01-01T00:00:00.006Z\",\n  \"diff\": \"35eee4e8e259a9b2\",\n  \"root\": \"{tmp}/t3/redstone\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"a9191a3316276ef3e3caaae53b823fb72613b491\"\n  },\n  \"head\": \"a9191a3316276ef3e3caaae53b823fb72613b491\",\n  \"coverage\": {\n    \"changed\": 3,\n    \"inFlows\": 1,\n    \"leftOut\": [\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          1,\n          1\n        ]\n      },\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          4,\n          4\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                3,\n                3\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [],\n  \"previous\": \"5520a1b3910c764b\",\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 2,\n      \"removed\": 1,\n      \"rowCount\": 5,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [\n      {\n        \"id\": \"c1\",\n        \"diff\": \"35eee4e8e259a9b2\",\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          3,\n          3\n        ],\n        \"code\": [\n          [\n            \" \",\n            2,\n            3,\n            \"TWO\"\n          ],\n          [\n            \"-\",\n            3,\n            null,\n            \"three\"\n          ]\n        ],\n        \"text\": \"Why?\",\n        \"created\": \"2026-01-01T00:00:00.004Z\",\n        \"updated\": \"2026-01-01T00:00:00.004Z\"\n      }\n    ],\n    \"tests\": {},\n    \"reviewed\": {},\n    \"sends\": [\n      {\n        \"id\": \"s-d4735e3a265e16ee\",\n        \"at\": \"2026-01-01T00:00:00.005Z\",\n        \"outcome\": \"delivered\",\n        \"to\": {\n          \"kind\": \"chat\",\n          \"chat\": \"c1\",\n          \"workspace\": \"folder:here\",\n          \"agent\": \"claude\",\n          \"label\": \"Chat c1\"\n        },\n        \"comments\": {\n          \"c1\": \"2026-01-01T00:00:00.004Z\"\n        },\n        \"tests\": {},\n        \"numbers\": {\n          \"1\": \"c1\"\n        }\n      }\n    ]\n  }\n}\n",
-  "saved review 20260101-5feceb: A change\nworkspace {tmp}/t4/other\nbranch    main\nbase      c3f2b7e2ee92 (uncommitted changes)\nchanged lines in a flow: 2/2\n",
-  "{\n  \"format\": 1,\n  \"id\": \"20260101-5feceb\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.001Z\",\n  \"diff\": \"005a538e20555a6e\",\n  \"root\": \"{tmp}/t4/other\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"c3f2b7e2ee92271df1c0e4a67e55fad56f41b8d7\"\n  },\n  \"head\": \"c3f2b7e2ee92271df1c0e4a67e55fad56f41b8d7\",\n  \"coverage\": {\n    \"changed\": 2,\n    \"inFlows\": 2,\n    \"leftOut\": []\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                2,\n                2\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [],\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 4,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [],\n    \"tests\": {},\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
-  "{\"version\":\"6b86b273ff34fce1\",\"review\":{\"format\":1,\"id\":\"20260101-5feceb\",\"created\":\"2026-01-01T00:00:00.001Z\",\"updated\":\"2026-01-01T00:00:00.001Z\",\"diff\":\"005a538e20555a6e\",\"root\":\"{tmp}/t4/other\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"c3f2b7e2ee92271df1c0e4a67e55fad56f41b8d7\"},\"head\":\"c3f2b7e2ee92271df1c0e4a67e55fad56f41b8d7\",\"coverage\":{\"changed\":2,\"inFlows\":2,\"leftOut\":[]},\"title\":\"A change\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.py\",\"side\":\"new\",\"lines\":[2,2]}]}],\"edges\":[]}],\"tests\":[],\"files\":[{\"path\":\"a.py\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":4,\"rows\":\"files/00001.json\"}]},\"rows\":[\"files/00001.json\"]}\n[[\" \",1,1,\"one\"],[\"-\",2,null,\"two\"],[\"+\",null,2,\"TWO\"],[\" \",3,3,\"three\"]]\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"d4735e3a265e16ee\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-5feceb\",\n      \"version\": \"6b86b273ff34fce1\",\n      \"archived\": false\n    }\n  ]\n}\n",
+  "{\n  \"format\": 1,\n  \"id\": \"fr-1\",\n  \"created\": \"2026-01-01T00:00:00.003Z\",\n  \"updated\": \"2026-01-01T00:00:00.006Z\",\n  \"diff\": \"35eee4e8e259a9b2\",\n  \"written\": \"5520a1b3910c764b\",\n  \"root\": \"{tmp}/t3/redstone\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"a9191a3316276ef3e3caaae53b823fb72613b491\"\n  },\n  \"head\": \"a9191a3316276ef3e3caaae53b823fb72613b491\",\n  \"coverage\": {\n    \"changed\": 3,\n    \"inFlows\": 1,\n    \"leftOut\": [\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          1,\n          1\n        ]\n      },\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          4,\n          4\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                3,\n                3\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [],\n  \"previous\": \"5520a1b3910c764b\",\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 2,\n      \"removed\": 1,\n      \"rowCount\": 5,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [\n      {\n        \"id\": \"c1\",\n        \"diff\": \"35eee4e8e259a9b2\",\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          3,\n          3\n        ],\n        \"code\": [\n          [\n            \" \",\n            2,\n            3,\n            \"TWO\"\n          ],\n          [\n            \"-\",\n            3,\n            null,\n            \"three\"\n          ]\n        ],\n        \"text\": \"Why?\",\n        \"created\": \"2026-01-01T00:00:00.004Z\",\n        \"updated\": \"2026-01-01T00:00:00.004Z\"\n      }\n    ],\n    \"tests\": {},\n    \"reviewed\": {},\n    \"sends\": [\n      {\n        \"id\": \"s-d4735e3a265e16ee\",\n        \"at\": \"2026-01-01T00:00:00.005Z\",\n        \"outcome\": \"delivered\",\n        \"to\": {\n          \"kind\": \"chat\",\n          \"chat\": \"c1\",\n          \"workspace\": \"folder:here\",\n          \"agent\": \"claude\",\n          \"label\": \"Chat c1\"\n        },\n        \"comments\": {\n          \"c1\": \"2026-01-01T00:00:00.004Z\"\n        },\n        \"tests\": {},\n        \"numbers\": {\n          \"1\": \"c1\"\n        }\n      }\n    ]\n  }\n}\n",
+  "saved review fr-1: A change\nworkspace {tmp}/t4/other\nbranch    main\nbase      c3f2b7e2ee92 (uncommitted changes)\nchanged lines in a flow: 2/2\n",
+  "{\n  \"format\": 1,\n  \"id\": \"fr-1\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.001Z\",\n  \"diff\": \"005a538e20555a6e\",\n  \"written\": \"005a538e20555a6e\",\n  \"root\": \"{tmp}/t4/other\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"c3f2b7e2ee92271df1c0e4a67e55fad56f41b8d7\"\n  },\n  \"head\": \"c3f2b7e2ee92271df1c0e4a67e55fad56f41b8d7\",\n  \"coverage\": {\n    \"changed\": 2,\n    \"inFlows\": 2,\n    \"leftOut\": []\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                2,\n                2\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [],\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 4,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [],\n    \"tests\": {},\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
+  "{\"version\":\"5feceb66ffc86f38\",\"review\":{\"format\":1,\"id\":\"fr-1\",\"created\":\"2026-01-01T00:00:00.001Z\",\"updated\":\"2026-01-01T00:00:00.001Z\",\"diff\":\"005a538e20555a6e\",\"written\":\"005a538e20555a6e\",\"root\":\"{tmp}/t4/other\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"c3f2b7e2ee92271df1c0e4a67e55fad56f41b8d7\"},\"head\":\"c3f2b7e2ee92271df1c0e4a67e55fad56f41b8d7\",\"coverage\":{\"changed\":2,\"inFlows\":2,\"leftOut\":[]},\"title\":\"A change\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.py\",\"side\":\"new\",\"lines\":[2,2]}]}],\"edges\":[]}],\"tests\":[],\"files\":[{\"path\":\"a.py\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":4,\"rows\":\"files/00001.json\"}]},\"rows\":[\"files/00001.json\"]}\n[[\" \",1,1,\"one\"],[\"-\",2,null,\"two\"],[\"+\",null,2,\"TWO\"],[\" \",3,3,\"three\"]]\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "[\n  {\n    \"path\": \"{tmp}/t2\",\n    \"at\": \"{tmp}/t2\",\n    \"name\": \"t2\",\n    \"own\": true\n  },\n  {\n    \"path\": \"{tmp}/t2/late\",\n    \"at\": \"{tmp}/t2/late\",\n    \"name\": \"late\",\n    \"own\": false\n  },\n  {\n    \"path\": \"{tmp}/t2/red-backend\",\n    \"at\": \"{tmp}/t2/red-backend\",\n    \"name\": \"red-backend\",\n    \"own\": false\n  },\n  {\n    \"path\": \"{tmp}/t2/red-frontend\",\n    \"at\": \"{tmp}/t2/red-frontend\",\n    \"name\": \"red-frontend\",\n    \"own\": false\n  },\n  {\n    \"path\": \"{tmp}/t3/redstone\",\n    \"at\": \"{tmp}/t2/redstone\",\n    \"name\": \"redstone\",\n    \"own\": false\n  }\n]\n",
-  "saved review 20260101-4e0740: A change\nworkspace {tmp}/t2/late\nbranch    main\nbase      c3f2b7e2ee92 (uncommitted changes)\nchanged lines in a flow: 2/2\n",
-  "[\n  {\n    \"id\": \"20260101-4e0740\",\n    \"title\": \"A change\",\n    \"root\": \"{tmp}/t2/late\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c3f2b7e2ee92271df1c0e4a67e55fad56f41b8d7\"\n    },\n    \"head\": \"c3f2b7e2ee92271df1c0e4a67e55fad56f41b8d7\",\n    \"created\": \"2026-01-01T00:00:00.002Z\",\n    \"updated\": \"2026-01-01T00:00:00.002Z\",\n    \"diff\": \"005a538e20555a6e\",\n    \"changed\": 2,\n    \"inFlows\": 2,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  }\n]\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"ef2d127de37b942b\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-4e0740\",\n      \"version\": \"4b227777d4dd1fc6\",\n      \"archived\": false\n    },\n    {\n      \"id\": \"20260101-5feceb\",\n      \"version\": \"6b86b273ff34fce1\",\n      \"archived\": false\n    }\n  ]\n}\n",
-  "saved review 20260101-5feceb: A change\nworkspace {tmp}/t2/solo\nbranch    main\nbase      c3f2b7e2ee92 (uncommitted changes)\nchanged lines in a flow: 2/2\n",
-  "[\n  {\n    \"id\": \"20260101-5feceb\",\n    \"title\": \"A change\",\n    \"root\": \"{tmp}/t2/solo\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c3f2b7e2ee92271df1c0e4a67e55fad56f41b8d7\"\n    },\n    \"head\": \"c3f2b7e2ee92271df1c0e4a67e55fad56f41b8d7\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.001Z\",\n    \"diff\": \"005a538e20555a6e\",\n    \"changed\": 2,\n    \"inFlows\": 2,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  }\n]\n",
+  "saved review fr-2: A change\nworkspace {tmp}/t2/late\nbranch    main\nbase      c3f2b7e2ee92 (uncommitted changes)\nchanged lines in a flow: 2/2\n",
+  "[\n  {\n    \"id\": \"fr-2\",\n    \"title\": \"A change\",\n    \"root\": \"{tmp}/t2/late\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c3f2b7e2ee92271df1c0e4a67e55fad56f41b8d7\"\n    },\n    \"head\": \"c3f2b7e2ee92271df1c0e4a67e55fad56f41b8d7\",\n    \"created\": \"2026-01-01T00:00:00.002Z\",\n    \"updated\": \"2026-01-01T00:00:00.002Z\",\n    \"diff\": \"005a538e20555a6e\",\n    \"changed\": 2,\n    \"inFlows\": 2,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  }\n]\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"4e07408562bedb8b\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"archived\": false\n    },\n    {\n      \"id\": \"fr-2\",\n      \"version\": \"d4735e3a265e16ee\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "saved review fr-1: A change\nworkspace {tmp}/t2/solo\nbranch    main\nbase      c3f2b7e2ee92 (uncommitted changes)\nchanged lines in a flow: 2/2\n",
+  "[\n  {\n    \"id\": \"fr-1\",\n    \"title\": \"A change\",\n    \"root\": \"{tmp}/t2/solo\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c3f2b7e2ee92271df1c0e4a67e55fad56f41b8d7\"\n    },\n    \"head\": \"c3f2b7e2ee92271df1c0e4a67e55fad56f41b8d7\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.001Z\",\n    \"diff\": \"005a538e20555a6e\",\n    \"changed\": 2,\n    \"inFlows\": 2,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  }\n]\n",
   "[\n  {\n    \"path\": \"{tmp}/t2/solo\",\n    \"at\": \"{tmp}/t2/solo\",\n    \"name\": \"solo\",\n    \"own\": true\n  }\n]\n"
  ],
  "tests": {
@@ -967,7 +967,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-d4735e",
+        "fr-1",
         "--json"
        ],
        "given": "",
@@ -985,7 +985,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-d4735e",
+        "fr-1",
         "--rows"
        ],
        "given": "",
@@ -1019,7 +1019,7 @@
      "store": "{tmp}/t1",
      "args": [
       "answer",
-      "20260101-d4735e"
+      "fr-1"
      ],
      "given": "{\"do\":\"comment-add\",\"id\":\"c1\",\"diff\":\"5520a1b3910c764b\",\"file\":\"a.py\",\"rows\":[1,2],\"text\":\"Why?\"}",
      "env": {}
@@ -1254,7 +1254,7 @@
        "store": "{tmp}/t1",
        "args": [
         "send",
-        "20260101-d4735e",
+        "fr-1",
         "--preview"
        ],
        "given": "",
@@ -1271,7 +1271,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-d4735e",
+        "fr-1",
         "--json"
        ],
        "given": "",
@@ -1289,7 +1289,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-d4735e",
+        "fr-1",
         "--json"
        ],
        "given": "",
@@ -1306,7 +1306,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-d4735e",
+        "fr-1",
         "--rows"
        ],
        "given": "",
@@ -1340,9 +1340,9 @@
      "store": "{tmp}/t1",
      "args": [
       "send",
-      "20260101-d4735e"
+      "fr-1"
      ],
-     "given": "{\"do\":\"start\",\"send\":\"s-d4735e3a265e16ee\",\"scope\":\"new\",\"key\":\"3feb79c82969c22f37ab6d0d4b812126\",\"to\":{\"kind\":\"chat\",\"chat\":\"c1\",\"workspace\":\"folder:here\",\"agent\":\"claude\",\"label\":\"Chat c1\"}}",
+     "given": "{\"do\":\"start\",\"send\":\"s-d4735e3a265e16ee\",\"scope\":\"new\",\"key\":\"63a16d71c711e07da277a326886d4c96\",\"to\":{\"kind\":\"chat\",\"chat\":\"c1\",\"workspace\":\"folder:here\",\"agent\":\"claude\",\"label\":\"Chat c1\"}}",
      "env": {}
     },
     "got": {
@@ -1575,7 +1575,7 @@
        "store": "{tmp}/t1",
        "args": [
         "send",
-        "20260101-d4735e",
+        "fr-1",
         "--preview"
        ],
        "given": "",
@@ -1592,7 +1592,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-d4735e",
+        "fr-1",
         "--json"
        ],
        "given": "",
@@ -1610,7 +1610,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-d4735e",
+        "fr-1",
         "--json"
        ],
        "given": "",
@@ -1627,7 +1627,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-d4735e",
+        "fr-1",
         "--rows"
        ],
        "given": "",
@@ -1661,7 +1661,7 @@
      "store": "{tmp}/t1",
      "args": [
       "send",
-      "20260101-d4735e"
+      "fr-1"
      ],
      "given": "{\"do\":\"finish\",\"send\":\"s-d4735e3a265e16ee\",\"outcome\":\"delivered\",\"to\":{\"kind\":\"chat\",\"chat\":\"c1\",\"workspace\":\"folder:here\",\"agent\":\"claude\",\"label\":\"Chat c1\"}}",
      "env": {}
@@ -1786,7 +1786,7 @@
        "store": "{tmp}/t1",
        "args": [
         "feedback",
-        "20260101-d4735e",
+        "fr-1",
         "--send",
         "s-d4735e3a265e16ee"
        ],
@@ -1915,7 +1915,7 @@
        "store": "{tmp}/t1",
        "args": [
         "send",
-        "20260101-d4735e",
+        "fr-1",
         "--preview"
        ],
        "given": "",
@@ -1932,7 +1932,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-d4735e",
+        "fr-1",
         "--json"
        ],
        "given": "",
@@ -1950,7 +1950,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-d4735e",
+        "fr-1",
         "--json"
        ],
        "given": "",
@@ -1967,7 +1967,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-d4735e",
+        "fr-1",
         "--rows"
        ],
        "given": "",
@@ -2118,7 +2118,7 @@
        "store": "{tmp}/t1",
        "args": [
         "feedback",
-        "20260101-d4735e",
+        "fr-1",
         "--send",
         "s-d4735e3a265e16ee"
        ],
@@ -2176,7 +2176,7 @@
        "store": "{tmp}/t1",
        "args": [
         "refresh",
-        "20260101-d4735e",
+        "fr-1",
         "--check"
        ],
        "given": "",
@@ -2264,7 +2264,7 @@
        "store": "{tmp}/t1",
        "args": [
         "send",
-        "20260101-d4735e",
+        "fr-1",
         "--preview"
        ],
        "given": "",
@@ -2281,7 +2281,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-d4735e",
+        "fr-1",
         "--json"
        ],
        "given": "",
@@ -2299,7 +2299,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-d4735e",
+        "fr-1",
         "--json"
        ],
        "given": "",
@@ -2316,7 +2316,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-d4735e",
+        "fr-1",
         "--rows"
        ],
        "given": "",
@@ -2350,7 +2350,7 @@
      "store": "{tmp}/t1",
      "args": [
       "refresh",
-      "20260101-d4735e"
+      "fr-1"
      ],
      "given": "",
      "env": {}
@@ -2369,7 +2369,7 @@
        "store": "{tmp}/t1",
        "args": [
         "place",
-        "20260101-d4735e"
+        "fr-1"
        ],
        "given": "{\"diff\":\"5520a1b3910c764b\",\"file\":\"a.py\",\"rows\":[1,2]}",
        "env": {}
@@ -2385,7 +2385,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-d4735e",
+        "fr-1",
         "--json"
        ],
        "given": "",
@@ -2725,7 +2725,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-5feceb",
+        "fr-1",
         "--json"
        ],
        "given": "",
@@ -2742,7 +2742,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-5feceb",
+        "fr-1",
         "--rows"
        ],
        "given": "",
@@ -2859,7 +2859,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-5feceb",
+        "fr-1",
         "--json"
        ],
        "given": "",
@@ -2876,7 +2876,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-5feceb",
+        "fr-1",
         "--rows"
        ],
        "given": "",
@@ -2996,7 +2996,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-5feceb",
+        "fr-1",
         "--json"
        ],
        "given": "",
@@ -3013,7 +3013,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-5feceb",
+        "fr-1",
         "--rows"
        ],
        "given": "",
@@ -3130,7 +3130,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-5feceb",
+        "fr-1",
         "--json"
        ],
        "given": "",
@@ -3147,7 +3147,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-5feceb",
+        "fr-1",
         "--rows"
        ],
        "given": "",
@@ -3267,7 +3267,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-5feceb",
+        "fr-1",
         "--json"
        ],
        "given": "",
@@ -3284,7 +3284,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-5feceb",
+        "fr-1",
         "--rows"
        ],
        "given": "",

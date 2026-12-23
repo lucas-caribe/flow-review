@@ -141,10 +141,10 @@ def measured(now, files, flows):
     return coverage.measure(None, None, files, flows)[0]
 
 
-def update(review_id, review, files):
+def update(review_id, review, files, beside):
     """Replaces what the agent wrote in a review, and its diff. The reviewer's comments and marks are
     placed in the new one. Feedback that cannot be read is left as it is. An archived review comes back
-    to the list."""
+    to the list. `beside` takes the stored review, as a part of the same write."""
     commit = review["base"]["commit"]
 
     def prepare():
@@ -170,9 +170,11 @@ def update(review_id, review, files):
             # A save outside a session says nothing of who wrote the review.
             kept = ("format", "id", "created", "session")
             head = {k: before[k] for k in kept if k in before}
-            after = {**head, "updated": before["updated"], "diff": packed[0], **review}
+            diff = {"diff": packed[0], "written": packed[0]}
+            after = {**head, "updated": before["updated"], **diff, **review}
             stored = storage.replace(before, after, packed, present, moved, always=True)[0]
             storage.bring_back(review_id)
+            beside(stored)
             return stored
 
         return work

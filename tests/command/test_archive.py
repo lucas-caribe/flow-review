@@ -71,7 +71,7 @@ class Archive(Case):
         self.assertRegex(self.run_ok(["restore", self.review_id]), "is not archived")
         self.assertEqual(contents(self.store, self.review_id), before)
         self.assertEqual(len(self.listed()), 2)
-        self.refused("no review", self.store, ["archive", "20200101-000000"])
+        self.refused("no review", self.store, ["archive", "fr-404"])
         self.refused("no review", self.store, ["archive", "../x"])
 
     def test_an_update_brings_an_archived_review_back_as_new_and_a_refresh_does_not(self):

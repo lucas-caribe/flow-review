@@ -1,6 +1,7 @@
 // Lays a flow's steps out in rows, each below the steps that lead to it. An edge that goes back to
 // an earlier step (a loop) runs along the right side, and so does one that goes around steps. The
-// labels of those lines sit right of them, where they cover no step and no other label.
+// labels of those lines sit right of them, where they cover no step and no other label. An edge that
+// runs between the steps of the rows it passes has its label on it, in the space between two rows.
 import type { Edge, Flow } from '../src/protocol'
 
 export const NODE = { width: 160, height: 56, gapX: 20, gapY: 44 }
@@ -35,6 +36,9 @@ const LABEL = { max: 100, min: 60 }
 /** The lines a label wraps to, and their height, as `.edge-label.is-side` draws them. */
 const LINES = 4
 const LINE = 14
+/** The box of a label centered on its line, on one line of text, as `.edge-label` draws it: the
+ * widest it gets, and its height. */
+const ON_LINE = { max: 120, height: 18 }
 /** Between a label and its line, or what it has to stay clear of. */
 const CLEAR = 4
 
@@ -117,84 +121,164 @@ function pointsOf(path: string): Point[] {
 
 type Box = Point & Size
 
+/** Whether `box`, with the space around a label, meets one of `taken`. */
+const covers = (box: Box, taken: readonly Box[]) =>
+  taken.some(
+    (b) =>
+      b.x < box.x + box.width + CLEAR &&
+      b.x + b.width + CLEAR > box.x &&
+      b.y < box.y + box.height + CLEAR &&
+      b.y + b.height + CLEAR > box.y,
+  )
+
+/** The height of a band of `Traces`. */
+const BAND = 16
+
+/** The points of all lines. They are kept in bands by their height, so that a box is compared only
+ * with those near it. */
+class Traces {
+  readonly of: Point[][]
+  private readonly bands: (Point & { line: number })[][] = []
+
+  constructor(lines: readonly Line[]) {
+    this.of = lines.map((l) => pointsOf(l.path))
+    this.of.forEach((points, line) => {
+      for (const { x, y } of points) (this.bands[this.band(y)] ??= []).push({ x, y, line })
+    })
+  }
+
+  private band(y: number): number {
+    return Math.max(0, Math.floor(y / BAND))
+  }
+
+  /** Whether a line other than `own` runs through the box. */
+  cross(box: Box, own: number): boolean {
+    const right = box.x + box.width
+    const bottom = box.y + box.height
+    for (let i = this.band(box.y); i <= this.band(bottom); i++)
+      for (const p of this.bands[i] ?? [])
+        if (p.line !== own && p.y >= box.y && p.y <= bottom && p.x > box.x && p.x < right)
+          return true
+    return false
+  }
+}
+
+/** What a label that another line runs through costs, more than any distance from the middle. */
+const CROSSED = 100_000
+
+/** The box of a label centered on its line at `p`. */
+function boxOn(label: string, p: Point): Box {
+  const width = Math.min(ON_LINE.max, Math.ceil(widthOf(label)) + 2 * CLEAR)
+  const height = ON_LINE.height
+  return { x: p.x - width / 2, y: p.y - height / 2, width, height }
+}
+
+/** Moves the label of line `k` along it, to the place nearest the middle that is clear of the boxes
+ * in `taken`, if it can where no other line runs through it, and adds its box. False when it is
+ * clear nowhere. */
+function placeOn(line: Line, k: number, traces: Traces, taken: Box[]): boolean {
+  const middle = line.at.y
+  let best: { cost: number; at: Point; box: Box } | null = null
+  for (const at of [line.at, ...traces.of[k]]) {
+    const off = Math.abs(at.y - middle)
+    if (best && off >= best.cost) continue
+    const box = boxOn(line.label, at)
+    if (covers(box, taken)) continue
+    const cost = off + (traces.cross(box, k) ? CROSSED : 0)
+    if (!best || cost < best.cost) best = { cost, at, box }
+  }
+  if (!best) return false
+  line.at = best.at
+  taken.push(best.box)
+  return true
+}
+
 /** Puts each label of a line along the right side just right of its line, clear of the boxes in
  * `taken`, and adds its own. Of the heights along the line, it takes the one nearest the middle
- * where the box starts at the line and no other line runs through it. */
-function placeLabels(lines: Line[], sides: ReadonlySet<Line>, taken: Box[], max: number): void {
-  const points = lines.map((l) => pointsOf(l.path))
-  lines.forEach((l, k) => {
-    if (!sides.has(l) || !l.label) return
+ * where the box starts at the line and no other line runs through it. False as soon as a label
+ * ends past `room`. */
+function placeBeside(
+  lines: readonly Line[],
+  sides: ReadonlySet<Line>,
+  traces: Traces,
+  taken: Box[],
+  max: number,
+  room: number,
+): boolean {
+  for (const [k, l] of lines.entries()) {
+    if (!sides.has(l) || !l.label) continue
     const size = labelSize(l.label, max)
-    const own = points[k]
+    const own = traces.of[k]
     const half = size.height / 2
     const low = Math.min(...own.map((p) => p.y)) + half
     const high = Math.max(...own.map((p) => p.y)) - half
     const middle = l.at.y
     const heights = [middle]
     for (let y = low; y <= high; y += CLEAR) heights.push(y)
+    heights.sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle))
     let best = { cost: Infinity, x: 0, y: middle }
     for (const y of heights) {
+      const off = Math.abs(y - middle)
+      if (off >= best.cost) break
       const top = y - half
       const bottom = y + half
-      const level = (p: Point) => p.y >= top && p.y <= bottom
-      const beside = Math.max(...own.filter(level).map((p) => p.x), l.at.x) + CLEAR
+      let beside = l.at.x
+      for (const p of own) if (p.y >= top && p.y <= bottom && p.x > beside) beside = p.x
+      beside += CLEAR
       const near = taken
         .filter((b) => b.y < bottom && b.y + b.height > top)
         .sort((a, b) => a.x - b.x)
       let x = beside
       for (const b of near)
         if (b.x < x + size.width + CLEAR && b.x + b.width + CLEAR > x) x = b.x + b.width + CLEAR
-      const crossed = points.some(
-        (other, i) => i !== k && other.some((p) => level(p) && p.x > x && p.x < x + size.width),
-      )
-      const cost = (x - beside) * 1000 + (crossed ? 100_000 : 0) + Math.abs(y - middle)
+      let cost = (x - beside) * 1000 + off
+      if (cost >= best.cost) continue
+      if (traces.cross({ x, y: top, ...size }, k)) cost += CROSSED
       if (cost < best.cost) best = { cost, x, y }
     }
+    if (best.x + size.width > room) return false
     l.at = { x: best.x, y: best.y }
     l.side = size
     taken.push({ x: best.x, y: best.y - half, ...size })
-  })
+  }
+  return true
 }
 
 /** The layout with the widest steps that fit in `room`, then with narrower labels beside the
  * narrowest steps, or else the usual one, which scrolls. */
 export function layoutIn(flow: Pick<Flow, 'steps' | 'edges'>, room: number): Chart {
+  const rows = rowsOf(flow)
   for (const width of WIDTHS) {
-    const chart = layout(flow, width)
-    if (chart.width <= room) return chart
+    const chart = place(rows, width, LABEL.max, room)
+    if (chart) return chart
   }
+  const least = WIDTHS[WIDTHS.length - 1]
   for (let label = LABEL.max - 4; label >= LABEL.min; label -= 4) {
-    const chart = layout(flow, WIDTHS[WIDTHS.length - 1], label)
-    if (chart.width <= room) return chart
+    const chart = place(rows, least, label, room)
+    if (chart) return chart
   }
-  return layout(flow)
+  return place(rows, NODE.width, LABEL.max)!
 }
 
-export function layout(
-  flow: Pick<Flow, 'steps' | 'edges'>,
-  W: number = NODE.width,
-  labelMax: number = LABEL.max,
-): Chart {
-  const { height: H, gapX, gapY } = NODE
+export function layout(flow: Pick<Flow, 'steps' | 'edges'>): Chart {
+  return place(rowsOf(flow), NODE.width, LABEL.max)!
+}
+
+/** What the layout of a flow is at any width. */
+type Rows = {
+  ids: string[]
+  edges: Edge[]
+  /** The places in `edges` of those that close a loop. */
+  back: ReadonlySet<number>
+  layers: string[][]
+  /** Where a step sits in its row, in steps from the middle. */
+  slot: ReadonlyMap<string, number>
+}
+
+function rowsOf(flow: Pick<Flow, 'steps' | 'edges'>): Rows {
   const ids = flow.steps.map((s) => s.id)
   const order = new Map(ids.map((id, i) => [id, i]))
   const edges: Edge[] = flow.edges.filter((e) => order.has(e[0]) && order.has(e[1]))
-  const at = new Map<string, Point>()
-  if (!edges.length) {
-    const gap = 16
-    ids.forEach((id, i) =>
-      at.set(id, { x: (i % 2) * (W + gapX), y: Math.floor(i / 2) * (H + gap) }),
-    )
-    const across = Math.min(2, ids.length)
-    const down = Math.ceil(ids.length / 2)
-    return {
-      width: across * (W + gapX) - gapX,
-      height: down * (H + gap) - gap,
-      node: W,
-      at,
-      lines: [],
-    }
-  }
 
   // The edges that close a loop, found depth first in step order, are left out of the ranks.
   const out = new Map<string, number[]>(ids.map((id) => [id, []]))
@@ -248,8 +332,34 @@ export function layout(
     layer.sort((a, b) => middle.get(a)! - middle.get(b)! || order.get(a)! - order.get(b)!)
     layer.forEach((id, i) => slot.set(id, i - (layer.length - 1) / 2))
   }
+  return { ids, edges, back, layers, slot }
+}
+
+/** The chart with steps `W` wide and side labels up to `labelMax`, or null when it is wider than
+ * `room`. */
+function place(
+  { ids, edges, back, layers, slot }: Rows,
+  W: number,
+  labelMax: number,
+  room = Infinity,
+): Chart | null {
+  const { height: H, gapX, gapY } = NODE
+  const at = new Map<string, Point>()
+  if (!edges.length) {
+    const gap = 16
+    ids.forEach((id, i) =>
+      at.set(id, { x: (i % 2) * (W + gapX), y: Math.floor(i / 2) * (H + gap) }),
+    )
+    const across = Math.min(2, ids.length)
+    const down = Math.ceil(ids.length / 2)
+    const width = across * (W + gapX) - gapX
+    if (width > room) return null
+    return { width, height: down * (H + gap) - gap, node: W, at, lines: [] }
+  }
+
   const most = Math.max(...layers.map((l) => l.length))
   const across = most * W + (most - 1) * gapX
+  if (across > room) return null
   layers.forEach((layer, r) => {
     for (const id of layer)
       at.set(id, { x: across / 2 + slot.get(id)! * (W + gapX) - W / 2, y: r * (H + gapY) })
@@ -257,6 +367,8 @@ export function layout(
 
   const sides = new Set<Line>()
   const beside = (line: Line): Line => (sides.add(line), line)
+  // The lines that run between the steps of the rows they pass, each with the one that goes around.
+  const through = new Map<Line, () => Line>()
   const lines = edges.map(([from, to, label = ''], k): Line => {
     const a = at.get(from)!
     const b = at.get(to)!
@@ -283,7 +395,7 @@ export function layout(
       const x = straight(p.y + H / 2)
       return x > p.x - 8 && x < p.x + W + 8
     })
-    if (blocked) {
+    const around = (): Line => {
       const side = Math.max(...between.map(([, p]) => p.x + W)) + gapX / 2
       const top = y1 + gapY / 2
       const low = y2 - gapY / 2
@@ -295,32 +407,46 @@ export function layout(
         at: { x: side, y: (y1 + y2) / 2 },
       })
     }
+    if (blocked) return around()
     const mid = (y1 + y2) / 2
-    return {
+    const line = {
       from,
       to,
       label,
       path: `M${x1},${y1} C${x1},${mid} ${x2},${mid} ${x2},${y2}`,
       at: { x: (x1 + x2) / 2, y: mid },
     }
+    if (between.length && label) through.set(line, around)
+    return line
   })
+  // A line without a label keeps some room past it.
+  const widthNow = () => {
+    const reach = Math.max(
+      across,
+      ...lines.map((l) => (l.side ? l.at.x + l.side.width : l.at.x + (l.at.x > across ? 12 : 0))),
+    )
+    return back.size ? Math.max(across + LOOP, reach) : reach
+  }
+  // A label right of its line never starts further left than this.
+  const least = (l: Line) =>
+    sides.has(l) && l.label ? l.at.x + CLEAR + labelSize(l.label, labelMax).width : 0
+  if (widthNow() > room || lines.some((l) => least(l) > room)) return null
+
   const taken: Box[] = [...at.values()].map((p) => ({ ...p, width: W, height: H }))
   for (const l of lines)
-    if (l.label && !sides.has(l)) {
-      const width = Math.min(120, Math.ceil(widthOf(l.label)) + 2 * CLEAR)
-      taken.push({ x: l.at.x - width / 2, y: l.at.y - 9, width, height: 18 })
-    }
-  placeLabels(lines, sides, taken, labelMax)
-  // A line without a label keeps some room past it.
-  const reach = Math.max(
-    across,
-    ...lines.map((l) => (l.side ? l.at.x + l.side.width : l.at.x + (l.at.x > across ? 12 : 0))),
-  )
-  return {
-    width: back.size ? Math.max(across + LOOP, reach) : reach,
-    height: layers.length * (H + gapY) - gapY,
-    node: W,
-    at,
-    lines,
-  }
+    if (l.label && !sides.has(l) && !through.has(l)) taken.push(boxOn(l.label, l.at))
+  let traces = new Traces(lines)
+  let turned = false
+  lines.forEach((l, k) => {
+    const around = through.get(l)
+    if (!around || placeOn(l, k, traces, taken)) return
+    // With no clear place on it for its label, the line goes around the steps too.
+    lines[k] = around()
+    turned = true
+  })
+  if (turned) traces = new Traces(lines)
+  if (!placeBeside(lines, sides, traces, taken, labelMax, room)) return null
+  const width = widthNow()
+  if (width > room) return null
+  return { width, height: layers.length * (H + gapY) - gapY, node: W, at, lines }
 }

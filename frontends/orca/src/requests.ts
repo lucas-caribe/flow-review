@@ -1,6 +1,6 @@
-// New reviews asked for from the sidebar: what can be compared, the request that goes to an agent, and
-// the state of what the list of reviews shows. The prompt is one line that names the request; what to
-// review is stored with it (docs/store.md, "Requests") and printed by `flow-review guide --request`.
+// New reviews, and updates of a review, asked for from the pages: what can be compared, the request that
+// goes to an agent, and the state of what the list of reviews shows. The prompt is one line that names the
+// request; what it asks for is stored with it (docs/store.md, "Requests") and printed by `flow-review guide --request`.
 import { randomBytes } from 'node:crypto'
 import type { DeliveryApi, Handed } from './deliver'
 import type {
@@ -8,6 +8,7 @@ import type {
   BoardResult,
   CompareResult,
   Branches,
+  DeletionResult,
   DraftResult,
   ListedRequest,
   RequestInput,
@@ -15,8 +16,9 @@ import type {
   SentTo,
   TargetsResult,
 } from './protocol'
-import { refuse, type Reads } from './reviews'
+import { refuse, reviewId, type Reads } from './reviews'
 import { withExtra, type Ws } from './send'
+import type { SendsApi } from './sends'
 import { rootOf } from './shown'
 import { replyOf, type Watcher } from './watch'
 
@@ -25,6 +27,8 @@ const REQUEST_ID = /^r-[0-9a-f]{16}$/
 /** The line an agent is given: only values the worker made go in. */
 export const requestPrompt = (command: string, id: string): string =>
   `Flow review request ${id}: run ${command} guide --request ${id} and write the review it asks for.`
+export const updatePrompt = (command: string, id: string): string =>
+  `Flow review request ${id}: run ${command} guide --request ${id} and update the review it names.`
 
 export function requestId(value: unknown): string {
   if (typeof value !== 'string' || !REQUEST_ID.test(value)) throw refuse('Invalid request id')
@@ -39,6 +43,7 @@ export function createRequests(
     entryAt: (root: string) => Promise<Ws>
     command: () => string
     stateOf: (to: SentTo, age: number) => Promise<AgentState>
+    reviewAt: SendsApi['reviewAt']
   },
 ) {
   const field = (input: unknown, name: string) =>
@@ -65,10 +70,52 @@ export function createRequests(
     return value
   }
 
+  /** Where the agent of a request stands. */
+  async function waited(r: ListedRequest): Promise<AgentState | 'ended'> {
+    const state = await host.stateOf(r.to, Date.now() - (Date.parse(r.at) || 0))
+    if (state === 'closed' || r.ended) return 'ended'
+    if (state !== 'finished') return state
+    // A chat can be idle before it takes the prompt: its end is the watcher's to tell.
+    if (!(await watcher.follows(r.id))) return 'ended'
+    return r.to.started ? 'starting' : 'working'
+  }
+
+  /** The request for an update of the review that is not answered. */
+  const updateOf = async (root: string, id: string): Promise<ListedRequest | undefined> =>
+    (await reads.listed(root)).requests.find((r) => r.update === id)
+
+  /** What a request asks for, once it is checked: its prompt and the fields of its `start`, and for an
+   * update the review. */
+  async function askedFor(root: string, id: string, input: unknown) {
+    const command = host.command()
+    if (field(input, 'update') !== undefined) {
+      const update = reviewId(field(input, 'update'))
+      await host.reviewAt({ root, id: update })
+      const other = await updateOf(root, update)
+      if (other && (await waited(other)) !== 'ended')
+        throw new Error('An agent is already updating this review. Nothing was sent.')
+      // Its agent is gone, and the store may not know.
+      if (other && !other.ended) await reads.requestStep({ do: 'end', id: other.id })
+      return { prompt: updatePrompt(command, id), about: { update }, update }
+    }
+    const repo = await repoOf(input, root)
+    const base = await baseOf(repo, field(input, 'base'))
+    if (!(await reads.compare(repo, base)).files)
+      throw new Error('There is nothing to review in that comparison. Nothing was sent.')
+    return { prompt: requestPrompt(command, id), about: { root: repo, base } }
+  }
+
   return {
     async draft(input: unknown): Promise<DraftResult> {
       const root = rootIn(input)
       const request = `r-${randomBytes(8).toString('hex')}`
+      if (field(input, 'update') !== undefined) {
+        const { review } = await host.reviewAt({ root, id: field(input, 'update') })
+        const repos = (await reads.repos(root)).filter((r) => r.path === review.root)
+        const none = { current: null, default: null, branches: [] }
+        const prompt = updatePrompt(host.command(), request)
+        return { request, prompt, repos, repo: review.root, ...none }
+      }
       const repos = await reads.repos(root, true)
       if (!repos.length) throw new Error('This workspace holds no git repository')
       return {
@@ -97,11 +144,8 @@ export function createRequests(
       const asked = (input ?? {}) as Partial<RequestInput>
       const root = rootIn(input)
       const id = requestId(asked.request)
-      const text = withExtra(requestPrompt(host.command(), id), asked.extra)
-      const repo = await repoOf(input, root)
-      const base = await baseOf(repo, asked.base)
-      if (!(await reads.compare(repo, base)).files)
-        throw new Error('There is nothing to review in that comparison. Nothing was sent.')
+      const { prompt, about, update } = await askedFor(root, id, input)
+      const text = withExtra(prompt, asked.extra)
       const workspace = await host.entryAt(root)
       let stored = false
       let reply: string | null = null
@@ -113,7 +157,7 @@ export function createRequests(
           text,
           async (to, chat) => {
             reply = replyOf(chat)
-            await reads.requestStep({ do: 'start', id, root: repo, base, to })
+            await reads.requestStep({ do: 'start', id, ...about, to })
             return (stored = true)
           },
         )
@@ -131,7 +175,7 @@ export function createRequests(
       await watcher.follow({
         kind: 'request',
         id,
-        about: id,
+        about: update ?? id,
         to,
         at: Date.now(),
         reply,
@@ -146,25 +190,25 @@ export function createRequests(
       return null
     },
 
+    /** The agent that updates the review now, for the question before it is deleted. */
+    async updating(input: unknown): Promise<Partial<DeletionResult>> {
+      const found = await updateOf(rootIn(input), reviewId(field(input, 'id')))
+      if (!found || (await waited(found)) === 'ended') return {}
+      const { label } = found.to
+      return { working: true, updating: true, ...(label ? { agent: label } : {}) }
+    },
+
     /** The state of the agent each row of the list shows. */
     async board(input: unknown): Promise<BoardResult> {
       const { reviews, requests } = await reads.listed(rootIn(input))
       const at = (when: string) => Date.now() - (Date.parse(when) || 0)
-      const waited = async (r: ListedRequest): Promise<[string, AgentState | 'ended']> => {
-        const state = await host.stateOf(r.to, at(r.at))
-        if (state === 'closed' || r.ended) return [r.id, 'ended']
-        if (state !== 'finished') return [r.id, state]
-        // A chat can be idle before it takes the prompt: its end is the watcher's to tell.
-        if (!(await watcher.follows(r.id))) return [r.id, 'ended']
-        return [r.id, r.to.started ? 'starting' : 'working']
-      }
       const [sends, waiting] = await Promise.all([
         Promise.all(
           reviews.flatMap((r) =>
             r.send ? [host.stateOf(r.send.to, at(r.send.at)).then((s) => [r.id, s] as const)] : [],
           ),
         ),
-        Promise.all(requests.map(waited)),
+        Promise.all(requests.map(async (r) => [r.id, await waited(r)] as const)),
       ])
       return { reviews: Object.fromEntries(sends), requests: Object.fromEntries(waiting) }
     },

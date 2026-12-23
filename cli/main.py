@@ -10,7 +10,7 @@ import guide
 from core import coverage, feedback, gitdiff, repos, spec
 from core.errors import Refused
 from frontends.html import page, pasted
-from store import marks, refresh, replies, requests, rounds, sends, storage
+from store import marks, refresh, replies, requests, rounds, sends, storage, todo
 from store.answers import apply as apply_change, place as place_rows
 from store.launcher import command, own_command
 
@@ -54,6 +54,7 @@ the review's JSON (* = required; any other field is refused):
 """
 
 STORE = """\
+A review's id is fr- and a number, like fr-12, counted over the whole store. FR-12 is taken too.
 The store is ~/.local/share/flow-review, or the absolute path in FLOW_REVIEW_HOME.
 Exit codes: 0 done, 1 refused (the reason is on stderr), 2 wrong usage.
 """
@@ -194,19 +195,24 @@ def cmd_save(args):
     if args.request is not None and not requests.REQUEST_ID.fullmatch(args.request):
         print(f"warning: {args.request} is not a request id, so it was ignored", file=sys.stderr)
         args.request = None
+    if args.request is not None:
+        requests.check_save(args.request, args.update)
     problem = None
+
+    def answer(stored):
+        nonlocal problem
+        if args.request is not None:
+            problem = requests.link(args.request, stored)
+
     if args.update is None:
         packed = storage.pack_diff(files)
         # The request ends as its review comes.
         with storage.writing():
             review = storage.create(review, packed)
-            if args.request is not None:
-                problem = requests.link(args.request, review)
+            answer(review)
     else:
         archived = storage.is_archived(args.update)
-        review = refresh.update(args.update, review, files)
-        if args.request is not None:
-            problem = requests.link(args.request, review)
+        review = refresh.update(args.update, review, files, answer)
     print(
         f"{'saved' if args.update is None else 'updated'} review {review['id']}: {review['title']}"
     )
@@ -364,7 +370,8 @@ def cmd_rows(args):
 
 
 def cmd_state(args):
-    print_json(storage.state())
+    with storage.reading():
+        print_json({**storage.state(), "updates": requests.answered()})
     return 0
 
 
@@ -488,6 +495,39 @@ def cmd_refresh(args):
     for step in steps:
         print(f"  {step}")
     return 0
+
+
+def cmd_todo(args):
+    review, outdated, left_out, more, files = todo.read(args.id)
+    print_change(review)
+    if not (outdated or files):
+        print("\nnothing to update: the code is the one the review was written for")
+        return 0
+    if outdated:
+        print("\noutdated steps, with the lines they had in the earlier code:")
+        for flow, step, refs in outdated:
+            lost = ", ".join(f"{shown(r['file'])} {ranged(r['side'], r['lines'])}" for r in refs)
+            print(f"  flow {flow}, step {step}: {lost}")
+    if left_out:
+        print("\nchanged lines in no flow:")
+        for ref in left_out:
+            print(f"  {shown(ref['file'])} {ranged(ref['side'], ref['lines'])}")
+        if more:
+            print(f"  ({more} more in files that are as they were)")
+    if files:
+        print("\nfiles changed since the review was written, with their new and edited lines:")
+        for f in files:
+            print(f"  {todo_file(f)}")
+    return 0
+
+
+def todo_file(f):
+    if f["file"] is None:
+        return f"{shown(f['path'])} [no longer in the change]"
+    lines = [ranged("new", pair) for pair in f["lines"]]
+    lines += [f"lines removed after {n}" if n else "lines removed at the top" for n in f["removed"]]
+    steps = f"; steps {', '.join(f['steps'])} are there" if f["steps"] else ""
+    return f"{shown(f['path'])} [{describe_file(f['file'])}] {', '.join(lines)}".rstrip() + steps
 
 
 def cmd_place(args):
@@ -616,6 +656,7 @@ def parser():
         "what to compare with: HEAD for the uncommitted changes, or a branch or commit for"
         " everything since HEAD left it, uncommitted changes included"
     )
+    review = {"type": str.lower, "help": "the review's id, like fr-12"}
     end = (
         "review the commits from --base up to this branch or commit, read from git alone: the working"
         " tree and what is checked out do not matter"
@@ -660,6 +701,7 @@ def parser():
     p.add_argument(
         "--update",
         metavar="ID",
+        type=str.lower,
         help="replace this review's content and diff; comments, test results and marks stay, and an"
         " archived review comes back to the list",
     )
@@ -686,7 +728,7 @@ def parser():
     p.add_argument("--json", action="store_true", help="print a JSON list")
 
     p = command("show", cmd_show, "print a review")
-    p.add_argument("id")
+    p.add_argument("id", **review)
     how = p.add_mutually_exclusive_group()
     how.add_argument(
         "--source",
@@ -711,7 +753,7 @@ def parser():
         "print the rows of one file of a stored diff, as JSON",
         "Prints null when\nthe review does not have them any more.",
     )
-    p.add_argument("id")
+    p.add_argument("id", **review)
     p.add_argument("diff", help="the diff's id")
     p.add_argument("name", help='the "rows" of the file in the list that show --json prints')
 
@@ -720,7 +762,7 @@ def parser():
         cmd_feedback,
         "print a review's comments and failed tests, as a prompt to work through",
     )
-    p.add_argument("id")
+    p.add_argument("id", **review)
     how = p.add_mutually_exclusive_group()
     how.add_argument("--json", action="store_true", help="print them as JSON")
     how.add_argument(
@@ -736,7 +778,7 @@ def parser():
         "The change is read as JSON from standard input.",
         CHANGE,
     )
-    p.add_argument("id")
+    p.add_argument("id", **review)
 
     p = command(
         "reply",
@@ -747,7 +789,7 @@ def parser():
         "numbers that have no reply yet.",
         REPLIES,
     )
-    p.add_argument("id")
+    p.add_argument("id", **review)
     p.add_argument("file", help="the replies' JSON file, or - for standard input")
     p.add_argument("--send", metavar="SEND", help="the send whose numbers the replies name")
 
@@ -759,7 +801,7 @@ def parser():
         "the review, its code, and the marks, results, comments and replies there are. What the reviewer\n"
         "does on it comes back with `paste`.",
     )
-    p.add_argument("id")
+    p.add_argument("id", **review)
     p.add_argument(
         "--out",
         metavar="FILE",
@@ -782,7 +824,7 @@ def parser():
         cmd_ranges,
         "print the ranges of each step and which are reviewed, as JSON",
     )
-    p.add_argument("id")
+    p.add_argument("id", **review)
 
     p = command(
         "send",
@@ -793,7 +835,7 @@ def parser():
         '"saved", or "changed" when a send is not what the review holds now, and then stores nothing.',
         SEND,
     )
-    p.add_argument("id")
+    p.add_argument("id", **review)
     p.add_argument(
         "--preview",
         action="store_true",
@@ -809,12 +851,22 @@ def parser():
         "each refresh looks for it again. A review of the uncommitted changes keeps comparing with the\n"
         "commit it started from.",
     )
-    p.add_argument("id")
+    p.add_argument("id", **review)
     p.add_argument(
         "--check",
         action="store_true",
         help='change nothing; print "changed" when a refresh would load other code, else "same"',
     )
+
+    p = command(
+        "todo",
+        cmd_todo,
+        "list what an update of a review has to look at",
+        "Outdated steps, changed lines in\n"
+        "no flow, and the files that changed since the review was written. It reads the code the last\n"
+        "`refresh` loaded.",
+    )
+    p.add_argument("id", **review)
 
     p = command(
         "place",
@@ -825,10 +877,10 @@ def parser():
         "and prints the same for the review's diff, with the rows as code, or null when they are not\n"
         "found.",
     )
-    p.add_argument("id")
+    p.add_argument("id", **review)
 
     p = command("seen", cmd_seen, "record that a page has shown a review, so that it is not new")
-    p.add_argument("id")
+    p.add_argument("id", **review)
 
     p = command(
         "archive",
@@ -837,18 +889,18 @@ def parser():
         "It keeps its diff, comments, test\n"
         "results and marks. `list --archived` lists it, and `restore` or an update brings it back.",
     )
-    p.add_argument("id")
+    p.add_argument("id", **review)
     p = command("restore", cmd_restore, "bring an archived review back to the list")
-    p.add_argument("id")
+    p.add_argument("id", **review)
 
     command(
         "request",
         cmd_request,
-        "record a step of a request for a new review",
+        "record a step of a request for a new review or an update",
         "Flow Review sends requests; this only stores them. The step is read as JSON from standard\n"
         'input: {"do": "start|finish|end|dismiss", "id": "r-<16 hex>", ...}.',
     )
-    p = command("requests", cmd_requests, "list a workspace's requests that have no review yet")
+    p = command("requests", cmd_requests, "list a workspace's requests that have nothing saved yet")
     p.add_argument("--repo", default=".", help="the workspace's folder (default: this one)")
     p.add_argument("--root", action="append", metavar="REPOSITORY", help=root_help)
     p.add_argument("--json", action="store_true", help="print a JSON list")
@@ -883,7 +935,10 @@ USER_DELETE = "user-delete"
 def user_delete(review_id):
     if caller_session(os.environ):
         raise Refused("only the user can do that, in Flow Review's sidebar")
-    storage.delete(review_id)
+    storage.check(review_id)
+    with storage.writing():
+        storage.delete(review_id)
+        requests.forget(review_id)
     return 0
 
 

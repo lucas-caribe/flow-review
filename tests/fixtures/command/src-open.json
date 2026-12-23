@@ -1,12 +1,12 @@
 {
  "texts": [
-  "saved review 20260101-5feceb: A change\nworkspace {tmp}/t3\nbranch    main\nbase      af2cfc85d7ec (uncommitted changes)\nchanged lines in a flow: 2/9\n\nin no flow (each can be used as a ref):\n  dir/with space.txt old 1\n  dir/with space.txt 1\n  gone.txt old 1\n  inside 1\n  link 1\n  removed later.txt old 1\n  removed later.txt 1\n",
+  "saved review fr-1: A change\nworkspace {tmp}/t3\nbranch    main\nbase      af2cfc85d7ec (uncommitted changes)\nchanged lines in a flow: 2/9\n\nin no flow (each can be used as a ref):\n  dir/with space.txt old 1\n  dir/with space.txt 1\n  gone.txt old 1\n  inside 1\n  link 1\n  removed later.txt old 1\n  removed later.txt 1\n",
   "",
   "[\n  {\n    \"path\": \"{tmp}/t3\",\n    \"at\": \"{tmp}/t3\",\n    \"name\": \"t3\",\n    \"own\": true\n  }\n]\n",
-  "{\"version\":\"6b86b273ff34fce1\",\"review\":{\"format\":1,\"id\":\"20260101-5feceb\",\"created\":\"2026-01-01T00:00:00.001Z\",\"updated\":\"2026-01-01T00:00:00.001Z\",\"diff\":\"49316656199d1afb\",\"root\":\"{tmp}/t3\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"af2cfc85d7ec5281c675bb828aa84c6d89f430d9\"},\"head\":\"af2cfc85d7ec5281c675bb828aa84c6d89f430d9\",\"coverage\":{\"changed\":9,\"inFlows\":2,\"leftOut\":[{\"file\":\"dir/with space.txt\",\"side\":\"old\",\"lines\":[1,1]},{\"file\":\"dir/with space.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"gone.txt\",\"side\":\"old\",\"lines\":[1,1]},{\"file\":\"inside\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"link\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"removed later.txt\",\"side\":\"old\",\"lines\":[1,1]},{\"file\":\"removed later.txt\",\"side\":\"new\",\"lines\":[1,1]}]},\"title\":\"A change\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"-dash.txt\",\"side\":\"new\",\"lines\":[1,1]}]}],\"edges\":[]}],\"tests\":[],\"files\":[{\"path\":\"-dash.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":2,\"rows\":\"files/00001.json\"},{\"path\":\"dir/with space.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":2,\"rows\":\"files/00002.json\"},{\"path\":\"gone.txt\",\"old\":null,\"status\":\"deleted\",\"oldMode\":\"100644\",\"newMode\":null,\"binary\":false,\"noFinalNewline\":[],\"added\":0,\"removed\":1,\"rowCount\":1,\"rows\":\"files/00003.json\"},{\"path\":\"inside\",\"old\":null,\"status\":\"added\",\"oldMode\":null,\"newMode\":\"120000\",\"binary\":false,\"noFinalNewline\":[\"new\"],\"added\":1,\"removed\":0,\"rowCount\":1,\"rows\":\"files/00004.json\"},{\"path\":\"link\",\"old\":null,\"status\":\"added\",\"oldMode\":null,\"newMode\":\"120000\",\"binary\":false,\"noFinalNewline\":[\"new\"],\"added\":1,\"removed\":0,\"rowCount\":1,\"rows\":\"files/00005.json\"},{\"path\":\"removed later.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":2,\"rows\":\"files/00006.json\"}]},\"rows\":[\"files/00001.json\",\"files/00002.json\",\"files/00003.json\",\"files/00004.json\",\"files/00005.json\",\"files/00006.json\"]}\n[[\"-\",1,null,\"one\"],[\"+\",null,1,\"two\"]]\n[[\"-\",1,null,\"one\"],[\"+\",null,1,\"two\"]]\n[[\"-\",1,null,\"x\"]]\n[[\"+\",null,1,\"dir/with space.txt\"]]\n[[\"+\",null,1,\"/etc/hostname\"]]\n[[\"-\",1,null,\"x\"],[\"+\",null,1,\"y\"]]\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"d4735e3a265e16ee\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-5feceb\",\n      \"version\": \"6b86b273ff34fce1\",\n      \"archived\": false\n    }\n  ]\n}\n",
-  "saved review 20260101-4e0740: A change\nworkspace {tmp}/t6\nbranch    main\nbase      af2cfc85d7ec (uncommitted changes)\nchanged lines in a flow: 2/9\n\nin no flow (each can be used as a ref):\n  dir/with space.txt old 1\n  dir/with space.txt 1\n  gone.txt old 1\n  inside 1\n  link 1\n  removed later.txt old 1\n  removed later.txt 1\n",
-  "{\n  \"database\": \"{tmp}/t4/reviews.db\",\n  \"stamp\": \"ef2d127de37b942b\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-4e0740\",\n      \"version\": \"4b227777d4dd1fc6\",\n      \"archived\": false\n    }\n  ]\n}\n"
+  "{\"version\":\"5feceb66ffc86f38\",\"review\":{\"format\":1,\"id\":\"fr-1\",\"created\":\"2026-01-01T00:00:00.001Z\",\"updated\":\"2026-01-01T00:00:00.001Z\",\"diff\":\"49316656199d1afb\",\"written\":\"49316656199d1afb\",\"root\":\"{tmp}/t3\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"af2cfc85d7ec5281c675bb828aa84c6d89f430d9\"},\"head\":\"af2cfc85d7ec5281c675bb828aa84c6d89f430d9\",\"coverage\":{\"changed\":9,\"inFlows\":2,\"leftOut\":[{\"file\":\"dir/with space.txt\",\"side\":\"old\",\"lines\":[1,1]},{\"file\":\"dir/with space.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"gone.txt\",\"side\":\"old\",\"lines\":[1,1]},{\"file\":\"inside\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"link\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"removed later.txt\",\"side\":\"old\",\"lines\":[1,1]},{\"file\":\"removed later.txt\",\"side\":\"new\",\"lines\":[1,1]}]},\"title\":\"A change\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"-dash.txt\",\"side\":\"new\",\"lines\":[1,1]}]}],\"edges\":[]}],\"tests\":[],\"files\":[{\"path\":\"-dash.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":2,\"rows\":\"files/00001.json\"},{\"path\":\"dir/with space.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":2,\"rows\":\"files/00002.json\"},{\"path\":\"gone.txt\",\"old\":null,\"status\":\"deleted\",\"oldMode\":\"100644\",\"newMode\":null,\"binary\":false,\"noFinalNewline\":[],\"added\":0,\"removed\":1,\"rowCount\":1,\"rows\":\"files/00003.json\"},{\"path\":\"inside\",\"old\":null,\"status\":\"added\",\"oldMode\":null,\"newMode\":\"120000\",\"binary\":false,\"noFinalNewline\":[\"new\"],\"added\":1,\"removed\":0,\"rowCount\":1,\"rows\":\"files/00004.json\"},{\"path\":\"link\",\"old\":null,\"status\":\"added\",\"oldMode\":null,\"newMode\":\"120000\",\"binary\":false,\"noFinalNewline\":[\"new\"],\"added\":1,\"removed\":0,\"rowCount\":1,\"rows\":\"files/00005.json\"},{\"path\":\"removed later.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":2,\"rows\":\"files/00006.json\"}]},\"rows\":[\"files/00001.json\",\"files/00002.json\",\"files/00003.json\",\"files/00004.json\",\"files/00005.json\",\"files/00006.json\"]}\n[[\"-\",1,null,\"one\"],[\"+\",null,1,\"two\"]]\n[[\"-\",1,null,\"one\"],[\"+\",null,1,\"two\"]]\n[[\"-\",1,null,\"x\"]]\n[[\"+\",null,1,\"dir/with space.txt\"]]\n[[\"+\",null,1,\"/etc/hostname\"]]\n[[\"-\",1,null,\"x\"],[\"+\",null,1,\"y\"]]\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "saved review fr-1: A change\nworkspace {tmp}/t6\nbranch    main\nbase      af2cfc85d7ec (uncommitted changes)\nchanged lines in a flow: 2/9\n\nin no flow (each can be used as a ref):\n  dir/with space.txt old 1\n  dir/with space.txt 1\n  gone.txt old 1\n  inside 1\n  link 1\n  removed later.txt old 1\n  removed later.txt 1\n",
+  "{\n  \"database\": \"{tmp}/t4/reviews.db\",\n  \"stamp\": \"4e07408562bedb8b\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"d4735e3a265e16ee\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n"
  ],
  "tests": {
   "the file opens at its line, as an absolute path and from its own folder": [
@@ -194,7 +194,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-5feceb",
+        "fr-1",
         "--rows"
        ],
        "given": "",
@@ -392,7 +392,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-5feceb",
+        "fr-1",
         "--rows"
        ],
        "given": "",
@@ -618,7 +618,7 @@
        "store": "{tmp}/t1",
        "args": [
         "show",
-        "20260101-5feceb",
+        "fr-1",
         "--rows"
        ],
        "given": "",

@@ -187,8 +187,9 @@ test('the whole prompt, the fenced block and the block alone store the same', ()
   const block = blockOf(prompt)
   const answers = [prompt, promptOf(block), JSON.stringify(block)].map((form) => {
     const t = start()
-    const { id, diff } = show(t.store, t.id)
-    const own = (what: string) => what.replaceAll(s.id, id).replaceAll(block.diff, diff)
+    const { id, created, diff } = show(t.store, t.id)
+    const own = (what: string) =>
+      what.replaceAll(s.id, id).replaceAll(block.created, created).replaceAll(block.diff, diff)
     t.paste(own(form))
     const { feedback } = show(t.store, t.id)
     assert.equal(feedback.sends.length, 1)

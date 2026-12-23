@@ -3,9 +3,9 @@
 // page.
 import type { Comment, Requirement, Row, TestCase, TestEntry } from '../src/protocol'
 import { linesLabel } from './comments'
-import type { Field } from './feedback'
+import type { Field, FieldStatus } from './feedback'
 import { count, type View } from './model'
-import { flowClass, outdatedTag } from './panes'
+import { flowClass, foldHtml, outdatedTag, statusTag } from './panes'
 import { esc, ICON, richHtml } from './view'
 
 /** The rows of code a comment shows in the Comments view, and an outdated one in its dialog, which is
@@ -81,7 +81,7 @@ export const fileGroupHtml = (file: string): string =>
   `<h3 class="note-file" title="${esc(file)}">${ICON.file}<span>${esc(file)}</span></h3>`
 
 export const noCommentsHtml = (): string =>
-  `<div class="empty">${ICON.chat}<p class="empty-title">No comments yet</p><p class="empty-sub">In the Code view, press the comment button beside a line, or drag it over several. From the keyboard, hold Shift with the up and down arrows, then press <kbd>c</kbd>.</p></div>`
+  `<div class="empty">${ICON.chat}<p class="empty-title">No comments yet</p><p class="empty-sub">Select lines in the Code view to add one.</p></div>`
 
 export const noTestsHtml = (): string =>
   `<div class="empty">${ICON.test}<p class="empty-title">This review has no manual tests</p></div>`
@@ -91,7 +91,40 @@ const testId = (id: string) => `note-${id}`
 const noteHtml = (id: string) =>
   `<div class="test-note" hidden><label class="label" for="${esc(testId(id))}">What happened</label><div class="field"><textarea class="input" id="${esc(testId(id))}" data-note="${esc(id)}" rows="2" placeholder="What did you see instead?"></textarea></div><p class="save-state" role="status"></p></div>`
 
-/** One test. Which result is pressed, the note and its state are set on the page. */
+/** A test's line, with the slots for its result and for a note that is not saved. */
+const testLine = (n: string, title: string) =>
+  foldHtml(
+    'data-act="fold"',
+    false,
+    `<span class="test-num">${n}</span>`,
+    title,
+    '<span class="fold-state"></span><span class="fold-problem"></span>',
+  )
+
+/** The result on a test's line. `diff`: the review's, which an earlier result is not of. `field`: the
+ * state of its note while the test is folded. */
+export function resultHtml(
+  entry: TestEntry | undefined,
+  diff: string,
+  field: FieldStatus,
+  gone = false,
+): string {
+  const saving = field === 'unsaved' || field === 'saving' ? 'Saving note' : ''
+  const earlier =
+    entry?.result && entry.diff !== diff && !gone
+      ? `<span class="fold-earlier" title="Set on an earlier version">${ICON.later}<span class="menu-sr">Set on an earlier version</span></span>`
+      : ''
+  if (entry?.result === 'pass')
+    return `${earlier}${statusTag('covered', ICON.checkCircle, saving || 'Passed')}`
+  if (entry?.result === 'fail')
+    return `${earlier}${statusTag('missing', ICON.missing, saving || 'Failed')}`
+  return saving || gone ? statusTag('later', ICON.later, saving || 'No result') : ''
+}
+/** What a folded test says of a note that could not be saved. */
+export const noteLostHtml = (field: FieldStatus): string =>
+  field === 'failed' ? `${ICON.warn}<span>Note not saved</span>` : ''
+
+/** One test. Whether it is open, its result, the note and its state are set on the page. */
 export function testHtml(
   t: TestCase,
   n: number,
@@ -110,15 +143,12 @@ export function testHtml(
     : ''
   const part = (label: string, html: string) =>
     html ? `<div class="test-part"><h4>${label}</h4>${html}</div>` : ''
-  return `<div class="test"><div class="test-head"><span class="test-num">${n}</span><h3 class="test-title">${richHtml(t.title)}</h3>${covers ? `<ul class="test-covers" aria-label="Requirements it covers">${covers}</ul>` : ''}</div>${part('Setup', t.setup ? `<p>${richHtml(t.setup)}</p>` : '')}${part('Steps', t.steps.length ? `<ol>${t.steps.map((s) => `<li>${richHtml(s)}</li>`).join('')}</ol>` : '')}${part('Expect', t.expect ? `<p>${richHtml(t.expect)}</p>` : '')}${part('Example', t.example ? `<p class="example">${richHtml(t.example)}</p>` : '')}<div class="test-act"><button class="btn outline result is-pass" type="button" data-act="pass" aria-pressed="false">${ICON.check}Pass</button><button class="btn outline result is-fail" type="button" data-act="fail" aria-pressed="false">${ICON.close}Fail</button><span class="earlier" hidden>${ICON.later}<span>Set on an earlier version</span></span>${link}</div>${noteHtml(t.id)}</div>`
+  return `<div class="test">${testLine(String(n), t.title)}<div class="fold-body" hidden>${part('Setup', t.setup ? `<p>${richHtml(t.setup)}</p>` : '')}${part('Steps', t.steps.length ? `<ol>${t.steps.map((s) => `<li>${richHtml(s)}</li>`).join('')}</ol>` : '')}${part('Expect', t.expect ? `<p>${richHtml(t.expect)}</p>` : '')}${part('Example', t.example ? `<p class="example">${richHtml(t.example)}</p>` : '')}${part('Covers', covers ? `<ul class="test-covers">${covers}</ul>` : '')}<div class="test-act"><button class="btn outline result is-pass" type="button" data-act="pass" aria-pressed="false">${ICON.check}Pass</button><button class="btn outline result is-fail" type="button" data-act="fail" aria-pressed="false">${ICON.close}Fail</button><span class="earlier" hidden>${ICON.later}<span>Set on an earlier version</span></span>${link}</div>${noteHtml(t.id)}</div></div>`
 }
 
 /** A result of a test the review no longer has. */
-export function goneTestHtml(id: string, entry: TestEntry): string {
-  const result =
-    entry.result === 'pass' ? 'Passed' : entry.result === 'fail' ? 'Failed' : 'No result'
-  return `<div class="test is-gone"><div class="test-head"><h3 class="test-title">${esc(entry.title || id)}</h3><span class="status is-${entry.result === 'pass' ? 'covered' : entry.result === 'fail' ? 'missing' : 'later'}">${result}</span></div><p class="muted">This test is not in the review any more.</p>${noteHtml(id)}<div class="test-act"><button class="btn outline" type="button" data-act="remove">${ICON.trash}Remove result</button></div></div>`
-}
+export const goneTestHtml = (id: string, entry: TestEntry): string =>
+  `<div class="test is-gone">${testLine('', entry.title || id)}<div class="fold-body" hidden><p class="muted">This test is not in the review any more.</p>${noteHtml(id)}<div class="test-act"><button class="btn outline" type="button" data-act="remove">${ICON.trash}Remove result</button></div></div></div>`
 
 /** Whether a field's text is saved, in words. */
 export function statusHtml(field: Pick<Field, 'status' | 'error'>): string {

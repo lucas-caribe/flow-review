@@ -35,8 +35,9 @@ import {
 } from '../../ui/comments'
 import * as agents from '../../ui/agents'
 import * as archive from '../../ui/archive'
-import { archiveHtml, headOf, listHtml, noneHtml } from '../../ui/board'
+import { archiveHtml, headOf, idHtml, listHtml, noneHtml } from '../../ui/board'
 import { bareEnds, columns, itemsHtml, itemsOf, noRows, rulerHtml, type Drawn } from '../../ui/diff'
+import { layoutIn } from '../../ui/layout'
 import { menuFooterHtml, menuListHtml, menuNoteHtml } from '../../ui/menu'
 import * as newreview from '../../ui/newreview'
 import {
@@ -50,13 +51,17 @@ import {
   viewsOf,
   type Range,
 } from '../../ui/model'
+import { createFolds } from '../../ui/folds'
 import * as panes from '../../ui/panes'
 import * as send from '../../ui/send'
 import * as sheets from '../../ui/sheets'
 import type { Stale } from '../../ui/stale'
 import * as target from '../../ui/target'
 import { treeOf, treeRows } from '../../ui/tree'
+import { staleHtml } from '../../ui/update'
 import { errorHtml, esc, goneHtml, noReviewsHtml } from '../../ui/view'
+import { EDGE, fit, home, scrollBy, zoomTo, type Frame, type Place } from '../../ui/zoom'
+import { askDialog, updateRows, updateStates, type Updating } from './updating'
 
 type Stored = { review: Review; rows: Record<string, Row[]> }
 const demo = (): Stored =>
@@ -80,7 +85,7 @@ type Skill = {
   [K in keyof agents.Shown]?: K extends 'agents' ? Partial<AgentsState> : agents.Shown[K]
 }
 /** The sidebar's header as frontends/orca/ui/sidebar.ts sets it. */
-function withHead(html: string, head: ReturnType<typeof headOf>): string {
+function withHead(html: string, head: ReturnType<typeof headOf>, copied = false): string {
   html = swap(
     html,
     '<h1 class="head-title" id="head-title">Flow Review</h1>',
@@ -95,6 +100,8 @@ function withHead(html: string, head: ReturnType<typeof headOf>): string {
   }
   if (head.review) {
     show('review-more')
+    show('copy-id')
+    html = fill(html, 'copy-id', idHtml(head.id, copied))
     html = swap(html, /id="open-tab"\s+class="icon-btn"/, 'id="open-tab" class="btn outline"')
     show('open-name')
   }
@@ -120,6 +127,10 @@ function withSkill(html: string, s: Skill = {}): string {
 }
 
 type Shown = {
+  /** The tab is opening. */
+  opening?: boolean
+  /** The review's id was just copied. */
+  copied?: boolean
   skill?: Skill
   flow?: string
   step?: string
@@ -156,9 +167,19 @@ type Shown = {
   overall?: { value: string; status: 'saving' | 'failed'; error?: string }
   /** The test whose note could not be saved. */
   unsaved?: { test: string; error: string }
+  /** The open test, when it is not the one the page starts with. */
+  open?: string | null
+  /** Where the chart is, when it is not where a flow starts. */
+  place?: (chart: Frame) => Place
+  /** How many flows the list says lie past its end. */
+  more?: number
+  /** The requirements the reader opened. */
+  opened?: boolean
   mark?: Marking
   /** The strip that tells the code has changed. */
   stale?: Stale
+  /** The update an agent was asked for, in that strip. */
+  strip?: Updating['strip']
   /** The dialog of the file's outdated comments is open. */
   outdated?: boolean
   /** The state of the agent the last send went to. */
@@ -282,7 +303,7 @@ export function tabPage(shell: string, stored: Stored, s: Shown): string {
     }),
   )
   html = fill(html, 'file-head', panes.fileHeadHtml(file, lost.length))
-  if (s.stale) html = fill(html, 'stale', panes.staleHtml(s.stale))
+  html = fill(html, 'stale', staleHtml(s.stale ?? { is: 'same' }, { review, ...s.strip }))
   const instead =
     s.instead ??
     (file.rows ? '' : `<div class="empty"><p class="empty-title">${noRows(file)}</p></div>`)
@@ -413,6 +434,20 @@ function commentsSheet(shell: string, { review, rows }: Stored, s: Shown): strin
 function testList(shell: string, { review }: Stored, s: Shown): string {
   const fb = s.feedback ?? none()
   const views = viewsOf(review)
+  const open = s.open !== undefined ? s.open : createFolds().openTest(review.tests, fb.tests)
+  const line = (html: string, id: string) => {
+    const entry = fb.tests[id]
+    const gone = !review.tests.some((t) => t.id === id)
+    const status = open === id ? '' : s.unsaved?.test === id ? 'failed' : ''
+    const slot = (name: string, inner: string) => {
+      html = swap(html, `<span class="${name}"></span>`, `<span class="${name}">${inner}</span>`)
+    }
+    slot('fold-state', sheets.resultHtml(entry, review.diff, status, gone))
+    slot('fold-problem', sheets.noteLostHtml(status))
+    if (open !== id) return html
+    html = swap(html, 'aria-expanded="false"', 'aria-expanded="true"')
+    return swap(html, '<div class="fold-body" hidden>', '<div class="fold-body">')
+  }
   const note = (html: string, id: string, entry: TestEntry) => {
     const failed = s.unsaved?.test === id ? s.unsaved.error : null
     if (entry.result !== 'fail' && !(entry.note && !review.tests.some((t) => t.id === id)))
@@ -426,7 +461,7 @@ function testList(shell: string, { review }: Stored, s: Shown): string {
     )
   }
   const cards = review.tests.map((t, i) => {
-    let html = sheets.testHtml(t, i + 1, review.overview.requirements, views)
+    let html = line(sheets.testHtml(t, i + 1, review.overview.requirements, views), t.id)
     const entry = fb.tests[t.id]
     if (!entry) return html
     if (entry.result)
@@ -441,7 +476,7 @@ function testList(shell: string, { review }: Stored, s: Shown): string {
   })
   for (const [id, entry] of Object.entries(fb.tests))
     if (!review.tests.some((t) => t.id === id))
-      cards.push(note(sheets.goneTestHtml(id, entry), id, entry))
+      cards.push(note(line(sheets.goneTestHtml(id, entry), id), id, entry))
   return fill(
     shell,
     'test-list',
@@ -449,16 +484,24 @@ function testList(shell: string, { review }: Stored, s: Shown): string {
   )
 }
 
-/** The sidebar showing `stored`, the way frontends/orca/ui/sidebar.ts puts it together. `room`: the chart's width. */
-function sidebarPage(shell: string, stored: Stored, s: Shown, room: number): string {
+/** About what the panel leaves the chart in a shot: the page has no script to measure it. */
+const CHART_HEIGHT = 300
+
+/** The sidebar showing `stored`, the way frontends/orca/ui/sidebar.ts puts it together. `width`: the window's. */
+function sidebarPage(shell: string, stored: Stored, s: Shown, width: number): string {
   const { review } = stored
   const views = viewsOf(review)
   const view = views.find((v) => v.id === s.flow) ?? views[0]
   const step = view.steps.find((x) => x.id === s.step) ?? view.steps[0]
   const list = [listed(1, { id: review.id }), ...(s.newElsewhere ? [listed(2, { new: true })] : [])]
   const archived = s.archived ? list.splice(0, 1) : []
-  let html = withHead(shell, headOf({ list, archived, requests: [], review }, 'review'))
+  let html = withHead(shell, headOf({ list, archived, requests: [], review }, 'review'), s.copied)
   if (s.archived) html = fill(html, 'archived', archive.archivedHtml())
+  html = fill(
+    html,
+    'stale',
+    staleHtml(s.stale ?? { is: 'same' }, { review, ...s.strip, refresh: false }),
+  )
   html = swap(html, '<main class="app"', '<main class="app has-review"')
   html = swap(
     html,
@@ -467,14 +510,42 @@ function sidebarPage(shell: string, stored: Stored, s: Shown, room: number): str
   )
   if (s.error) html = fill(html, 'error-slot', errorHtml(s.error, 'dismiss'))
   html = fill(html, 'flow-total', String(review.flows.length))
-  html = fill(html, 'overview', panes.overviewHtml(review, views, s.repo))
+  html = fill(
+    html,
+    'overview',
+    panes.overviewHtml(review, views, (r) => !!s.opened || createFolds().isOpen(r), s.repo),
+  )
   const fb = s.feedback ?? none()
   const done = doneSteps(fb, review, views)
   html = fill(html, 'flow-list', panes.flowListHtml(views, view.id, done))
   html = fill(html, 'flow-head', panes.flowHeadHtml(view))
-  html = fill(html, 'chart', panes.chartHtml(view, step.id, room, done.get(view.id)))
+  html = fill(html, 'progress', panes.progressHtml(views, done))
+  if (s.more)
+    html = swap(
+      html,
+      '<button class="flow-more" id="flow-more" type="button" hidden>',
+      `<button class="flow-more" id="flow-more" type="button">${panes.moreHtml(s.more)}`,
+    )
+  const room = width - 2 * EDGE.x
+  const frame: Frame = {
+    box: { width, height: CHART_HEIGHT },
+    chart: layoutIn(view, room),
+    corner: { width: 106, height: 40 },
+  }
+  const place = (s.place ?? home)(frame)
+  html = fill(html, 'chart', panes.chartHtml(view, step.id, room, done.get(view.id), place))
+  if (place.scale === 2) html = swap(html, 'data-zoom="in"', 'data-zoom="in" aria-disabled="true"')
   const mark = s.mark ?? marking(fb, review, view.id, step.id)
   html = fill(html, 'step', panes.stepHtml(view, step, review.files, filesOf(step)[0], mark))
+  html = fill(html, 'chart-hint', panes.chartHintHtml(s.opening))
+  if (s.opening) {
+    html = swap(html, 'class="chart-frame"', 'class="chart-frame is-opening"')
+    html = swap(
+      html,
+      /(?<=<span id="open-icon"[^>]*>)<svg.*?<\/svg>/,
+      '<span class="spinner"></span>',
+    )
+  }
   html = fill(html, 'test-total', panes.testCount(testsDone(fb, review)))
   html = testList(html, stored, s)
   if (s.tab && s.tab !== 'overview') {
@@ -505,6 +576,50 @@ function sidebarPage(shell: string, stored: Stored, s: Shown, room: number): str
   return html
 }
 
+/** The demo with a requirement that has a title and nothing else, and with no bullets. */
+function withPlain(): Stored {
+  const d = demo()
+  const { overview } = d.review
+  overview.built = []
+  overview.requirements.push({
+    id: 'AC9',
+    title: 'Log each retry with the order it is for and the card it charges',
+    status: 'later',
+    flows: [],
+  })
+  return d
+}
+
+/** The demo with seven flows, some of them read in part. */
+function manyFlows(): Stored {
+  const d = demo()
+  const { flows } = d.review
+  const names = [
+    'Settle the retried charge',
+    'Tell the customer',
+    'Refund a charge',
+    LONG,
+    'Export',
+  ]
+  const [first] = flows
+  names.forEach((name, i) =>
+    flows.push({ ...first, id: `more-${i}`, name, steps: first.steps.slice(0, 3 + (i % 3)) }),
+  )
+  return d
+}
+
+/** Marks on the first flow's steps, all of them, and on some of the next ones'. */
+function someRead({ review }: Stored): Feedback {
+  const feedback = none()
+  review.flows.slice(0, 3).forEach((f, i) => {
+    const read = f.steps.slice(0, i ? 2 : f.steps.length)
+    feedback.reviewed[f.id] = Object.fromEntries(
+      read.map((s) => [s.id, { diff: review.diff, at: MADE }]),
+    )
+  })
+  return feedback
+}
+
 /** The demo with changed lines in no flow: two steps of its flows point at nothing. */
 function withLeftOut(): Stored {
   const d = demo()
@@ -522,24 +637,54 @@ function withLeftOut(): Stored {
   return d
 }
 
-/** A flow with long labels on a skip and on a loop, which run over the same rows or `apart`. */
-function labelled(skip: string, loop: string, apart = false): Stored {
+const chartStep = (id: string, kind: Step['kind'], label: string): Step => ({
+  id,
+  kind,
+  label,
+  change: 'changed',
+  refs: [],
+})
+
+/** A flow with a long label on a diagonal line, which passes three rows beside their steps. */
+function diagonal(): Stored {
   const d = demo()
-  const step = (id: string, kind: Step['kind'], label: string): Step => ({
-    id,
-    kind,
-    label,
-    change: 'changed',
-    refs: [],
-  })
   d.review.flows[0] = {
     ...d.review.flows[0],
     steps: [
-      step('a', 'decision', 'Is the kept review still current?'),
-      step('b', 'step', 'Read the review and its code'),
-      step('c', 'data', 'Keep the review and its rows'),
-      step('d', 'output', "Show the file's rows"),
-      step('e', 'step', 'Pick another file'),
+      chartStep('a', 'decision', 'Is the kept review still current?'),
+      chartStep('b', 'entry', 'Refresh'),
+      chartStep('c', 'step', 'Read the changed code'),
+      chartStep('d', 'step', 'Place the comments again'),
+      chartStep('e', 'data', 'Keep the review and its rows'),
+      chartStep('f', 'output', "Show the file's rows"),
+      chartStep('g', 'output', 'Say what is outdated'),
+      chartStep('h', 'output', 'Take the New mark'),
+    ],
+    edges: [
+      ['a', 'c', 'no'],
+      ['b', 'c'],
+      ['c', 'd'],
+      ['d', 'e'],
+      ['e', 'f'],
+      ['e', 'g'],
+      ['e', 'h'],
+      ['a', 'f', 'yes, nothing was saved since'],
+    ],
+  }
+  return d
+}
+
+/** A flow with long labels on a skip and on a loop, which run over the same rows or `apart`. */
+function labelled(skip: string, loop: string, apart = false): Stored {
+  const d = demo()
+  d.review.flows[0] = {
+    ...d.review.flows[0],
+    steps: [
+      chartStep('a', 'decision', 'Is the kept review still current?'),
+      chartStep('b', 'step', 'Read the review and its code'),
+      chartStep('c', 'data', 'Keep the review and its rows'),
+      chartStep('d', 'output', "Show the file's rows"),
+      chartStep('e', 'step', 'Pick another file'),
     ],
     edges: [
       ['a', 'b', 'no'],
@@ -844,7 +989,7 @@ function sendStates(shell: string): TabState[] {
   const doc: SendDocument = {
     send: 's-1f0c9a2b7d3e4f50',
     prompt:
-      'Flow review 20260131-3fa9c1: run ~/.local/share/flow-review/bin/flow-review feedback 20260131-3fa9c1 --send s-1f0c9a2b7d3e4f50 and work through what it prints, as "Work through the comments" in ~/.local/share/flow-review/bin/flow-review guide says.',
+      'Flow review fr-12: run ~/.local/share/flow-review/bin/flow-review feedback fr-12 --send s-1f0c9a2b7d3e4f50 and work through what it prints, as "Work through the comments" in ~/.local/share/flow-review/bin/flow-review guide says.',
     new: view(4),
     all: view(4),
   }
@@ -1132,11 +1277,19 @@ function changedStates(shell: string): TabState[] {
   const changed: Stale = { is: 'changed' }
   const busy: Stale = { is: 'refreshing' }
   const gone =
-    'the commit review 20260131-3fa9c1 compares with, 4f2a91c07d3e, is not in /home/me/work/shop any more'
+    'the commit review fr-12 compares with, 4f2a91c07d3e, is not in /home/me/work/shop any more'
   const failed: Stale = { is: 'failed', error: gone }
   const editing = { id: 'earlier', text: 'Was a double charge possible?' }
   const dialog = { ...one, feedback: fb, outdated: true }
+  const update = updateStates(
+    'review',
+    demo().review,
+    (review, s) =>
+      tabPage(shell, { ...demo(), review: { ...demo().review, ...review } }, { ...one, ...s }),
+    [wide, small],
+  )
   return [
+    ...update,
     tab('changed', 'has changed since', { ...one, feedback: fb, stale: changed }),
     tab('changed-comments', 'has changed since', { ...comments, feedback: fb, stale: changed }),
     tab('changed-focus', 'data-focus', {
@@ -1220,7 +1373,7 @@ function listed(n: number, more: Partial<ListedReview> = {}): ListedReview {
     'Coupons stack in one order',
   ]
   return {
-    id: `20260131-00000${n}`,
+    id: `fr-${15 - n}`,
     root: '/w',
     title: titles[(n - 1) % titles.length],
     branch: `shop-${40 + n}`,
@@ -1278,6 +1431,10 @@ function listStates(shell: string): TabState[] {
   const states = ['working', 'needs-you', 'finished', 'starting', 'closed', 'unknown'] as const
   const each = states.map((_, i) => listed(i + 2, { send: sent }))
   const long = 'A very long title of a review that says everything it changes, and then some more'
+  const updating = (w: number) => {
+    const { list, requests, board, key } = updateRows((n) => listed(n))
+    return page(`updating-${w}`, key, list, requests, board, w, [list[2].id])
+  }
   return [280, 440, 600].flatMap((w) => [
     page(
       `repos-${w}`,
@@ -1324,6 +1481,7 @@ function listStates(shell: string): TabState[] {
       },
       w,
     ),
+    updating(w),
     page(
       `ended-${w}`,
       'No review was saved',
@@ -1455,6 +1613,9 @@ function archiveStates(shell: string, state: SidebarState): TabState[] {
     page('archive-focus', 'data-focus', w, { focus: '.rv-more' }),
     page('delete', 'Delete this review?', w, { deleting: {}, focus: '#delete-cancel' }),
     page('delete-working', 'still working through', w, { deleting: { what: working } }),
+    page('delete-updating', 'still updating', w, {
+      deleting: { what: { ...working, updating: true } },
+    }),
     page('delete-reading', 'Reading what goes', w, { deleting: { what: null } }),
     page('delete-busy', 'Deleting', w, { deleting: { busy: true } }),
     page('delete-error', 'role="alert"', w, {
@@ -1493,6 +1654,7 @@ function newStates(shell: string): TabState[] {
   }
   const base: newreview.Asking = {
     root: '/w',
+    update: null,
     loading: false,
     busy: false,
     draft: {
@@ -1522,16 +1684,7 @@ function newStates(shell: string): TabState[] {
     w: number,
   ): TabState => {
     const s = { ...base, ...more }
-    let html = swap(shell, /id="new" hidden(="")?/, 'id="new"')
-    html = fill(html, 'reviews', noneHtml())
-    const parts = s.sent
-      ? [target.receiptHtml(s.sent)]
-      : newreview.requestParts(s).map((p) => p.html)
-    html = fill(html, 'new-body', parts.map((p) => `<div>${p}</div>`).join(''))
-    const foot = s.sent
-      ? target.receiptFootHtml()
-      : target.footHtml('Ctrl', newreview.canRequest(s), s.busy)
-    html = fill(html, 'new-foot', foot)
+    const html = askDialog(fill(shell, 'reviews', noneHtml()), s)
     return { name: `sidebar-new-${name}-${w}`, width: w, height: 720, key, html: withSkill(html) }
   }
   const branchMenu = (w: number): TabState => {
@@ -1662,6 +1815,10 @@ function testStates(state: SidebarState): TabState[] {
     ),
   }
   const failed = { ...none(), tests: { soft: some.tests.soft } }
+  const unsaved = {
+    test: 'soft',
+    error: 'another command held the store for 30s; nothing was changed, try again',
+  }
   const earlier = { ...none(), tests: { 'retry-ok': some.tests['retry-ok'] } }
   const noTests = demo()
   noTests.review.tests = []
@@ -1694,7 +1851,13 @@ function testStates(state: SidebarState): TabState[] {
       { ...tests, feedback: passed },
       w,
     ),
-    state(`tests-failed-${w}`, 'What happened', demo(), { ...tests, feedback: failed }, w),
+    state(
+      `tests-failed-${w}`,
+      'What happened',
+      demo(),
+      { ...tests, feedback: failed, open: 'soft' },
+      w,
+    ),
     state(
       `tests-save-failed-${w}`,
       'save-failed',
@@ -1702,29 +1865,41 @@ function testStates(state: SidebarState): TabState[] {
       {
         ...tests,
         feedback: failed,
-        unsaved: {
-          test: 'soft',
-          error: 'another command held the store for 30s; nothing was changed, try again',
-        },
+        open: 'soft',
+        unsaved,
       },
+      w,
+    ),
+    state(
+      `tests-save-failed-folded-${w}`,
+      'Note not saved',
+      demo(),
+      { ...tests, feedback: failed, unsaved },
+      w,
+    ),
+    state(
+      `tests-folded-${w}`,
+      'class="fold-earlier"',
+      demo(),
+      { ...tests, feedback: some, open: null, focus: '.test .fold' },
       w,
     ),
     state(
       `tests-earlier-${w}`,
       '<span class="earlier">',
       demo(),
-      { ...tests, feedback: earlier },
+      { ...tests, feedback: earlier, open: 'retry-ok' },
       w,
     ),
     state(
       `tests-gone-${w}`,
       'not in the review any more',
       demo(),
-      { ...tests, feedback: some },
+      { ...tests, feedback: some, open: 'gone' },
       w,
-      1700,
     ),
-    state(`tests-long-${w}`, '12/24', many, { ...tests, feedback: manyResults }, w),
+    state(`tests-long-${w}`, '12/24', many, { ...tests, feedback: manyResults, open: 'long' }, w),
+    state(`tests-long-folded-${w}`, '12/24', many, { ...tests, feedback: manyResults }, w),
   ])
 }
 
@@ -1798,14 +1973,22 @@ export function sidebarStates(shell: string): TabState[] {
     width,
     height,
     key,
-    html: sidebarPage(shell, stored, s, width - 34),
+    html: sidebarPage(shell, stored, s, width),
   })
   return [
     ...[280, 440, 600].flatMap((w) => [
-      state(`overview-${w}`, 'class="reqs"', demo(), {}, w),
+      state(`overview-${w}`, 'class="folds reqs"', demo(), {}, w),
+      state(
+        `overview-open-${w}`,
+        'class="folds reqs"',
+        withPlain(),
+        { opened: true, focus: '.req .fold' },
+        w,
+      ),
       state(`flows-${w}`, 'class="node', demo(), one, w),
       state(`long-${w}`, 'class="node', long(), { tab: 'flows', step: 'step' }, w),
       state(`long-overview-${w}`, 'is-later', long(), {}, w),
+      state(`long-overview-open-${w}`, 'is-later', long(), { opened: true }, w, 1700),
     ]),
     ...[280, 440].flatMap((w) =>
       (
@@ -1830,8 +2013,20 @@ export function sidebarStates(shell: string): TabState[] {
         ),
       ),
     ),
+    ...[280, 440].map((w) =>
+      state(
+        `labels-diagonal-${w}`,
+        'title="yes, nothing was saved since"',
+        diagonal(),
+        { flow: demo().review.flows[0].id, step: 'a', tab: 'flows' },
+        w,
+        1000,
+      ),
+    ),
     state('left-out', 'no flow covers', withLeftOut(), { flow: LEFT_OUT, tab: 'flows' }),
     state('new-elsewhere', 'id="back-dot"', demo(), { newElsewhere: true }, 280),
+    state('overview-copied-280', '<span>Copied</span>', demo(), { copied: true }, 280),
+    state('overview-copied-440', 'data-focus', demo(), { copied: true, focus: '#copy-id' }, 440),
     state('repo-overview-280', 'class="from-repo"', demo(), { repo: LONG_REPO }, 280),
     state('repo-overview-440', 'class="from-repo"', demo(), { repo: 'red-backend' }, 440),
     state('left-out-overview', 'class="left-out"', withLeftOut(), {}),
@@ -1854,6 +2049,43 @@ export function sidebarStates(shell: string): TabState[] {
       ),
       state(`outdated-long-${w}`, 'was ', longOutdated(), { tab: 'flows', step: 'step' }, w),
     ]),
+    ...[280, 440].flatMap((w) => {
+      const many = manyFlows()
+      const read = { ...one, feedback: someRead(many) }
+      const last = many.review.flows[0].steps.at(-1)!.id
+      return [
+        state(`many-flows-${w}`, 'class="flow-more"', many, { ...read, more: 3 }, w),
+        state(
+          `many-flows-focus-${w}`,
+          'data-focus',
+          many,
+          { ...read, more: 3, focus: '#flow-more' },
+          w,
+        ),
+        state(
+          `zoomed-${w}`,
+          'scale(2)',
+          demo(),
+          {
+            ...one,
+            focus: '[data-zoom="out"]',
+            place: (f) => zoomTo(f, home(f), 2, { x: w / 2, y: 0 }),
+          },
+          w,
+        ),
+        state(`fitted-${w}`, 'scale(0.', demo(), { ...one, place: fit }, w),
+        state(
+          `scrolled-${w}`,
+          'translate(',
+          demo(),
+          { ...one, step: last, place: (f) => scrollBy(f, home(f), 0, -9999) },
+          w,
+        ),
+      ]
+    }),
+    ...[280, 440].map((w) =>
+      state(`opening-${w}`, 'is-opening', demo(), { ...one, opening: true }, w),
+    ),
     state('mark-earlier', 'earlier version', demo(), { ...one, mark: 'earlier' }, 280),
     ...testStates(state),
     ...skillStates(shell, state),
@@ -1874,6 +2106,18 @@ export function sidebarStates(shell: string): TabState[] {
     ...listStates(shell),
     ...archiveStates(shell, state),
     ...newStates(shell),
+    ...updateStates(
+      'sidebar',
+      demo().review,
+      (review, s, size) =>
+        sidebarPage(
+          shell,
+          { ...demo(), review: { ...demo().review, ...review } },
+          s,
+          size.width - 34,
+        ),
+      [280, 440].map((width) => ({ width, height: 760 })),
+    ),
   ]
 }
 

@@ -200,3 +200,86 @@ test('a label wraps to four lines at most, and a long word breaks', () => {
   assert.deepEqual(labelSize('W'.repeat(80), 100), { width: 100, height: 56 })
   assert.ok(labelSize('yes, nothing was saved since', 100).height > 14)
 })
+
+/** The labels of the lines that pass a row or more between its steps, and of those that go around. */
+function assertPassingClear(c: ReturnType<typeof layout>, what: string): number {
+  const y = (id: string) => c.at.get(id)!.y
+  const labels = c.lines
+    .filter((l) => l.label)
+    .map((l) => {
+      const on = Math.min(120, labelSize(l.label, 10_000).width)
+      const { width, height } = l.side ?? { width: on, height: 18 }
+      return {
+        passes: !l.side && y(l.to) - y(l.from) > NODE.height + NODE.gapY,
+        side: !!l.side,
+        box: { x: l.side ? l.at.x : l.at.x - width / 2, y: l.at.y - height / 2, width, height },
+        name: `${what}: ${l.from} to ${l.to}`,
+      }
+    })
+  const steps = [...c.at.values()].map((p) => ({ ...p, width: c.node, height: NODE.height }))
+  const checked = labels.filter((l) => l.passes || l.side)
+  for (const { box, name } of checked) {
+    assert.ok(box.x >= 0 && box.x + box.width <= c.width, name)
+    assert.ok(box.y >= 0 && box.y + box.height <= c.height, name)
+    for (const s of steps) assert.ok(!meets(box, s), name)
+    for (const other of labels) assert.ok(other.box === box || !meets(box, other.box), name)
+  }
+  return labels.filter((l) => l.passes).length
+}
+
+test('a label on a line between the steps of the rows it passes covers no step and no label', () => {
+  const long = 'yes, nothing was saved since the last one'
+  const flow = (rows: string[][], edges: Edge[]) => ({ steps: steps(...rows.flat()), edges })
+  // From one step past 1 to 4 rows of two, which leave the line a gap in the middle.
+  for (let n = 1; n <= 4; n++) {
+    const rows = Array.from({ length: n }, (_, i) => [`l${i}`, `r${i}`])
+    const edges = rows.flatMap(([l, r], i): Edge[] => [
+      [i ? `l${i - 1}` : 'a', l],
+      [i ? `r${i - 1}` : 'a', r],
+      ...(i === n - 1 ? ([[l, 'z']] as Edge[]) : []),
+    ])
+    for (const room of [246, 406, 900]) {
+      const c = layoutIn(flow([['a'], ...rows, ['z']], [...edges, ['a', 'z', long]]), room)
+      assert.equal(assertPassingClear(c, `${n} rows at ${room}`), 1)
+    }
+  }
+  // Flows made by a fixed sequence of numbers.
+  let seed = 7
+  const pick = (n: number) => {
+    seed = (seed * 1103515245 + 12345) % 2 ** 31
+    return Math.floor(seed / 65536) % n
+  }
+  const label = () => ['', 'no', ...LABELS][pick(LABELS.length + 2)]
+  let passing = 0
+  for (let k = 0; k < 300; k++) {
+    const ids = Array.from({ length: 4 + pick(9) }, (_, i) => `s${i}`)
+    const edges = ids
+      .slice(1)
+      .map((id, i): Edge => [ids[Math.max(0, i - pick(3))], id, label()])
+      .concat(
+        Array.from({ length: pick(6) }, (): Edge => [
+          ids[pick(ids.length)],
+          ids[pick(ids.length)],
+          label(),
+        ]),
+      )
+    for (const room of [246, 406])
+      passing += assertPassingClear(layoutIn(flow([ids], edges), room), `made flow ${k} at ${room}`)
+  }
+  assert.ok(passing > 20)
+})
+
+test('a line with no clear place on it for its label goes around the steps', () => {
+  const long = 'yes, nothing was saved since'
+  const c = chart(
+    ['a', 'b', 'c', 'd'],
+    [
+      ['a', 'b', long],
+      ['a', 'c', long],
+      ['b', 'd', long],
+      ['c', 'd', long],
+      ['a', 'd', long],
+    ],
+  )
+  assert.ok(c.lines[4].side && c.lines[4].at.x > 2 * NODE.width + NODE.gapX)
+})

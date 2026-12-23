@@ -9,7 +9,10 @@
 export const SIDEWAYS_SCROLLERS: readonly { selector: string; why: string }[] = [
   { selector: '.tabs', why: 'a tab strip scrolls sideways, with its scrollbar hidden' },
   { selector: '.code', why: 'code keeps its lines whole, and scrolls sideways to show them' },
-  { selector: '.chart', why: 'a flow wider than the panel scrolls sideways' },
+  {
+    selector: '.chart',
+    why: 'a chart is dragged and zoomed, and clipped at the panel\u2019s edges',
+  },
 ]
 
 /** One element's box and the computed styles the rules read. */

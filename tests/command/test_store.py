@@ -166,6 +166,78 @@ class Store(Case):
             self.assertEqual(feedback["tests"]["t1"]["result"], "fail", args)
             self.assertEqual(feedback["comments"][0]["id"], "c1")
 
+    def test_a_store_of_an_earlier_version_is_refused_and_left_as_it_is(self):
+        path = os.path.join(self.store, "reviews.db")
+        commands = (*self.writes(), (["list"], ""), (["state"], ""))
+        with inside(self.store):
+            storage.connect().execute("PRAGMA user_version = 1")
+        with open(path, "rb") as f:
+            before = f.read()
+        said = f"^flow-review: {path} is from an earlier version .* Move or delete that file"
+        for args, given in commands:
+            self.refused(said, self.store, args, given, self.repo.dir)
+        with open(path, "rb") as f:
+            self.assertEqual(f.read(), before)
+        os.rename(path, f"{path}.old")
+        self.assertEqual(self.save(self.store, self.repo.dir, spec("New")), "fr-1")
+
+    def test_reviews_saved_at_once_get_ids_of_their_own(self):
+        landed = []
+
+        def land(sql):
+            if sql == "BEGIN IMMEDIATE" and not landed:
+                landed.append(None)
+                with mock.patch.dict(storage.connections, clear=True):
+                    with mock.patch.object(storage, "sqlite3", sqlite3):
+                        landed[0] = self.save(self.store, self.repo.dir, spec("Landed"))
+
+        done = self.run_watched(self.store, ["save", "-"], spec("Waited"), land)
+        self.assertEqual((self.review_id, landed), ("fr-1", ["fr-2"]))
+        self.assertRegex(done.out, "^saved review fr-3: Waited\n")
+        listed = self.data(self.store, ["list", "--all", "--json"])
+        self.assertEqual({r["id"] for r in listed}, {"fr-1", "fr-2", "fr-3"})
+
+    def test_an_id_is_never_given_again_and_a_refused_save_takes_none(self):
+        other = Repo().write("a.txt", text("line 1", "one"))
+        # The count is of the whole store, whatever the repository.
+        self.assertEqual(self.save(self.store, other.dir, spec("Second")), "fr-2")
+        self.run_all((["user-delete", "fr-2"], ""))
+        self.assertEqual(self.save(self.store, self.repo.dir, spec("Third")), "fr-3")
+        before = contents(self.store)
+        bad = review_of([ref("a.txt", 80)])
+        self.refused("lines 80", self.store, ["save", "-", "--repo", self.repo.dir], bad)
+        self.assertEqual(contents(self.store), before)
+        self.run_all((["user-delete", "fr-3"], ""), (["user-delete", "fr-1"], ""))
+        self.assertEqual(self.save(self.store, self.repo.dir, spec("Fourth")), "fr-4")
+
+    def test_every_command_takes_an_id_in_any_case(self):
+        diff = self.show(self.store, self.review_id)["diff"]
+        name = self.show(self.store, self.review_id)["files"][0]["rows"]
+        place = {"diff": diff, "file": "a.txt", "rows": [0, 0]}
+        self.assertEqual(self.review_id, "fr-1")
+        for name_of in ("fr-1", "FR-1"):
+            for args, given in (
+                (["show", name_of], ""),
+                (["rows", name_of, diff, name], ""),
+                (["feedback", name_of], ""),
+                (["feedback", name_of, "--send", "s-aaaaaaaa"], ""),
+                (["ranges", name_of], ""),
+                (["send", name_of, "--preview"], ""),
+                (["place", name_of], place),
+                (["seen", name_of], ""),
+                (["archive", name_of], ""),
+                (["restore", name_of], ""),
+                (["reply", name_of, "-"], [{"comment": "c1", "status": "replied", "text": "So."}]),
+                (["answer", name_of], {"do": "overall", "text": name_of}),
+                (["export", name_of, "--out", os.path.join(temp(), "page.html")], ""),
+                (["refresh", name_of, "--check"], ""),
+                (["save", "-", "--update", name_of], spec("Updated")),
+            ):
+                self.assertNotIn("FR-", self.ok(self.store, args, given, self.repo.dir), args)
+            self.assertEqual(self.show(self.store, "fr-1")["feedback"]["overall"], name_of)
+        for wrong in ("1", "fr-", "fr-0", "fr-01", "fr-1 ", "fr-\u0661", "fr-2"):
+            self.refused("no review", self.store, ["show", wrong])
+
     def test_a_write_waits_for_the_one_under_way(self):
         other = sqlite3.connect(
             os.path.join(self.store, "reviews.db"), isolation_level=None, check_same_thread=False

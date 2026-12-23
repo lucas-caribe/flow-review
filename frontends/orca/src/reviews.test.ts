@@ -45,7 +45,7 @@ function answering(on: Record<string, (args: string[]) => unknown>) {
   }) as never
   return () => (PROGRAMS.run = was)
 }
-const ID = '20260101-abcdef'
+const ID = 'fr-12'
 const stateOf = (store: string, version = 'v') => ({
   database: join(store, 'reviews.db'),
   stamp: version,
@@ -219,7 +219,7 @@ test('ids, names and parts from a page are checked, and nothing outside the stor
   for (const root of ['', 'here', '--all', null, '/a\0b'])
     await refused('review.list', { root, part: 0 }, /Invalid workspace folder/)
   await refused('review.show', undefined, /Invalid review id/)
-  await refused('review.show', { id: '20260101-000000', part: 0 }, /no review "20260101-000000"/)
+  await refused('review.show', { id: 'fr-404', part: 0 }, /no review "fr-404"/)
   await worker.deactivate()
 })
 

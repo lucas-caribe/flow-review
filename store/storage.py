@@ -13,9 +13,11 @@ import zlib
 
 from core.errors import Refused
 
+# The format of the documents in the store, and that of its tables.
 FORMAT = 1
+LAYOUT = 2
 LOCK_WAIT = 30
-REVIEW_ID = re.compile(r"[0-9]{8}-[0-9a-f]{6}")
+REVIEW_ID = re.compile(r"fr-[1-9][0-9]*")
 DIFF_ID = re.compile(r"[0-9a-f]{16}")
 
 # The two kinds of change a page tells apart: of the reviews and requests, and of the feedback.
@@ -24,6 +26,7 @@ FEEDBACK = "feedback"
 
 TABLES = (
     "CREATE TABLE changes (kind TEXT PRIMARY KEY, value TEXT NOT NULL)",
+    "CREATE TABLE counts (name TEXT PRIMARY KEY, last INTEGER NOT NULL)",
     "CREATE TABLE reviews (id TEXT PRIMARY KEY, root TEXT NOT NULL, updated TEXT NOT NULL,"
     " version TEXT NOT NULL, unseen INTEGER NOT NULL, archived INTEGER NOT NULL, body TEXT NOT NULL)",
     "CREATE INDEX reviews_by_root ON reviews (root)",
@@ -71,10 +74,15 @@ def failure(error):
 
 
 def check_format(db):
-    """The database's format: 0 while it has no tables. A later one is refused, not guessed."""
+    """The database's format: 0 while it has no tables. Another one is refused, not guessed."""
     found = db.execute("PRAGMA user_version").fetchone()[0]
-    if found > FORMAT:
+    if found > LAYOUT:
         raise Refused(f"{database()} is in a later format ({found}); update the plugin")
+    if 0 < found < LAYOUT:
+        raise Refused(
+            f"{database()} is from an earlier version of Flow Review, which this one cannot read."
+            " Move or delete that file to start with an empty store"
+        )
     return found
 
 
@@ -142,7 +150,7 @@ def writing():
         if not check_format(db):
             for table in TABLES:
                 db.execute(table)
-            db.execute(f"PRAGMA user_version = {FORMAT}")
+            db.execute(f"PRAGMA user_version = {LAYOUT}")
         yield
 
 
@@ -420,16 +428,24 @@ def read_rows(review_id, diff_id, name):
     return zlib.decompress(found[0][0]) if found else None
 
 
+def next_review_id():
+    """The id of a new review, as a part of the write that stores it. The count outlives the reviews, so
+    the id of a deleted one is never given again."""
+    execute(
+        "INSERT INTO counts (name, last) VALUES ('review', 1)"
+        " ON CONFLICT (name) DO UPDATE SET last = last + 1"
+    )
+    [(number,)] = query("SELECT last FROM counts WHERE name = 'review'")
+    return f"fr-{number}"
+
+
 def create(review, packed):
     """Stores a new review; answers it with its id, times and diff."""
     with writing():
         stamp = now()
-        while True:
-            review_id = f"{stamp[:10].replace('-', '')}-{os.urandom(3).hex()}"
-            if not query("SELECT 1 FROM reviews WHERE id = ?", review_id):
-                break
+        review_id = next_review_id()
         head = {"format": FORMAT, "id": review_id, "created": stamp, "updated": stamp}
-        review = {**head, "diff": packed[0], **review}
+        review = {**head, "diff": packed[0], "written": packed[0], **review}
         write_diff(review_id, packed)
         execute(
             "INSERT INTO feedback (review, body) VALUES (?, ?)",
@@ -494,7 +510,12 @@ def drop_diffs(review, feedback):
     ]
     named = {e.get("diff") for e in entries if isinstance(e, dict)}
     refs = [r for f in review["flows"] for s in f["steps"] for r in s["refs"]]
-    named |= {review["diff"], review.get("previous"), *(r.get("diff") for r in refs)}
+    named |= {
+        review["diff"],
+        review["written"],
+        review.get("previous"),
+        *(r.get("diff") for r in refs),
+    }
     for (diff_id,) in query("SELECT id FROM diffs WHERE review = ?", review["id"]):
         if diff_id not in named:
             execute("DELETE FROM diff_rows WHERE review = ? AND diff = ?", review["id"], diff_id)
@@ -587,7 +608,7 @@ def read_all(roots=None):
     found, problems = [], []
     for review_id, body, answers, unseen, archived in query(
         "SELECT id, reviews.body, feedback.body, unseen, archived FROM reviews"
-        f" JOIN feedback ON review = id{where} ORDER BY updated DESC, id DESC",
+        f" JOIN feedback ON review = id{where} ORDER BY updated DESC, reviews.rowid DESC",
         *(roots or ()),
     ):
         try:

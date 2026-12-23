@@ -20,7 +20,16 @@
           <span data-icon="chevronLeft"></span>
           <span class="back-dot" id="back-dot" hidden></span>
         </button>
-        <h1 class="head-title" id="head-title">Flow Review</h1>
+        <div class="head-name">
+          <h1 class="head-title" id="head-title">Flow Review</h1>
+          <button
+            id="copy-id"
+            class="copy-id"
+            type="button"
+            title="Copy the review's id"
+            hidden
+          ></button>
+        </div>
         <div class="head-actions">
           <button
             id="open-tab"
@@ -29,7 +38,7 @@
             aria-label="Open review tab"
             title="Open review tab"
           >
-            <span data-icon="openTab"></span>
+            <span id="open-icon" class="open-icon"><span data-icon="openTab"></span></span>
             <span id="open-name" hidden>Open tab</span>
           </button>
           <button
@@ -55,6 +64,7 @@
         <div id="error-slot"></div>
         <div id="failure"></div>
         <div id="archived"></div>
+        <div id="stale" class="stale" role="status"></div>
       </div>
       <div id="undo" role="status"></div>
       <div id="setup"></div>
@@ -98,13 +108,53 @@
         </div>
         <div class="overview" id="overview" role="tabpanel" aria-labelledby="tab-overview"></div>
         <div class="flows" id="flows" role="tabpanel" aria-labelledby="tab-flows" hidden>
-          <div class="flow-list" id="flow-list" role="group" aria-label="Flows"></div>
+          <div class="progress" id="progress"></div>
+          <div class="flow-pick" id="flow-pick">
+            <div class="flow-list" id="flow-list" role="group" aria-label="Flows"></div>
+            <button class="flow-more" id="flow-more" type="button" hidden></button>
+          </div>
           <div class="flow-head" id="flow-head"></div>
-          <div class="chart" id="chart"></div>
+          <div class="chart-frame" id="chart-frame">
+            <div class="chart" id="chart"></div>
+            <div class="chart-hint" id="chart-hint" aria-hidden="true"></div>
+            <div class="zoom" id="zoom" role="group" aria-label="Chart size">
+              <span class="float">
+                <button
+                  class="icon-btn"
+                  type="button"
+                  data-zoom="fit"
+                  aria-label="Fit the chart"
+                  title="Fit the chart"
+                >
+                  <span data-icon="fit"></span>
+                </button>
+              </span>
+              <span class="float">
+                <button
+                  class="icon-btn"
+                  type="button"
+                  data-zoom="out"
+                  aria-label="Zoom out"
+                  title="Zoom out (Ctrl and the wheel)"
+                >
+                  <span data-icon="minus"></span>
+                </button>
+                <button
+                  class="icon-btn"
+                  type="button"
+                  data-zoom="in"
+                  aria-label="Zoom in"
+                  title="Zoom in (Ctrl and the wheel)"
+                >
+                  <span data-icon="plus"></span>
+                </button>
+              </span>
+            </div>
+          </div>
           <div class="step" id="step" role="region" aria-label="Selected step"></div>
         </div>
         <div class="tests" id="tests" role="tabpanel" aria-labelledby="tab-tests" hidden>
-          <div class="sheet-in" id="test-list"></div>
+          <div class="folds" id="test-list"></div>
         </div>
       </section>
       <footer class="foot" id="foot"></footer>

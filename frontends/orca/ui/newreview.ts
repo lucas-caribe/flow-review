@@ -1,9 +1,10 @@
-// The New review dialog of the sidebar: what to compare, who writes the review, and what became of the
-// request. The picker and the receipt are frontends/orca/ui/target.ts. No DOM, so the tests drive it against the real
+// Asking an agent for a new review or for the update of one: what to compare, who writes, and what became
+// of the request. frontends/orca/ui/asking.ts is the dialog on the page. The picker and the receipt are frontends/orca/ui/target.ts. No DOM, so the tests drive it against the real
 // worker.
 import type {
   Branches,
   CompareResult,
+  DraftInput,
   DraftResult,
   RequestInput,
   Sent,
@@ -18,8 +19,13 @@ import { errorHtml, esc, ICON } from './view'
 
 export type Compare = 'uncommitted' | 'branch'
 
+/** The review an update is asked for. */
+export type Updated = { id: string; title: string }
+
 export type Asking = {
   root: string
+  /** Null for a new review. An update has nothing to compare or count. */
+  update: Updated | null
   loading: boolean
   /** The request is on its way. */
   busy: boolean
@@ -42,8 +48,7 @@ export const canRequest = (s: Asking): boolean =>
   !s.loading &&
   !s.busy &&
   !!s.draft &&
-  !!s.branches &&
-  !!s.files &&
+  (!!s.update || (!!s.branches && !!s.files)) &&
   !!s.picker &&
   !!picked(s.picker)
 
@@ -111,11 +116,17 @@ export function createRequester(ask: Ask, on: () => string | null, changed: () =
       return null
     }
     const [draft, targets] = await Promise.all([
-      (ask('review.draft', { root: s.root }) as Promise<DraftResult>).catch(failed),
-      ask('review.newTargets', { root: s.root }).then(
-        (got) => pickerOf(got as TargetsResult, s.picker),
-        failed,
-      ),
+      (
+        ask('review.draft', {
+          root: s.root,
+          ...(s.update ? { update: s.update.id } : {}),
+        } satisfies DraftInput) as Promise<DraftResult>
+      ).catch(failed),
+      // The chat that wrote the review comes first for its update.
+      (s.update
+        ? ask('review.targets', { root: s.root, id: s.update.id })
+        : ask('review.newTargets', { root: s.root })
+      ).then((got) => pickerOf(got as TargetsResult, s.picker), failed),
     ])
     s.draft = draft ?? s.draft
     s.picker = targets ?? s.picker
@@ -124,7 +135,7 @@ export function createRequester(ask: Ask, on: () => string | null, changed: () =
     const kept = !!draft && draft.repos.some((r) => r.path === s.repo && r.path !== draft.repo)
     if (draft && !kept) s.repo = draft.repo
     show(s)
-    if (!draft) return
+    if (!draft || s.update) return
     if (kept) await branchesOf(s)
     else await useBranches(s, draft)
   }
@@ -133,12 +144,14 @@ export function createRequester(ask: Ask, on: () => string | null, changed: () =
     get state(): Asking | null {
       return state
     },
-    /** Opens the dialog for the workspace on screen. Resolves when it has loaded. */
-    async open(): Promise<void> {
+    /** Opens the dialog for the workspace on screen, for a new review or for the update of `update`.
+     * Resolves when it has loaded. */
+    async open(update?: Updated): Promise<void> {
       const root = on()
       if (!root || state) return
       state = {
         root,
+        update: update ?? null,
         loading: true,
         busy: false,
         draft: null,
@@ -213,9 +226,8 @@ export function createRequester(ask: Ask, on: () => string | null, changed: () =
       changed()
       const input: RequestInput = {
         root: s.root,
-        repo: s.repo,
         request: s.draft!.request,
-        base: baseOfAsking(s),
+        ...(s.update ? { update: s.update.id } : { repo: s.repo, base: baseOfAsking(s) }),
         ...choiceOf(s.picker!, target),
         ...(s.extra.trim() ? { extra: s.extra } : {}),
       }
@@ -282,12 +294,19 @@ const promptHtml = (s: Asking): string =>
     ? ''
     : `<div class="label">Prompt</div>${s.draft ? `<p class="send-text is-prompt">${esc(s.draft.prompt)}</p>` : '<div class="send-text is-prompt"><span class="sk sk-line"></span></div>'}`
 
+/** What an update is of, and what it does. */
+const updateHtml = (u: Updated): string =>
+  `<p class="dlg-text delete-name">${esc(u.title)}</p><p class="dlg-text is-quiet">The agent brings what the changed code touches up to date. Your comments, marks and test results stay.</p>`
+
 /** The parts of the dialog before a request goes, in their order. */
 export function requestParts(s: Asking): { key: string; html: string }[] {
   const parts = [
-    { key: 'repo', html: repoHtml(s) },
-    { key: 'what', html: whatHtml(s) },
-    { key: 'target', html: s.picker || s.loading ? pickerHtml(s.picker, 'target', s.busy) : '' },
+    { key: 'repo', html: s.update ? '' : repoHtml(s) },
+    { key: 'what', html: s.update ? updateHtml(s.update) : whatHtml(s) },
+    {
+      key: 'target',
+      html: s.picker || s.loading ? pickerHtml(s.picker, 'request-target', s.busy) : '',
+    },
     { key: 'prompt', html: promptHtml(s) },
     { key: 'extra', html: extraHtml() },
   ].filter((p) => p.html)

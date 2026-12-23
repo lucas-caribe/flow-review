@@ -36,7 +36,7 @@ const KEPT = 4
 /** The bytes of rows kept. Rows of a diff never change. */
 const ROWS_BYTES = 64 * 1024 * 1024
 
-const REVIEW_ID = /^[0-9]{8}-[0-9a-f]{6}$/
+const REVIEW_ID = /^fr-[1-9][0-9]*$/
 const DIFF_ID = /^[0-9a-f]{16}$/
 const ROWS_NAME = /^files\/[0-9]{5,9}\.json$/
 /** What the command prints for rows the store does not have. */
@@ -64,12 +64,14 @@ function partOf(input: unknown): number {
 }
 
 /** What `flow-review state` answers: `stamp` changes with the reviews and the requests, `notes` with
- * the feedback, and a review's `version` with the review. */
+ * the feedback, and a review's `version` with the review. `updates`: the requests for an update that
+ * were saved, each with its review. */
 type State = {
   database: string
   stamp: string
   notes: string
   reviews: { id: string; version: string; archived: boolean }[]
+  updates: { id: string; review: string }[]
 }
 
 /** What the database file looks like. SQLite counts its commits in bytes 24 to 27. A commit that was

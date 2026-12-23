@@ -5,7 +5,8 @@ the code, the requirements, a class diagram, and manual tests to run. The user o
 comments on the code there, and presses Submit, which copies everything as a prompt to paste back to you.
 
 Pick the part you need. `{cmd} list --repo <repository>` shows the reviews of a repository with their ids, and
-`changes` and `save` take the same `--repo`, without which they take the current folder's.
+`changes` and `save` take the same `--repo`, without which they take the current folder's. The user can name a
+review by its id, like `fr-12`: that is the `<id>` of the commands below.
 
 - A change to review: "Write a review".
 - A prompt with a `flow-review-state` block, or comments and failed tests to act on: "Work through the
@@ -65,7 +66,7 @@ first: "Work through the comments" says how.
 1. Save the whole pasted prompt to a file in a temporary folder, as it is, with its `flow-review-state` block.
    Then run `{cmd} paste <file>`. It stores what the user did, and prints the
    review's id, a send id and the numbers you reply to. Do it before you change any code. When it cannot read
-   the block, tell the user, and work from the text.
+   the block, or says that the page is of another review, tell the user, and work from the text.
    A paste of their progress alone (Copy state) has no comments to answer: the user wants the page again, so
    go to "Update a review".
 2. Go through the comments one by one. Make the change a comment asks for, answer its question, or say why the

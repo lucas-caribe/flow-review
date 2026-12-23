@@ -408,7 +408,7 @@ const ALLSTEPS = FLOWS.flatMap(fl => fl.steps.map(st => [fl, st]));
 /* ---------- review state: this browser's storage + what the store has of the reviewer (D.prior) ---------- */
 // The store follows marks and comments to the present code; this browser's own copy wins where it says more.
 const PRIOR = D.prior || null, LAST = PRIOR ? PRIOR.round : 0, ROUND = LAST + 1;
-const KEY = 'flowreview:' + D.id;
+const KEY = `flowreview:${D.id}:${D.created}`;   // another store can have a review of the same id
 const load = (k, d) => { try { const v = localStorage.getItem(KEY + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
 let RV = load('', {});   // step key -> fingerprint when marked reviewed; 0 = unmarked on purpose
 if (PRIOR) ALLSTEPS.forEach(([, st]) => {   // true: reviewed as it is; false: reviewed before its code changed
@@ -1099,7 +1099,7 @@ function buildPrompt() {
 // the review's progress as JSON, for `flow-review paste`. sent=true: the comments went out in a prompt (they come
 // back as last round's comments with replies); false: they are still drafts
 function stateBlock(sent) {
-  const o = {v: 2, review: D.id, diff: D.diff, at: Date.now(), round: ROUND, sent, steps: {}, reviewed: [], unreviewed: [], ranges: [], unranged: [], tests: {}};
+  const o = {v: 2, review: D.id, created: D.created, diff: D.diff, at: Date.now(), round: ROUND, sent, steps: {}, reviewed: [], unreviewed: [], ranges: [], unranged: [], tests: {}};
   ALLSTEPS.forEach(([fl, st]) => {
     o.steps[st.key] = st.fp;
     if (isRv(fl, st)) o.reviewed.push(st.key); else if (RV[st.key] === 0 && !st.ranges.length) o.unreviewed.push(st.key);
