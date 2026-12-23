@@ -146,7 +146,7 @@ export type PlaceResult = {
 }
 
 /** `review.openFile` opens line `line` of a file of review `id` in Orca's editor. */
-export type OpenFileInput = { id: string; path: string; line: number }
+export type OpenFileInput = { root: string; id: string; path: string; line: number }
 export type OpenFileResult = { opened: true }
 
 /* Agents in Orca: where a prompt can go (src/send.ts, src/deliver.ts). */
@@ -384,6 +384,9 @@ export type ListedReview = Pick<Review, 'id' | 'title' | 'branch' | 'updated' | 
   new: boolean
   /** The last send of its comments. */
   send?: Pick<Send, 'id' | 'at' | 'to'>
+  /** The review's repository, and its name when that is not the workspace's own. */
+  root: string
+  repo?: string
 }
 /** A request for a new review that has none yet. `ended`: the agent finished its turn without one. */
 export type ListedRequest = {
@@ -393,22 +396,38 @@ export type ListedRequest = {
   at: string
   to: SentTo
   ended?: boolean
+  /** The name of its repository, when that is not the workspace's own. */
+  repo?: string
 }
 /** `problems`: a line for each stored review that could not be read, of any workspace. */
 export type Listing = { reviews: ListedReview[]; requests: ListedRequest[]; problems: string[] }
 
 /* New reviews (src/requests.ts). */
 
+/** A git repository of a workspace (`flow-review repos`): `path` is its real folder, `at` that folder
+ * as reached from the workspace, `name` how it is told apart, and `own` whether the workspace's
+ * folder is in it. */
+export type Repo = { path: string; at: string; name: string; own: boolean }
+
 /** The branches of the workspace's repository, the default one first; `current` is null on a
  * detached HEAD. */
 export type Branches = { current: string | null; default: string | null; branches: string[] }
-/** `review.draft` opens the dialog: the id the request will take, its prompt and the branches. */
-export type DraftResult = Branches & { request: string; prompt: string }
-/** `review.compare` counts the files that differ from `base`, `HEAD` for the uncommitted changes. */
+/** `review.draft` opens the dialog: the id the request will take, its prompt, the workspace's
+ * repositories and the branches of `repo`, the first of them. */
+export type DraftResult = Branches & {
+  request: string
+  prompt: string
+  repos: Repo[]
+  repo: string
+}
+/** `review.branches` answers the branches of `repo`, a repository of the workspace at `root`.
+ * `review.compare` counts the files of it that differ from `base`, `HEAD` for the uncommitted
+ * changes. */
 export type CompareResult = { files: number }
 /** `review.request` sends a request. A failure means that nothing was sent. */
 export type RequestInput = {
   root: string
+  repo: string
   request: string
   base: string
   target: SendInput['target']

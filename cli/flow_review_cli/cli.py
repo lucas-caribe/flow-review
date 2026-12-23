@@ -5,7 +5,7 @@ import json
 import os
 import sys
 
-from . import coverage, feedback, gitdiff, guide, refresh, requests, sends, spec, storage
+from . import coverage, feedback, gitdiff, guide, refresh, repos, requests, sends, spec, storage
 from .answers import apply as apply_change, place as place_rows
 from .errors import Refused
 from .session import caller_session
@@ -221,11 +221,26 @@ def workspace_root(folder):
         return os.path.realpath(folder)
 
 
+def roots_of(args):
+    """The repositories a `list` or `requests` is of: those given with --root, else those of the
+    workspace at --repo, whose own comes first."""
+    if args.root:
+        return args.root
+    own = workspace_root(args.repo)
+    return [own, *(r["path"] for r in repos.find(args.repo) if r["path"] != own)]
+
+
+def cmd_repos(args):
+    print_json(repos.find(args.repo))
+    return 0
+
+
 def cmd_list(args):
     found, problems = storage.read_all()
     if not args.all:
-        root = workspace_root(args.repo)
-        found = [pair for pair in found if pair[0]["root"] == root]
+        roots = roots_of(args)
+        root = roots[0]
+        found = [pair for pair in found if pair[0]["root"] in roots]
     keys = ("id", "title", "root", "branch", "base", "head", "created", "updated", "diff")
     out = []
     for review, answers in found:
@@ -248,7 +263,7 @@ def cmd_list(args):
         print("no reviews" if args.all else f"no reviews of {root}")
     else:
         for e in out:
-            where = f"  {e['root']}" if args.all else ""
+            where = f"  {e['root']}" if args.all or e["root"] != root else ""
             print(
                 f"{e['id']}  {e['updated'][:16].replace('T', ' ')}  {e['title']}"
                 f"  ({count(e['comments'], 'comment')}, {count(e['failedTests'], 'failed test')}){where}"
@@ -363,7 +378,7 @@ def cmd_request(args):
 
 
 def cmd_requests(args):
-    print_json(requests.waiting(workspace_root(args.repo)))
+    print_json(requests.waiting(roots_of(args)))
     return 0
 
 
@@ -481,8 +496,15 @@ def parser():
         help=f"{base} (default: HEAD, or the updated review's, with the commit it started from)",
     )
 
-    p = command("list", cmd_list, "list a workspace's reviews, last updated first")
-    p.add_argument("--repo", default=".", help="a folder in the repository (default: this one)")
+    root_help = "list these repositories' only, without a search (repeatable)"
+    p = command(
+        "list",
+        cmd_list,
+        "list a workspace's reviews, last updated first",
+        "Those of every repository the folder is in or holds.",
+    )
+    p.add_argument("--repo", default=".", help="the workspace's folder (default: this one)")
+    p.add_argument("--root", action="append", metavar="REPOSITORY", help=root_help)
     p.add_argument("--all", action="store_true", help="the reviews of every workspace")
     p.add_argument("--json", action="store_true", help="print a JSON list")
 
@@ -577,8 +599,13 @@ def parser():
         'input: {"do": "start|finish|end|dismiss", "id": "r-<16 hex>", ...}.',
     )
     p = command("requests", cmd_requests, "list a workspace's requests that have no review yet")
-    p.add_argument("--repo", default=".", help="a folder in the repository (default: this one)")
+    p.add_argument("--repo", default=".", help="the workspace's folder (default: this one)")
+    p.add_argument("--root", action="append", metavar="REPOSITORY", help=root_help)
     p.add_argument("--json", action="store_true", help="print a JSON list")
+
+    p = command("repos", cmd_repos, "list the repositories of a workspace, as JSON")
+    p.add_argument("--repo", default=".", help="the workspace's folder (default: this one)")
+    p.add_argument("--json", action="store_true", help="print JSON")
 
     p = command("branches", cmd_branches, "list the branches a review can be compared with")
     p.add_argument("--repo", default=".", help="a folder in the repository (default: this one)")

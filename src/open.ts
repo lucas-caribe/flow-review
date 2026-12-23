@@ -65,6 +65,32 @@ async function opens(bin: string | null, args: string[], what: string, cwd?: str
 export const openInOrca = (file: string, line: number, bin: string | null): Promise<void> =>
   opens(bin, openArgs(file, line), 'the file', dirname(file))
 
+/** Opens the file at `path` of a review whose repository a workspace holds. `file` is in the
+ * repository's real folder, and `through` the same file as reached from the workspace's folder, which
+ * is a path of that workspace also when a link leads out of it. Orca may refuse such a link: then the
+ * real file is tried, which opens when it is in a workspace of its own. */
+export async function openInWorkspace(
+  workspace: string,
+  through: string,
+  file: string,
+  line: number,
+  bin: string | null,
+): Promise<void> {
+  if (through === file) return openInOrca(file, line, bin)
+  try {
+    await opens(bin, openArgs(through, line), 'the file', workspace)
+  } catch {
+    try {
+      await openInOrca(file, line, bin)
+    } catch (e) {
+      throw new Error(
+        `${(e as Error).message}. The file is in a repository outside what Orca can open from this workspace: ${file}`,
+        { cause: e },
+      )
+    }
+  }
+}
+
 const PLUGIN_ID = 'flow-review'
 /** The key Orca knows this copy of the plugin by. Orca does not tell the worker, so it is read from
  * where the copy lies: an installed one in `plugins/<publisher>.flow-review/<content hash>/`. One

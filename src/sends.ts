@@ -54,7 +54,8 @@ export function createSends(
     const root = rootOf(asked.root)
     const id = reviewId(asked.id)
     const review = await reads.sending(id)
-    if (review.root !== root) throw refuse(`Review ${id} is not of the workspace at ${root}`)
+    if (!(await reads.holds(root, review.root)))
+      throw refuse(`Review ${id} is not of the workspace at ${root}`)
     return { root, id, review }
   }
 

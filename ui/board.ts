@@ -67,7 +67,8 @@ function requestHtml(r: ListedRequest, state: BoardResult['requests'][string] | 
       : ''
   const right = ended || !state ? '' : agentState(state)
   const what = baseText(r.base)
-  return `<div class="rv is-request"><span class="rv-line"><span class="rv-name">${name}</span>${right}</span>${meta([`<span class="rv-part" title="${esc(what)}"><span>${esc(what)}</span></span>`, part(r.to.label ?? ''), dismiss])}</div>`
+  const repo = part(r.repo ?? '', ICON.folder)
+  return `<div class="rv is-request"><span class="rv-line"><span class="rv-name">${name}</span>${right}</span>${meta([repo, `<span class="rv-part" title="${esc(what)}"><span>${esc(what)}</span></span>`, part(r.to.label ?? ''), dismiss])}</div>`
 }
 
 function reviewHtml(r: ListedReview, board: BoardResult, changed: boolean, now: Date) {
@@ -75,6 +76,7 @@ function reviewHtml(r: ListedReview, board: BoardResult, changed: boolean, now: 
   const right = r.new ? '<span class="rv-new">New</span>' : state ? agentState(state) : ''
   return `<button class="rv" type="button" data-review="${esc(r.id)}"><span class="rv-line"><span class="rv-name" title="${esc(r.title)}">${esc(r.title)}</span>${right}</span>${meta(
     [
+      part(r.repo ?? '', ICON.folder),
       part(r.branch ?? '', ICON.branch),
       part(ageText(r.updated, now)),
       part(r.comments ? `${r.comments} open` : '', ICON.chat),

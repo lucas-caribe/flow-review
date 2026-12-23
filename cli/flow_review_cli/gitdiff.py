@@ -109,38 +109,63 @@ def resolve(root, base):
 BRANCHES = 500
 
 
+def is_behind(root, commit, other):
+    """Whether `other` holds `commit` and more."""
+    return (
+        commit != other
+        and not run_git(root, "merge-base", "--is-ancestor", commit, other).returncode
+    )
+
+
 def branches(root):
-    """{current, default, branches}: local branches, and remote ones with no local namesake. The
-    default branch comes first: what origin/HEAD names, else main or master."""
+    """{current, default, branches}: local branches, and remote ones unless the local branch of the
+    same name is at the same commit. The default branch comes first: what origin/HEAD names, else
+    main or master; of its local and remote one, the remote unless the local one holds it."""
     current, _, _ = resolve(root, "HEAD")
     out = git(
         root,
         "for-each-ref",
         "--sort=-committerdate",
-        "--format=%(refname)",
+        "--format=%(objectname) %(refname)",
         "refs/heads",
         "refs/remotes",
     )
-    refs = [shown(line) for line in out.split(b"\n") if line]
-    local = [r[len("refs/heads/") :] for r in refs if r.startswith("refs/heads/")]
-    remote = [r[len("refs/remotes/") :] for r in refs if r.startswith("refs/remotes/")]
-    names = local + [
-        r for r in remote if not r.endswith("/HEAD") and r.partition("/")[2] not in local
-    ]
+    local, remote, names = {}, {}, []
+    refs = [shown(line).split(" ", 1) for line in out.split(b"\n") if line]
+    for commit, ref in refs:
+        if ref.startswith("refs/heads/"):
+            local[ref[len("refs/heads/") :]] = commit
+    for commit, ref in refs:
+        if ref.startswith("refs/heads/"):
+            names.append(ref[len("refs/heads/") :])
+        elif not ref.endswith("/HEAD"):
+            name = ref[len("refs/remotes/") :]
+            remote[name] = commit
+            if local.get(name.partition("/")[2]) != commit:
+                names.append(name)
     done = run_git(root, "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD")
     head = "" if done.returncode else line_of(done.stdout)[len("refs/remotes/origin/") :]
-    wanted = [
-        head,
-        f"origin/{head}" if head else "",
-        "main",
-        "master",
-        "origin/main",
-        "origin/master",
-    ]
-    default = next((n for n in wanted if n and n in names), names[0] if names else None)
+    default = next(
+        filter(None, (newest(root, n, local, remote) for n in (head, "main", "master"))), None
+    )
+    if default is None and names:
+        default = names[0]
     if default:
         names = [default] + [n for n in names if n != default]
     return {"current": current, "default": default, "branches": names[:BRANCHES]}
+
+
+def newest(root, name, local, remote):
+    """Which of the local branch `name` and origin's to compare with, or None when there is neither.
+    A local branch behind origin's is out of date, and one that diverged from it holds commits that
+    are not shared: the remote one is the base then."""
+    theirs = f"origin/{name}"
+    if not name or theirs not in remote:
+        return name if name in local else None
+    mine = local.get(name)
+    if mine is None:
+        return theirs
+    return name if mine == remote[theirs] or is_behind(root, remote[theirs], mine) else theirs
 
 
 def count_changed(root, base):

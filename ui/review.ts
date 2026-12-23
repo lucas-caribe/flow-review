@@ -740,10 +740,11 @@ function drawHead(): void {
   const data = here!.feedback.data
   const tabs = { on: tabView, comments: data?.comments.length ?? 0 }
   const time = panes.timeText(state.review.updated)
+  const repo = state.list.find((r) => r.id === state.review!.id)?.repo
   const last = followed(data)
   const agent = last && agentWatch.state
   const toAgent = `${last && agent ? agentHtml(last, agent) : ''}${sendButtonHtml(data)}`
-  keepingFocus(() => setHtml($('head'), panes.headHtml(state.review!, time, tabs, toAgent)))
+  keepingFocus(() => setHtml($('head'), panes.headHtml(state.review!, time, tabs, toAgent, repo)))
   menus.sync()
 }
 
@@ -1354,7 +1355,7 @@ async function openInOrca(path: string, line: number): Promise<void> {
   $('diff-error').innerHTML = $('open-error').innerHTML = ''
   say(`Opening ${baseName(path)} at line ${line} in Orca`)
   try {
-    const input: OpenFileInput = { id: review.id, path, line }
+    const input: OpenFileInput = { root: here!.root, id: review.id, path, line }
     await ask('review.openFile', input)
   } catch (e) {
     showOpenError(messageOf(e))

@@ -124,6 +124,8 @@ type Shown = {
   panel?: boolean
   /** Another review was never shown: the back arrow has a dot. */
   newElsewhere?: boolean
+  /** The review's repository, when that is not the workspace's own. */
+  repo?: string
   /** Classes of the panes' box. */
   cls?: string
   notice?: string
@@ -250,6 +252,7 @@ export function tabPage(shell: string, stored: Stored, s: Shown): string {
       '09:30',
       { on: s.view ?? 'code', comments: fb.comments.length },
       `${last && s.agent ? send.agentHtml(last, s.agent) : ''}${send.sendButtonHtml(fb)}`,
+      s.repo,
     ),
   )
   html = swap(
@@ -455,7 +458,7 @@ function sidebarPage(shell: string, stored: Stored, s: Shown, room: number): str
   )
   if (s.error) html = fill(html, 'error-slot', errorHtml(s.error, 'dismiss'))
   html = fill(html, 'flow-total', String(review.flows.length))
-  html = fill(html, 'overview', panes.overviewHtml(review, views))
+  html = fill(html, 'overview', panes.overviewHtml(review, views, s.repo))
   const fb = s.feedback ?? none()
   const done = doneSteps(fb, review, views)
   html = fill(html, 'flow-list', panes.flowListHtml(views, view.id, done))
@@ -1178,6 +1181,7 @@ function listed(n: number, more: Partial<ListedReview> = {}): ListedReview {
   ]
   return {
     id: `20260131-00000${n}`,
+    root: '/w',
     title: titles[(n - 1) % titles.length],
     branch: `shop-${40 + n}`,
     base: { ref: 'HEAD', commit: null },
@@ -1190,6 +1194,7 @@ function listed(n: number, more: Partial<ListedReview> = {}): ListedReview {
     ...more,
   }
 }
+const LONG_REPO = 'vendor/' + 'a-repository-with-a-very-long-name-'.repeat(2) + 'end'
 const NOW = '2026-01-31T12:00:00.000Z'
 const waiting = (n: number, base = 'HEAD', label = 'New Claude agent'): ListedRequest => ({
   id: `r-000000000000000${n}`,
@@ -1234,6 +1239,19 @@ function listStates(shell: string): TabState[] {
   const each = states.map((_, i) => listed(i + 2, { send: sent }))
   const long = 'A very long title of a review that says everything it changes, and then some more'
   return [280, 440, 600].flatMap((w) => [
+    page(
+      `repos-${w}`,
+      'red-backend',
+      [
+        listed(1, { repo: 'red-backend', new: true }),
+        listed(2, { repo: LONG_REPO, comments: 3, send: sent }),
+        listed(3),
+      ],
+      [{ ...waiting(1, 'origin/epic/mapping-v2'), repo: 'redstone' }],
+      { requests: { [waiting(1).id]: 'working' } },
+      w,
+      [listed(2).id],
+    ),
     page(
       `several-${w}`,
       'class="rv-new"',
@@ -1319,7 +1337,11 @@ function newStates(shell: string): TabState[] {
       current: 'shop-42',
       default: 'main',
       branches: ['main', 'shop-42'],
+      repos: [{ path: '/w', at: '/w', name: 'w', own: true }],
+      repo: '/w',
     },
+    repo: '/w',
+    branches: { current: 'shop-42', default: 'main', branches: ['main', 'shop-42'] },
     compare: 'uncommitted',
     branch: 'main',
     files: 6,
@@ -1367,7 +1389,56 @@ function newStates(shell: string): TabState[] {
       ),
     }
   }
+  const repos = [
+    { path: '/home/sam/work/shop', at: '/home/sam/work/shop', name: 'shop', own: true },
+    {
+      path: '/home/sam/work/shop/red-backend',
+      at: '/home/sam/work/shop/red-backend',
+      name: 'red-backend',
+      own: false,
+    },
+    {
+      path: `/home/sam/work/shared/${LONG_REPO}`,
+      at: `/home/sam/work/shop/${LONG_REPO}`,
+      name: LONG_REPO,
+      own: false,
+    },
+  ]
+  const many = { draft: { ...base.draft!, repos, repo: repos[0].path } }
+  const repoMenu = (w: number): TabState => {
+    const state = page(
+      'repo-menu',
+      'class="menu-pop"',
+      { ...many, repo: repos[1].path, compare: 'branch' },
+      w,
+    )
+    const items = repos.map((r) => ({ value: r.path, label: r.name, detail: r.path }))
+    const menu = menuListHtml(
+      'repo',
+      { label: 'Repository', current: repos[1].path, groups: [{ items }] },
+      1,
+    )
+    const pop = `<div class="menu-pop" style="left:12px;top:150px;width:${w - 24}px">${menu}</div>`
+    return {
+      ...state,
+      html: swap(
+        state.html,
+        '<div class="menu-sr" id="said"',
+        `${pop}<div class="menu-sr" id="said"`,
+      ),
+    }
+  }
   return [280, 440].flatMap((w) => [
+    page('repo', 'data-act="repo"', { ...many, repo: repos[0].path }, w),
+    page('repo-long', 'data-act="repo"', { ...many, repo: repos[2].path, compare: 'branch' }, w),
+    page('repo-nothing', 'Nothing to review', { ...many, repo: repos[1].path, files: 0 }, w),
+    page(
+      'repo-reading',
+      'aria-busy="true"',
+      { ...many, repo: repos[1].path, branches: null, files: null },
+      w,
+    ),
+    repoMenu(w),
     branchMenu(w),
     page(
       'loading',
@@ -1573,6 +1644,8 @@ export function sidebarStates(shell: string): TabState[] {
     ]),
     state('left-out', 'no flow covers', withLeftOut(), { flow: LEFT_OUT, tab: 'flows' }),
     state('new-elsewhere', 'id="back-dot"', demo(), { newElsewhere: true }, 280),
+    state('repo-overview-280', 'class="from-repo"', demo(), { repo: LONG_REPO }, 280),
+    state('repo-overview-440', 'class="from-repo"', demo(), { repo: 'red-backend' }, 440),
     state('left-out-overview', 'class="left-out"', withLeftOut(), {}),
     state('open-error', 'Orca could not', demo(), {
       ...one,
@@ -1680,6 +1753,19 @@ export function tabStates(shell: string): TabState[] {
       ...wide,
       key: 'more characters',
       html: tabPage(shell, long(), { step: 'step', panel: true }),
+    },
+    {
+      name: 'review-repo',
+      ...wide,
+      key: 'red-backend · ',
+      html: tabPage(shell, demo(), { ...one, repo: 'red-backend' }),
+    },
+    {
+      name: 'review-repo-narrow',
+      width: 680,
+      height: 700,
+      key: 'class="head-change"',
+      html: tabPage(shell, demo(), { ...one, panel: true, repo: LONG_REPO }),
     },
     {
       name: 'review-binary',

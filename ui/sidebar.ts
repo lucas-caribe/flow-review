@@ -286,7 +286,8 @@ function draw(state: State, fresh: boolean): void {
   }
   $('flow-total').textContent = String(review.flows.length)
   keepingFocus(() => {
-    $('overview').innerHTML = panes.overviewHtml(review, here!.views)
+    const repo = state.list.find((r) => r.id === review.id)?.repo
+    $('overview').innerHTML = panes.overviewHtml(review, here!.views, repo)
     drawFlows()
   })
   if (here!.picked) showTab(panes.tabAfterPick(tab))
@@ -345,7 +346,7 @@ async function openRef(n: number): Promise<void> {
       line = openLines(rows)[refRanges(rows, ref)[0]?.[0] ?? 0]
     }
     say(`Opening ${baseName(ref.file)} at line ${line} in Orca`)
-    const input: OpenFileInput = { id: review.id, path: ref.file, line }
+    const input: OpenFileInput = { root: here!.root, id: review.id, path: ref.file, line }
     await ask('review.openFile', input)
   } catch (e) {
     if (messageOf(e) !== STALE) fail(messageOf(e))
@@ -706,19 +707,33 @@ menus.define('target', () => {
     surface: (to) => requester.surface(to),
   })
 })
+menus.define('repo', () => {
+  const s = requester.state
+  if (!s?.draft || s.busy) return null
+  return {
+    label: 'Repository',
+    current: s.repo,
+    pick: (path) => void requester.repository(path),
+    groups: [
+      {
+        items: s.draft.repos.map((r) => ({ value: r.path, label: r.name, detail: r.path })),
+      },
+    ],
+  }
+})
 menus.define('branch', () => {
   const s = requester.state
-  if (!s?.draft?.branches.length || s.busy) return null
+  if (!s?.branches?.branches.length || s.busy) return null
   return {
     label: 'Base branch',
     current: s.branch,
     pick: (name) => void requester.branch(name),
     groups: [
       {
-        items: s.draft.branches.map((name) => ({
+        items: s.branches.branches.map((name) => ({
           value: name,
           label: name,
-          ...(name === s.draft!.default ? { detail: 'Default branch' } : {}),
+          ...(name === s.branches!.default ? { detail: 'Default branch' } : {}),
         })),
       },
     ],

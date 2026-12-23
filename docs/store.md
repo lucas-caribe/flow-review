@@ -210,6 +210,12 @@ The prompt goes out between the two, so an agent that reads at once finds the te
 
 `save` creates `unseen` in the folder of a new review. `flow-review seen <id>`, which the plugin runs once a page has shown the review, removes it. An update or a refresh does not bring it back, and a review without the file is not new.
 
+## Repositories of a workspace
+
+A workspace can hold several repositories: the one its folder is in, when there is one, then those in its folders, two levels deep, links to folders included. Each is listed once, by its real path. Hidden folders and `node_modules` are skipped, a repository found below the top one is not searched, and a broken link or a folder that cannot be read is left out. The search stops at 50 repositories, 3000 folders or 2 seconds.
+
+A review's `root` is its repository. It belongs to a workspace when that is one of the workspace's repositories, whoever asked for it. The plugin keeps what it found for 30 seconds, and searches again sooner when a review is added or removed, and each time the New review dialog opens.
+
 ## Requests
 
 A request is what Flow Review sends an agent to get a new review. Its prompt is one line that names the request, and `flow-review guide --request <id>` prints what to compare, with the `changes` and `save` commands to run, ahead of the guide.
@@ -233,6 +239,8 @@ A request is what Flow Review sends an agent to get a new review. Its prompt is 
 | `end` | none | Sets `ended`. |
 | `dismiss` | none | Removes the request. |
 
+The plugin stores the repository picked in the dialog as the request's `root`. The agent works in the workspace's folder, so what `guide --request` prints names that repository by path.
+
 `save --request <id>` sets `review` on a request of the same `root` that has none. With an id that is unknown, used or of another workspace, the review is saved all the same and the command prints a warning. A request is removed when it is dismissed or fails, and any request older than 7 days is removed when another one starts.
 
 ## Reading
@@ -241,9 +249,10 @@ Use the command when it answers the question:
 
 | Command | Answers |
 | --- | --- |
-| `flow-review list --repo <folder> --json` | A workspace's reviews, last updated first: `id`, `title`, `root`, `branch`, `base`, `head`, `created`, `updated`, `diff`, `changed`, `inFlows`, the numbers `comments` and `failedTests`, `new`, and `send` (`id`, `at`, `to` of the last send, absent without one). `--all` for every workspace. |
-| `flow-review requests --repo <folder> --json` | The workspace's requests that have no review, newest first. |
-| `flow-review branches --repo <folder>` | As JSON: `current` (null on a detached HEAD), `default` (what `origin/HEAD` names, else `main` or `master`) and `branches`, the default first, then by last commit: local ones, and remote ones with no local namesake, 500 at most. |
+| `flow-review repos --repo <folder>` | As JSON, the repositories of a workspace, its own first: `path` (the real folder), `at` (as reached from the workspace), `name` (the folder's name for its own, else the path from the workspace) and `own`. |
+| `flow-review list --repo <folder> --json` | The reviews of a workspace's repositories, last updated first: `id`, `title`, `root`, `branch`, `base`, `head`, `created`, `updated`, `diff`, `changed`, `inFlows`, the numbers `comments` and `failedTests`, `new`, and `send` (`id`, `at`, `to` of the last send, absent without one). `--all` for every workspace. `--root <repository>`, repeated, names the repositories without a search. |
+| `flow-review requests --repo <folder> --json` | The requests of a workspace's repositories that have no review, newest first. Takes `--root` as `list` does. |
+| `flow-review branches --repo <folder>` | As JSON: `current` (null on a detached HEAD), `default` (what `origin/HEAD` names, else `main` or `master`) and `branches`, the default first, then by last commit: the local ones, and each remote one unless the local branch of its name is at the same commit, 500 at most. For the default, `origin/<name>` is picked over the local branch when that one is behind it, has diverged from it or does not exist. |
 | `flow-review compare --repo <folder> --base <base>` | As JSON: `files`, how many files a review against that base would hold. |
 | `flow-review show <id> --source` | The agent's fields alone, as `save` takes them, to edit and save with `--update`. |
 | `flow-review show <id> --json` | `review.json`, with `folder` (the review's folder), `files` (from `index.json`) and `feedback`. |

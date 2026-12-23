@@ -2,6 +2,7 @@
 // request. The picker and the receipt are ui/target.ts. No DOM, so the tests drive it against the real
 // worker.
 import type {
+  Branches,
   CompareResult,
   DraftResult,
   RequestInput,
@@ -23,6 +24,9 @@ export type Asking = {
   /** The request is on its way. */
   busy: boolean
   draft: DraftResult | null
+  /** The repository picked, and its branches; null while they are read. */
+  repo: string
+  branches: Branches | null
   compare: Compare
   /** The base branch picked. */
   branch: string
@@ -35,7 +39,13 @@ export type Asking = {
 }
 export const baseOfAsking = (s: Asking): string => (s.compare === 'branch' ? s.branch : 'HEAD')
 export const canRequest = (s: Asking): boolean =>
-  !s.loading && !s.busy && !!s.draft && !!s.files && !!s.picker && !!picked(s.picker)
+  !s.loading &&
+  !s.busy &&
+  !!s.draft &&
+  !!s.branches &&
+  !!s.files &&
+  !!s.picker &&
+  !!picked(s.picker)
 
 /** `on` answers the workspace on screen; `changed` runs after each change of the dialog. */
 export function createRequester(ask: Ask, on: () => string | null, changed: () => void) {
@@ -54,7 +64,8 @@ export function createRequester(ask: Ask, on: () => string | null, changed: () =
     show(s)
     if (!base) return
     try {
-      const got = (await ask('review.compare', { root: s.root, base })) as CompareResult
+      const at = { root: s.root, repo: s.repo, base }
+      const got = (await ask('review.compare', at)) as CompareResult
       if (mine !== counting) return
       s.files = got.files
     } catch (e) {
@@ -63,6 +74,32 @@ export function createRequester(ask: Ask, on: () => string | null, changed: () =
       s.files = 0
     }
     show(s)
+  }
+
+  /** Takes the branches of the picked repository, and counts. The branch picked stays while the
+   * repository has it. */
+  async function useBranches(s: Asking, got: Branches): Promise<void> {
+    s.branches = got
+    if (!got.branches.includes(s.branch)) s.branch = got.default ?? ''
+    await compare(s)
+  }
+
+  /** Reads the branches of the picked repository. */
+  async function branchesOf(s: Asking): Promise<void> {
+    const repo = s.repo
+    const mine = ++counting
+    s.branches = null
+    s.files = null
+    show(s)
+    try {
+      const got = (await ask('review.branches', { root: s.root, repo })) as Branches
+      if (mine === counting) await useBranches(s, got)
+    } catch (e) {
+      if (mine !== counting) return
+      s.error ||= messageOf(e)
+      s.files = 0
+      show(s)
+    }
   }
 
   /** Reads the branches, a new request id and the targets. What was typed and picked stays. */
@@ -82,10 +119,14 @@ export function createRequester(ask: Ask, on: () => string | null, changed: () =
     ])
     s.draft = draft ?? s.draft
     s.picker = targets ?? s.picker
-    if (draft && !draft.branches.includes(s.branch)) s.branch = draft.default ?? ''
     s.loading = false
+    // The repository picked stays while the workspace has it.
+    const kept = !!draft && draft.repos.some((r) => r.path === s.repo && r.path !== draft.repo)
+    if (draft && !kept) s.repo = draft.repo
     show(s)
-    if (draft) await compare(s)
+    if (!draft) return
+    if (kept) await branchesOf(s)
+    else await useBranches(s, draft)
   }
 
   return {
@@ -101,6 +142,8 @@ export function createRequester(ask: Ask, on: () => string | null, changed: () =
         loading: true,
         busy: false,
         draft: null,
+        repo: '',
+        branches: null,
         compare: 'uncommitted',
         branch: '',
         files: null,
@@ -130,8 +173,15 @@ export function createRequester(ask: Ask, on: () => string | null, changed: () =
     async against(to: Compare): Promise<void> {
       if (!state || state.busy || state.compare === to) return
       state.compare = to
-      if (state.draft) await compare(state)
+      if (state.branches) await compare(state)
       else changed()
+    },
+    async repository(path: string): Promise<void> {
+      if (!state || state.busy || state.repo === path) return
+      state.repo = path
+      state.branch = ''
+      state.error = ''
+      await branchesOf(state)
     },
     async branch(name: string): Promise<void> {
       if (!state || state.busy) return
@@ -163,6 +213,7 @@ export function createRequester(ask: Ask, on: () => string | null, changed: () =
       changed()
       const input: RequestInput = {
         root: s.root,
+        repo: s.repo,
         request: s.draft!.request,
         base: baseOfAsking(s),
         ...choiceOf(s.picker!, target),
@@ -202,15 +253,23 @@ export function countText(s: Asking): string {
         : 'This repository has no branch to compare with'
       : 'Nothing to review: there are no uncommitted changes'
   const files = count(s.files, 'file')
-  if (!branch || s.branch === s.draft?.current) return `${files} changed, not committed`
-  return `${files} changed since ${s.draft?.current ?? 'HEAD'} left it`
+  if (!branch || s.branch === s.branches?.current) return `${files} changed, not committed`
+  return `${files} changed since ${s.branches?.current ?? 'HEAD'} left it`
+}
+
+/** The field that picks the repository, when the workspace has more than one. */
+function repoHtml(s: Asking): string {
+  const repos = s.draft?.repos ?? []
+  const repo = repos.find((r) => r.path === s.repo)
+  if (repos.length < 2 || !repo) return ''
+  return `<div class="label">Repository</div><button class="target" type="button" data-act="repo" data-menu="repo" aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(`Repository: ${repo.name}. ${repo.path}`)}"${s.busy ? ' disabled' : ''}>${ICON.folder}<span class="target-text"><span class="target-name" title="${esc(repo.name)}">${esc(repo.name)}</span><span class="target-place" title="${esc(repo.path)}">${esc(repo.own ? 'The repository of this workspace' : repo.path)}</span></span>${ICON.chevron}</button>`
 }
 
 function whatHtml(s: Asking): string {
   const option = (to: Compare, name: string) =>
     `<button class="menu-seg-opt" type="button" data-act="against-${to}" aria-pressed="${s.compare === to}"${s.busy ? ' disabled' : ''}>${name}</button>`
   const seg = `<div class="label">What to review</div><span class="menu-seg is-wide-seg" role="group" aria-label="What to review">${option('uncommitted', 'Uncommitted changes')}${option('branch', 'Against a branch')}</span>`
-  if (!s.draft)
+  if (!s.draft || (!s.branches && s.files === null))
     return `${seg}<div class="target is-still" aria-busy="true"><span class="sk sk-line"></span></div>`
   const said = countText(s)
   if (s.compare === 'uncommitted')
@@ -226,6 +285,7 @@ const promptHtml = (s: Asking): string =>
 /** The parts of the dialog before a request goes, in their order. */
 export function requestParts(s: Asking): { key: string; html: string }[] {
   const parts = [
+    { key: 'repo', html: repoHtml(s) },
     { key: 'what', html: whatHtml(s) },
     { key: 'target', html: s.picker || s.loading ? pickerHtml(s.picker, 'target', s.busy) : '' },
     { key: 'prompt', html: promptHtml(s) },

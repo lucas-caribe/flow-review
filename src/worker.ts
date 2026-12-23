@@ -20,7 +20,7 @@ import type { OrcaWorkerApi } from 'orca/worker'
 import { createAgents } from './agents'
 import { createDelivery } from './deliver'
 import { launcherPath, writeLauncher } from './launcher'
-import { lineNumber, openInOrca, openPanel, workingFile } from './open'
+import { lineNumber, openInWorkspace, openPanel, workingFile } from './open'
 import { findOrcaCli } from './orca'
 import type {
   AnswerInput,
@@ -267,6 +267,7 @@ export default function activate(
     stateOf: sends.stateNow,
   })
   orca.panels.handle('review.draft', (input) => requests.draft(input))
+  orca.panels.handle('review.branches', (input) => requests.branches(input))
   orca.panels.handle('review.compare', (input) => requests.compare(input))
   orca.panels.handle('review.newTargets', (input) => requests.targets(input))
   orca.panels.handle('review.request', (input) => requests.send(input))
@@ -288,9 +289,15 @@ export default function activate(
 
   orca.panels.handle('review.openFile', async (input): Promise<OpenFileResult> => {
     const asked = (input ?? {}) as Partial<OpenFileInput>
+    const root = rootOf(asked.root)
     const line = lineNumber(asked.line)
-    const file = workingFile(await reads.show(reviewId(asked.id)), asked.path)
-    await openInOrca(file, line, orcaCli())
+    const review = await reads.show(reviewId(asked.id))
+    if (!(await reads.holds(root, review.root)))
+      throw new Error(`Review ${review.id} is not of the workspace at ${root}`)
+    const file = workingFile(review, asked.path)
+    const repo = (await reads.repos(root)).find((r) => r.path === review.root)
+    const through = repo ? join(repo.at, String(asked.path)) : file
+    await openInWorkspace(root, through, file, line, orcaCli())
     return { opened: true }
   })
 }

@@ -7,6 +7,7 @@ import { ageText, createBoard, headOf, listHtml, modeOf } from './board'
 
 const row = (id: string, more: Partial<ListedReview> = {}): ListedReview => ({
   id,
+  root: '/w',
   title: `Review ${id}`,
   branch: 'main',
   base: { ref: 'HEAD', commit: null },

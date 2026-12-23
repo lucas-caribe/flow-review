@@ -16,6 +16,7 @@ import type {
   Part,
   PlaceInput,
   PlaceResult,
+  Repo,
   Review,
   Send,
   SendDocument,
@@ -28,6 +29,10 @@ const run = promisify(execFile)
 export const PART_BYTES = 720 * 1024
 /** The command waits up to 30 s for the store's lock. */
 const CLI_TIMEOUT_MS = 45_000
+/** How long the repositories found in a workspace are taken as they were. */
+export const REPOS_MS = 30_000
+/** Workspaces whose repositories are kept. */
+const WORKSPACES = 50
 /** Documents of several parts kept for the parts still to come. */
 const KEPT = 4
 
@@ -158,17 +163,52 @@ export function createReads(cli: string, store: () => string) {
     return hash.digest('hex').slice(0, 32)
   }
 
-  /** The reviews and the waiting requests of the workspace at `root`. */
+  const found = new Map<string, { at: number; reviews: string; repos: Repo[] }>()
+
+  /** The repositories of the workspace at `root`. A search walks folders, so its answer is kept for
+   * REPOS_MS, and searched again before that when `fresh` asks or a review came or went: one may be
+   * of a repository that was not there. */
+  async function repos(root: string, fresh = false): Promise<Repo[]> {
+    const reviews = (await namesIn(join(store(), 'reviews'))).join()
+    const have = found.get(root)
+    if (!fresh && have && have.reviews === reviews && Date.now() - have.at < REPOS_MS)
+      return have.repos
+    const got = JSON.parse((await command(['repos', `--repo=${root}`, '--json'])).stdout) as Repo[]
+    found.delete(root)
+    found.set(root, { at: Date.now(), reviews, repos: got })
+    for (const old of found.keys()) if (found.size > WORKSPACES) found.delete(old)
+    return got
+  }
+
+  /** Whether `repository` is one of the workspace at `root`. One not known yet is searched for. */
+  async function holds(root: string, repository: string): Promise<boolean> {
+    if (repository === root) return true
+    const has = (all: Repo[]) => all.some((r) => r.path === repository)
+    return has(await repos(root)) || has(await repos(root, true))
+  }
+
+  /** The reviews and the waiting requests of the workspace at `root`: those of its repositories. */
   async function listed(root: string): Promise<Listing> {
-    const [{ stdout, stderr }, requests] = await Promise.all([
-      command(['list', `--repo=${root}`, '--json']),
-      command(['requests', `--repo=${root}`, '--json']),
+    const all = await repos(root)
+    const roots = [...new Set([root, ...all.map((r) => r.path)])].map((r) => `--root=${r}`)
+    const [{ stdout, stderr }, waiting] = await Promise.all([
+      command(['list', ...roots, '--json']),
+      command(['requests', ...roots, '--json']),
     ])
     const problems = stderr
       .split('\n')
       .filter(Boolean)
       .map((line) => line.replace(/^flow-review: /, ''))
-    return { reviews: JSON.parse(stdout), requests: JSON.parse(requests.stdout), problems }
+    const named = <T extends { root: string }>(rows: T[]) =>
+      rows.map((row) => {
+        const repo = all.find((r) => r.path === row.root && !r.own)
+        return repo ? { ...row, repo: repo.name } : row
+      })
+    return {
+      reviews: named(JSON.parse(stdout) as Listing['reviews']),
+      requests: named(JSON.parse(waiting.stdout) as Listing['requests']),
+      problems,
+    }
   }
 
   return {
@@ -181,6 +221,8 @@ export function createReads(cli: string, store: () => string) {
     notes: () => stampOf(['feedback.json']),
 
     listed,
+    repos,
+    holds,
     async markSeen(id: string): Promise<void> {
       await command(['seen', id])
     },

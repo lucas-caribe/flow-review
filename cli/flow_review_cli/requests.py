@@ -54,9 +54,9 @@ def every():
     return found
 
 
-def waiting(root):
-    """The requests of a workspace that have no review."""
-    return [r for r in every() if r.get("root") == root and not r.get("review")]
+def waiting(roots):
+    """The requests of the repositories `roots` that have no review."""
+    return [r for r in every() if r.get("root") in roots and not r.get("review")]
 
 
 def target_of(asked):

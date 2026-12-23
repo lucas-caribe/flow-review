@@ -16,8 +16,9 @@ the command below. The user reads it in Orca, in the Flow Review sidebar and its
 the code, the requirements, and manual tests to run. They comment on the code there, and the comments come
 back to you.
 
-Pick the part you need. Run the command in the repository; `{cmd} list`
-shows its reviews with their ids.
+Pick the part you need. A workspace can hold several repositories, and a review is of one of them:
+`changes` and `save` take it with `--repo <its folder>`, without which they take the current folder's.
+`{cmd} list` shows the reviews of every repository of the current folder with their ids.
 
 - A change to review: "Write a review".
 - A review that no longer fits the code, or that the user wants corrected or extended: "Update a review".
@@ -85,8 +86,8 @@ and marks stay, and follow their code.
    - A ref with a `diff` is outdated: its code changed or is gone, and its lines are those of earlier code.
      Give it the lines of the present code and take the `diff` out, or remove the ref.
    - Correct the texts and requirement statuses that no longer hold.
-   - `{cmd} changes --base <commit>` lists the present lines, with the base
-     commit that `show <id>` prints.
+   - `{cmd} changes --repo <folder> --base <commit>` lists the present lines, with
+     the base commit and the `workspace` folder that `show <id>` prints.
 4. `{cmd} save <file> --update <id>`. It compares with the review's own base,
    also when the work was committed since. Then look at the lines it lists as in no flow, as for a new review.
 
@@ -101,7 +102,7 @@ and marks stay, and follow their code.
 2. Go through them one by one. Make the change a comment asks for, answer its question, or say why the code
    should stay as it is. For a failed test, find the cause and fix it, or say why the result is right.
    Change only what they ask for.
-3. Check your changes the way the project does: its tests, linters and types.
+3. Check your changes the way that repository does: its tests, linters and types.
 4. When you changed code, update the review, so that it shows the code as it is now. Leave the reviewer's
    comments and results in place: they are theirs to remove, and `answer` is not for you.
 5. Reply to each by its number in the text you read (1, 2, F1): what you changed, or your answer. Each send
@@ -125,8 +126,9 @@ def command():
 REQUEST = """\
 # What Flow Review asks for
 
-The user asked for a new flow review of {what} in {root}. Write it as "Write a review" below says,
-with these two commands:
+The user asked for a new flow review of {what} in the repository {root}, which need not be your
+current folder. Read and search the code there. Write the review as "Write a review" below says, with
+these two commands:
 
     {cmd} changes --repo {repo} --base {base}
     {cmd} save review.json --repo {repo} --base {base} --request {id}

@@ -7,6 +7,7 @@ import type {
   AgentState,
   BoardResult,
   CompareResult,
+  Branches,
   DraftResult,
   ListedRequest,
   RequestInput,
@@ -44,9 +45,21 @@ export function createRequests(
     (input as Record<string, unknown> | null | undefined)?.[name]
   const rootIn = (input: unknown) => rootOf(field(input, 'root'))
 
-  async function baseOf(root: string, value: unknown): Promise<string> {
+  /** The repository a page names, which must be one of the workspace at `root`. */
+  async function repoOf(input: unknown, root: string): Promise<string> {
+    const value = field(input, 'repo')
+    const has = (all: { path: string }[]) => all.some((r) => r.path === value)
+    if (
+      typeof value === 'string' &&
+      (has(await reads.repos(root)) || has(await reads.repos(root, true)))
+    )
+      return value
+    throw refuse('That repository is not in this workspace now. Nothing was sent: pick again.')
+  }
+
+  async function baseOf(repo: string, value: unknown): Promise<string> {
     if (value === 'HEAD') return value
-    const { branches } = await reads.branches(root)
+    const { branches } = await reads.branches(repo)
     if (typeof value !== 'string' || !branches.includes(value))
       throw refuse('That branch is not in the repository now. Nothing was sent: pick again.')
     return value
@@ -56,16 +69,24 @@ export function createRequests(
     async draft(input: unknown): Promise<DraftResult> {
       const root = rootIn(input)
       const request = `r-${randomBytes(8).toString('hex')}`
+      const repos = await reads.repos(root, true)
+      if (!repos.length) throw new Error('This workspace holds no git repository')
       return {
         request,
         prompt: requestPrompt(host.command(), request),
-        ...(await reads.branches(root)),
+        repos,
+        repo: repos[0].path,
+        ...(await reads.branches(repos[0].path)),
       }
     },
 
+    async branches(input: unknown): Promise<Branches> {
+      return reads.branches(await repoOf(input, rootIn(input)))
+    },
+
     async compare(input: unknown): Promise<CompareResult> {
-      const root = rootIn(input)
-      return reads.compare(root, await baseOf(root, field(input, 'base')))
+      const repo = await repoOf(input, rootIn(input))
+      return reads.compare(repo, await baseOf(repo, field(input, 'base')))
     },
 
     async targets(input: unknown): Promise<TargetsResult> {
@@ -77,8 +98,9 @@ export function createRequests(
       const root = rootIn(input)
       const id = requestId(asked.request)
       const text = withExtra(requestPrompt(host.command(), id), asked.extra)
-      const base = await baseOf(root, asked.base)
-      if (!(await reads.compare(root, base)).files)
+      const repo = await repoOf(input, root)
+      const base = await baseOf(repo, asked.base)
+      if (!(await reads.compare(repo, base)).files)
         throw new Error('There is nothing to review in that comparison. Nothing was sent.')
       const workspace = await host.entryAt(root)
       let stored = false
@@ -91,7 +113,7 @@ export function createRequests(
           text,
           async (to, chat) => {
             reply = replyOf(chat)
-            await reads.requestStep({ do: 'start', id, root, base, to })
+            await reads.requestStep({ do: 'start', id, root: repo, base, to })
             return (stored = true)
           },
         )

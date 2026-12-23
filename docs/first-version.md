@@ -8,6 +8,7 @@ It is a product of its own. It starts from the code of Hercilio's `flow-review` 
 
 - **Review tab:** a full tab, opened from the sidebar the way Agent Kanban opens its board. Two views switch the whole tab: **Code** (the file list and the diff at full width) and **Comments** (every line comment and the overall note). Comments also show under their lines in the code. A line above the code names the selected flow and step, with a menu of the flows and buttons for the previous and next step, so a flow can be read with the sidebar closed. The tab's header shows the review's title. With no review picked, the tab shows the newest one and stays on it.
 - **Sidebar:** three tabs. **Overview** has the requirement coverage and the lines in no flow; **Flows** has the flows with their charts and the selected step with its code references; **Tests** has the manual tests, passed or failed with what happened. With several reviews in the focused workspace the sidebar starts on their list, with one it opens it, and with none it offers **New review**. A back arrow leads from a review to the list, which has **New review** and a button that opens the tab. A review saved while another is read does not take its place: it is marked **New** in the list and the back arrow gets a dot.
+- **Several repositories:** a workspace can hold or link to more repositories than its own, as one folder with a backend, a frontend and a shared package does. Its list holds the reviews of all of them, and a review of one that is not the workspace's own names it in the list and when open. The agents and the selection stay the workspace's.
 - **Reviewed marks:** a step is marked as reviewed in the tab or the sidebar, or with `r`. The chart shows a check on it and each flow how many of its steps are done. A mark counts until the step's own code changes.
 - **One selection for both:** a review, flow, step or reference chosen in the sidebar or the tab shows in the other. Choosing a step or reference opens the tab when it is not in view, and the tab has a **Show flows** button when the sidebar is not. The tab keeps to its own workspace; the sidebar follows the focused one.
 - **Send to agent:** sends the comments, failed tests and overall note to an open chat of the review's workspace or to a new agent, after a preview of what the agent reads. The chat that wrote the review is picked first. A second send holds what is new or edited, with a switch to send everything, and what went is marked "Sent". Nothing is typed into an agent that already runs in a terminal.
@@ -47,7 +48,9 @@ The pages look like Agent Kanban's, which follows Orca's own interface. `ui/app.
 Two ways, one skill:
 
 - Ask an agent in a chat.
-- Press **New review**, pick uncommitted changes or a base branch, and send the prompt to a chat or a new agent.
+- Press **New review**, pick the repository when the workspace has several, then uncommitted changes or a base branch, and send the prompt to a chat or a new agent.
+
+The branch menu lists a local branch and its remote one while they differ. The default is the up-to-date one: the remote when the local branch is behind it or has diverged from it.
 
 The skill is `orca-flow-review`, so it can sit beside Hercilio's `flow-review`. A card in the sidebar offers to turn it on; until then nothing is written in the skills folders. A switch in the sidebar's footer turns it on and off after that.
 

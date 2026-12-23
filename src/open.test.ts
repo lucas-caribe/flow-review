@@ -45,7 +45,7 @@ async function opening(script = '') {
     }
   }
   const open = (path: unknown, line: unknown = 1, review: unknown = id) =>
-    worker.request('review.openFile', { id: review, path, line } as never)
+    worker.request('review.openFile', { root: repo.dir, id: review, path, line } as never)
   return { repo, worker, open, ran }
 }
 

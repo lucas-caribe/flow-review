@@ -82,9 +82,12 @@ export function headHtml(
   tabs?: ViewTabs,
   /** The way to an agent: its state and the button. */
   agent = '',
+  /** The review's repository, when that is not the workspace's own. */
+  repo?: string,
 ): string {
   const title = `<h1 class="head-title" title="${esc(review.title)}"><span class="picker-label">${esc(review.title)}</span></h1>`
-  return `${title}${tabs ? viewTabsHtml(tabs) : ''}<span class="head-change" title="${esc(changeText(review))}">${ICON.branch}<span>${esc(changeText(review))}</span></span><span class="head-sum" title="${esc(review.summary ?? '')}">${esc(review.summary ?? '')}</span><span class="head-time">Updated ${esc(updated)}</span>${agent ? `<span class="head-agent">${agent}</span>` : ''}`
+  const change = repo ? `${repo} · ${changeText(review)}` : changeText(review)
+  return `${title}${tabs ? viewTabsHtml(tabs) : ''}<span class="head-change" title="${esc(change)}">${ICON.branch}<span>${esc(change)}</span></span><span class="head-sum" title="${esc(review.summary ?? '')}">${esc(review.summary ?? '')}</span><span class="head-time">Updated ${esc(updated)}</span>${agent ? `<span class="head-agent">${agent}</span>` : ''}`
 }
 
 /** The line over the code: the selected flow, which is a menu of them all, and its step, with the way
@@ -151,7 +154,10 @@ function requirementHtml(r: Requirement, views: readonly View[]): string {
   return `<li class="req"><div class="req-head"><span class="req-id">${esc(r.id)}</span><h3 class="req-title">${richHtml(r.title)}</h3><span class="status is-${r.status}">${icon}${name}</span></div>${r.text ? `<p>${richHtml(r.text)}</p>` : ''}${r.note ? `<p class="req-note">${ICON.warn}<span>${richHtml(r.note)}</span></p>` : ''}${exampleHtml(r.example)}${links ? `<div class="flow-links">${links}</div>` : ''}</li>`
 }
 
-export function overviewHtml(review: Review, views: readonly View[]): string {
+export function overviewHtml(review: Review, views: readonly View[], repo?: string): string {
+  const from = repo
+    ? `<p class="from-repo" title="${esc(review.root)}">${ICON.folder}<span>Repository <b>${esc(repo)}</b></span></p>`
+    : ''
   const t = overviewTotals(review)
   const { built, requirements, source } = review.overview
   const stat = (value: string, label: string, cls = '') =>
@@ -168,7 +174,7 @@ export function overviewHtml(review: Review, views: readonly View[]): string {
         `<span class="status is-${s}">${STATUS[s].icon}${n} ${STATUS[s].name.toLowerCase()}</span>`,
     )
     .join('')
-  return `<dl class="stats">${stat(number(t.files), t.files === 1 ? 'file' : 'files')}${stat(`+${number(t.added)}`, 'added', 'is-add')}${stat(`-${number(t.removed)}`, 'removed', 'is-del')}${stat(number(flows), flows === 1 ? 'flow' : 'flows')}${stat(`${t.covered}%`, 'in a flow')}</dl>${left}<section><h2>What was built</h2>${
+  return `${from}<dl class="stats">${stat(number(t.files), t.files === 1 ? 'file' : 'files')}${stat(`+${number(t.added)}`, 'added', 'is-add')}${stat(`-${number(t.removed)}`, 'removed', 'is-del')}${stat(number(flows), flows === 1 ? 'flow' : 'flows')}${stat(`${t.covered}%`, 'in a flow')}</dl>${left}<section><h2>What was built</h2>${
     built.length
       ? `<ul class="built">${built.map((b) => `<li>${richHtml(b)}</li>`).join('')}</ul>`
       : `<p>${review.summary ? richHtml(review.summary) : 'The review gives no summary.'}</p>`

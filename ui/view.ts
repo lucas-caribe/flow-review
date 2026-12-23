@@ -75,6 +75,9 @@ export const ICON = {
   unfold: svg('<path d="M5 5.5 8 2.5l3 3M5 10.5l3 3 3-3M3 8h10"/>'),
   panel: svg('<rect x="2.5" y="3" width="11" height="10" rx="1.75"/><path d="M9.5 3v10"/>'),
   sidebar: svg('<rect x="2.5" y="3" width="11" height="10" rx="1.75"/><path d="M6.5 3v10"/>'),
+  folder: svg(
+    '<path d="M2.5 4A1.5 1.5 0 0 1 4 2.5h2.25l1.5 2H12A1.5 1.5 0 0 1 13.5 6v5.5A1.5 1.5 0 0 1 12 13H4a1.5 1.5 0 0 1-1.5-1.5Z"/>',
+  ),
   branch: svg(
     '<circle cx="5" cy="4" r="1.5"/><circle cx="5" cy="12" r="1.5"/><circle cx="11" cy="4" r="1.5"/><path d="M5 5.5v5M11 5.5c0 2.75-6 1.75-6 4.5"/>',
   ),

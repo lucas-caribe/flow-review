@@ -3977,3 +3977,29 @@ button.target:hover:not(:disabled),
 #new-body .target-place {
   white-space: normal;
 }
+
+/* The repository of a review that is not the workspace's own, above its overview. */
+.from-repo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0 0 16px;
+  color: var(--fg-2);
+  font-size: 12px;
+}
+
+.from-repo svg.i {
+  flex: none;
+  color: var(--fg-3);
+}
+
+.from-repo > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.from-repo b {
+  color: var(--fg);
+  font-weight: 500;
+}

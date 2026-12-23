@@ -181,7 +181,13 @@ test('a request that could not go leaves nothing, and a branch of no repository 
   assert.equal(await requester.send(), false)
   assert.match(requester.state!.error, /Nothing was sent|may have/)
   const { request } = requester.state!.draft!
-  const bad = { root: t.repo.dir, request, base: '--output=x', target: toChat('c1') }
+  const bad = {
+    root: t.repo.dir,
+    repo: t.repo.dir,
+    request,
+    base: '--output=x',
+    target: toChat('c1'),
+  }
   await assert.rejects(t.ask('review.request', bad), /not in the repository/)
   if (/Nothing was sent/.test(requester.state!.error)) assert.deepEqual((await list()).requests, [])
   await t.stop()
