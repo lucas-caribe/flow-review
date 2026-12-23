@@ -39,6 +39,7 @@ alone.
 | `ui/` (the review's parts) | `review.ts` wires the tab and `sidebar.ts` the sidebar, both with `page.ts` (shared page helpers) and `follow.ts` (keeps a page on the shared selection). `session.ts` follows the workspace's reviews, `model.ts` works out rows, flows and the lines in no flow, `feedback.ts` holds what the reviewer adds (stored, on its way and being typed), `comments.ts` places it in the review, `stale.ts` asks whether the code has changed and runs Refresh, `sheets.ts` draws it and `cards.ts` keeps its boxes on the page, `panes.ts` draws the panes, `diff.ts` the code, `highlight.ts` its colors, `layout.ts` places a chart's steps, `tree.ts` the file list, `typography.ts` follows the editor's font, `agents.ts` holds the sidebar's switch for the skill, `board.ts` the sidebar's list of reviews and its archive, `archive.ts` a review's menu, the Undo notice and the question before a deletion, and `newreview.ts` its New review dialog. `send.ts` holds what is new, the send dialog and the agent's state, `target.ts` its picker and receipt, which know nothing of reviews. All but `review.ts`, `sidebar.ts`, `page.ts` and `cards.ts` run in Node. |
 | `icons/` | The tab icon. The panel icon is an SVG path in the manifest. |
 | `scripts/` | `preview.sh` and `preview/`: every page state rendered, screenshotted and checked for layout and contrast (`pages.ts` builds them, `tab.ts` the review's from the stored review in `demo.json`, `shoot.mjs` shoots them with Playwright core, `layout.ts` and `contrast.ts` measure); `chrome.sh`, the Chromium lookup. |
+| `.github/` | What runs on GitHub: the workflows, `actions/setup-orca/` (the pinned Orca the checks run on) and Dependabot's settings. |
 | `.orca/`, `node_modules/` | Generated (`orca plugin types .`, `npm install`) and ignored. Dev tools only: the plugin needs neither at runtime. |
 
 Tests sit beside the code as `*.test.ts`; the command's are `src/cli-*.test.ts`. A test that starts the worker or the
@@ -217,6 +218,40 @@ controls fade and stay legible.
 meaning, marks that show a state and focus rings. Placeholders stay lighter than typed text, at 3:1 or more. A field's
 border stays at the theme's border, since a label, placeholder, icon or button identifies the field. Disabled controls
 are exempt.
+
+## Checks on GitHub
+
+CI (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main` and version tags, against Orca's desktop
+package. It has two jobs, and a branch ruleset can require them by name, so the names stay:
+
+| Job | What it runs |
+|---|---|
+| `check` | `npm run check` and `orca plugin validate .`, on a current Python. |
+| `test-oldest-python` | `npm run test` on Python 3.9, the lowest version the command supports. |
+
+The tests run the command with the `python3` that comes first on PATH. `.github/actions/setup-orca/action.yml` pins Orca's
+version with the SHA-256 of its package, and `ci.yml` the versions of ruff and shellcheck: Dependabot does not update
+those. It does update the npm packages and the actions, each week.
+
+CodeQL (`codeql.yml`) scans the workflows, the TypeScript and JavaScript, and the Python on pull requests, on pushes to
+`main` and each week.
+
+The review (`review.yml`) runs Claude Code's GitHub Action with Opus on each pull request that is not a draft, a release
+PR, a Dependabot PR or from a fork, again on every push. It posts each finding as an inline comment and closes with a
+top-level comment that names the head commit it reviewed. Its prompt lists what is risky in this repository: a change to
+those rules here or in `docs/store.md` goes there too. It needs the `CLAUDE_CODE_OAUTH_TOKEN` secret, made with
+`claude setup-token`; without it, or once the token expires, the review fails.
+
+## Releases
+
+release-please (`.github/workflows/release.yml`) keeps a release PR open on `main` with the next version in
+`orca-plugin.json` and the `CHANGELOG.md` entries since the last release. Merging it tags `vX.Y.Z` and publishes the
+GitHub release. The version is never edited by hand. It comes from the commit subjects on `main`: before 1.0.0, `feat:`
+raises the minor version, `fix:` the patch, and a breaking change (`feat!:`) the minor. A subject without a type is in
+neither the version nor the changelog.
+
+The workflow needs the `RELEASE_PLEASE_TOKEN` secret: a fine-grained token for this repository only, with read and write
+access to Contents and Pull requests. Without it, or once the token expires, the workflow fails.
 
 ## Loading the plugin in Orca
 

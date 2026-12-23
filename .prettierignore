@@ -10,3 +10,6 @@ ui/fonts/
 viewer.html
 docs/
 example/
+# Rewritten by release-please on each release
+orca-plugin.json
+.release-please-manifest.json
