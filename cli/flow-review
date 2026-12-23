@@ -1,9 +1,11 @@
 #!/usr/bin/env -S python3 -I
-"""The Flow Review CLI: the entry point. The commands live in the flow_review_cli package beside this
-file; `flow-review -h` prints the usage."""
+"""The Flow Review CLI: the entry point. The commands live in main.py beside this file, over the
+packages core, store and guide; `flow-review -h` prints the usage."""
 
 import os
 import sys
+
+PACKAGES = ("cli", "core", "guide", "store")
 
 
 def silence_stdout():
@@ -13,15 +15,15 @@ def silence_stdout():
 
 def run():
     # Isolated mode (-I) keeps the working folder, PYTHONPATH and the user site off sys.path. The
-    # package is found by this file's own resolved folder, and nothing else is added.
+    # packages are found from this file's own resolved folder, and nothing else is added.
     # Nothing is written into the plugin folder, whose content is checked against a lockfile hash.
     sys.dont_write_bytecode = True
-    folder = os.path.dirname(os.path.realpath(__file__))
+    folder = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
     sys.path.insert(0, folder)
     try:
-        from flow_review_cli.cli import main
+        from cli.main import main
     except ModuleNotFoundError as e:
-        if e.name is None or e.name.split(".")[0] != "flow_review_cli":
+        if e.name is None or e.name.split(".")[0] not in PACKAGES:
             raise
         sys.exit(f"Flow Review's CLI is incomplete at {folder}; reinstall the plugin")
 

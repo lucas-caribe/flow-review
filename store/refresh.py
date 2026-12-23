@@ -4,9 +4,12 @@ lock, and the work starts over when it changed meanwhile."""
 
 import os
 
-from . import coverage, gitdiff, storage
-from .errors import Refused
-from .placing import Again, Finder, Fresh, Stored, moved_feedback, place_comments, place_flows
+from core import coverage, gitdiff
+from core.errors import Refused
+from core.placing import Again, Finder, Fresh, moved_feedback, place_comments, place_flows
+
+from . import storage
+from .diffs import Stored, opener
 
 TRIES = 5
 
@@ -94,7 +97,7 @@ def refresh(review_id):
     def prepare():
         folder, review, feedback = snapshot(review_id)
         about, now = read_code(folder, review)
-        finder = Finder(folder, now)
+        finder = Finder(opener(folder), now)
         fresh = isinstance(now, Fresh)
         flows = place_flows(finder, review["flows"], review["diff"])
         in_flows = set(finder.used)
@@ -141,7 +144,7 @@ def update(review_id, review, files):
     def prepare():
         folder, before, feedback = readable(review_id)
         now = Fresh(review["root"], commit, files)
-        finder = Finder(folder, now)
+        finder = Finder(opener(folder), now)
         if feedback:
             # What this reads from git is kept for the same work under the lock.
             places = place_comments(finder, feedback["comments"])

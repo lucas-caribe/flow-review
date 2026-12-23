@@ -102,7 +102,7 @@ export function writePlaceholder(folder: string, root: string): string {
 }
 
 /** The review store: $FLOW_REVIEW_HOME, else ~/.local/share/flow-review (`store()` in
- * cli/flow_review_cli/storage.py). A relative FLOW_REVIEW_HOME is refused: the worker and the CLI run
+ * store/storage.py). A relative FLOW_REVIEW_HOME is refused: the worker and the CLI run
  * in different folders. */
 export function storeFolder(env: Record<string, string | undefined> = process.env): string {
   const home = env.FLOW_REVIEW_HOME

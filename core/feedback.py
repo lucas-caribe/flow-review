@@ -3,8 +3,6 @@
 import re
 import shlex
 
-from . import guide
-
 LANGUAGES = {
     "php": "php",
     "py": "python",
@@ -82,12 +80,11 @@ def total(found):
     return f"\nBelow: {' and '.join(said)}.\n" if said else ""
 
 
-def update_note(review):
+def update_note(review, cmd):
     """The commands for the review's repository, which need not be the folder the reader is in."""
     commit = review["base"].get("commit")
     base = f" --base {commit}" if commit else ""
     repo = shlex.quote(review["root"])
-    cmd = guide.command()
     return (
         f"\nThe repository of this review is {repo}, which need not be your current folder. When you "
         f"changed code, update the review: `{cmd} show {review['id']} --source`, "
@@ -95,8 +92,9 @@ def update_note(review):
     )
 
 
-def prompt(review, found):
-    """The comments and failed tests as Markdown: the text an agent is sent."""
+def prompt(review, found, cmd):
+    """The comments and failed tests as Markdown: the text an agent is sent. `cmd` is the command as
+    the agent types it."""
     base = review["base"]["ref"]
     scope = "the uncommitted changes" if base == "HEAD" else f"the changes against `{base}`"
     branch = f" (branch `{review['branch']}`)" if review["branch"] else ""
@@ -114,7 +112,7 @@ def prompt(review, found):
             "\nThen look into each failed manual check (F1, F2, ...): find the cause and fix it, "
             "or say why the result is expected.\n"
         )
-    out.append(update_note(review))
+    out.append(update_note(review, cmd))
     out.append(total(found))
     if found["overall"].strip():
         out.append(f"\n**Overall:** {found['overall'].strip()}\n")

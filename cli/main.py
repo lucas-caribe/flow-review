@@ -6,9 +6,13 @@ import json
 import os
 import sys
 
-from . import coverage, feedback, gitdiff, guide, refresh, repos, requests, sends, spec, storage
-from .answers import apply as apply_change, place as place_rows
-from .errors import Refused
+import guide
+from core import coverage, feedback, gitdiff, repos, spec
+from core.errors import Refused
+from store import refresh, requests, sends, storage
+from store.answers import apply as apply_change, place as place_rows
+from store.launcher import command
+
 from .session import caller_session
 
 ABOUT = """\
@@ -113,8 +117,8 @@ def print_change(about):
 def cmd_guide(args):
     ahead = ""
     if args.request is not None:
-        ahead = guide.request_text(requests.open_request(args.request))
-    print(ahead + guide.text(FORMAT), end="")
+        ahead = guide.request_text(requests.open_request(args.request), command())
+    print(ahead + guide.text("orca", FORMAT, command()), end="")
     return 0
 
 
@@ -326,7 +330,7 @@ def cmd_feedback(args):
         about = {k: review[k] for k in ("id", "title", "root", "branch", "base", "diff")}
         print_json({**about, **found})
     elif found["comments"] or found["failedTests"] or found["overall"].strip():
-        print(feedback.prompt(review, found), end="")
+        print(feedback.prompt(review, found, command()), end="")
     else:
         print(f"review {args.id} has no comments and no failed tests")
     return 0

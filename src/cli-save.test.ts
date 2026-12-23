@@ -248,9 +248,9 @@ test('a refused or interrupted update leaves the review whole', () => {
   for (const at of ['os.rename', 'os.replace']) {
     const script = `
 import os, sys
-sys.path.insert(0, ${JSON.stringify(join(CLI, '..'))})
+sys.path.insert(0, ${JSON.stringify(join(CLI, '../..'))})
 sys.dont_write_bytecode = True
-from flow_review_cli.cli import main
+from cli.main import main
 real = ${at}
 def stop(a, b):
     if ${at === 'os.rename' ? 'True' : 'b.endswith("review.json")'}:
@@ -369,13 +369,14 @@ test('a relative FLOW_REVIEW_HOME and a later format are refused', () => {
 
 test('the CLI runs from any folder, isolated, and writes nothing in its own', () => {
   const dir = temp()
-  mkdirSync(join(dir, 'flow_review_cli'))
+  mkdirSync(join(dir, 'core'))
   writeFileSync(join(dir, 'json.py'), 'raise SystemExit("planted")')
   const done = run(CLI, ['-h'], { cwd: dir, env: { PYTHONPATH: dir } })
   assert.equal(done.code, 0, done.err)
   for (const word of ['changes', 'save', 'list', 'show', 'feedback', 'guide', '"refs"'])
     assert.ok(done.out.includes(word), word)
-  assert.ok(!existsSync(join(CLI, '..', 'flow_review_cli', '__pycache__')))
+  for (const name of ['cli', 'core', 'guide', 'store'])
+    assert.ok(!existsSync(join(CLI, '../..', name, '__pycache__')), name)
 })
 
 test("the tests' store and HOME are temporary, and the real store is not touched", () => {

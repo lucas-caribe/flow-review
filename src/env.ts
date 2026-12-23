@@ -6,7 +6,7 @@ export const searchPath = (): string =>
 
 type Env = Record<string, string | undefined>
 
-/** The variables the command reads as the Orca session it runs in (cli/flow_review_cli/session.py),
+/** The variables the command reads as the Orca session it runs in (cli/session.py),
  * and the one Claude Code sets beside them. */
 const SESSION = [
   'ORCA_TERMINAL_HANDLE',

@@ -5,8 +5,11 @@ import hashlib
 import os
 import re
 
-from . import feedback, storage
-from .errors import Refused
+from core import feedback
+from core.errors import Refused
+
+from . import storage
+from .launcher import command
 
 SEND_ID = re.compile(r"s-[0-9a-f]{8,32}")
 # A send that went; `sending` is on its way, the others may have arrived.
@@ -68,7 +71,7 @@ def view(review, answers, scope):
     found, versions = chosen(review, answers, scope)
     if not (found["comments"] or found["failedTests"] or found["overall"]):
         return {"key": "", "text": "", "comments": 0, "tests": 0, "note": False}, versions
-    text = feedback.prompt(review, found)
+    text = feedback.prompt(review, found, command())
     digest = hashlib.sha256(storage.dumps([text, versions]).encode())
     return {
         "key": digest.hexdigest()[:32],

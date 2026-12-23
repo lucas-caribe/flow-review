@@ -5,8 +5,10 @@ import datetime
 import os
 import re
 
-from . import gitdiff, storage
-from .errors import Refused
+from core import gitdiff
+from core.errors import Refused
+
+from . import storage
 
 REQUEST_ID = re.compile(r"r-[0-9a-f]{16}")
 # A request this old is removed when another one starts.

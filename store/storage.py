@@ -13,7 +13,7 @@ import shutil
 import tempfile
 import time
 
-from .errors import Refused
+from core.errors import Refused
 
 FORMAT = 1
 LOCK_WAIT = 30

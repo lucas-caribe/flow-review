@@ -194,7 +194,7 @@ The text is stored when the send starts, in `sends/<send id>.md`, and never chan
 | `comments`, `tests` | By id, the `updated` of each comment and failed test it holds. |
 | `overall` | The `overallUpdated` of the note, when it holds the note. |
 
-**What counts as sent.** An entry is sent when a send whose outcome is `delivered` or `pending` holds it with its present `updated`. An edit gives an entry another `updated`, so it is new again; a refresh that moves a comment does not. The command (`cli/flow_review_cli/sends.py`) and the tab (`ui/send.ts`) both work it out from the sends: nothing on an entry says that it was sent.
+**What counts as sent.** An entry is sent when a send whose outcome is `delivered` or `pending` holds it with its present `updated`. An edit gives an entry another `updated`, so it is new again; a refresh that moves a comment does not. The command (`store/sends.py`) and the tab (`ui/send.ts`) both work it out from the sends: nothing on an entry says that it was sent.
 
 **The two scopes.** `new` holds what is not sent, `all` everything there is. `flow-review send <id> --preview` prints both as `{"new": view, "all": view}`. A view has the `text`, the numbers `comments` and `tests`, whether it has the `note`, and a `key` made from the text and the versions in it. A view that holds nothing has an empty `key`.
 

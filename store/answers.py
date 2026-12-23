@@ -4,8 +4,11 @@ and leaves the others as they are."""
 
 import os
 
-from . import placing, spec, storage
-from .errors import Refused
+from core import placing, spec
+from core.errors import Refused
+
+from . import storage
+from .diffs import Stored, opener
 
 TEXT_MAX = 100_000
 RESULTS = ("pass", "fail", None)
@@ -110,7 +113,7 @@ def add_comment(folder, review, feedback, change):
     comment = {"id": comment_id, "diff": diff, "file": path, **placing.selected(code)}
     if diff != review["diff"]:
         # Written on the code of before: it goes where that code is now.
-        found = placing.Finder(folder, placing.Stored(folder, review["diff"])).comment(comment)
+        found = placing.Finder(opener(folder), Stored(folder, review["diff"])).comment(comment)
         comment.update({"diff": review["diff"], **found} if found else {})
     if change.get("flow") is not None or change.get("step") is not None:
         flow, step = step_of(review, change)
@@ -213,8 +216,8 @@ def place(review_id, asked):
     with storage.lock(shared=True):
         folder = storage.review_folder(review_id)
         diff, path, code = selection(folder, asked)
-        now = placing.Stored(folder, storage.read_review(review_id)["diff"])
-        found = placing.Finder(folder, now).code(diff, path, code)
+        now = Stored(folder, storage.read_review(review_id)["diff"])
+        found = placing.Finder(opener(folder), now).code(diff, path, code)
         if found is None:
             return None
         path, rows = found

@@ -1,0 +1,46 @@
+"""The guide an agent follows. `writing.txt` is how to write a review, the same for every frontend. Each
+frontend has a file of its own (`orca.txt`), with the parts that depend on where the review is read:
+how it is introduced, handed over, updated and answered. A `{name}` in `writing.txt` stands for the part
+of that name."""
+
+import os
+import re
+import shlex
+
+FOLDER = os.path.dirname(os.path.realpath(__file__))
+PART = re.compile(r"^=== ([a-z]+)\n", re.M)
+
+
+def read(name):
+    with open(os.path.join(FOLDER, name), encoding="utf-8") as f:
+        return f.read()
+
+
+def parts(frontend):
+    """The parts of a frontend's file, by name."""
+    pieces = PART.split(read(f"{frontend}.txt"))
+    return {name: text.rstrip("\n") for name, text in zip(pieces[1::2], pieces[2::2])}
+
+
+def request_text(request, command):
+    """What a request for a review asks, to print before the guide."""
+    base = request["base"]
+    what = (
+        "the uncommitted changes" if base == "HEAD" else f"this branch against {shlex.quote(base)}"
+    )
+    return read("request.txt").format(
+        what=what,
+        root=shlex.quote(request["root"]),
+        repo=shlex.quote(request["root"]),
+        base=shlex.quote(base),
+        cmd=command,
+        id=request["id"],
+    )
+
+
+def text(frontend, form, command):
+    """The guide for a frontend. `form` is the review's format, `command` the command as typed."""
+    whole = read("writing.txt")
+    for name, part in {**parts(frontend), "format": form, "cmd": command}.items():
+        whole = whole.replace("{%s}" % name, part)
+    return whole

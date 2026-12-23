@@ -69,7 +69,7 @@ export function contextOf(
   return null
 }
 
-/** The lines of a comment or of selected rows, as `label` in cli/flow_review_cli/feedback.py words
+/** The lines of a comment or of selected rows, as `label` in core/feedback.py words
  * them. */
 export function linesLabel(code: readonly Row[]): string {
   const now = code.map((r) => r[2]).filter((n): n is number => n !== null)
@@ -83,7 +83,7 @@ export function linesLabel(code: readonly Row[]): string {
   return code.some((r) => r[0] === '-') ? `${text} (with removed lines)` : text
 }
 
-/** The comments by file and then by line, as `gather` in cli/flow_review_cli/feedback.py orders
+/** The comments by file and then by line, as `gather` in core/feedback.py orders
  * them. */
 export function byFile(comments: readonly Comment[]): [file: string, comments: Comment[]][] {
   const sorted = [...comments].sort(

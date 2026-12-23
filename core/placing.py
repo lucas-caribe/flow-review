@@ -1,9 +1,7 @@
 """Finds a review's comments, references and reviewed steps in another diff of the same change, by
 their code. docs/store.md, "Finding the code again", has the rules."""
 
-import os
-
-from . import coverage, gitdiff, matching, storage
+from . import coverage, gitdiff, matching
 
 # A file is another one's later version when at least this much of the two is the same.
 LIKE = 0.5
@@ -29,7 +27,9 @@ class Text:
 
 
 class Diff:
-    """A diff to look in: its files by path, and their rows."""
+    """A diff to look in: its files by path, and their rows. One that is kept has an `id`."""
+
+    id = None
 
     def __init__(self, files):
         self.files = files
@@ -51,26 +51,6 @@ class Diff:
         if path not in self.anchors:
             self.anchors[path] = coverage.anchors(self.rows(path))
         return coverage.hits(self.rows(path), self.anchors[path], ref)
-
-
-class Stored(Diff):
-    """A diff of the store. Its rows are read when they are asked for."""
-
-    def __init__(self, folder, diff_id):
-        self.id = diff_id
-        self.folder = storage.diff_folder(folder, diff_id)
-        index = storage.read_json(os.path.join(self.folder, "index.json"))
-        super().__init__({f["path"]: f for f in index["files"]})
-        self.read = {}
-
-    def rows(self, path):
-        if path not in self.read:
-            name = self.files[path]["rows"]
-            self.read[path] = storage.read_list(os.path.join(self.folder, name)) if name else []
-        return self.read[path]
-
-    def unchanged(self, path):
-        return None
 
 
 class Fresh(Diff):
@@ -119,11 +99,11 @@ class Fresh(Diff):
 
 
 class Finder:
-    """Finds places of the stored diffs of the review in `folder` in the diff `now`. `used` names the
-    files something was found in."""
+    """Finds places of a review's earlier diffs in the diff `now`. `open_diff` answers the diff of an
+    id, or None when it is not kept. `used` names the files something was found in."""
 
-    def __init__(self, folder, now):
-        self.folder, self.now = folder, now
+    def __init__(self, open_diff, now):
+        self.open_diff, self.now = open_diff, now
         self.used = set()
         self.diffs, self.targets, self.matches = {}, {}, {}
         # The files of `now` by their path at the base.
@@ -132,11 +112,9 @@ class Finder:
         }
 
     def diff(self, diff_id):
-        """A stored diff, or None when the store does not have it."""
+        """An earlier diff, or None when it is not kept."""
         if diff_id not in self.diffs:
-            known = isinstance(diff_id, str) and storage.DIFF_ID.fullmatch(diff_id)
-            there = known and os.path.isdir(storage.diff_folder(self.folder, diff_id))
-            self.diffs[diff_id] = Stored(self.folder, diff_id) if there else None
+            self.diffs[diff_id] = self.open_diff(diff_id)
         return self.diffs[diff_id]
 
     def home(self, then, path):
