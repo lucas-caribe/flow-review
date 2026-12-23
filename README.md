@@ -2,31 +2,113 @@
 
 Review code by the flows it changes, not file by file.
 
-flow-review is a [Claude Code](https://docs.claude.com/en/docs/claude-code) skill. Claude reads your diff and writes a short `flows.json`: what was built, which requirements it covers, the runtime flows it touches and how to test it by hand. A small Python script turns that and the diff into **one self-contained HTML page** that looks like VS Code.
+An agent reads your diff and writes a short review as JSON: what was built, which requirements it covers, the runtime flows it touches and how to test it by hand. The `flow-review` command checks it against the diff and stores it. You read it in one of two places:
 
-Click a step in a flow chart and the editor jumps to the exact lines behind it. Leave comments the way you would on a PR. **Submit** copies them as a prompt you paste back to Claude.
+| | HTML page | Orca plugin |
+| --- | --- | --- |
+| **What it is** | One self-contained file that looks like VS Code | A sidebar and a review tab inside [Orca](#the-orca-plugin) |
+| **Comments go back** | **Submit** copies them as a prompt you paste to the agent | **Send to agent** hands them to a chat |
+| **Only here** | Class diagram, a ✓ per range, the agent's replies beside your comments | Opens the real file in the editor, shows what the agent is doing, notifies you when it is done |
+| **Needs** | Claude Code and a browser | Orca 1.4.291 or later |
 
-![Flows tab: the chart on the right, the code behind the selected step on the left](docs/flows.png)
+Click a step in a flow chart and the editor jumps to the exact lines behind it. Leave comments the way you would on a PR.
 
-## What's on the page
+![Flows tab of the HTML page: the chart on the right, the code behind the selected step on the left](docs/flows.png)
+
+## Install
+
+Both need `git` and `python3` 3.9 or later (standard library only). You can install one or both: they read the same reviews.
+
+### The HTML page
+
+It is a [Claude Code](https://docs.claude.com/en/docs/claude-code) skill:
+
+```bash
+git clone https://github.com/lucas-caribe/flow-review ~/.claude/skills/flow-review
+```
+
+That's it. Claude Code picks up skills in `~/.claude/skills/`. To use it in one project only, clone it into `<project>/.claude/skills/flow-review` instead.
+
+To update it:
+
+```bash
+git -C ~/.claude/skills/flow-review pull
+```
+
+### The Orca plugin
+
+1. Turn on plugins in Orca, under **Settings → Plugins**.
+2. Ask Orca to install it:
+
+   ```bash
+   orca plugin install lucas-caribe/flow-review
+   ```
+
+   The plugin runs its own code, so this first run installs nothing. It lists the access the plugin asks for and prints the same command with `--approve <fingerprint>`. Run that one to agree.
+
+3. Open the **Flow Review** panel in the right sidebar:
+
+   ```bash
+   orca plugin open lucas-caribe.flow-review
+   ```
+
+4. Press **Turn on** in the card **Let agents write reviews**. It adds a small skill, `orca-flow-review`, for Claude Code and other agents that read skills. The switch at the bottom of the panel removes it.
+
+To update it, run `orca plugin update lucas-caribe.flow-review`.
+
+The plugin reviews workspaces on your own machine, not on a remote host.
+
+## Use
+
+Ask your agent, inside a git repo with changes:
+
+```text
+> flow review my changes
+> flow review this branch against main
+```
+
+The agent reads the diff and looks for the story or ACs (the ticket key in the branch name, specs, commits, your tracker). Then it writes the review and tells you where to read it. It never invents requirements. If it finds none, the review says so.
+
+By default it reviews **uncommitted changes**, including new files. Name a base branch to review a whole branch.
+
+In Orca you can also press **New review** in the sidebar. With both installed, the review shows in Orca unless you ask for an HTML page.
+
+## Try it without an agent
+
+The repo ships a small demo: a checkout app where a soft card decline queues one retry. `make-demo.sh` deletes the folder you give it, so give it a new one.
+
+```bash
+cd ~/.claude/skills/flow-review
+bash example/make-demo.sh ~/checkout-demo                                      # a repo with uncommitted changes
+cli/flow-review save example/flows.example.json --repo ~/checkout-demo         # prints the review's id
+cli/flow-review export <id> --out ~/checkout-demo.html
+```
+
+Open `~/checkout-demo.html` in a browser. The demo has one real bug for you to find. The screenshots on this page show it.
+
+Leave a comment and press **Submit** in the Review tab. Save what it copied as `~/prompt.md`, and read it back the way an agent does:
+
+```bash
+cli/flow-review paste ~/prompt.md       # stores your comments, test results and marks
+cli/flow-review feedback <id>           # prints them
+```
+
+## The HTML page
 
 | Tab | What you get |
 | --- | --- |
-| **Overview** | What the change does, in 3–5 bullets. Each AC or request is marked `covered`, `partial`, `missing` or `later`, with a short example. |
+| **Overview** | What the change does, in 3 to 5 bullets. Each AC or request is marked `covered`, `partial`, `missing` or `later`, with a short example. |
 | **Flows** | A library of flow charts (entry → decisions → data → output). Click a step: its code is highlighted and the rest dims. The inspector says what changed and what to check. |
-| **Tests** | Functional checks for you to run by hand (scenarios in the app, or a command and what to look at), not the unit tests the agent already ran. Real values: setup, steps, expected result. Commands to run show as code blocks with a Copy button. Mark each one pass or fail and add a note. |
+| **Tests** | Functional checks for you to run by hand, not the unit tests the agent already ran. Real values: setup, steps, expected result. Commands to run show as code blocks with a Copy button. Mark each one pass or fail and add a note. |
 | **Review** | Your comments grouped by file, an overall note and **Submit · copy prompt**. |
 
 Around the tabs:
 
-- An **explorer** on the left lists only the changed files. Each file shows how many flow steps touch it, and a ✓ for the selected step's ranges in it.
-- **Classes view:** switch the explorer to Classes for a class diagram of the selected step (block), or of the whole flow: what extends, implements and uses what. New and changed members are colored. Untouched classes the change relies on show in gray. Click a class or a method to open it.
-- **Tabs:** clicking a step opens all its files as editor tabs.
-- The **diff editor** shows VS Code-style additions and removals. Each step gets a CodeLens-style label above its lines, and an overview ruler runs down the right edge.
-- **Comments:** click the `+` in the gutter, drag across lines, or select text and click **Comment**. Comments stay on the page until you clear them, even after a reload.
+- An **explorer** on the left lists only the changed files and the ones a flow points at. Each file shows how many flow steps touch it, and a ✓ for the selected step's ranges in it.
+- **Classes view:** switch the explorer to Classes for a class diagram of the selected step (block), the flow or the whole change: what extends, implements and uses what, in PHP, Python and JS/TS. New and changed members are colored. Untouched classes the change relies on show in gray. Click a class or a method to open it.
+- **Comments:** click the `+` in the gutter, drag across lines, or select text and click **Comment**. They stay in your browser, even after a reload.
 - A **"Not in any flow"** list catches changed lines no flow explains, so nothing slips by.
-- **Reviewed marks per range:** each step lists the ranges it covers (`Adapter.php:24–31`), each with its own ✓. Check them one by one (or press `v` in the editor), and the step is reviewed when all are. Marking the step reviewed checks them all.
-- **Resizable panel:** drag the right panel's edge. Double-click it to reset.
+- **Reviewed marks per range:** each step lists the line ranges it covers, each with its own ✓. Check them one by one (or press `v`), and the step is reviewed when all are. Marking the step reviewed (`r`) checks them all.
 
 ![Classes view: the flow's classes and modules, with untouched ones in gray](docs/classes.png)
 
@@ -34,12 +116,14 @@ Around the tabs:
 | --- | --- | --- |
 | ![Overview](docs/overview.png) | ![Tests](docs/tests.png) | ![Review](docs/review.png) |
 
+The page is plain HTML, CSS and JS: no CDN, no network, and it works offline.
+
 ### The Submit prompt
 
 Submit copies something like this (full sample in [`docs/prompt-example.md`](docs/prompt-example.md)):
 
 ````md
-Please work through my code review of the uncommitted changes in `flow-review-demo` ...
+Please work through my code review of the uncommitted changes in `checkout-demo` ...
 
 ### 1. `app/payments/charge.py` L19
 _Flow: Declined card at checkout › charge(): paid or declined?_
@@ -48,7 +132,7 @@ _Flow: Declined card at checkout › charge(): paid or declined?_
    19 +     result = gateway.charge(card, order.total, key=f"{order.id}:charge")
 ```
 
-**Comment:** Use a key per attempt, or the retry just replays the first decline.
+**Comment:** Use a key per attempt ...
 
 ### Manual checks that failed
 
@@ -58,91 +142,60 @@ _Flow: Declined card at checkout › charge(): paid or declined?_
 
 ---
 
-When you rebuild the flow-review page for this review (now, or when I ask), keep my progress: ...
+To work through this with flow-review, save this whole prompt to a file and run `... flow-review paste <file>`. ...
 
 ```flow-review-state
-{"v":1,"round":1,"steps":{"checkout/charge":"1x4f…", ...},"reviewed":{...},"comments":[...]}
+{"v":2,"review":"20261223-8c7405","round":1,"steps":{"checkout/charge":"bsb78wfs7t", ...},"comments":[...]}
 ```
 ````
 
-Paste it into Claude. It fixes or replies to each comment by number. The block at the end is your progress for the next round (see below).
+Paste it to your agent. It fixes or replies to each comment by number. The block at the end is your progress for the next round.
 
 ### Review rounds
 
-Send the review, let Claude fix things, ask for the page again. **What you already reviewed stays reviewed** unless its code changed.
+Send the review, let the agent fix things, ask for the page again. **What you already reviewed stays reviewed** unless its code changed.
 
 ![Round 2: the steps whose code changed show ↻, the rest keep their ✓](docs/rounds.png)
 
-- **The prompt carries your progress.** Submit ends with a small `flow-review-state` block. Claude passes it to `build.py --prior` when it rebuilds, so a new page in a new browser starts where you left off.
-- **A ✓ is tied to the code, not the line numbers.** Each step's mark, and each range's, stores a hash of the code it points at. In a step whose code changed, only the ranges that changed lose their ✓. A step stays reviewed while that code is the same, even if it moved. If the code changed, the step shows ↻ "changed since you reviewed it". Steps new this round show +.
-- **Comments come back answered.** Last round's comments show with Claude's reply (fixed, replied or question), inline when the code is still there. Click **follow up** to answer on the same lines.
-- **Tests:** a pass stays until the code of its flow changes. A failed check shows your note and Claude's reply, so you know to run it again.
-- **The Overview opens with a summary:** "9 steps still reviewed · 3 changed · 1 new · 1/1 comments answered", with links to each changed step.
-- **Commits in between are fine.** The rebuild reuses last round's base, so committed code stays in the review.
-- **Copy state** (Review tab) does the same without sending comments. Your drafts come back pinned to the same code, even if it moved.
+- **A ✓ is tied to the code, not the line numbers.** A step stays reviewed while its code is the same, even if it moved. If the code changed, the step shows ↻ "Changed since you reviewed it". Steps new this round show +.
+- **Comments come back answered.** Last round's comments show with the agent's reply (fixed, replied or question), inline when the code is still there. Click **follow up** to answer on the same lines.
+- **Tests:** a pass stays until the code of its flow changes. A failed check shows your note and the agent's reply, so you know to run it again.
+- **The Overview opens with a summary:** "10 steps still reviewed · 2 changed · 1 new · 1/1 comments answered", with links to each changed step.
+- **Commits in between are fine.** The next page compares with the same base, so committed code stays in the review.
+- **Copy state** (Review tab) hands over your progress without sending comments. The next page has your drafts, pinned to the same code.
 
-## Install
+## The Orca plugin's pages
 
-```bash
-git clone https://github.com/Hercilio1/flow-review ~/.claude/skills/flow-review
-```
-
-That's it. Claude Code picks up skills in `~/.claude/skills/`. To use it in one project only, clone it into `<project>/.claude/skills/flow-review` instead.
-
-Needs `python3` (3.8+, standard library only) and `git`. The page itself has no dependencies and works offline.
-
-## Use
-
-In Claude Code, inside a git repo with changes:
-
-```text
-> flow review my changes
-> flow review this branch against main
-```
-
-Claude indexes the diff and looks for the story or ACs (the ticket key in the branch name, specs, commits, your tracker). Then it writes `flows.json`, builds the page and gives you the path. It never invents requirements. If it finds none, the Overview says so.
-
-By default it reviews **uncommitted changes**, including new files. Pass a base ref to review a whole branch.
-
-## Try it without Claude
-
-The repo ships a small demo: a checkout app where a soft card decline now queues one retry.
-
-```bash
-bash example/make-demo.sh                 # creates /tmp/flow-review-demo with uncommitted changes
-python3 build.py build \
-  --repo /tmp/flow-review-demo \
-  --flows example/flows.example.json \
-  --out /tmp/flow-review-demo.html
-```
-
-Open `/tmp/flow-review-demo.html` in a browser. The demo has one real bug for you to find. The screenshots above show it.
+- The **sidebar** lists the reviews of the workspace. An open one has the requirements, the flow charts and the manual tests.
+- The **review tab** has the files, the diff with the selected step's lines highlighted, and your comments. Both pages share one selection.
+- **Send to agent** shows what the agent will read, then sends it to an open chat or a new agent.
+- When the code changes, **Refresh** loads the present code. Your comments and marks follow their code.
 
 ## Run it by hand
 
+Everything goes through one command: `cli/flow-review` in the clone, or `~/.local/share/flow-review/bin/flow-review` with the Orca plugin.
+
 ```bash
-# 1. list changed files and their changed line ranges
-python3 build.py index --repo <repo> [--base <ref>]
+cli/flow-review changes --repo <repo>                       # the changed files and line ranges
+cli/flow-review save review.json --repo <repo>              # check a review and store it
+cli/flow-review save review.json --repo <repo> --base main  # a whole branch, uncommitted changes included
+cli/flow-review save review.json --repo <repo> --base main --head my-branch   # commits only, without a checkout
+cli/flow-review list --repo <repo>                          # the stored reviews and their ids
+cli/flow-review export <id> --out page.html                 # write the HTML page
 
-# 2. write flows.json (see example/flows.example.json), then build
-python3 build.py build --repo <repo> --flows flows.json [--base <ref>] [--out page.html]
-
-# a range of commits, from git only (a PR, without checking it out or touching your working tree)
-python3 build.py build --repo <repo> --flows flows.json --base main --head my-branch
-
-# next round: the state block from the review prompt, saved to a file
-python3 build.py build --repo <repo> --flows flows.json --prior state.md
+# next round
+cli/flow-review refresh <id>                                # load the present code
+cli/flow-review show <id> --source > review.json            # the review as save takes it
+cli/flow-review save review.json --update <id>              # replace it, and keep the reviewer's part
 ```
 
-`build` checks every ref against the diff:
+`save` checks every reference against the diff. It refuses lines that don't exist, and lists the changed lines that no flow covers. A reference can also point at unchanged code, to show context.
 
-- It prints **BAD REFS** for lines that don't exist.
-- It reports **coverage**: how many changed lines sit in at least one flow. Aim for 100%.
-- A ref can also point at an unchanged file to show context. It appears greyed out in the explorer.
+`cli/flow-review -h` has every command. `cli/flow-review guide --for html` and `guide --for orca` print the guide the agents follow.
 
-## flows.json in short
+## The review in short
 
-```jsonc
+```json
 {
   "title": "Checkout: retry soft declines once",
   "summary": "One sentence on the change.",
@@ -156,12 +209,15 @@ python3 build.py build --repo <repo> --flows flows.json --prior state.md
   "flows": [{
     "id": "checkout", "name": "Declined card at checkout", "emoji": "💳",
     "why": "Why this flow matters",
-    "steps": [{
-      "id": "charge", "label": "charge(): paid or declined?", "kind": "decision", "change": "changed",
-      "note": "What changed", "check": "What the reviewer should check",
-      "refs": [{ "file": "app/payments/charge.py", "lines": [1, 22] }]
-    }],
-    "edges": [["entry", "charge"], ["charge", "pending", "declined"]]
+    "steps": [
+      {
+        "id": "charge", "label": "charge(): paid or declined?", "kind": "decision", "change": "changed",
+        "note": "What changed", "check": "What the reviewer should check",
+        "refs": [{ "file": "app/payments/charge.py", "lines": [1, 22] }]
+      },
+      { "id": "pending", "label": "Order → payment_pending", "kind": "data", "change": "new" }
+    ],
+    "edges": [["charge", "pending", "declined"]]
   }],
   "tests": [{ "id": "T1", "title": "...", "covers": ["AC1"], "setup": "...", "steps": ["..."], "expect": "..." }]
 }
@@ -171,20 +227,22 @@ python3 build.py build --repo <repo> --flows flows.json --prior state.md
 - Step `change` is one of `new`, `changed` or `same`.
 - Line numbers are new-side. Use `"side": "old"` for removed code.
 
-The full schema and the writing guide Claude follows are in [`SKILL.md`](SKILL.md).
+`cli/flow-review save -h` has the full format, and [`example/flows.example.json`](example/flows.example.json) is a whole review.
 
 ## How it works
 
 ```text
-git diff ──┐
-           ├── build.py ──> viewer.html + JSON data ──> one .html file
-flows.json ┘
+git diff ─────┐                                 ┌── export ──> one .html file
+              ├── flow-review save ──> store ───┤
+review.json ──┘                                 └── Orca's sidebar and tab
 ```
 
-`build.py` parses `git diff` and the untracked files, and reads the classes and functions in them for the Classes view (a light parser for PHP, Python and JS/TS). It keeps a few lines of context around each change and folds the rest. Then it injects everything as JSON into `viewer.html`. The viewer is plain HTML, CSS and JS: no build step, no CDN, no network. Comments, test results and reviewed marks are saved in the browser's `localStorage`, and travel to the next build through `--prior`.
+The store is `~/.local/share/flow-review`, outside your repositories. It keeps each review with its own copy of the diff, your comments, test results and marks, and the agent's replies. [`docs/store.md`](docs/store.md) describes it.
 
-The script tag carries `data-cfasync="false"`. Without it, a page downloaded from a site behind Cloudflare Rocket Loader comes out blank, because Cloudflare rewrites the tag to load through its own loader.
+To work on the code, start with [`AGENTS.md`](AGENTS.md).
 
-## License
+## Credits and license
+
+The skill and the HTML page come from [Hercilio1/flow-review](https://github.com/Hercilio1/flow-review), by Hercilio Martins Ortiz.
 
 [MIT](LICENSE)
