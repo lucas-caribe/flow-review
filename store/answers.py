@@ -2,10 +2,10 @@
 review and applied to its feedback in one write. Each change touches its own entry and leaves the
 others as they are."""
 
-from core import placing, spec
+from core import placing, ranges, spec
 from core.errors import Refused
 
-from . import storage
+from . import marks, replies, storage
 from .diffs import open_stored, opener
 
 TEXT_MAX = 100_000
@@ -133,6 +133,7 @@ def remove_comment(review, feedback, change):
     if not have:
         raise Refused(GONE)
     feedback["comments"].remove(have)
+    replies.forget(feedback, "comment", have["id"])
     return True
 
 
@@ -175,29 +176,63 @@ def set_test(review, feedback, change):
 
 
 def remove_test(review, feedback, change):
-    return feedback["tests"].pop(id_of(change, "test"), None) is not None
+    test_id = id_of(change, "test")
+    replies.forget(feedback, "test", test_id)
+    return feedback["tests"].pop(test_id, None) is not None
 
 
 def mark(review, feedback, change):
     flow, step = step_of(review, change)
     diff = diff_of(review, change).id
-    steps = feedback["reviewed"].setdefault(flow["id"], {})
-    if steps.get(step["id"], {}).get("diff") == diff:
-        return False
-    steps[step["id"]] = {"diff": diff, "at": storage.now()}
-    return True
+    if diff != review["diff"]:
+        # The review does not know which ranges the step had there.
+        return marks.set_step(feedback, flow["id"], step["id"], diff)
+    return marks.Marks(review, feedback).mark_step((flow["id"], step["id"]))
 
 
 def unmark(review, feedback, change):
     flow_id, step_id = id_of(change, "flow"), id_of(change, "step")
-    steps = feedback["reviewed"].get(flow_id, {})
-    if step_id not in steps:
+    if marks.step_diff(feedback, flow_id, step_id) is None:
         step_of(review, change)
+    return marks.Marks(review, feedback).unmark_step((flow_id, step_id))
+
+
+def range_of(review, change):
+    """(the rows a change names, as a mark; the core of the range they are in the review's diff). The
+    core is None when the change names an earlier diff and its code is not found."""
+    diff_id, path, _ = selection(review, change)
+    named = {"diff": diff_id, "file": path, "rows": change["rows"]}
+    finder = finder_of(review)
+    if diff_id == review["diff"]:
+        return named, ranges.core(finder.now, named)
+    found = finder.range(named)
+    if found and finder.shows(found["file"]):
+        return named, ranges.core(finder.now, found)
+    return named, None
+
+
+def range_mark(review, feedback, change):
+    named, core = range_of(review, change)
+    on = marks.Marks(review, feedback)
+    if core and on.having(core):
+        return on.mark_range(core)
+    if named["diff"] == review["diff"]:
+        raise Refused(f"no step has a range at rows {change['rows']} of {named['file']}")
+    # The review has no such range any more: the mark stays on the code the reader saw.
+    if any(all(m[k] == named[k] for k in named) for m in feedback["ranges"]):
         return False
-    del steps[step_id]
-    if not steps:
-        del feedback["reviewed"][flow_id]
+    feedback["ranges"].append({**named, "at": storage.now()})
     return True
+
+
+def range_unmark(review, feedback, change):
+    named, core = range_of(review, change)
+    changed = False
+    if named["diff"] != review["diff"]:
+        kept = [m for m in feedback["ranges"] if any(m[k] != named[k] for k in named)]
+        changed = len(kept) != len(feedback["ranges"])
+        feedback["ranges"] = kept
+    return (core and marks.Marks(review, feedback).unmark_range(core)) or changed
 
 
 def place(review_id, asked):
@@ -233,6 +268,8 @@ CHANGES = {
     "test-remove": (remove_test, ("test",)),
     "mark": (mark, ("flow", "step", "diff")),
     "unmark": (unmark, ("flow", "step")),
+    "range-mark": (range_mark, ("diff", "file", "rows")),
+    "range-unmark": (range_unmark, ("diff", "file", "rows")),
 }
 
 

@@ -216,8 +216,16 @@ def empty_feedback():
         "comments": [],
         "tests": {},
         "reviewed": {},
+        "ranges": [],
+        "replies": [],
         "sends": [],
     }
+
+
+def compact(feedback):
+    """The feedback as it is stored and printed: the range marks and replies are absent while there are
+    none."""
+    return {k: v for k, v in feedback.items() if v or k not in ("ranges", "replies")}
 
 
 def is_row(row):
@@ -247,26 +255,49 @@ def is_send(s):
     )
 
 
+def is_range(m):
+    if not isinstance(m, dict) or not all(
+        isinstance(m.get(k), str) for k in ("diff", "file", "at")
+    ):
+        return False
+    rows = m.get("rows")
+    return isinstance(rows, list) and len(rows) == 2 and all(type(n) is int for n in rows)
+
+
+def is_reply(r):
+    return (
+        isinstance(r, dict)
+        and all(isinstance(r.get(k), str) for k in ("of", "status", "text", "at"))
+        and isinstance(r.get("comment", r.get("test")), str)
+    )
+
+
+# The lists of the feedback, with the name of one item of each and what tells a good one.
+LISTS = {
+    "comments": ("comment", is_comment),
+    "ranges": ("range mark", is_range),
+    "replies": ("reply", is_reply),
+    "sends": ("send", is_send),
+}
+
+
 def parse_feedback(review_id, text):
     what = f"the feedback of review {review_id}"
     data = {**empty_feedback(), **parse(text, what)}
     shape = {
         "overall": str,
         "overallUpdated": str,
-        "comments": list,
         "tests": dict,
         "reviewed": dict,
-        "sends": list,
+        **dict.fromkeys(LISTS, list),
     }
     for key, kind in shape.items():
         if not isinstance(data[key], kind):
             raise Refused(f'cannot read {what}: "{key}" is malformed')
-    for number, comment in enumerate(data["comments"], 1):
-        if not is_comment(comment):
-            raise Refused(f"cannot read {what}: comment number {number} is malformed")
-    for number, send in enumerate(data["sends"], 1):
-        if not is_send(send):
-            raise Refused(f"cannot read {what}: send number {number} is malformed")
+    for key, (name, is_good) in LISTS.items():
+        for number, item in enumerate(data[key], 1):
+            if not is_good(item):
+                raise Refused(f"cannot read {what}: {name} number {number} is malformed")
     for key in ("tests", "reviewed"):
         for name, value in data[key].items():
             if not isinstance(value, dict):
@@ -303,7 +334,7 @@ def read_feedback(review_id):
 
 
 def write_feedback(review_id, feedback):
-    execute("UPDATE feedback SET body = ? WHERE review = ?", dumps(feedback), review_id)
+    execute("UPDATE feedback SET body = ? WHERE review = ?", dumps(compact(feedback)), review_id)
     changed(FEEDBACK)
 
 
@@ -382,7 +413,9 @@ def create(review, packed):
         review = {**head, "diff": packed[0], **review}
         write_diff(review_id, packed)
         execute(
-            "INSERT INTO feedback (review, body) VALUES (?, ?)", review_id, dumps(empty_feedback())
+            "INSERT INTO feedback (review, body) VALUES (?, ?)",
+            review_id,
+            dumps(compact(empty_feedback())),
         )
         execute(
             "INSERT INTO reviews (id, root, updated, version, unseen, archived, body)"
@@ -433,7 +466,12 @@ def replace(before, after, packed, feedback, moved, always=False):
 def drop_diffs(review, feedback):
     """Removes the diffs that neither the review nor its feedback names."""
     marks = [m for steps in feedback["reviewed"].values() for m in steps.values()]
-    entries = [*feedback["comments"], *feedback["tests"].values(), *marks]
+    entries = [
+        *feedback["comments"],
+        *feedback["ranges"],
+        *feedback["tests"].values(),
+        *marks,
+    ]
     named = {e.get("diff") for e in entries if isinstance(e, dict)}
     refs = [r for f in review["flows"] for s in f["steps"] for r in s["refs"]]
     named |= {review["diff"], review.get("previous"), *(r.get("diff") for r in refs)}

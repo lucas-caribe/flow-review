@@ -139,6 +139,8 @@ export type Change =
   | { do: 'test-remove'; test: string }
   | { do: 'mark'; flow: string; step: string; diff: string }
   | { do: 'unmark'; flow: string; step: string }
+  /** A range of a step, by rows of the file in that diff. No page of the plugin sends these. */
+  | { do: 'range-mark' | 'range-unmark'; diff: string; file: string; rows: [number, number] }
 
 /** `review.changed` asks whether the code differs from the diff of review `id`: whether a refresh
  * would store another one. */
@@ -384,7 +386,20 @@ export type Send = {
   comments: Record<string, string>
   tests: Record<string, string>
   overall?: string
+  /** The id of the comment or test behind each number of its text: 1, 2, F1. */
+  numbers?: Record<string, string>
 }
+/** What an agent answered to a comment or a failed test. `of` is the `updated` of the text it
+ * answers, and `send` the send it came in. */
+export type Reply = ({ comment: string } | { test: string }) & {
+  of: string
+  status: 'fixed' | 'replied' | 'question'
+  text: string
+  at: string
+  send?: string
+}
+/** A reviewed range of a step: its first and last row in the diff's rows of the file. */
+export type RangeMark = { diff: string; file: string; rows: [number, number]; at: string }
 /** The Orca session that wrote a review. */
 export type Session = {
   kind: 'chat' | 'terminal'
@@ -400,6 +415,9 @@ export type Feedback = {
   comments: Comment[]
   tests: Record<string, TestEntry>
   reviewed: Record<string, Record<string, { diff: string; at: string }>>
+  /** Stored for every frontend. No page of the plugin shows them. */
+  ranges?: RangeMark[]
+  replies?: Reply[]
   /** Oldest first. */
   sends: Send[]
 }

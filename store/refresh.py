@@ -4,7 +4,15 @@ the work starts over when it changed meanwhile."""
 
 from core import coverage, gitdiff
 from core.errors import Refused
-from core.placing import Again, Finder, Fresh, moved_feedback, place_comments, place_flows
+from core.placing import (
+    Again,
+    Finder,
+    Fresh,
+    moved_feedback,
+    place_comments,
+    place_flows,
+    place_ranges,
+)
 
 from . import storage
 from .diffs import open_stored, opener
@@ -99,6 +107,7 @@ def refresh(review_id):
         flows = place_flows(finder, review["flows"], review["diff"])
         in_flows = set(finder.used)
         place_comments(finder, feedback["comments"])
+        place_ranges(finder, feedback["ranges"], "")
 
         def work():
             if storage.read_review(review_id) != review:

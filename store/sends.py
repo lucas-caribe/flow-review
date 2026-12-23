@@ -34,7 +34,7 @@ def went(feedback_, kind, key, present):
 
 
 def chosen(review, answers, scope):
-    """(what goes, the version of each part of it): all comments, failed tests and the overall note, or
+    """(what goes, the version and number of each part of it): all comments, failed tests and the overall note, or
     only what no send that went holds as it is now."""
     found = feedback.gather(review, answers)
     every = scope == "all"
@@ -56,6 +56,8 @@ def chosen(review, answers, scope):
         "comments": {c["id"]: version(c) for c in comments if c.get("id")},
         "tests": {t["id"]: version(answers["tests"][t["id"]]) for t in tests},
     }
+    versions["numbers"] = {str(n): c["id"] for n, c in enumerate(comments, 1) if c.get("id")}
+    versions["numbers"].update({f"F{n}": t["id"] for n, t in enumerate(tests, 1)})
     if note:
         versions["overall"] = noted
     return {"overall": note, "comments": comments, "failedTests": tests}, versions

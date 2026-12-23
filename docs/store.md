@@ -146,11 +146,19 @@ The type is `" "`, `"+"` or `"-"`, and the side a line is not on is null. The ro
             "diff": "22fcad7ebcf32e62", "updated": "2026-01-31T09:30:00.000Z" }
   },
   "reviewed": { "checkout": { "charge": { "diff": "22fcad7ebcf32e62", "at": "2026-01-31T09:30:00.000Z" } } },
+  "ranges": [
+    { "diff": "22fcad7ebcf32e62", "file": "app/charge.py", "rows": [1, 2], "at": "2026-01-31T09:30:00.000Z" }
+  ],
+  "replies": [
+    { "comment": "c-5d1f", "of": "2026-01-31T09:30:00.000Z", "status": "fixed", "text": "The order holds the key.",
+      "send": "s-1f0c9a2b7d3e4f50", "at": "2026-01-31T09:50:00.000Z" }
+  ],
   "sends": [
     { "id": "s-1f0c9a2b7d3e4f50", "at": "2026-01-31T09:40:00.000Z", "outcome": "delivered",
       "to": { "kind": "chat", "chat": "5b0e", "label": "Retry soft declines" },
       "comments": { "c-5d1f": "2026-01-31T09:30:00.000Z" },
       "tests": { "t1": "2026-01-31T09:30:00.000Z" },
+      "numbers": { "1": "c-5d1f", "F1": "t1" },
       "overall": "2026-01-31T09:30:00.000Z" }
   ]
 }
@@ -158,16 +166,62 @@ The type is `" "`, `"+"` or `"-"`, and the side a line is not on is null. The ro
 
 - **comments:** `file`, `side`, `lines`, `code` and `text` are required. `code` is the selected rows. `side` is `new` when any of them has a new line, and `lines` is the first and last line on that side. `context` names the flow and step, and is optional. In a comment that was found in a later diff, `code` can skip a line deleted between its rows since.
 - **tests:** by test id. `result` is `pass`, `fail`, or null when cleared with its note kept. `title` is the test's, so a result still reads after an update drops the test.
-- **reviewed:** by flow id, then step id. A step that is not marked is absent.
+- **reviewed:** by flow id, then step id. A step that is not marked is absent. See [Marks](#marks).
+- **ranges:** the reviewed ranges of the steps. `rows` is the first and last row of the file in that diff, counted from 0. Absent while there are none. See [Marks](#marks).
+- **replies:** what an agent answered, oldest first. Absent while there are none. See [Replies](#replies).
 - **overallUpdated:** when the overall note last changed. Empty while it never did.
 - **sends:** what went to an agent, oldest first. See [Sends](#sends).
 - **diff:** on every comment, test and mark, the diff it was made on. An entry is current when it equals the review's `diff`. A comment that is not current is outdated: its file, lines and code are those of its own diff. A mark that is not current was made on an earlier version of the step.
 
-A save creates it empty. `flow-review answer` writes the reviewer's changes to it, and `flow-review send` the sends; a refresh and an update write only the places of comments and the diffs of marks. Entries can name flows, steps and tests the review does not have any more.
+A save creates it empty. `flow-review answer` writes the reviewer's changes to it, `flow-review reply` the replies, and `flow-review send` the sends; a refresh and an update write only the places of comments and the diffs of marks. Entries can name flows, steps and tests the review does not have any more.
+
+### Marks
+
+A **range** is a run of rows that the references of a step take in one file. Its **core** is what tells it apart: the rows from its first changed one to its last, or all of them when none changed. Steps that show the same change, with more or less code around it, have ranges with one core and share its mark. A mark is stored on the core.
+
+A range is reviewed when a mark on the review's present diff has its core. A mark on another diff is of code that changed, and does not count.
+
+| Change | Marks on ranges | Marks on steps (`reviewed`) |
+| --- | --- | --- |
+| `range-mark` | Marks the range. | Marks each step that has it, once all ranges of that step are marked. A step with an outdated reference is left as it is. |
+| `range-unmark` | Takes the mark away. | Takes it off each step that has the range. |
+| `mark` | Marks the ranges of the step. | Marks that step only. |
+| `unmark` | Takes the marks off the step's ranges, but not off those that another marked step has. | Takes it off that step only. |
+
+So a page that knows only steps reads `reviewed`, and a change of one step there never shows on another. A page that shows ranges reads `flow-review ranges <id>`, where a step is `reviewed` when all its ranges are. The two differ in one case: a step whose ranges were all marked through other steps counts there, and has no mark of its own. A step with no range, or with an outdated reference, counts there by its own mark.
+
+A `mark` on an earlier diff marks the step alone: the ranges it had there are not kept. A `range-mark` on one goes where its code is, or stays on that diff.
+
+Once every range of a file is marked on the present diff, the marks on earlier diffs of that file are dropped.
+
+### Replies
+
+An agent answers each comment and failed test with one line: `flow-review reply <id> <file>`, or `-` for standard input. The file holds a list, stored in one write, all or none:
+
+```json
+[
+  { "n": 1, "status": "fixed", "text": "The key is made per attempt." },
+  { "n": "F1", "status": "question", "text": "Which card did you use?" }
+]
+```
+
+| Field | Holds |
+| --- | --- |
+| `n` | The number in the text of the send that `--send <send id>` names, which is required with it. The numbers count again from 1 in each send, and `numbers` of the send says what each stands for. |
+| `comment`, `test` | In place of `n`, the id. Without `--send` it is the comment or failed test as it is now. The numbers of `flow-review feedback <id>` are of no send, so a reply to that text takes the ids, which `--json` prints. |
+| `status` | `fixed`: the code was changed. `replied`: it stays as it is, or the text answers. `question`: the agent needs something from the reviewer. |
+| `text` | One line, at most 10,000 characters. |
+| `remove` | `true`, without `status` and `text`: removes the reply. Without `--send`, the last one to that comment or test. |
+
+A stored reply names its `comment` or `test` by id. `of` is the `updated` of the text it answers: the one the send held, which can be earlier than the present one. A comment has one reply for each `of`: another one takes its place, and an edited comment that is sent again gets a reply beside the earlier one.
+
+A reply goes with its comment through every refresh and update. It is removed with it, and by `test-remove` for a test. A result that is cleared keeps its replies, for when the test fails again.
+
+A reply is refused, with the reason, when its number or id is not there, when its comment was removed, and when a test named without a send has not failed. With `--send` the command also prints the numbers that have no reply yet.
 
 ## Finding the code again
 
-`refresh` and `save --update` look for each comment, reference and reviewed step in the present code. So does `comment-add` when it names an earlier diff. The rule is the same for all: a place is taken only when the text proves it, and what is not found is outdated. It keeps its lines and its diff byte for byte, and every later refresh looks for it again.
+`refresh` and `save --update` look for each comment, reference, reviewed step and reviewed range in the present code. So do `comment-add` and `range-mark` when they name an earlier diff. The rule is the same for all: a place is taken only when the text proves it, and what is not found is outdated. It keeps its lines and its diff byte for byte, and every later refresh looks for it again.
 
 **The file.** A file is followed by its path at the base, so the renames git reports are followed however often they happen. When the text at that path is less than half the same, a new file that is at least half the same is the later version, and two that are equally so are none. Deleted lines always belong to the file at the base. A file the change no longer touches is read at the base commit.
 
@@ -183,7 +237,9 @@ One copy left is no proof: it can be another blank line or brace, or the same ca
 
 **A reference** is found the same way and takes its new `file` and `lines`. Coverage counts the found ones. An update brings the agent's own references, so none is outdated after it.
 
-**A mark** takes the new `diff` when every reference of its step was found and takes the same rows as before, in the review as it is now. Any other mark stays on its diff. **Test results** stay as they are.
+**A mark on a range** is found as a comment is, and only when no other row is between its own. It then takes the `file`, `rows` and `diff` of its new place. It brings no file into the diff: when nothing else of the review is in a file the change does not touch, the mark stays on its diff.
+
+**A mark on a step** takes the new `diff` when every reference of its step was found and takes the same rows as before, in the review as it is now. When all ranges of the step were marked, those it has there are too. Any other mark stays on its diff. **Test results** stay as they are.
 
 ## Sends
 
@@ -197,6 +253,7 @@ The text is stored when the send starts, and never changes. The command prints i
 | `outcome` | `sending`: on its way, or cut short. `delivered`: Orca took the prompt. `pending`: Orca hands it over as the new agent starts. `unconfirmed` and `unknown`: it may have arrived. |
 | `to` | Who it went to: `kind` (`chat` or `terminal`), `chat` (a chat's session id), `terminal` or `handle` (a terminal's, as the host and as the command-line tool name it), `workspace`, `agent`, `label` (its name for the reader), and `started`: true for an agent the send started. |
 | `comments`, `tests` | By id, the `updated` of each comment and failed test it holds. |
+| `numbers` | By the number in the text (`1`, `2`, `F1`), the id of the comment or test. |
 | `overall` | The `overallUpdated` of the note, when it holds the note. |
 
 **What counts as sent.** An entry is sent when a send whose outcome is `delivered` or `pending` holds it with its present `updated`. An edit gives an entry another `updated`, so it is new again; a refresh that moves a comment does not. The command (`store/sends.py`) and the tab (`ui/send.ts`) both work it out from the sends: nothing on an entry says that it was sent.
@@ -281,7 +338,8 @@ Every reader goes through the command:
 | `flow-review state` | What tells that the store has changed. See [Noticing a change](#noticing-a-change). |
 | `flow-review refresh <id> --check` | Whether a refresh would load other code: `changed` or `same`. |
 | `flow-review place <id>` | Where rows of a stored diff are in the review's: `{diff, file, rows}` on standard input, the same with `code` as the answer, or null. |
-| `flow-review feedback <id> --json` | `overall`, `comments` in file order with `current`, and `failedTests` with the test's fields, `note`, `inReview` and `current`. Without `--json`, the prompt an agent works through. |
+| `flow-review ranges <id>` | As JSON, the review's `diff`; `flows` with their `steps`, each with `id`, `reviewed` and `ranges`; and `earlier`, the marks on earlier diffs. A range has `file`, `rows` (first and last, from 0), `side` and `lines` of those rows, `core` (its first and last row) and `reviewed`. |
+| `flow-review feedback <id> --json` | `overall`, `comments` in file order with `current` and `replies`, and `failedTests` with the test's fields, `note`, `inReview`, `current`, `updated` and `replies`. Without `--json`, the prompt an agent works through. |
 | `flow-review feedback <id> --send <send id>` | The text of one send, as its preview showed it. |
 | `flow-review send <id> --preview` | What a send would hold now, for both scopes. See [Sends](#sends). |
 
@@ -295,7 +353,7 @@ Rows of a stored diff never change, so they can be kept by review and diff id. W
 | --- | --- |
 | `database` | The path of the database. It is there also while there is no such file. |
 | `stamp` | Changes when a review is saved, updated, refreshed, shown for the first time, archived, restored or deleted, and when a request changes. |
-| `notes` | Changes when the feedback of a review does: the reviewer's changes, the sends, and what a refresh or an update moves. |
+| `notes` | Changes when the feedback of a review does: the reviewer's changes, the replies, the sends, and what a refresh or an update moves. |
 | `reviews` | `id`, `version` and `archived` of each review. |
 
 The two values are apart because a page answers them differently: a change of the feedback never makes it read rows, scroll or change the selection. Both are random, so a value never comes back, and empty while there is no database.
@@ -324,12 +382,14 @@ Git is read before the write starts. When the review changed meanwhile, the work
 | `overall` | `text` | Sets the overall note. A blank text empties it. |
 | `test` | `test`, `diff`?, `result`?, `note`? | Sets a test's `result` (`pass`, `fail` or null), its `note`, or both; what is not given stays. `diff` goes with a `result` and with a test's first entry. An entry with no result and no note is removed. A test the review no longer has takes a `note` only. |
 | `test-remove` | `test` | Removes a test's entry. |
-| `mark` | `flow`, `step`, `diff` | Marks a step as reviewed on that diff. |
-| `unmark` | `flow`, `step` | Removes a step's mark. |
+| `mark` | `flow`, `step`, `diff` | Marks a step as reviewed on that diff, with its ranges. |
+| `unmark` | `flow`, `step` | Removes a step's mark, and those of its ranges. |
+| `range-mark` | `diff`, `file`, `rows` | Marks a range as reviewed. `rows` is the range's `rows` or its `core`, as `flow-review ranges` prints them. |
+| `range-unmark` | `diff`, `file`, `rows` | Removes a range's mark. |
 
-The `id` of a comment is 1 to 64 letters, digits, dots, dashes or underscores, made by whoever adds it. A text has at most 100,000 characters; a comment's needs one that is not blank. An unknown field, a flow, step, test, file, row or diff the review does not have, and an edit or removal of a comment that is gone are refused: exit 1, the reason on stderr, nothing changed. It prints `saved`, or `nothing to change`.
+The `id` of a comment is 1 to 64 letters, digits, dots, dashes or underscores, made by whoever adds it. A text has at most 100,000 characters; a comment's needs one that is not blank. An unknown field, a flow, step, range, test, file, row or diff the review does not have, and an edit or removal of a comment that is gone are refused: exit 1, the reason on stderr, nothing changed. It prints `saved`, or `nothing to change`.
 
-A comment or a mark names the diff the reader saw, which need not be the review's current one: it is accepted while that diff is stored. The comment is placed in the current diff as it is added, or stays on its own as outdated.
+A comment, a mark or a range names the diff the reader saw, which need not be the review's current one: it is accepted while that diff is stored. The comment is placed in the current diff as it is added, or stays on its own as outdated.
 
 ### How a write works
 

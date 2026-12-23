@@ -51,7 +51,8 @@ and marks stay, and follow their code.
 4. When you changed code, update the review, so that it shows the code as it is now. Leave the reviewer's
    comments and results in place: they are theirs to remove, and `answer` is not for you.
 5. Reply to each by its number in the text you read (1, 2, F1): what you changed, or your answer. Each send
-   counts from 1 again.
+   counts from 1 again. Say it in your answer to the user, since the sidebar and the tab do not show stored
+   replies, and store it too, as "Store your replies" says.
 === archive
 ## Archive a review
 

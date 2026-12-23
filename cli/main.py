@@ -9,7 +9,7 @@ import sys
 import guide
 from core import coverage, feedback, gitdiff, repos, spec
 from core.errors import Refused
-from store import refresh, requests, sends, storage
+from store import marks, refresh, replies, requests, sends, storage
 from store.answers import apply as apply_change, place as place_rows
 from store.launcher import command
 
@@ -312,7 +312,7 @@ def cmd_show(args):
         print_json({k: review[k] for k in spec.FIELDS if k in review})
         return 0
     if args.json:
-        print_json({**review, "files": files, "feedback": answers})
+        print_json({**review, "files": files, "feedback": storage.compact(answers)})
         return 0
     got = feedback.gather(review, answers)
     print(f"{review['id']}: {review['title']}")
@@ -384,6 +384,19 @@ def cmd_feedback(args):
 def cmd_answer(args):
     changed = apply_change(args.id, read_input("-"))
     print("saved" if changed else "nothing to change")
+    return 0
+
+
+def cmd_ranges(args):
+    print_json(marks.report(args.id))
+    return 0
+
+
+def cmd_reply(args):
+    changed, waiting = replies.apply(args.id, read_input(args.file), args.send)
+    print("saved" if changed else "nothing to change")
+    if waiting:
+        print(f"no reply yet to: {', '.join(waiting)}")
     return 0
 
 
@@ -476,6 +489,8 @@ the change's JSON, one object; "do" says which change, and no other field is tak
   {"do": "test-remove", "test": "t1"}
   {"do": "mark", "flow": "checkout", "step": "charge", "diff": "<diff id>"}
   {"do": "unmark", "flow": "checkout", "step": "charge"}
+  {"do": "range-mark", "diff": "<diff id>", "file": "app/charge.py", "rows": [3, 5]}
+  {"do": "range-unmark", "diff": "<diff id>", "file": "app/charge.py", "rows": [3, 5]}
 
   rows   The first and last row of the file's rows in that diff, counted from 0.
   diff   The review's, or an earlier one it still has: a comment made on that one goes where its
@@ -483,6 +498,25 @@ the change's JSON, one object; "do" says which change, and no other field is tak
   flow   With step, the context of a comment; both can be left out.
   test   Takes "result", "note" or both; only what is given changes. "diff" goes with a result and
          with a test's first entry.
+  mark   Marks the step's ranges too, and unmark takes both away. A step whose ranges are all marked
+         is marked with the last one. `ranges <id>` lists the ranges, with their rows.
+"""
+
+
+REPLIES = """\
+the replies' JSON, a list. Each names one comment or failed test, and all are stored or none:
+  [{"n": 1, "status": "fixed", "text": "The key is made per attempt."},
+   {"n": "F1", "status": "question", "text": "Which card did you use?"},
+   {"comment": "c-5d1f", "status": "replied", "text": "The gateway needs that order."},
+   {"n": 2, "remove": true}]
+
+  n        The number in the text of the send that --send names: 1, 2, or "F1" for a failed test.
+  comment  Without a send, the id of the comment, as `feedback <id> --json` prints it.
+  test     The same for a failed test.
+  status   fixed: the code was changed. replied: it stays as it is, or the answer is in the text.
+           question: you need to know something from the reviewer.
+  text     One line.
+  remove   Takes a reply back. Without a send, the last one to that comment or test.
 """
 
 
@@ -639,6 +673,26 @@ def parser():
         "apply one change of the reviewer's to a review's feedback",
         "The change is read as JSON from standard input.",
         CHANGE,
+    )
+    p.add_argument("id")
+
+    p = command(
+        "reply",
+        cmd_reply,
+        "store what you answer to the reviewer's comments and failed tests",
+        "Another reply to the same\n"
+        "text of a comment or test takes the place of the one before. With --send, it prints the\n"
+        "numbers that have no reply yet.",
+        REPLIES,
+    )
+    p.add_argument("id")
+    p.add_argument("file", help="the replies' JSON file, or - for standard input")
+    p.add_argument("--send", metavar="SEND", help="the send whose numbers the replies name")
+
+    p = command(
+        "ranges",
+        cmd_ranges,
+        "print the ranges of each step and which are reviewed, as JSON",
     )
     p.add_argument("id")
 
