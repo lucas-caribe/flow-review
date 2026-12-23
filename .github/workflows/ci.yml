@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its earlier run. Each push to main or of a tag keeps its own.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  HUSKY: '0'
+
+# A branch ruleset can require these jobs by name, so the names stay as they are.
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      # The python3 first on PATH is the one the tests run the command with.
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+
+      - name: Install ruff and shellcheck
+        run: pip install ruff==0.17.5 shellcheck-py==0.11.0.1
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Set up Orca
+        uses: ./.github/actions/setup-orca
+
+      - name: Generate the plugin typings
+        run: '"$ORCA_CLI" plugin types .'
+
+      - name: Lint, format, types, shellcheck and tests
+        run: npm run check
+
+      - name: Validate the plugin manifest
+        run: '"$ORCA_CLI" plugin validate .'
+
+  # The tests alone, on the lowest Python the command supports. They need no npm package.
+  test-oldest-python:
+    # setup-python has no Python 3.9 for Ubuntu 26.04.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.9'
+
+      - name: Set up Orca
+        uses: ./.github/actions/setup-orca
+
+      - name: Tests
+        run: npm run test
