@@ -1,12 +1,12 @@
 # The CLI's entry point has no .py extension, so it is named here; the package is named too.
 line-length = 100
 target-version = "py312"
-extend-include = ["cli/flow-review", "cli/**/*.py", "core/**/*.py", "guide/**/*.py", "store/**/*.py"]
-extend-exclude = ["*.md", "build.py", "example"]
+extend-include = ["cli/flow-review", "cli/**/*.py", "core/**/*.py", "frontends/**/*.py", "guide/**/*.py", "store/**/*.py"]
+extend-exclude = ["*.md", "example"]
 
 # The CLI runs on the user's python3, from 3.9 up.
 [per-file-target-version]
-"{cli,core,guide,store}/**" = "py39"
+"{cli,core,frontends,guide,store}/**" = "py39"
 
 [lint]
 # pycodestyle, pyflakes, mccabe, isort
@@ -18,7 +18,7 @@ max-complexity = 18
 
 [lint.isort]
 combine-as-imports = true
-known-first-party = ["cli", "core", "guide", "store"]
+known-first-party = ["cli", "core", "frontends", "guide", "store"]
 section-order = ["future", "standard-library", "third-party", "first-party", "local-folder"]
 default-section = "third-party"
 

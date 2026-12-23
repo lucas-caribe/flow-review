@@ -13,7 +13,7 @@
   },
   "execution": "trusted-worker",
   "pluginApi": 1,
-  "main": "src/worker.ts",
+  "main": "frontends/orca/src/worker.ts",
   "contributes": {
     "events": [{ "on": "agent.status.changed" }],
     "panels": [
@@ -24,7 +24,7 @@
           "path": "M4 3h6v6H4Z M14 15h6v6h-6Z M7 9v5a4 4 0 0 0 4 4h3 M11 15l3 3-3 3",
           "mode": "stroke"
         },
-        "entry": "ui/sidebar.html",
+        "entry": "frontends/orca/ui/sidebar.html",
         "ui": "html",
         "whenHidden": "keep"
       }
@@ -33,9 +33,9 @@
       {
         "id": "review",
         "title": "Flow Review",
-        "icon": "icons/flow-review-tab.png",
+        "icon": "frontends/orca/icons/flow-review-tab.png",
         "filenames": ["Flow Review"],
-        "entry": "ui/review.html"
+        "entry": "frontends/orca/ui/review.html"
       }
     ]
   },

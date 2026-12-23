@@ -1,15 +1,21 @@
 """Brings a review to the code as it is now: `flow-review refresh`, and the reviewer's part of
-`save --update`. Git is read before the store is locked; what the store holds is read again under the
-lock, and the work starts over when it changed meanwhile."""
-
-import os
+`save --update`. Git is read before the write starts; what the store holds is read again in it, and
+the work starts over when it changed meanwhile."""
 
 from core import coverage, gitdiff
 from core.errors import Refused
-from core.placing import Again, Finder, Fresh, moved_feedback, place_comments, place_flows
+from core.placing import (
+    Again,
+    Finder,
+    Fresh,
+    moved_feedback,
+    place_comments,
+    place_flows,
+    place_ranges,
+)
 
 from . import storage
-from .diffs import Stored, opener
+from .diffs import open_stored, opener
 
 TRIES = 5
 
@@ -55,20 +61,18 @@ def same_code(stored, root, commit, files):
 
 
 def snapshot(review_id):
-    """(folder, review, feedback), of the same moment."""
-    storage.review_folder(review_id)
-    with storage.lock(shared=True):
-        folder = storage.review_folder(review_id)
-        return folder, storage.read_review(review_id), storage.read_feedback(folder)
+    """(review, its stored diff, feedback), of the same moment."""
+    with storage.reading():
+        review = storage.read_review(review_id)
+        return review, open_stored(review_id, review["diff"]), storage.read_feedback(review_id)
 
 
-def read_code(folder, review):
+def read_code(review, stored):
     """(what git says of the workspace, the diff to place things in): the stored one when the code
     is the same."""
     branch, head, commit = base_of(review)
     files, _ = gitdiff.collect(review["root"], commit, head if "headRef" in review else None)
     about = {"branch": branch, "base": {**review["base"], "commit": commit}, "head": head}
-    stored = Stored(folder, review["diff"])
     if same_code(stored, review["root"], commit, files):
         return about, stored
     return about, Fresh(review["root"], commit, files)
@@ -76,16 +80,16 @@ def read_code(folder, review):
 
 def has_changed(review_id):
     """Whether `refresh` would store another diff."""
-    folder, review, _ = snapshot(review_id)
-    return isinstance(read_code(folder, review)[1], Fresh)
+    review, stored, _ = snapshot(review_id)
+    return isinstance(read_code(review, stored)[1], Fresh)
 
 
 def settle(prepare):
-    """Runs what `prepare` answers under the store's lock, and starts over while that raises Again."""
+    """Runs what `prepare` answers in one write of the store, and starts over while either raises Again."""
     for _ in range(TRIES):
-        work = prepare()
         try:
-            with storage.lock():
+            work = prepare()
+            with storage.writing():
                 return work()
         except Again:
             continue
@@ -96,18 +100,19 @@ def refresh(review_id):
     """Loads the present code into the review. Answers (review, feedback, whether anything changed)."""
 
     def prepare():
-        folder, review, feedback = snapshot(review_id)
-        about, now = read_code(folder, review)
-        finder = Finder(opener(folder), now)
+        review, stored, feedback = snapshot(review_id)
+        about, now = read_code(review, stored)
+        finder = Finder(opener(review_id), now)
         fresh = isinstance(now, Fresh)
         flows = place_flows(finder, review["flows"], review["diff"])
         in_flows = set(finder.used)
         place_comments(finder, feedback["comments"])
+        place_ranges(finder, feedback["ranges"], "")
 
         def work():
             if storage.read_review(review_id) != review:
                 raise Again
-            present = storage.read_feedback(folder)
+            present = storage.read_feedback(review_id)
             finder.used = set(in_flows)
             if fresh:
                 now.locked = True
@@ -121,7 +126,7 @@ def refresh(review_id):
             if fresh or flows != review["flows"]:
                 after["coverage"] = measured(now, files, flows)
             moved = moved_feedback(finder, present, places, now_id, review, flows)
-            after, changed = storage.replace(folder, review, after, packed, present, moved)
+            after, changed = storage.replace(review, after, packed, present, moved)
             return after, moved, changed
 
         return work
@@ -138,22 +143,23 @@ def measured(now, files, flows):
 
 def update(review_id, review, files):
     """Replaces what the agent wrote in a review, and its diff. The reviewer's comments and marks are
-    placed in the new one. A feedback.json that cannot be read is left as it is. An archived review
-    comes back to the list."""
+    placed in the new one. Feedback that cannot be read is left as it is. An archived review comes back
+    to the list."""
     commit = review["base"]["commit"]
 
     def prepare():
-        folder, before, feedback = readable(review_id)
+        with storage.reading():
+            before, feedback = read_both(review_id)
         now = Fresh(review["root"], commit, files)
-        finder = Finder(opener(folder), now)
+        finder = Finder(opener(review_id), now)
         if feedback:
-            # What this reads from git is kept for the same work under the lock.
+            # What this reads from git is kept for the same work in the write.
             places = place_comments(finder, feedback["comments"])
             moved_feedback(finder, feedback, places, "", before, review["flows"])
         taken = {r["file"] for f in review["flows"] for s in f["steps"] for r in s["refs"]}
 
         def work():
-            before, present = read_both(folder)
+            before, present = read_both(review_id)
             finder.used = set(taken)
             now.locked = True
             places = place_comments(finder, present["comments"]) if present else []
@@ -165,8 +171,8 @@ def update(review_id, review, files):
             kept = ("format", "id", "created", "session")
             head = {k: before[k] for k in kept if k in before}
             after = {**head, "updated": before["updated"], "diff": packed[0], **review}
-            stored = storage.replace(folder, before, after, packed, present, moved, always=True)[0]
-            storage.bring_back(folder)
+            stored = storage.replace(before, after, packed, present, moved, always=True)[0]
+            storage.bring_back(review_id)
             return stored
 
         return work
@@ -174,16 +180,10 @@ def update(review_id, review, files):
     return settle(prepare)
 
 
-def readable(review_id):
-    """`snapshot`, with None for a feedback that cannot be read."""
-    with storage.lock(shared=True):
-        folder = storage.review_folder(review_id)
-        return folder, *read_both(folder)
-
-
-def read_both(folder):
-    review = storage.read_json(os.path.join(folder, "review.json"))
+def read_both(review_id):
+    """(review, feedback), with None for a feedback that cannot be read."""
+    review = storage.read_review(review_id)
     try:
-        return review, storage.read_feedback(folder)
+        return review, storage.read_feedback(review_id)
     except Refused:
         return review, None

@@ -1,7 +1,7 @@
 """Finds a review's comments, references and reviewed steps in another diff of the same change, by
 their code. docs/store.md, "Finding the code again", has the rules."""
 
-from . import coverage, gitdiff, matching
+from . import coverage, gitdiff, matching, ranges
 
 # A file is another one's later version when at least this much of the two is the same.
 LIKE = 0.5
@@ -226,6 +226,23 @@ class Finder:
         self.used.add(path)
         return {"file": path, **selected([self.now.rows(path)[i] for i in rows])}
 
+    def range(self, mark):
+        """The file and rows of a marked range when its code was found, whole and with nothing new in
+        between, else None."""
+        path, (first, last) = mark["file"], mark["rows"]
+        then = self.diff(mark["diff"])
+        if then is None or path not in then.files:
+            return None
+        found = self.code(mark["diff"], path, then.rows(path)[first : last + 1])
+        if found is None or found[1][-1] - found[1][0] != last - first:
+            return None
+        return {"file": found[0], "rows": [found[1][0], found[1][-1]]}
+
+    def shows(self, path):
+        """Whether `now` keeps the text of a file: it has changed lines, or something else is in it."""
+        f = self.now.files.get(path)
+        return path in self.used or bool(f and f["rows"])
+
     def ref(self, ref, current):
         """A reference as it is in `now`. `current` is the diff its lines are of when it names none.
         One that is not found keeps its lines, and names their diff."""
@@ -318,6 +335,22 @@ def place_comments(finder, comments):
     return [finder.comment(c) for c in comments]
 
 
+def place_ranges(finder, marks, now_id):
+    """The marks on ranges, each moved to the diff `now_id` when its code was found there. A mark alone
+    keeps no file in the diff."""
+    out, taken = [], set()
+    for mark in marks:
+        if mark["diff"] != now_id:
+            found = finder.range(mark)
+            if found and finder.shows(found["file"]):
+                mark = {**mark, "diff": now_id, **found}
+        key = mark["diff"], mark["file"], *mark["rows"]
+        if key not in taken:
+            taken.add(key)
+            out.append(mark)
+    return out
+
+
 def moved_feedback(finder, feedback, places, now_id, before, flows):
     """The feedback on the diff `now_id`: `places` is what `place_comments` answered for its comments.
     A comment that was not found stays as it is, and so does a step's mark when its code changed."""
@@ -325,6 +358,7 @@ def moved_feedback(finder, feedback, places, now_id, before, flows):
         c if found is None or c.get("diff") == now_id else {**c, "diff": now_id, **found}
         for c, found in zip(feedback["comments"], places)
     ]
+    marks = place_ranges(finder, feedback["ranges"], now_id)
     was, now = steps_of(before["flows"]), steps_of(flows)
     reviewed = {
         flow: {
@@ -338,7 +372,35 @@ def moved_feedback(finder, feedback, places, now_id, before, flows):
         }
         for flow, steps in feedback["reviewed"].items()
     }
-    return {**feedback, "comments": comments, "reviewed": reviewed}
+    stay = [
+        (flow, step)
+        for flow, steps in reviewed.items()
+        for step, mark in steps.items()
+        if mark is not feedback["reviewed"][flow][step]
+    ]
+    if stay:
+        marks += kept_ranges(
+            finder, feedback["ranges"], marks, now_id, before["diff"], stay, was, now
+        )
+    return {**feedback, "comments": comments, "reviewed": reviewed, "ranges": marks}
+
+
+def kept_ranges(finder, before, marks, now_id, current, stay, was, now):
+    """Marks for ranges of the steps `stay`, whose code is as it was in the diff `current`, that `marks`
+    does not hold. A line that is not a changed one any more tells a range apart in another way. A step
+    that had a range with no mark gets none."""
+    then = finder.diff(current)
+    had = ranges.marked(then, before, current)
+    held = ranges.marked(finder.now, marks, now_id)
+    new = set()
+    for name in stay:
+        if ranges.cores(then, was[name]) <= had:
+            new |= ranges.cores(finder.now, now[name]) - held
+    at = max((m["at"] for m in before), default="")
+    return [
+        {"diff": now_id, "file": path, "rows": [first, last], "at": at}
+        for path, first, last in sorted(new)
+    ]
 
 
 def steps_of(flows):

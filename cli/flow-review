@@ -1,11 +1,11 @@
 #!/usr/bin/env -S python3 -I
 """The Flow Review CLI: the entry point. The commands live in main.py beside this file, over the
-packages core, store and guide; `flow-review -h` prints the usage."""
+packages core, store, guide and frontends; `flow-review -h` prints the usage."""
 
 import os
 import sys
 
-PACKAGES = ("cli", "core", "guide", "store")
+PACKAGES = ("cli", "core", "frontends", "guide", "store")
 
 
 def silence_stdout():
@@ -13,19 +13,39 @@ def silence_stdout():
     os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
 
 
+def cache_modules():
+    """Has the compiled modules kept in the user's cache folder. Nothing is written into the plugin
+    folder, whose content is checked against a lockfile hash. When the cache cannot be written nothing is
+    kept: with a prefix, Python would not read the compiled standard library either."""
+    named = os.environ.get("XDG_CACHE_HOME", "")
+    base = named if os.path.isabs(named) else os.path.join(os.path.expanduser("~"), ".cache")
+    folder = os.path.join(base, "flow-review", "python")
+    try:
+        os.makedirs(folder, exist_ok=True)
+        usable = os.access(folder, os.W_OK | os.X_OK)
+    except OSError:
+        usable = False
+    if usable:
+        sys.pycache_prefix = folder
+    else:
+        sys.dont_write_bytecode = True
+
+
 def run():
     # Isolated mode (-I) keeps the working folder, PYTHONPATH and the user site off sys.path. The
     # packages are found from this file's own resolved folder, and nothing else is added.
-    # Nothing is written into the plugin folder, whose content is checked against a lockfile hash.
-    sys.dont_write_bytecode = True
     folder = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
     sys.path.insert(0, folder)
+    mask = os.umask(0o077)
+    cache_modules()
     try:
         from cli.main import main
     except ModuleNotFoundError as e:
         if e.name is None or e.name.split(".")[0] not in PACKAGES:
             raise
         sys.exit(f"Flow Review's CLI is incomplete at {folder}; reinstall the plugin")
+    finally:
+        os.umask(mask)
 
     # Reviews hold any text, whatever the locale's encoding is.
     for stream in (sys.stdout, sys.stderr):

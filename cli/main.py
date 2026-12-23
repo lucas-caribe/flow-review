@@ -9,9 +9,10 @@ import sys
 import guide
 from core import coverage, feedback, gitdiff, repos, spec
 from core.errors import Refused
-from store import refresh, requests, sends, storage
+from frontends.html import page, pasted
+from store import marks, refresh, replies, requests, rounds, sends, storage
 from store.answers import apply as apply_change, place as place_rows
-from store.launcher import command
+from store.launcher import command, own_command
 
 from .session import caller_session
 
@@ -40,7 +41,8 @@ the review's JSON (* = required; any other field is refused):
      "setup": "data to have first", "steps": ["do this"], "expect": "what to see",
      "example": "..."}]}
 
-  flows   Runtime paths from entry to output, not lists of files: 4 to 8, of 4 to 8 steps each.
+  flows   Runtime paths from entry to output, not lists of files: 4 to 8, fewer for a small
+          change, of 4 to 8 steps each.
   ids     Letters, digits, dots, dashes and underscores, unique in their list. Keep them in an
           update: the reviewer's marks and test results are tied to them. A requirement's id is
           any text.
@@ -121,7 +123,8 @@ def cmd_guide(args):
     ahead = ""
     if args.request is not None:
         ahead = guide.request_text(requests.open_request(args.request), command())
-    print(ahead + guide.text("orca", FORMAT, command()), end="")
+    cmd = command() if args.frontend == "orca" else own_command()
+    print(ahead + guide.text(args.frontend, FORMAT, cmd), end="")
     return 0
 
 
@@ -191,20 +194,26 @@ def cmd_save(args):
     if args.request is not None and not requests.REQUEST_ID.fullmatch(args.request):
         print(f"warning: {args.request} is not a request id, so it was ignored", file=sys.stderr)
         args.request = None
+    problem = None
     if args.update is None:
-        review = storage.create(review, storage.pack_diff(files))
+        packed = storage.pack_diff(files)
+        # The request ends as its review comes.
+        with storage.writing():
+            review = storage.create(review, packed)
+            if args.request is not None:
+                problem = requests.link(args.request, review)
     else:
         archived = storage.is_archived(args.update)
         review = refresh.update(args.update, review, files)
+        if args.request is not None:
+            problem = requests.link(args.request, review)
     print(
         f"{'saved' if args.update is None else 'updated'} review {review['id']}: {review['title']}"
     )
     if args.update is not None and archived:
         print("it was archived, and is back in the list")
-    if args.request is not None:
-        problem = requests.link(args.request, review)
-        if problem:
-            print(f"warning: the review is saved, but not linked to the request: {problem}")
+    if problem:
+        print(f"warning: the review is saved, but not linked to the request: {problem}")
     print_change(about)
     print_coverage(covered, [files[p] for p in changed])
     for note in notes:
@@ -252,25 +261,24 @@ def cmd_repos(args):
 
 
 def cmd_list(args):
-    found, problems = storage.read_all()
-    if not args.all:
-        roots = roots_of(args)
-        root = roots[0]
-        found = [pair for pair in found if pair[0]["root"] in roots]
+    roots = None if args.all else roots_of(args)
+    root = roots and roots[0]
+    found, problems = storage.read_all(roots)
     keys = ("id", "title", "root", "branch", "base", "head", "created", "updated", "diff")
-    archived = {pair[0]["id"] for pair in found if storage.is_archived(pair[0]["id"])}
-    if not args.archived:
-        found = [pair for pair in found if pair[0]["id"] not in archived]
+    hidden = 0
     out = []
-    for review, answers in found:
+    for review, answers, new, archived in found:
+        if archived and not args.archived:
+            hidden += 1
+            continue
         got = feedback.gather(review, answers)
         entry = {k: review[k] for k in keys}
         entry["changed"] = review["coverage"]["changed"]
         entry["inFlows"] = review["coverage"]["inFlows"]
         entry["comments"] = len(got["comments"])
         entry["failedTests"] = len(got["failedTests"])
-        entry["new"] = storage.is_new(review["id"])
-        if review["id"] in archived:
+        entry["new"] = new
+        if archived:
             entry["archived"] = True
         went = [s for s in answers["sends"] if s.get("outcome") != "sending"]
         if went:
@@ -290,25 +298,31 @@ def cmd_list(args):
             f"  ({count(e['comments'], 'comment')}, {count(e['failedTests'], 'failed test')}"
             f"{', archived' if e.get('archived') else ''}){where}"
         )
-    if archived and not args.archived:
-        print(f"{len(archived)} archived, not listed (--archived lists them too)")
+    if hidden:
+        print(f"{hidden} archived, not listed (--archived lists them too)")
     return 0
 
 
+# The rows that come with a review as a page opens it. Larger files are read when they are shown.
+ROWS_BYTES = 8 * 1024 * 1024
+
+
 def cmd_show(args):
-    folder, review, files, answers = storage.read_whole(args.id)
+    if args.rows:
+        return show_open(args.id)
+    review, files, answers = storage.read_whole(args.id)
     if args.source:
         print_json({k: review[k] for k in spec.FIELDS if k in review})
         return 0
     if args.json:
-        print_json({**review, "folder": folder, "files": files, "feedback": answers})
+        print_json({**review, "files": files, "feedback": storage.compact(answers)})
         return 0
     got = feedback.gather(review, answers)
     print(f"{review['id']}: {review['title']}")
     if review.get("summary"):
         print(review["summary"])
     print_change(review)
-    print(f"created   {review['created']}\nupdated   {review['updated']}\nfolder    {folder}")
+    print(f"created   {review['created']}\nupdated   {review['updated']}")
     print(
         f"changed lines in a flow: {review['coverage']['inFlows']}/{review['coverage']['changed']}"
     )
@@ -328,11 +342,37 @@ def cmd_show(args):
     return 0
 
 
+def print_lines(lines):
+    """Prints texts that are UTF-8 already, one on each line."""
+    sys.stdout.flush()
+    for line in lines:
+        sys.stdout.buffer.write(line)
+        sys.stdout.buffer.write(b"\n")
+
+
+def show_open(review_id):
+    version, review, files, names, rows = storage.read_open(review_id, ROWS_BYTES)
+    shown = {k: v for k, v in review.items() if k != "session"}
+    head = {"version": version, "review": {**shown, "files": files}, "rows": names}
+    print_lines([storage.dumps(head).encode(), *rows])
+    return 0
+
+
+def cmd_rows(args):
+    print_lines([storage.read_rows(args.id, args.diff, args.name) or b"null"])
+    return 0
+
+
+def cmd_state(args):
+    print_json(storage.state())
+    return 0
+
+
 def cmd_feedback(args):
     if args.send is not None:
         print(sends.text(args.id, args.send), end="")
         return 0
-    _, review, _, answers = storage.read_whole(args.id)
+    review, _, answers = storage.read_whole(args.id)
     found = feedback.gather(review, answers)
     if args.json:
         about = {k: review[k] for k in ("id", "title", "root", "branch", "base", "diff")}
@@ -347,6 +387,71 @@ def cmd_feedback(args):
 def cmd_answer(args):
     changed = apply_change(args.id, read_input("-"))
     print("saved" if changed else "nothing to change")
+    return 0
+
+
+def cmd_ranges(args):
+    print_json(marks.report(args.id))
+    return 0
+
+
+def cmd_reply(args):
+    changed, waiting = replies.apply(args.id, read_input(args.file), args.send)
+    print("saved" if changed else "nothing to change")
+    if waiting:
+        print(f"no reply yet to: {', '.join(waiting)}")
+    return 0
+
+
+# Orca's limit for a page shown in a chat.
+INLINE_KB = 512
+
+
+def cmd_export(args):
+    path, size, review, notes = page.write(args.id, args.out, own_command())
+    covered = review["coverage"]
+    print(f"wrote {path} ({size // 1024} KB)")
+    if size >= INLINE_KB * 1024:
+        print(f"too large to show in an Orca chat ({INLINE_KB} KB at most): open it in a browser")
+    print(f"changed lines in a flow: {covered['inFlows']}/{covered['changed']}")
+    for note in notes:
+        print(note)
+    return 0
+
+
+def cmd_paste(args):
+    try:
+        with sys.stdin.buffer if args.file == "-" else open(args.file, "rb") as f:
+            data = f.read()
+    except OSError as e:
+        raise Refused(f"cannot read {args.file}: {e.strerror}") from None
+    name = "standard input" if args.file == "-" else args.file
+    state, text = pasted.read(data, name)
+    review, answers, record, known, lost = rounds.take(state, text, own_command())
+    print(
+        f"{'read already' if known else 'read'}: round {record['round']} of review {review['id']}, {review['title']}"
+    )
+    send = next((s for s in answers["sends"] if s["id"] == record.get("send")), None)
+    if send is None:
+        held = {i for s in answers["sends"] for i in s["comments"]}
+        drafts = sum(1 for c in state["comments"] if c["id"] not in held)
+        print(f"progress only: {count(drafts, 'draft comment')}, and nothing to reply to")
+    else:
+        failed = len(send["tests"])
+        print(f"{count(len(send['comments']), 'comment')}, {count(failed, 'failed check')}")
+    done = count(len(state["reviewed"]), "reviewed step")
+    print(
+        f"{done}, {count(len(state['ranges']), 'reviewed range')}, {count(len(state['tests']), 'test result')}"
+    )
+    for what in lost:
+        print(f"left out: {what}")
+    if state["diff"] != review["diff"]:
+        print("the page showed an earlier version of the code: what was found is where it is now")
+    if send and send["numbers"]:
+        print(
+            f"\nstore your replies with: {own_command()} reply {review['id']} <file> --send {send['id']}"
+        )
+        print(f"its numbers: {', '.join(send['numbers'])}")
     return 0
 
 
@@ -439,6 +544,8 @@ the change's JSON, one object; "do" says which change, and no other field is tak
   {"do": "test-remove", "test": "t1"}
   {"do": "mark", "flow": "checkout", "step": "charge", "diff": "<diff id>"}
   {"do": "unmark", "flow": "checkout", "step": "charge"}
+  {"do": "range-mark", "diff": "<diff id>", "file": "app/charge.py", "rows": [3, 5]}
+  {"do": "range-unmark", "diff": "<diff id>", "file": "app/charge.py", "rows": [3, 5]}
 
   rows   The first and last row of the file's rows in that diff, counted from 0.
   diff   The review's, or an earlier one it still has: a comment made on that one goes where its
@@ -446,6 +553,25 @@ the change's JSON, one object; "do" says which change, and no other field is tak
   flow   With step, the context of a comment; both can be left out.
   test   Takes "result", "note" or both; only what is given changes. "diff" goes with a result and
          with a test's first entry.
+  mark   Marks the step's ranges too, and unmark takes both away. A step whose ranges are all marked
+         is marked with the last one. `ranges <id>` lists the ranges, with their rows.
+"""
+
+
+REPLIES = """\
+the replies' JSON, a list. Each names one comment or failed test, and all are stored or none:
+  [{"n": 1, "status": "fixed", "text": "The key is made per attempt."},
+   {"n": "F1", "status": "question", "text": "Which card did you use?"},
+   {"comment": "c-5d1f", "status": "replied", "text": "The gateway needs that order."},
+   {"n": 2, "remove": true}]
+
+  n        The number in the text of the send that --send names: 1, 2, or "F1" for a failed test.
+  comment  Without a send, the id of the comment, as `feedback <id> --json` prints it.
+  test     The same for a failed test.
+  status   fixed: the code was changed. replied: it stays as it is, or the answer is in the text.
+           question: you need to know something from the reviewer.
+  text     One line.
+  remove   Takes a reply back. Without a send, the last one to that comment or test.
 """
 
 
@@ -498,6 +624,13 @@ def parser():
         "guide",
         cmd_guide,
         "print how to write a review, update one and work through its comments",
+    )
+    p.add_argument(
+        "--for",
+        dest="frontend",
+        choices=guide.FRONTENDS,
+        default=guide.FRONTENDS[0],
+        help="where the review is read: Flow Review in Orca (the default), or a standalone HTML page",
     )
     p.add_argument(
         "--request", metavar="ID", help="say first what a request of Flow Review asks for"
@@ -565,6 +698,22 @@ def parser():
         action="store_true",
         help="print all of it as JSON: the review, its file list and the reviewer's feedback",
     )
+    how.add_argument(
+        "--rows",
+        action="store_true",
+        help="print what a page opens a review with, as lines of JSON: the review with its file list,"
+        ' then the rows of each file its "rows" names',
+    )
+
+    p = command(
+        "rows",
+        cmd_rows,
+        "print the rows of one file of a stored diff, as JSON",
+        "Prints null when\nthe review does not have them any more.",
+    )
+    p.add_argument("id")
+    p.add_argument("diff", help="the diff's id")
+    p.add_argument("name", help='the "rows" of the file in the list that show --json prints')
 
     p = command(
         "feedback",
@@ -586,6 +735,52 @@ def parser():
         "apply one change of the reviewer's to a review's feedback",
         "The change is read as JSON from standard input.",
         CHANGE,
+    )
+    p.add_argument("id")
+
+    p = command(
+        "reply",
+        cmd_reply,
+        "store what you answer to the reviewer's comments and failed tests",
+        "Another reply to the same\n"
+        "text of a comment or test takes the place of the one before. With --send, it prints the\n"
+        "numbers that have no reply yet.",
+        REPLIES,
+    )
+    p.add_argument("id")
+    p.add_argument("file", help="the replies' JSON file, or - for standard input")
+    p.add_argument("--send", metavar="SEND", help="the send whose numbers the replies name")
+
+    p = command(
+        "export",
+        cmd_export,
+        "write a review as a standalone HTML page",
+        "One file that works offline, with\n"
+        "the review, its code, and the marks, results, comments and replies there are. What the reviewer\n"
+        "does on it comes back with `paste`.",
+    )
+    p.add_argument("id")
+    p.add_argument(
+        "--out",
+        metavar="FILE",
+        help="the page to write (default: a new file in $ORCA_CHAT_SCRATCH_DIR, else in"
+        " a new temporary folder)",
+    )
+
+    p = command(
+        "paste",
+        cmd_paste,
+        "store what a reviewer did on the HTML page, from the prompt they pasted",
+        "Takes what Submit and Copy\n"
+        "state copy: the whole paste, or its flow-review-state block. The block names the review. Reading\n"
+        "the same paste again changes nothing. It prints the send whose numbers `reply` takes.",
+    )
+    p.add_argument("file", help="a file with the paste, or - for standard input")
+
+    p = command(
+        "ranges",
+        cmd_ranges,
+        "print the ranges of each step and which are reviewed, as JSON",
     )
     p.add_argument("id")
 
@@ -657,6 +852,13 @@ def parser():
     p.add_argument("--repo", default=".", help="the workspace's folder (default: this one)")
     p.add_argument("--root", action="append", metavar="REPOSITORY", help=root_help)
     p.add_argument("--json", action="store_true", help="print a JSON list")
+
+    command(
+        "state",
+        cmd_state,
+        "print what tells that the store has changed, as JSON",
+        "For Flow Review's pages.",
+    )
 
     p = command("repos", cmd_repos, "list the repositories of a workspace, as JSON")
     p.add_argument("--repo", default=".", help="the workspace's folder (default: this one)")

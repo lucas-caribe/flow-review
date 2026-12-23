@@ -16,20 +16,16 @@ KEPT_DAYS = 7
 TARGET = ("kind", "chat", "terminal", "handle", "workspace", "agent", "label", "started")
 
 
-def folder():
-    return os.path.join(storage.store(), "requests")
-
-
-def path_of(request_id):
+def check_id(request_id):
     if not isinstance(request_id, str) or not REQUEST_ID.fullmatch(request_id):
         raise Refused('a request id is "r-" and 16 hex digits')
-    return os.path.join(folder(), f"{request_id}.json")
 
 
 def read(request_id):
     """The request, or None when there is none."""
-    path = path_of(request_id)
-    return storage.read_json(path) if os.path.lexists(path) else None
+    check_id(request_id)
+    found = storage.query("SELECT body FROM requests WHERE id = ?", request_id)
+    return storage.parse(found[0][0], f"request {request_id}") if found else None
 
 
 def open_request(request_id):
@@ -42,23 +38,14 @@ def open_request(request_id):
     return found
 
 
-def every():
-    """Each readable request, newest first."""
-    found = []
-    if os.path.isdir(folder()):
-        for name in os.listdir(folder()):
-            if name.endswith(".json") and REQUEST_ID.fullmatch(name[:-5]):
-                try:
-                    found.append(storage.read_json(os.path.join(folder(), name)))
-                except Refused:
-                    pass
-    found.sort(key=lambda r: (str(r.get("at")), str(r.get("id"))), reverse=True)
-    return found
-
-
 def waiting(roots):
-    """The requests of the repositories `roots` that have no review."""
-    return [r for r in every() if r.get("root") in roots and not r.get("review")]
+    """The requests of the repositories `roots` that have no review, newest first."""
+    found = storage.query(
+        f"SELECT id, body FROM requests WHERE root IN ({', '.join('?' * len(roots))})"
+        " AND review IS NULL ORDER BY at DESC, id DESC",
+        *roots,
+    )
+    return [storage.parse(body, f"request {request_id}") for request_id, body in found]
 
 
 def target_of(asked):
@@ -74,14 +61,19 @@ def target_of(asked):
 
 def prune():
     limit = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=KEPT_DAYS)
-    old = limit.strftime("%Y-%m-%dT%H:%M:%S.000Z")
-    for request in every():
-        if str(request.get("at")) < old:
-            os.unlink(path_of(request["id"]))
+    storage.execute("DELETE FROM requests WHERE at < ?", limit.strftime("%Y-%m-%dT%H:%M:%S.000Z"))
 
 
 def write(request):
-    storage.write_json(path_of(request["id"]), request)
+    storage.execute(
+        "INSERT OR REPLACE INTO requests (id, root, at, review, body) VALUES (?, ?, ?, ?, ?)",
+        request["id"],
+        request["root"],
+        request["at"],
+        request.get("review"),
+        storage.dumps(request),
+    )
+    storage.changed(storage.REVIEWS)
 
 
 def start(request_id, asked):
@@ -95,8 +87,6 @@ def start(request_id, asked):
         root = gitdiff.root_of(root)
     except Refused:
         root = os.path.realpath(root)
-    os.makedirs(folder(), mode=0o700, exist_ok=True)
-    storage.clean(folder())
     prune()
     if read(request_id) is not None:
         raise Refused(f"{request_id} was sent already")
@@ -133,8 +123,8 @@ def end(request_id, asked):
 
 
 def dismiss(request_id, _asked):
-    if read(request_id) is not None:
-        os.unlink(path_of(request_id))
+    if storage.execute("DELETE FROM requests WHERE id = ?", request_id):
+        storage.changed(storage.REVIEWS)
 
 
 STEPS = {
@@ -153,8 +143,8 @@ def apply(asked):
     if unknown:
         raise Refused(f'unknown field "{unknown[0]}" (known: {", ".join(("id", *fields))})')
     request_id = asked.get("id")
-    path_of(request_id)
-    with storage.lock():
+    check_id(request_id)
+    with storage.writing():
         run(request_id, asked)
 
 
@@ -162,7 +152,7 @@ def link(request_id, review):
     """Ties a saved review to the request it answers. Answers why it could not, or None: the review is
     saved whatever becomes of the request."""
     try:
-        with storage.lock():
+        with storage.writing():
             found = open_request(request_id)
             if found.get("root") != review["root"]:
                 raise Refused(f"request {request_id} is of {found.get('root')}")

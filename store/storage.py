@@ -1,17 +1,15 @@
-"""The review store: where it is, its lock, and how a review is written and read. docs/store.md
-describes every file. Writes happen under the exclusive lock, and each becomes visible in one rename."""
+"""The review store: one SQLite database, and how a review is written and read. docs/store.md
+describes it. Everything of the command that reads or writes the database goes through this module.
+A write is one transaction: it is there as a whole, or not at all."""
 
 import contextlib
 import datetime
-import fcntl
 import hashlib
 import json
 import os
 import re
-import secrets
-import shutil
-import tempfile
-import time
+import sqlite3
+import zlib
 
 from core.errors import Refused
 
@@ -19,13 +17,36 @@ FORMAT = 1
 LOCK_WAIT = 30
 REVIEW_ID = re.compile(r"[0-9]{8}-[0-9a-f]{6}")
 DIFF_ID = re.compile(r"[0-9a-f]{16}")
-# Folders being built. The lock is held while one exists, so any that is found is a leftover.
-BUILDING = ".new-"
-WRITING = ".tmp-"
-# In a review's folder until a page has shown the review.
-UNSEEN = "unseen"
-# In a review's folder while the review is archived.
-ARCHIVED = "archived"
+
+# The two kinds of change a page tells apart: of the reviews and requests, and of the feedback.
+REVIEWS = "reviews"
+FEEDBACK = "feedback"
+
+TABLES = (
+    "CREATE TABLE changes (kind TEXT PRIMARY KEY, value TEXT NOT NULL)",
+    "CREATE TABLE reviews (id TEXT PRIMARY KEY, root TEXT NOT NULL, updated TEXT NOT NULL,"
+    " version TEXT NOT NULL, unseen INTEGER NOT NULL, archived INTEGER NOT NULL, body TEXT NOT NULL)",
+    "CREATE INDEX reviews_by_root ON reviews (root)",
+    "CREATE TABLE feedback (review TEXT PRIMARY KEY, body TEXT NOT NULL)",
+    "CREATE TABLE sends (review TEXT NOT NULL, id TEXT NOT NULL, text TEXT NOT NULL,"
+    " PRIMARY KEY (review, id))",
+    "CREATE TABLE diffs (review TEXT NOT NULL, id TEXT NOT NULL, files TEXT NOT NULL,"
+    " PRIMARY KEY (review, id))",
+    "CREATE TABLE diff_rows (review TEXT NOT NULL, diff TEXT NOT NULL, name TEXT NOT NULL,"
+    " size INTEGER NOT NULL, body BLOB NOT NULL, PRIMARY KEY (review, diff, name))",
+    "CREATE TABLE requests (id TEXT PRIMARY KEY, root TEXT NOT NULL, at TEXT NOT NULL,"
+    " review TEXT, body TEXT NOT NULL)",
+)
+# The tables that hold a part of a review, by its id.
+PARTS = ("feedback", "sends", "diffs", "diff_rows")
+
+PRAGMAS = (
+    # A commit is on disk, with the folder's entry of its journal, when the command answers.
+    "synchronous = EXTRA",
+)
+
+# The open database, by path.
+connections = {}
 
 
 def store():
@@ -37,40 +58,129 @@ def store():
     return home
 
 
-def reviews_folder():
-    return os.path.join(store(), "reviews")
+def database():
+    return os.path.join(store(), "reviews.db")
 
 
-def review_folder(review_id):
-    """The review's folder. The id is checked first, so it cannot name a folder elsewhere."""
-    folder = os.path.join(reviews_folder(), review_id)
-    if not REVIEW_ID.fullmatch(review_id) or not os.path.isdir(folder):
-        raise Refused(
-            f'no review "{review_id}" in {store()} (flow-review list --all --archived shows them)'
+def failure(error):
+    if isinstance(error, sqlite3.OperationalError) and "locked" in str(error):
+        return Refused(
+            f"another command held the store for {LOCK_WAIT}s; nothing was changed, try again"
         )
-    return folder
+    return Refused(f"cannot use {database()}: {error}")
+
+
+def check_format(db):
+    """The database's format: 0 while it has no tables. A later one is refused, not guessed."""
+    found = db.execute("PRAGMA user_version").fetchone()[0]
+    if found > FORMAT:
+        raise Refused(f"{database()} is in a later format ({found}); update the plugin")
+    return found
+
+
+def connect(create=False):
+    """The open database, or None when there is none and `create` does not ask for it."""
+    path = database()
+    if path in connections:
+        return connections[path]
+    if not os.path.isfile(path):
+        if not create:
+            return None
+        os.makedirs(store(), mode=0o700, exist_ok=True)
+        # SQLite gives the files it keeps beside the database the mode of the database.
+        os.close(os.open(path, os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600))
+    db = None
+    try:
+        db = sqlite3.connect(path, timeout=LOCK_WAIT, isolation_level=None)
+        for pragma in PRAGMAS:
+            db.execute(f"PRAGMA {pragma}")
+        ready = check_format(db)
+    except sqlite3.Error as e:
+        if db:
+            db.close()
+        raise failure(e) from None
+    if not ready and not create:
+        db.close()
+        return None
+    connections[path] = db
+    return db
+
+
+def disconnect():
+    """Closes the database, which rolls back a transaction that is open."""
+    db = connections.pop(database(), None)
+    if db:
+        db.close()
 
 
 @contextlib.contextmanager
-def lock(shared=False):
-    """Holds the store's lock: one writer, or any number of readers. Waits up to LOCK_WAIT seconds."""
-    os.makedirs(store(), mode=0o700, exist_ok=True)
-    fd = os.open(os.path.join(store(), ".lock"), os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600)
+def transaction(db, begin):
     try:
-        deadline = time.monotonic() + LOCK_WAIT
-        while True:
-            try:
-                fcntl.flock(fd, (fcntl.LOCK_SH if shared else fcntl.LOCK_EX) | fcntl.LOCK_NB)
-                break
-            except BlockingIOError:
-                if time.monotonic() >= deadline:
-                    raise Refused(
-                        f"another command held the store for {LOCK_WAIT}s; nothing was changed, try again"
-                    ) from None
-                time.sleep(0.05)
+        db.execute(begin)
         yield
-    finally:
-        os.close(fd)
+        db.execute("COMMIT")
+    except (sqlite3.Error, UnicodeError) as e:
+        disconnect()
+        raise failure(e) from None
+    except BaseException:
+        disconnect()
+        raise
+
+
+@contextlib.contextmanager
+def writing():
+    """One write of the store: all of it, or nothing when it does not come to its end. It waits up to
+    LOCK_WAIT seconds for another one. Inside a write it is a part of that one."""
+    db = connect(create=True)
+    if db.in_transaction:
+        yield
+        return
+    with transaction(db, "BEGIN IMMEDIATE"):
+        if not check_format(db):
+            for table in TABLES:
+                db.execute(table)
+            db.execute(f"PRAGMA user_version = {FORMAT}")
+        yield
+
+
+@contextlib.contextmanager
+def reading():
+    """Reads of one moment. Inside another transaction it is a part of that one."""
+    db = connect()
+    if db is None or db.in_transaction:
+        yield
+        return
+    with transaction(db, "BEGIN"):
+        yield
+
+
+def query(sql, *values):
+    """The rows a SELECT answers: none while there is no database."""
+    db = connect()
+    if db is None:
+        return []
+    try:
+        return db.execute(sql, values).fetchall()
+    except sqlite3.Error as e:
+        raise failure(e) from None
+    except UnicodeError:
+        # A path that is not UTF-8. The store holds none.
+        return []
+
+
+def execute(sql, *values):
+    """Runs a statement of a write. Answers the number of rows it changed."""
+    return connect().execute(sql, values).rowcount
+
+
+def changed(kind):
+    """Gives `kind` a new value, for the pages that follow it. It is random: a number could come back
+    after a write that was cut short, or in a database made anew."""
+    execute("INSERT OR REPLACE INTO changes (kind, value) VALUES (?, ?)", kind, token())
+
+
+def token():
+    return os.urandom(8).hex()
 
 
 def now():
@@ -79,64 +189,22 @@ def now():
     return at.strftime("%Y-%m-%dT%H:%M:%S.") + f"{at.microsecond // 1000:03d}Z"
 
 
-def sync_folder(folder):
-    fd = os.open(folder, os.O_RDONLY)
-    try:
-        os.fsync(fd)
-    finally:
-        os.close(fd)
-
-
 def dumps(data, indent=None):
     return json.dumps(
         data, ensure_ascii=False, indent=indent, separators=None if indent else (",", ":")
     )
 
 
-def write_json(path, data, indent=2):
-    write_text(path, dumps(data, indent) + "\n")
-
-
-def write_text(path, text):
-    """Replaces `path` in one rename, with the content on disk first (mkstemp makes it 0600)."""
-    folder = os.path.dirname(path)
-    fd, tmp = tempfile.mkstemp(dir=folder, prefix=WRITING)
+def parse(text, what):
+    """The object in `text`. One that another version wrote in a later format is refused."""
     try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
-            f.write(text)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(tmp, path)
-    except BaseException:
-        with contextlib.suppress(OSError):
-            os.unlink(tmp)
-        raise
-    sync_folder(folder)
-
-
-def read_json(path):
-    """The object in `path`. A file another version wrote in a later format is refused, not guessed."""
-    try:
-        with open(path, encoding="utf-8") as f:
-            data = json.load(f)
-    except (OSError, ValueError) as e:
-        raise Refused(f"cannot read {path}: {e}") from None
+        data = json.loads(text)
+    except ValueError as e:
+        raise Refused(f"cannot read {what}: {e}") from None
     if not isinstance(data, dict) or not isinstance(data.get("format"), int):
-        raise Refused(f"cannot read {path}: it is not a Flow Review file")
+        raise Refused(f"cannot read {what}: it is malformed")
     if data["format"] > FORMAT:
-        raise Refused(f"{path} is in a later format ({data['format']}); update the plugin")
-    return data
-
-
-def read_list(path):
-    """The list in `path`: one file's rows."""
-    try:
-        with open(path, encoding="utf-8") as f:
-            data = json.load(f)
-    except (OSError, ValueError) as e:
-        raise Refused(f"cannot read {path}: {e}") from None
-    if not isinstance(data, list) or not all(map(is_row, data)):
-        raise Refused(f"cannot read {path}: it is not a list of rows")
+        raise Refused(f"{what} is in a later format ({data['format']}); update the plugin")
     return data
 
 
@@ -148,8 +216,18 @@ def empty_feedback():
         "comments": [],
         "tests": {},
         "reviewed": {},
+        "ranges": [],
+        "replies": [],
         "sends": [],
+        "rounds": [],
+        "pages": [],
     }
+
+
+def compact(feedback):
+    """The feedback as it is stored and printed: these lists are absent while there is nothing in them."""
+    late = ("ranges", "replies", "rounds", "pages")
+    return {k: v for k, v in feedback.items() if v or k not in late}
 
 
 def is_row(row):
@@ -179,49 +257,113 @@ def is_send(s):
     )
 
 
-def read_feedback(folder):
-    path = os.path.join(folder, "feedback.json")
-    if not os.path.lexists(path):
-        return empty_feedback()
-    data = {**empty_feedback(), **read_json(path)}
+def is_range(m):
+    if not isinstance(m, dict) or not all(
+        isinstance(m.get(k), str) for k in ("diff", "file", "at")
+    ):
+        return False
+    rows = m.get("rows")
+    return isinstance(rows, list) and len(rows) == 2 and all(type(n) is int for n in rows)
+
+
+def is_reply(r):
+    return (
+        isinstance(r, dict)
+        and all(isinstance(r.get(k), str) for k in ("of", "status", "text", "at"))
+        and isinstance(r.get("comment", r.get("test")), str)
+    )
+
+
+def is_round(r):
+    return (
+        isinstance(r, dict)
+        and all(isinstance(r.get(k), str) for k in ("id", "at"))
+        and type(r.get("round")) is int
+    )
+
+
+def is_page(p):
+    return isinstance(p, dict) and all(isinstance(p.get(k), str) for k in ("diff", "at"))
+
+
+# The lists of the feedback, with the name of one item of each and what tells a good one.
+LISTS = {
+    "comments": ("comment", is_comment),
+    "ranges": ("range mark", is_range),
+    "replies": ("reply", is_reply),
+    "sends": ("send", is_send),
+    "rounds": ("round", is_round),
+    "pages": ("page", is_page),
+}
+
+
+def parse_feedback(review_id, text):
+    what = f"the feedback of review {review_id}"
+    data = {**empty_feedback(), **parse(text, what)}
     shape = {
         "overall": str,
         "overallUpdated": str,
-        "comments": list,
         "tests": dict,
         "reviewed": dict,
-        "sends": list,
+        **dict.fromkeys(LISTS, list),
     }
     for key, kind in shape.items():
         if not isinstance(data[key], kind):
-            raise Refused(f'cannot read {path}: "{key}" is malformed')
-    for number, comment in enumerate(data["comments"], 1):
-        if not is_comment(comment):
-            raise Refused(f"cannot read {path}: comment number {number} is malformed")
-    for number, send in enumerate(data["sends"], 1):
-        if not is_send(send):
-            raise Refused(f"cannot read {path}: send number {number} is malformed")
+            raise Refused(f'cannot read {what}: "{key}" is malformed')
+    for key, (name, is_good) in LISTS.items():
+        for number, item in enumerate(data[key], 1):
+            if not is_good(item):
+                raise Refused(f"cannot read {what}: {name} number {number} is malformed")
     for key in ("tests", "reviewed"):
         for name, value in data[key].items():
             if not isinstance(value, dict):
-                raise Refused(f'cannot read {path}: "{name}" in "{key}" is malformed')
+                raise Refused(f'cannot read {what}: "{name}" in "{key}" is malformed')
     return data
 
 
-def diff_folder(folder, diff_id):
-    return os.path.join(folder, "diffs", diff_id)
+def field(review_id, table, column):
+    """A column of a review's row in `reviews` or `feedback`."""
+    key = "id" if table == "reviews" else "review"
+    found = (
+        query(f"SELECT {column} FROM {table} WHERE {key} = ?", review_id)
+        if REVIEW_ID.fullmatch(review_id)
+        else []
+    )
+    if not found:
+        raise Refused(
+            f'no review "{review_id}" in {store()} (flow-review list --all --archived shows them)'
+        )
+    return found[0][0]
+
+
+def check(review_id):
+    """Refuses an id the store has no review of."""
+    field(review_id, "reviews", "1")
+
+
+def read_review(review_id):
+    return parse(field(review_id, "reviews", "body"), f"review {review_id}")
+
+
+def read_feedback(review_id):
+    return parse_feedback(review_id, field(review_id, "feedback", "body"))
+
+
+def write_feedback(review_id, feedback):
+    execute("UPDATE feedback SET body = ? WHERE review = ?", dumps(compact(feedback)), review_id)
+    changed(FEEDBACK)
 
 
 def pack_diff(files):
-    """(id, index, rows by file name): the diff as stored. The id is a hash of the content, so the
-    same code gives the same diff."""
+    """(id, file list, rows by name): the diff as stored, each file's rows as JSON. The id is a hash of
+    the content, so the same code gives the same diff."""
     listed, parts = [], {}
     for number, path in enumerate(sorted(files), 1):
         f = files[path]
         rows = f["rows"]
         name = f"files/{number:05d}.json" if rows else None
         if name:
-            parts[name] = rows
+            parts[name] = dumps(rows).encode()
         listed.append(
             {
                 **{k: f[k] for k in ("path", "old", "status", "oldMode", "newMode", "binary")},
@@ -233,194 +375,235 @@ def pack_diff(files):
             }
         )
     digest = hashlib.sha256(dumps(listed).encode())
-    for name in parts:
-        digest.update(dumps(parts[name]).encode())
-    diff_id = digest.hexdigest()[:16]
-    return diff_id, {"format": FORMAT, "id": diff_id, "files": listed}, parts
+    for body in parts.values():
+        digest.update(body)
+    return digest.hexdigest()[:16], listed, parts
 
 
-def write_diff(folder, packed):
-    """Writes the diff into the review's `diffs`, unless it is there. Answers its id."""
-    diff_id, index, parts = packed
-    final = diff_folder(folder, diff_id)
-    if os.path.isdir(final):
-        return diff_id
-    diffs = os.path.dirname(final)
-    os.makedirs(diffs, mode=0o700, exist_ok=True)
-    building = os.path.join(diffs, BUILDING + diff_id)
-    os.mkdir(building, 0o700)
-    os.mkdir(os.path.join(building, "files"), 0o700)
-    for name, rows in parts.items():
-        write_json(os.path.join(building, name), rows, indent=None)
-    write_json(os.path.join(building, "index.json"), index)
-    os.rename(building, final)
-    sync_folder(diffs)
-    return diff_id
+def write_diff(review_id, packed):
+    """Adds the diff to the review, unless it has it."""
+    diff_id, listed, parts = packed
+    if read_files(review_id, diff_id) is not None:
+        return
+    execute(
+        "INSERT INTO diffs (review, id, files) VALUES (?, ?, ?)", review_id, diff_id, dumps(listed)
+    )
+    for name, body in parts.items():
+        execute(
+            "INSERT INTO diff_rows (review, diff, name, size, body) VALUES (?, ?, ?, ?, ?)",
+            review_id,
+            diff_id,
+            name,
+            len(body),
+            # A third of the size, for little time.
+            zlib.compress(body, 1),
+        )
 
 
-def clean(folder):
-    """Removes what an interrupted write left in `folder`."""
-    with contextlib.suppress(FileNotFoundError):
-        for name in os.listdir(folder):
-            path = os.path.join(folder, name)
-            if name.startswith(BUILDING):
-                shutil.rmtree(path, ignore_errors=True)
-            elif name.startswith(WRITING):
-                os.unlink(path)
+def read_files(review_id, diff_id):
+    """The file list of a review's diff, or None when it has no such diff."""
+    found = query("SELECT files FROM diffs WHERE review = ? AND id = ?", review_id, diff_id)
+    return json.loads(found[0][0]) if found else None
+
+
+def read_rows(review_id, diff_id, name):
+    """The rows of one file of a review's diff as JSON, or None when it does not have them."""
+    found = query(
+        "SELECT body FROM diff_rows WHERE review = ? AND diff = ? AND name = ?",
+        review_id,
+        diff_id,
+        name,
+    )
+    return zlib.decompress(found[0][0]) if found else None
 
 
 def create(review, packed):
     """Stores a new review; answers it with its id, times and diff."""
-    with lock():
-        reviews = reviews_folder()
-        os.makedirs(reviews, mode=0o700, exist_ok=True)
-        clean(reviews)
+    with writing():
         stamp = now()
         while True:
-            review_id = f"{stamp[:10].replace('-', '')}-{secrets.token_hex(3)}"
-            if not os.path.lexists(os.path.join(reviews, review_id)):
+            review_id = f"{stamp[:10].replace('-', '')}-{os.urandom(3).hex()}"
+            if not query("SELECT 1 FROM reviews WHERE id = ?", review_id):
                 break
-        building = os.path.join(reviews, BUILDING + review_id)
-        os.mkdir(building, 0o700)
         head = {"format": FORMAT, "id": review_id, "created": stamp, "updated": stamp}
-        review = {**head, "diff": write_diff(building, packed), **review}
-        write_json(os.path.join(building, "feedback.json"), empty_feedback())
-        write_text(os.path.join(building, UNSEEN), "")
-        write_json(os.path.join(building, "review.json"), review)
-        os.rename(building, os.path.join(reviews, review_id))
-        sync_folder(reviews)
+        review = {**head, "diff": packed[0], **review}
+        write_diff(review_id, packed)
+        execute(
+            "INSERT INTO feedback (review, body) VALUES (?, ?)",
+            review_id,
+            dumps(compact(empty_feedback())),
+        )
+        execute(
+            "INSERT INTO reviews (id, root, updated, version, unseen, archived, body)"
+            " VALUES (?, ?, ?, ?, 1, 0, ?)",
+            review_id,
+            review["root"],
+            stamp,
+            token(),
+            dumps(review),
+        )
+        changed(REVIEWS)
     return review
 
 
-def replace(folder, before, after, packed, feedback, moved, always=False):
-    """Replaces the review `before` with `after` and its feedback with `moved`, under the store's
-    lock, writing only what differs (`always`: the review too). `packed` is its new diff, None when it
-    keeps its own; `feedback` is None when it cannot be read, and is then left alone. The feedback
-    goes first: until review.json is replaced the review is still on the old diff, so a refresh does
-    the rest of an interrupted write. Answers (the review, whether anything changed)."""
+def replace(before, after, packed, feedback, moved, always=False):
+    """Replaces the review `before` with `after` and its feedback with `moved`, in a write that is under
+    way, and only what differs (`always`: the review too). `packed` is its new diff, None when it keeps
+    its own; `feedback` is None when it cannot be read, and is then left alone. Answers (the review,
+    whether anything changed)."""
+    review_id = before["id"]
     review_changed = always or after != before or (packed and packed[0] != before["diff"])
     if not review_changed and moved == feedback:
         return before, False
-    clean(folder)
-    clean(os.path.join(folder, "diffs"))
     if packed:
-        after["diff"] = write_diff(folder, packed)
+        write_diff(review_id, packed)
+        after["diff"] = packed[0]
     if after["diff"] != before["diff"]:
         after["previous"] = before["diff"]
     elif "previous" in before:
         after["previous"] = before["previous"]
     if moved != feedback:
-        write_json(os.path.join(folder, "feedback.json"), moved)
+        write_feedback(review_id, moved)
     if review_changed:
         after["updated"] = now()
-        write_json(os.path.join(folder, "review.json"), after)
-    drop_diffs(folder, after)
+        execute(
+            "UPDATE reviews SET updated = ?, version = ?, body = ? WHERE id = ?",
+            after["updated"],
+            token(),
+            dumps(after),
+            review_id,
+        )
+        changed(REVIEWS)
+    if moved is not None:
+        drop_diffs(after, moved)
     return after, True
 
 
-def drop_diffs(folder, review):
-    """Removes the diffs that neither the review nor its feedback names. When the feedback cannot be
-    read, all of them stay."""
-    try:
-        feedback = read_feedback(folder)
-    except Refused:
-        return
+def drop_diffs(review, feedback):
+    """Removes the diffs that neither the review nor its feedback names."""
     marks = [m for steps in feedback["reviewed"].values() for m in steps.values()]
-    entries = [*feedback["comments"], *feedback["tests"].values(), *marks]
+    entries = [
+        *feedback["comments"],
+        *feedback["ranges"],
+        *feedback["pages"],
+        *feedback["tests"].values(),
+        *marks,
+    ]
     named = {e.get("diff") for e in entries if isinstance(e, dict)}
     refs = [r for f in review["flows"] for s in f["steps"] for r in s["refs"]]
     named |= {review["diff"], review.get("previous"), *(r.get("diff") for r in refs)}
-    diffs = os.path.join(folder, "diffs")
-    for name in os.listdir(diffs):
-        if DIFF_ID.fullmatch(name) and name not in named:
-            shutil.rmtree(os.path.join(diffs, name), ignore_errors=True)
+    for (diff_id,) in query("SELECT id FROM diffs WHERE review = ?", review["id"]):
+        if diff_id not in named:
+            execute("DELETE FROM diff_rows WHERE review = ? AND diff = ?", review["id"], diff_id)
+            execute("DELETE FROM diffs WHERE review = ? AND id = ?", review["id"], diff_id)
 
 
-def is_new(review_id):
-    return os.path.lexists(os.path.join(reviews_folder(), review_id, UNSEEN))
+def flag(review_id, assignment, condition):
+    """Sets the marks of a review when `condition` holds. Answers whether it did."""
+    done = execute(f"UPDATE reviews SET {assignment} WHERE id = ? AND {condition}", review_id)
+    if done:
+        changed(REVIEWS)
+    return bool(done)
 
 
 def mark_seen(review_id):
-    review_folder(review_id)
-    with lock():
-        with contextlib.suppress(FileNotFoundError):
-            os.unlink(os.path.join(review_folder(review_id), UNSEEN))
+    check(review_id)
+    with writing():
+        check(review_id)
+        flag(review_id, "unseen = 0", "unseen = 1")
 
 
 def is_archived(review_id):
-    return os.path.lexists(os.path.join(reviews_folder(), review_id, ARCHIVED))
+    return bool(field(review_id, "reviews", "archived"))
 
 
 def set_archived(review_id, archived):
     """Puts a review in the archive, or takes it out. Answers whether that changed anything."""
-    review_folder(review_id)
-    with lock():
-        folder = review_folder(review_id)
-        if is_archived(review_id) == archived:
-            return False
-        if archived:
-            write_text(os.path.join(folder, ARCHIVED), "")
-        else:
-            os.unlink(os.path.join(folder, ARCHIVED))
-            sync_folder(folder)
-    return True
+    check(review_id)
+    with writing():
+        check(review_id)
+        return flag(review_id, f"archived = {int(archived)}", f"archived = {int(not archived)}")
 
 
-def bring_back(folder):
-    """An agent updated the review in `folder`: an archived one leaves the archive, as new. Runs under
-    the store's lock."""
-    if os.path.lexists(os.path.join(folder, ARCHIVED)):
-        write_text(os.path.join(folder, UNSEEN), "")
-        os.unlink(os.path.join(folder, ARCHIVED))
-        sync_folder(folder)
+def bring_back(review_id):
+    """An agent updated the review: an archived one leaves the archive, as new. Part of a write."""
+    flag(review_id, "archived = 0, unseen = 1", "archived = 1")
 
 
 def delete(review_id):
-    """Removes a review for good. One rename takes it out of sight, under a name that `clean` removes
-    should this be cut short. A symlink in place of `reviews` or of the review is refused, and one
-    inside the review is removed, never followed."""
-    reviews = reviews_folder()
-    folder = os.path.join(reviews, review_id)
-    review_folder(review_id)
-    with lock():
-        review_folder(review_id)
-        for path in (reviews, folder):
-            if os.path.islink(path):
-                raise Refused(f"{path} is a symlink; nothing was deleted")
-        clean(reviews)
-        leftover = os.path.join(reviews, f"{BUILDING}{review_id}-{secrets.token_hex(3)}")
-        os.rename(folder, leftover)
-        sync_folder(reviews)
-        shutil.rmtree(leftover, ignore_errors=True)
-
-
-def read_review(review_id):
-    return read_json(os.path.join(review_folder(review_id), "review.json"))
+    """Removes a review for good, with all its parts. SQLite uses their space for what is written later."""
+    check(review_id)
+    with writing():
+        check(review_id)
+        for table in PARTS:
+            execute(f"DELETE FROM {table} WHERE review = ?", review_id)
+        execute("DELETE FROM reviews WHERE id = ?", review_id)
+        changed(REVIEWS)
 
 
 def read_whole(review_id):
-    """(folder, review, the diff's file list, feedback), all of the same moment."""
-    if not os.path.isdir(reviews_folder()):
-        review_folder(review_id)
-    with lock(shared=True):
-        folder = review_folder(review_id)
+    """(review, the diff's file list, feedback), all of the same moment."""
+    with reading():
         review = read_review(review_id)
-        index = read_json(os.path.join(diff_folder(folder, review["diff"]), "index.json"))
-        return folder, review, index["files"], read_feedback(folder)
+        return review, read_files(review_id, review["diff"]), read_feedback(review_id)
 
 
-def read_all():
-    """Every review with its feedback, last updated first, and the problem of each unreadable one."""
-    if not os.path.isdir(reviews_folder()):
-        return [], []
+def read_open(review_id, limit):
+    """What a page shows of a review as it opens it, of one moment: (version, review, file list, names,
+    rows). The rows, as JSON, are those of the files in `names`: first the files of the flows in their
+    order, then the others, each while `limit` bytes hold it."""
+    with reading():
+        version = field(review_id, "reviews", "version")
+        review = read_review(review_id)
+        diff_id = review["diff"]
+        files = read_files(review_id, diff_id)
+        sizes = dict(
+            query(
+                "SELECT name, size FROM diff_rows WHERE review = ? AND diff = ?",
+                review_id,
+                diff_id,
+            )
+        )
+        named = {f["path"]: f["rows"] for f in files}
+        refs = [r["file"] for f in review["flows"] for s in f["steps"] for r in s["refs"]]
+        names, rows = [], []
+        for name in dict.fromkeys([*map(named.get, refs), *named.values()]):
+            if name in sizes and sizes[name] <= limit:
+                limit -= sizes[name]
+                names.append(name)
+                rows.append(read_rows(review_id, diff_id, name))
+        return version, review, files, names, rows
+
+
+def read_all(roots=None):
+    """The reviews of the repositories `roots`, or of all, last updated first, each as (review,
+    feedback, whether it is new, whether it is archived); and the problem of each unreadable one."""
+    where = ""
+    if roots is not None:
+        where = f" WHERE root IN ({', '.join('?' * len(roots))})"
     found, problems = [], []
-    with lock(shared=True):
-        for name in sorted(os.listdir(reviews_folder())):
-            if not REVIEW_ID.fullmatch(name):
-                continue
-            try:
-                found.append((read_review(name), read_feedback(review_folder(name))))
-            except Refused as e:
-                problems.append(str(e))
-    found.sort(key=lambda pair: (pair[0]["updated"], pair[0]["id"]), reverse=True)
+    for review_id, body, answers, unseen, archived in query(
+        "SELECT id, reviews.body, feedback.body, unseen, archived FROM reviews"
+        f" JOIN feedback ON review = id{where} ORDER BY updated DESC, id DESC",
+        *(roots or ()),
+    ):
+        try:
+            review = parse(body, f"review {review_id}")
+            found.append((review, parse_feedback(review_id, answers), bool(unseen), bool(archived)))
+        except Refused as e:
+            problems.append(str(e))
     return found, problems
+
+
+def state():
+    """What the plugin's worker follows: where the database is, a value that changes with the reviews and
+    requests and one that changes with the feedback, and the reviews there are."""
+    with reading():
+        values = dict(query("SELECT kind, value FROM changes"))
+        reviews = query("SELECT id, version, archived FROM reviews ORDER BY id")
+    return {
+        "database": database(),
+        "stamp": values.get(REVIEWS, ""),
+        "notes": values.get(FEEDBACK, ""),
+        "reviews": [{"id": i, "version": v, "archived": bool(a)} for i, v, a in reviews],
+    }

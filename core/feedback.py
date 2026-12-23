@@ -23,7 +23,13 @@ LANGUAGES = {
 def gather(review, feedback):
     """The comments in file order, and the failed tests with what the review says about each. `current`
     tells whether the entry was made on the review's present diff. A failed test the review no longer
-    has keeps its result, with the title stored beside it."""
+    has keeps its result, with the title stored beside it. Each has the agent's `replies` to it, oldest
+    first."""
+
+    def replies_to(kind, key):
+        found = [r for r in feedback["replies"] if r.get(kind) == key]
+        return [{k: v for k, v in r.items() if k != kind} for r in found]
+
     comments = sorted(feedback["comments"], key=lambda c: (c["file"], c["lines"]))
     tests = {t["id"]: t for t in review["tests"]}
     order = [*tests, *(i for i in feedback["tests"] if i not in tests)]
@@ -44,11 +50,20 @@ def gather(review, feedback):
                 "note": result.get("note", ""),
                 "inReview": test_id in tests,
                 "current": result.get("diff") == review["diff"],
+                "updated": result.get("updated", ""),
+                "replies": replies_to("test", test_id),
             }
         )
     return {
         "overall": feedback["overall"],
-        "comments": [{**c, "current": c.get("diff") == review["diff"]} for c in comments],
+        "comments": [
+            {
+                **c,
+                "current": c.get("diff") == review["diff"],
+                "replies": replies_to("comment", c.get("id")),
+            }
+            for c in comments
+        ],
         "failedTests": failed,
     }
 

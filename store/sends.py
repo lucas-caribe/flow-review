@@ -2,7 +2,6 @@
 the reviewer saw, whatever became of the comments since. docs/store.md, "Sends", has the rules."""
 
 import hashlib
-import os
 import re
 
 from core import feedback
@@ -20,10 +19,6 @@ SCOPES = ("new", "all")
 TARGET = ("kind", "chat", "terminal", "handle", "workspace", "agent", "label", "started")
 
 
-def text_file(folder, send_id):
-    return os.path.join(folder, "sends", f"{send_id}.md")
-
-
 def version(entry):
     return entry.get("updated", "")
 
@@ -39,7 +34,7 @@ def went(feedback_, kind, key, present):
 
 
 def chosen(review, answers, scope):
-    """(what goes, the version of each part of it): all comments, failed tests and the overall note, or
+    """(what goes, the version and number of each part of it): all comments, failed tests and the overall note, or
     only what no send that went holds as it is now."""
     found = feedback.gather(review, answers)
     every = scope == "all"
@@ -61,6 +56,8 @@ def chosen(review, answers, scope):
         "comments": {c["id"]: version(c) for c in comments if c.get("id")},
         "tests": {t["id"]: version(answers["tests"][t["id"]]) for t in tests},
     }
+    versions["numbers"] = {str(n): c["id"] for n, c in enumerate(comments, 1) if c.get("id")}
+    versions["numbers"].update({f"F{n}": t["id"] for n, t in enumerate(tests, 1)})
     if note:
         versions["overall"] = noted
     return {"overall": note, "comments": comments, "failedTests": tests}, versions
@@ -84,7 +81,7 @@ def view(review, answers, scope):
 
 def preview(review_id):
     """{new, all}: what a send of each scope would hold now."""
-    _, review, _, answers = storage.read_whole(review_id)
+    review, _, answers = storage.read_whole(review_id)
     return {scope: view(review, answers, scope)[0] for scope in SCOPES}
 
 
@@ -107,19 +104,14 @@ def target_of(asked):
     return to
 
 
-def write(folder, answers):
-    storage.write_json(os.path.join(folder, "feedback.json"), answers)
-
-
-def drop_texts(folder, answers):
-    """Removes the stored texts that no send names."""
-    texts = os.path.join(folder, "sends")
-    storage.clean(texts)
-    named = {f"{s.get('id')}.md" for s in answers["sends"]}
-    if os.path.isdir(texts):
-        for name in os.listdir(texts):
-            if name not in named:
-                os.unlink(os.path.join(texts, name))
+def record(review_id, answers, text, send_id, outcome, to, versions):
+    """Stores the text of a send and adds it to `answers`, as part of a write."""
+    storage.execute(
+        "INSERT INTO sends (review, id, text) VALUES (?, ?, ?)", review_id, send_id, text
+    )
+    answers["sends"].append(
+        {"id": send_id, "at": storage.now(), "outcome": outcome, "to": to, **versions}
+    )
 
 
 def start(review_id, asked):
@@ -128,23 +120,17 @@ def start(review_id, asked):
     send_id, to, scope = send_id_of(asked), target_of(asked), asked.get("scope")
     if scope not in SCOPES:
         raise Refused('"scope" must be "new" or "all"')
-    storage.review_folder(review_id)
-    with storage.lock():
-        folder = storage.review_folder(review_id)
+    storage.check(review_id)
+    with storage.writing():
         review = storage.read_review(review_id)
-        answers = storage.read_feedback(folder)
+        answers = storage.read_feedback(review_id)
         if any(s.get("id") == send_id for s in answers["sends"]):
             raise Refused(f"{send_id} was sent already")
         now, versions = view(review, answers, scope)
         if not now["key"] or now["key"] != asked.get("key"):
             return False
-        drop_texts(folder, answers)
-        os.makedirs(os.path.join(folder, "sends"), mode=0o700, exist_ok=True)
-        storage.write_text(text_file(folder, send_id), now["text"])
-        answers["sends"].append(
-            {"id": send_id, "at": storage.now(), "outcome": "sending", "to": to, **versions}
-        )
-        write(folder, answers)
+        record(review_id, answers, now["text"], send_id, "sending", to, versions)
+        storage.write_feedback(review_id, answers)
     return True
 
 
@@ -154,19 +140,18 @@ def finish(review_id, asked):
     if outcome not in (*OUTCOMES, FAILED):
         raise Refused(f'"outcome" must be one of: {", ".join((*OUTCOMES, FAILED))}')
     to = target_of(asked) if "to" in asked else None
-    storage.review_folder(review_id)
-    with storage.lock():
-        folder = storage.review_folder(review_id)
-        answers = storage.read_feedback(folder)
+    storage.check(review_id)
+    with storage.writing():
+        answers = storage.read_feedback(review_id)
         send = next((s for s in answers["sends"] if s.get("id") == send_id), None)
         if send is None:
             raise Refused(f"review {review_id} has no send {send_id}")
         if outcome == FAILED:
             answers["sends"].remove(send)
+            storage.execute("DELETE FROM sends WHERE review = ? AND id = ?", review_id, send_id)
         else:
             send.update({"outcome": outcome, **({"to": to} if to else {})})
-        write(folder, answers)
-        drop_texts(folder, answers)
+        storage.write_feedback(review_id, answers)
     return True
 
 
@@ -189,12 +174,8 @@ def apply(review_id, asked):
 def text(review_id, send_id):
     """The text of a send, as its preview showed it."""
     send_id = send_id_of({"send": send_id})
-    storage.review_folder(review_id)
-    with storage.lock(shared=True):
-        try:
-            with open(
-                text_file(storage.review_folder(review_id), send_id), encoding="utf-8", newline=""
-            ) as f:
-                return f.read()
-        except FileNotFoundError:
-            raise Refused(f"review {review_id} has no send {send_id}") from None
+    storage.check(review_id)
+    found = storage.query("SELECT text FROM sends WHERE review = ? AND id = ?", review_id, send_id)
+    if not found:
+        raise Refused(f"review {review_id} has no send {send_id}")
+    return found[0][0]

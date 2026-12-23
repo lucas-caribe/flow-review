@@ -1,0 +1,105 @@
+=== intro
+A flow review explains a change by the runtime flows it touches. You write it as JSON and save it with
+the command below, which keeps it outside the repository and writes it as one HTML page: flow charts beside
+the code, the requirements, a class diagram, and manual tests to run. The user opens the page in a browser,
+comments on the code there, and presses Submit, which copies everything as a prompt to paste back to you.
+
+Pick the part you need. `{cmd} list --repo <repository>` shows the reviews of a repository with their ids, and
+`changes` and `save` take the same `--repo`, without which they take the current folder's.
+
+- A change to review: "Write a review".
+- A prompt with a `flow-review-state` block, or comments and failed tests to act on: "Work through the
+  comments".
+- A page that no longer fits the code, or that the user wants corrected, extended or written again: "Update a
+  review".
+- A review the user is done with, or wants back: "Archive a review".
+=== tests
+   - **tests:** 3 to 8 functional checks for a person to run by hand, the ones you did not run yourself: a
+     scenario in the app (open this, enter that, see this), or a command and what to look at (a log line, a
+     query result, a page). Leave out unit tests, lint, builds and reading a file: you run those yourself, and
+     their results go in your answer. Give each the data to have first, short steps, and what to see, with
+     real values (`24-CI-00077`). A test's `flow` says when a passed result resets: when the code of that flow
+     changes, or any code without a `flow`. When nothing can be checked by hand, leave `tests` empty.
+   - **commands in tests:** write each command, query or text to paste in full, in a fenced block inside
+     `setup`, a step or `expect`, one block for each thing to paste:
+     `"Run it:\n```bash\nphp cron/sync.php --id 42\n```"`. The page shows it with a Copy button. Run the
+     read-only ones once yourself, to be sure they work as written.
+   - **source:** the page shows it after the word "from": "story SHOP-42", "your request of today".
+=== markdown
+- Put code, values and commands in single backticks. `**bold**` works too. Fenced code blocks work in a test's
+  `setup`, `steps` and `expect` only, and other Markdown, such as lists, shows as plain text.
+=== reply
+6. **Write the page:** `{cmd} export <id>` prints its path. `--out <file>` picks another one; keep it out of the
+   repository.
+7. **Show it.** In an Orca chat, put `::orca-visual{file="<file name>"}` on its own line. Elsewhere, with `--out`,
+   or when the command says the page is too large for that, give the path to open in a browser.
+8. **Reply in a few lines:** the page, its coverage, the requirements that are partial or missing, and the 2 to 4
+   `check` questions that matter most. Do not repeat the review.
+=== update
+## Update a review
+
+The new version replaces the whole review and its copy of the code. The reviewer's comments, test results
+and marks stay, and follow their code. When the user pasted a prompt or their progress, read it with `paste`
+first: "Work through the comments" says how.
+
+1. `{cmd} refresh <id>` loads the code as it is now and moves the review's
+   ranges with it.
+2. `{cmd} show <id> --source` prints the review as `save` takes it. Put it in
+   a file in a temporary folder.
+3. Edit it. Keep the ids of the flows, steps, tests and requirements that are still there: the reviewer's
+   marks and results are tied to them.
+   - A ref with a `diff` is outdated: its code changed or is gone, and its lines are those of earlier code.
+     Give it the lines of the present code and take the `diff` out, or remove the ref.
+   - Correct the texts and requirement statuses that no longer hold.
+   - `{cmd} changes --repo <folder> --base <commit>` lists the present lines, with
+     the base commit and the `workspace` folder that `show <id>` prints. For a review of a range of commits,
+     add the `--head` it was saved with.
+4. `{cmd} save <file> --update <id>`. It compares with the review's own base,
+   also when the work was committed since. Then look at the lines it lists as in no flow, as for a new review.
+5. `{cmd} export <id>` writes the page again, as a new file. Show it as for a new review. The user goes on where
+   they were, in any browser: a step or range whose code is the same is still reviewed, one that changed is
+   marked, a passed test resets when the code of its flow changed, and their comments show with your replies.
+=== comments
+## Work through the comments
+
+1. Save the whole pasted prompt to a file in a temporary folder, as it is, with its `flow-review-state` block.
+   Then run `{cmd} paste <file>`. It stores what the user did, and prints the
+   review's id, a send id and the numbers you reply to. Do it before you change any code. When it cannot read
+   the block, tell the user, and work from the text.
+   A paste of their progress alone (Copy state) has no comments to answer: the user wants the page again, so
+   go to "Update a review".
+2. Go through the comments one by one. Make the change a comment asks for, answer its question, or say why the
+   code should stay as it is. For a failed check, find the cause and fix it, or say why the result is right.
+   Change only what they ask for.
+3. Check your changes the way that repository does: its tests, linters and types.
+4. Store one reply to each, as "Store your replies" says, with the send id that `paste` printed. The next page
+   shows it under the comment.
+5. When you changed code, or the user asks for the page again, do "Update a review". It writes the page.
+6. Answer the user by the same numbers (1, 2, F1): what you changed, or your answer.
+=== archive
+## Archive a review
+
+Only when the user asks. `{cmd} archive <id>` takes a review out of the list and
+keeps all of it, and `{cmd} restore <id>` brings it back. So does `save --update`,
+but not `refresh`. `{cmd} list --archived` lists the archived ones too. Leave the
+store's files alone. A page that was written is a file of its own, and stays as it is.
+
+## What the page can do
+
+For when the user asks. Nothing here changes how you write a review.
+
+- **Tabs:** Overview, Flows, Tests and Review. Drag the edges of the side panels to resize them; double-click
+  resets.
+- **Flows:** a step highlights its lines and opens its files. Each of its ranges has its own check mark, and the
+  step is reviewed when all are. Lines that no flow takes are under "Not in any flow".
+- **Classes**, in the explorer: a class diagram of the step, the flow or the whole change (PHP, Python, JavaScript
+  and TypeScript), read from the code. Gray boxes are code the change did not touch.
+- **Comments:** drag the `+` beside the line numbers, or select code and press Comment. Submit, in the Review tab,
+  copies the comments and failed checks as a prompt. Copy state copies the progress without sending comments,
+  for a page the user wants written again.
+- **Keys:** left and right for the step, `r` marks it reviewed, `v` checks the range in view, `c` shows the classes,
+  `1` to `9` pick a flow, `[` and `]` jump between blocks, `f` dims the other code.
+- What the user does is kept in the browser until they paste it.
+=== more
+
+  emoji   A flow also takes "emoji": one emoji that stands for it on the page.

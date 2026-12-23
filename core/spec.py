@@ -12,6 +12,8 @@ KINDS = ("entry", "step", "decision", "data", "config", "output", "test")
 CHANGES = ("new", "changed", "same")
 STATUSES = ("covered", "partial", "missing", "later")
 SIDES = ("new", "old")
+# Characters of one emoji: some are a sequence of several.
+EMOJI_MAX = 16
 # What an agent writes; the other fields of a stored review are the command's own.
 FIELDS = ("title", "summary", "overview", "flows", "tests")
 
@@ -169,10 +171,11 @@ def check_overview(c, raw, flow_ids, needs):
 
 
 def check_flow(c, raw, where, seen):
-    # `emoji` is accepted and left out of the stored review.
     value = c.object(raw, where, ("id", "name", "why", "steps", "edges", "emoji"))
     out = {"id": c.id(value, where, seen)}
-    c.texts(out, value, where, needed=("name",), optional=("why",))
+    c.texts(out, value, where, needed=("name",), optional=("why", "emoji"))
+    if len(out.get("emoji", "")) > EMOJI_MAX:
+        c.add(where, '"emoji" must be one emoji')
     ids = []
     out["steps"] = [
         check_step(c, s, f"{where}, {name_of('step', s, i)}", ids)
