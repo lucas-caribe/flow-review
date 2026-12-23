@@ -86,9 +86,27 @@ def commit_of(root, ref):
     return None if done.returncode else line_of(done.stdout)
 
 
-def resolve(root, base):
+def resolve_range(root, base, end):
+    """What `resolve` answers for the commits from where `end` left `base` up to `end`: `end` stands for
+    the branch and its commit for HEAD."""
+    if base == "HEAD":
+        raise Refused("--head needs --base: the branch or commit the range starts from")
+    found = {}
+    for option, ref in (("--base", base), ("--head", end)):
+        found[option] = None if ref.startswith("-") or not ref else commit_of(root, ref)
+        if found[option] is None:
+            raise Refused(f"{option} {ref}: no such branch, tag or commit in {root}")
+    done = run_git(root, "merge-base", found["--base"], found["--head"])
+    if done.returncode:
+        raise Refused(f"--base {base}: it shares no commit with {end}")
+    return end, found["--head"], line_of(done.stdout)
+
+
+def resolve(root, base, end=None):
     """(branch, HEAD commit, commit to diff against). The branch is None on a detached HEAD; both
-    commits are None in a repository with no commits yet."""
+    commits are None in a repository with no commits yet. `end`: see `resolve_range`."""
+    if end is not None:
+        return resolve_range(root, base, end)
     done = run_git(root, "symbolic-ref", "--quiet", "--short", "HEAD")
     branch = None if done.returncode else line_of(done.stdout)
     head = commit_of(root, "HEAD")
@@ -214,15 +232,19 @@ def add_untracked(root, tmp):
     return git_env(env), [shown(n) for n in names if n.endswith(b"/")]
 
 
-def collect(root, commit):
-    """({path: file}, nested repositories left out) for the working tree against `commit`, or
-    against nothing when it is None. A file holds path, old, status, oldMode, newMode, binary,
+def collect(root, commit, end=None):
+    """({path: file}, nested repositories left out) for the working tree, or the commit `end`, against
+    `commit`, or against nothing when it is None. A file holds path, old, status, oldMode, newMode, binary,
     noFinalNewline, rows, and source: where its unchanged text is at the base, as git's own bytes."""
     against = commit or line_of(git(root, "hash-object", "-t", "tree", "--stdin"))
     config = [a for c in DIFF_CONFIG for a in ("-c", c)]
-    with tempfile.TemporaryDirectory(prefix="flow-review-") as tmp:
-        env, nested = add_untracked(root, tmp)
-        out = git(root, *config, "diff", *DIFF_FLAGS, against, "--", env=env)
+    if end is not None:
+        nested = []
+        out = git(root, *config, "diff", *DIFF_FLAGS, against, end, "--")
+    else:
+        with tempfile.TemporaryDirectory(prefix="flow-review-") as tmp:
+            env, nested = add_untracked(root, tmp)
+            out = git(root, *config, "diff", *DIFF_FLAGS, against, "--", env=env)
     entries, patch = split_raw(out)
     sections = parse_patch(patch)
     files = {}

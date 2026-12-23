@@ -21,3 +21,7 @@ combine-as-imports = true
 known-first-party = ["cli", "core", "guide", "store"]
 section-order = ["future", "standard-library", "third-party", "first-party", "local-folder"]
 default-section = "third-party"
+
+# Kept close to the parser it comes from.
+[lint.per-file-ignores]
+"core/classes.py" = ["C901", "E731", "E741"]

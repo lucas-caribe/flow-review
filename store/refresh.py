@@ -14,9 +14,10 @@ from .diffs import Stored, opener
 TRIES = 5
 
 
-def base_of(review, ref=None):
+def base_of(review, ref=None, end=None):
     """(branch, HEAD, commit to compare with) for a review. Uncommitted changes keep comparing with
-    the commit they started from; a branch's merge base is worked out again. `ref` is another base."""
+    the commit they started from; a branch's merge base is worked out again, and so is the end of a
+    range of commits. `ref` is another base, `end` another end."""
     root, base = review["root"], review["base"]
     try:
         here = gitdiff.root_of(root) == root
@@ -24,8 +25,8 @@ def base_of(review, ref=None):
         here = False
     if not here:
         raise Refused(f"{root}, which review {review['id']} is of, is not a repository any more")
-    if ref is not None or base["ref"] != "HEAD":
-        return gitdiff.resolve(root, ref if ref is not None else base["ref"])
+    if ref is not None or end is not None or base["ref"] != "HEAD":
+        return gitdiff.resolve(root, ref or base["ref"], end or review.get("headRef"))
     branch, head, _ = gitdiff.resolve(root, "HEAD")
     commit = base["commit"]
     if commit is not None and gitdiff.commit_of(root, commit) is None:
@@ -65,7 +66,7 @@ def read_code(folder, review):
     """(what git says of the workspace, the diff to place things in): the stored one when the code
     is the same."""
     branch, head, commit = base_of(review)
-    files, _ = gitdiff.collect(review["root"], commit)
+    files, _ = gitdiff.collect(review["root"], commit, head if "headRef" in review else None)
     about = {"branch": branch, "base": {**review["base"], "commit": commit}, "head": head}
     stored = Stored(folder, review["diff"])
     if same_code(stored, review["root"], commit, files):

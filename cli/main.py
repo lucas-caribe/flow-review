@@ -85,19 +85,20 @@ def describe_file(f):
     return ", ".join(parts)
 
 
-def read_change(root, base, at=None):
+def read_change(root, base, at=None, end=None):
     """(what the review records about the workspace, its files, notes to print). `at` is (branch,
-    HEAD, commit to compare with) when it is known."""
-    branch, head, commit = at or gitdiff.resolve(root, base)
-    files, nested = gitdiff.collect(root, commit)
+    HEAD, commit to compare with) when it is known, and `end` the last commit of a range, as asked."""
+    branch, head, commit = at or gitdiff.resolve(root, base, end)
+    files, nested = gitdiff.collect(root, commit, head if end else None)
     if not files:
         hint = " (a committed change needs --base <branch>)" if base == "HEAD" else ""
-        raise Refused(f"no changes in {root} against {base}{hint}")
+        raise Refused(f"no changes in {root}{f' up to {end}' if end else ''} against {base}{hint}")
     about = {
         "root": root,
         "branch": branch,
         "base": {"ref": base, "commit": commit},
         "head": head,
+        **({"headRef": end} if end else {}),
     }
     notes = [f"left out, a repository of its own: {shown(n)}" for n in nested]
     return about, files, notes
@@ -112,6 +113,8 @@ def print_change(about):
         print(f"base      {at} (uncommitted changes)")
     else:
         print(f"base      {base['commit'][:12]} (where the branch left {base['ref']})")
+    if about.get("headRef"):
+        print(f"head      {about['head'][:12]} (its commits only, not the working tree)")
 
 
 def cmd_guide(args):
@@ -123,7 +126,7 @@ def cmd_guide(args):
 
 
 def cmd_changes(args):
-    about, files, notes = read_change(gitdiff.root_of(args.repo), args.base)
+    about, files, notes = read_change(gitdiff.root_of(args.repo), args.base, end=args.head)
     print_change(about)
     print()
     added = removed = 0
@@ -155,22 +158,27 @@ def read_input(name):
 
 
 def workspace_of(args):
-    """(root, base, what `read_change` takes as `at`) to diff: an update keeps the review's own unless
+    """(root, base, what `read_change` takes as `at` and as `end`) to diff: an update keeps the review's own unless
     told otherwise."""
     if args.update is None:
-        return gitdiff.root_of(args.repo or "."), args.base or "HEAD", None
+        return gitdiff.root_of(args.repo or "."), args.base or "HEAD", None, args.head
     before = storage.read_review(args.update)
     if args.repo is not None and gitdiff.root_of(args.repo) != before["root"]:
         raise Refused(f"review {args.update} is of {before['root']}, not of {args.repo}")
-    at = refresh.base_of(before, args.base)
-    return before["root"], args.base or before["base"]["ref"], at
+    at = refresh.base_of(before, args.base, args.head)
+    return (
+        before["root"],
+        args.base or before["base"]["ref"],
+        at,
+        args.head or before.get("headRef"),
+    )
 
 
 def cmd_save(args):
     raw = read_input(args.file)
-    root, base, at = workspace_of(args)
+    root, base, at, end = workspace_of(args)
     written, problems = spec.check(raw)
-    about, files, notes = read_change(root, base, at)
+    about, files, notes = read_change(root, base, at, end)
     changed = sorted(files)
     covered, bad = coverage.measure(root, about["base"]["commit"], files, written["flows"])
     problems += bad
@@ -482,6 +490,10 @@ def parser():
         "what to compare with: HEAD for the uncommitted changes, or a branch or commit for"
         " everything since HEAD left it, uncommitted changes included"
     )
+    end = (
+        "review the commits from --base up to this branch or commit, read from git alone: the working"
+        " tree and what is checked out do not matter"
+    )
     p = command(
         "guide",
         cmd_guide,
@@ -500,6 +512,7 @@ def parser():
     )
     p.add_argument("--repo", default=".", help="a folder in the repository (default: this one)")
     p.add_argument("--base", default="HEAD", help=f"{base} (default: HEAD)")
+    p.add_argument("--head", metavar="REF", help=end)
 
     p = command(
         "save",
@@ -524,6 +537,7 @@ def parser():
         "--base",
         help=f"{base} (default: HEAD, or the updated review's, with the commit it started from)",
     )
+    p.add_argument("--head", metavar="REF", help=f"{end} (default: the updated review's)")
 
     root_help = "list these repositories' only, without a search (repeatable)"
     p = command(

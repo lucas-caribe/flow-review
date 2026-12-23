@@ -9,6 +9,8 @@ the review: say it in the step's `note` or ask about it in its `check`.
 
 1. **Pick what to compare.** The default is the uncommitted changes, new files included. For a whole
    branch, or work that is already committed, give `changes` and `save` the same `--base <branch>`.
+   For commits that are not checked out, such as a pull request, or while the working tree has other
+   edits, add `--head <branch or commit>` to both: only the commits are read.
    When an earlier review is of this same change, update it instead, unless the user wants a new one.
 2. **Read the change.** `{cmd} changes` lists the changed lines of each file, as
    the ranges to reference. Read the diff against the base commit it prints, the new files, and enough of

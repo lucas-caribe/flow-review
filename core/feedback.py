@@ -84,6 +84,8 @@ def update_note(review, cmd):
     """The commands for the review's repository, which need not be the folder the reader is in."""
     commit = review["base"].get("commit")
     base = f" --base {commit}" if commit else ""
+    if review.get("headRef"):
+        base += f" --head {shlex.quote(review['headRef'])}"
     repo = shlex.quote(review["root"])
     return (
         f"\nThe repository of this review is {repo}, which need not be your current folder. When you "
@@ -97,6 +99,8 @@ def prompt(review, found, cmd):
     the agent types it."""
     base = review["base"]["ref"]
     scope = "the uncommitted changes" if base == "HEAD" else f"the changes against `{base}`"
+    if review.get("headRef"):
+        scope = f"the commits of `{review['headRef']}` against `{base}`"
     branch = f" (branch `{review['branch']}`)" if review["branch"] else ""
     out = [
         f"Please work through my code review of {scope} in `{review['root']}`{branch}. "

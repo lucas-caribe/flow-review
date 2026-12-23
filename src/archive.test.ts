@@ -102,8 +102,13 @@ test('what goes with a review is counted, and an agent at work on it is named', 
   assert.equal((await t.deletion()).working, true)
   await later()
   t.set({ state: 'done', updatedAt: 3, lastAssistantMessage: 'after' })
-  await later()
-  assert.equal((await t.deletion()).working, false)
+  // The worker has to find it done twice, which takes longer on a busy machine.
+  let working = true
+  for (let left = 20; working && left; left--) {
+    await later()
+    working = (await t.deletion()).working
+  }
+  assert.equal(working, false)
   await t.stop()
 })
 

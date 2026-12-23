@@ -17,7 +17,7 @@ alone.
 | Path | What it holds |
 |---|---|
 | `orca-plugin.json` | The manifest: the sidebar panel, the custom editor for files named `Flow Review`, the capabilities. |
-| `core/` | What a review is, whatever keeps or shows it: `gitdiff.py` reads the change, `repos.py` finds the repositories of a workspace, `spec.py` checks the review, `coverage.py` its references, `placing.py` finds comments, refs and marks in a later diff, `matching.py` finds lines in another version of a text, `feedback.py` turns the reviewer's part into a prompt. It imports nothing of the other folders and names no frontend. |
+| `core/` | What a review is, whatever keeps or shows it: `gitdiff.py` reads the change, `repos.py` finds the repositories of a workspace, `spec.py` checks the review, `coverage.py` its references, `placing.py` finds comments, refs and marks in a later diff, `matching.py` finds lines in another version of a text, `classes.py` works out the classes and functions of a change and how they connect (no page shows it yet), `feedback.py` turns the reviewer's part into a prompt. It imports nothing of the other folders and names no frontend. |
 | `store/` | What is kept, and each change to it: `storage.py` the store, `diffs.py` its diffs as `placing.py` reads them, `refresh.py` brings a review to the present code, `answers.py` changes the reviewer's part, `sends.py` keeps what went to an agent, `requests.py` the requests for new reviews, `launcher.py` names the command as an agent types it. It imports `core`. |
 | `guide/` | The guide agents follow: `writing.txt`, how to write a review, the same for every frontend; `orca.txt`, the parts that depend on Orca (intro, handing over, updating, comments, archive); `request.txt`, what a request asks. |
 | `cli/` | The `flow-review` command over those: the entry point `flow-review`, `main.py` the commands, `session.py` the Orca session it runs in. All four are Python 3.9 or later, standard library only; `src/layers.test.ts` checks who imports whom. |
@@ -79,7 +79,7 @@ into `scripts/preview/tab.ts`, any other state or control into `pages.ts`.
 ### The flow-review command
 
 ```sh
-cli/flow-review changes [--base main]      # the changed lines, as ranges for refs
+cli/flow-review changes [--base main]      # the changed lines, as ranges for refs; --head <ref> for a range of commits, as in save
 cli/flow-review guide                       # how an agent writes, updates and answers a review
 cli/flow-review save review.json           # check and store a review; --update <id> replaces one
 cli/flow-review list | show <id> | feedback <id>   # each takes --json

@@ -90,7 +90,8 @@ The agent's fields as above, with the defaults filled in (`kind`, `change`, `sid
 | `root` | The working tree's top folder, symlinks resolved. |
 | `branch` | The branch, or null on a detached HEAD. |
 | `base` | `ref`: the base as asked (`HEAD` is the uncommitted changes). `commit`: the commit the diff starts from, which is where HEAD left `ref`; null in a repository with no commits. |
-| `head` | The HEAD commit when the diff was read, or null. |
+| `head` | The HEAD commit when the diff was read, or null. In a review of a range of commits, the commit the range ends at. |
+| `headRef` | For a range of commits only: its end as asked (`--head`). `branch` is the same text. The working tree is not read, and a refresh looks the ref up again. |
 | `diff` | The id of the diff the review is about. |
 | `previous` | The id of the diff before that one, absent until there was one. It stays in the store for the comments that pages still open on it send. |
 | `session` | The Orca session `save` ran in. A chat: `{"kind": "chat", "chat": <its id>}`. An agent in a terminal: `{"kind": "terminal", "terminal": <its handle>}`, with `pane` and `worktree` when Orca gives them. Absent when it was saved outside Orca. An update outside Orca keeps the one there, and a refresh never changes it. The worker keeps it from the pages. |
