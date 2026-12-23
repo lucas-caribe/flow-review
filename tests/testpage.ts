@@ -1,11 +1,11 @@
 // The standalone HTML page in a test: its script runs in Node over a stand-in document, so that what the page
 // works out and what it hands back can be looked at without a browser. Nothing is drawn or laid out.
+import { ROOT, tick } from './testenv'
 import { cli } from './testreview'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createContext, runInContext } from 'node:vm'
 import { assert } from 'orca/testing'
-import { temp } from './testenv'
 
 /** An element that takes any call and holds what is set on it. As a number it is 0. */
 function element(): object {
@@ -24,12 +24,13 @@ function element(): object {
   })
 }
 
-/** Writes the page of a review and answers its HTML. */
+const VIEWER = join(ROOT, 'frontends', 'html', 'viewer.html')
+/** The page of a review: the command's data in the page's file, as `html_of` puts it there
+ * (frontends/html/page.py). */
 export function exported(store: string, id: string): string {
-  const file = join(temp(), 'page.html')
-  const done = cli(store, ['export', id, '--out', file])
+  const done = cli(store, ['export', id])
   assert.equal(done.code, 0, done.err)
-  return readFileSync(file, 'utf8')
+  return readFileSync(VIEWER, 'utf8').replace('/*__DATA__*/null', () => done.data!)
 }
 
 /** The page's script, as a browser would cut it out: up to the first `</script`. */
@@ -40,8 +41,6 @@ export function scriptOf(html: string): string {
 
 /** The data the page was written with. */
 export const dataOf = (html: string) => JSON.parse(/^const D = (.*);$/m.exec(scriptOf(html))![1])
-
-let ticks = Date.now()
 
 /** Opens a page. `browser` is its localStorage: pages that share one are open in one browser. */
 export function open(html: string, browser = new Map<string, string>()) {
@@ -62,7 +61,7 @@ export function open(html: string, browser = new Map<string, string>()) {
       removeItem: (key: string) => void browser.delete(key),
     },
   })
-  context.tick = () => ticks++
+  context.tick = tick
   runInContext('Date.now = tick', context) // a comment's id is the time, and here two take less than 1 ms
   runInContext(scriptOf(html), context)
   /** Runs code of the page and answers its result. The code finds `args` under that name: a value never

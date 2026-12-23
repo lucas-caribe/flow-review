@@ -1,0 +1,4854 @@
+{
+ "texts": [
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"\",\n  \"notes\": \"\",\n  \"reviews\": []\n}\n",
+  "",
+  "saved review 20260101-5feceb: First\nworkspace {tmp}/t2\nbranch    main\nbase      c9800528543f (uncommitted changes)\nchanged lines in a flow: 4/4\n",
+  "[\n  {\n    \"id\": \"20260101-5feceb\",\n    \"title\": \"First\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c9800528543f1e301fe78ba495546764df578981\"\n    },\n    \"head\": \"c9800528543f1e301fe78ba495546764df578981\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.001Z\",\n    \"diff\": \"69b9f2e74794708b\",\n    \"changed\": 4,\n    \"inFlows\": 4,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  }\n]\n",
+  "[\n  {\n    \"path\": \"{tmp}/t2\",\n    \"at\": \"{tmp}/t2\",\n    \"name\": \"t2\",\n    \"own\": true\n  }\n]\n",
+  "[]\n",
+  "{\n  \"format\": 1,\n  \"id\": \"20260101-5feceb\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.001Z\",\n  \"diff\": \"69b9f2e74794708b\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"c9800528543f1e301fe78ba495546764df578981\"\n  },\n  \"head\": \"c9800528543f1e301fe78ba495546764df578981\",\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 4,\n    \"leftOut\": []\n  },\n  \"title\": \"First\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow f\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"s\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            },\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        },\n        {\n          \"id\": \"t\",\n          \"label\": \"t\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            },\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        },\n        {\n          \"id\": \"u\",\n          \"label\": \"u\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            },\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    },\n    {\n      \"id\": \"g\",\n      \"name\": \"Flow g\",\n      \"steps\": [\n        {\n          \"id\": \"x\",\n          \"label\": \"x\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            },\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [],\n  \"files\": [\n    {\n      \"path\": \"a.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 2,\n      \"rows\": \"files/00001.json\"\n    },\n    {\n      \"path\": \"b.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 2,\n      \"rows\": \"files/00002.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [],\n    \"tests\": {},\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
+  "{\"version\":\"6b86b273ff34fce1\",\"review\":{\"format\":1,\"id\":\"20260101-5feceb\",\"created\":\"2026-01-01T00:00:00.001Z\",\"updated\":\"2026-01-01T00:00:00.001Z\",\"diff\":\"69b9f2e74794708b\",\"root\":\"{tmp}/t2\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"c9800528543f1e301fe78ba495546764df578981\"},\"head\":\"c9800528543f1e301fe78ba495546764df578981\",\"coverage\":{\"changed\":4,\"inFlows\":4,\"leftOut\":[]},\"title\":\"First\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]}],\"edges\":[]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]}],\"edges\":[]}],\"tests\":[],\"files\":[{\"path\":\"a.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":2,\"rows\":\"files/00001.json\"},{\"path\":\"b.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":2,\"rows\":\"files/00002.json\"}]},\"rows\":[\"files/00001.json\",\"files/00002.json\"]}\n[[\"-\",1,null,\"one\"],[\"+\",null,1,\"two\"]]\n[[\"-\",1,null,\"one\"],[\"+\",null,1,\"two\"]]\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"d4735e3a265e16ee\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-5feceb\",\n      \"version\": \"6b86b273ff34fce1\",\n      \"archived\": false\n    }\n  ]\n}\n",
+  "saved review 20260101-4e0740: Second\nworkspace {tmp}/t2\nbranch    main\nbase      c9800528543f (uncommitted changes)\nchanged lines in a flow: 4/4\n",
+  "[\n  {\n    \"id\": \"20260101-4e0740\",\n    \"title\": \"Second\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c9800528543f1e301fe78ba495546764df578981\"\n    },\n    \"head\": \"c9800528543f1e301fe78ba495546764df578981\",\n    \"created\": \"2026-01-01T00:00:00.002Z\",\n    \"updated\": \"2026-01-01T00:00:00.002Z\",\n    \"diff\": \"69b9f2e74794708b\",\n    \"changed\": 4,\n    \"inFlows\": 4,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  },\n  {\n    \"id\": \"20260101-5feceb\",\n    \"title\": \"First\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c9800528543f1e301fe78ba495546764df578981\"\n    },\n    \"head\": \"c9800528543f1e301fe78ba495546764df578981\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.001Z\",\n    \"diff\": \"69b9f2e74794708b\",\n    \"changed\": 4,\n    \"inFlows\": 4,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  }\n]\n",
+  "{\n  \"format\": 1,\n  \"id\": \"20260101-4e0740\",\n  \"created\": \"2026-01-01T00:00:00.002Z\",\n  \"updated\": \"2026-01-01T00:00:00.002Z\",\n  \"diff\": \"69b9f2e74794708b\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"c9800528543f1e301fe78ba495546764df578981\"\n  },\n  \"head\": \"c9800528543f1e301fe78ba495546764df578981\",\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 4,\n    \"leftOut\": []\n  },\n  \"title\": \"Second\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow f\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"s\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            },\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        },\n        {\n          \"id\": \"t\",\n          \"label\": \"t\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            },\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        },\n        {\n          \"id\": \"u\",\n          \"label\": \"u\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            },\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    },\n    {\n      \"id\": \"g\",\n      \"name\": \"Flow g\",\n      \"steps\": [\n        {\n          \"id\": \"x\",\n          \"label\": \"x\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            },\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [],\n  \"files\": [\n    {\n      \"path\": \"a.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 2,\n      \"rows\": \"files/00001.json\"\n    },\n    {\n      \"path\": \"b.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 2,\n      \"rows\": \"files/00002.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [],\n    \"tests\": {},\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
+  "{\"version\":\"4b227777d4dd1fc6\",\"review\":{\"format\":1,\"id\":\"20260101-4e0740\",\"created\":\"2026-01-01T00:00:00.002Z\",\"updated\":\"2026-01-01T00:00:00.002Z\",\"diff\":\"69b9f2e74794708b\",\"root\":\"{tmp}/t2\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"c9800528543f1e301fe78ba495546764df578981\"},\"head\":\"c9800528543f1e301fe78ba495546764df578981\",\"coverage\":{\"changed\":4,\"inFlows\":4,\"leftOut\":[]},\"title\":\"Second\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]}],\"edges\":[]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]}],\"edges\":[]}],\"tests\":[],\"files\":[{\"path\":\"a.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":2,\"rows\":\"files/00001.json\"},{\"path\":\"b.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":2,\"rows\":\"files/00002.json\"}]},\"rows\":[\"files/00001.json\",\"files/00002.json\"]}\n[[\"-\",1,null,\"one\"],[\"+\",null,1,\"two\"]]\n[[\"-\",1,null,\"one\"],[\"+\",null,1,\"two\"]]\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"ef2d127de37b942b\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-4e0740\",\n      \"version\": \"4b227777d4dd1fc6\",\n      \"archived\": false\n    },\n    {\n      \"id\": \"20260101-5feceb\",\n      \"version\": \"6b86b273ff34fce1\",\n      \"archived\": false\n    }\n  ]\n}\n",
+  "updated review 20260101-5feceb: Updated\nworkspace {tmp}/t2\nbranch    main\nbase      c9800528543f (uncommitted changes)\nchanged lines in a flow: 4/4\n",
+  "[\n  {\n    \"id\": \"20260101-5feceb\",\n    \"title\": \"Updated\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c9800528543f1e301fe78ba495546764df578981\"\n    },\n    \"head\": \"c9800528543f1e301fe78ba495546764df578981\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.002Z\",\n    \"diff\": \"69b9f2e74794708b\",\n    \"changed\": 4,\n    \"inFlows\": 4,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  }\n]\n",
+  "{\n  \"format\": 1,\n  \"id\": \"20260101-5feceb\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.002Z\",\n  \"diff\": \"69b9f2e74794708b\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"c9800528543f1e301fe78ba495546764df578981\"\n  },\n  \"head\": \"c9800528543f1e301fe78ba495546764df578981\",\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 4,\n    \"leftOut\": []\n  },\n  \"title\": \"Updated\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow f\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"s\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            },\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        },\n        {\n          \"id\": \"t\",\n          \"label\": \"t\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            },\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        },\n        {\n          \"id\": \"u\",\n          \"label\": \"u\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            },\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    },\n    {\n      \"id\": \"g\",\n      \"name\": \"Flow g\",\n      \"steps\": [\n        {\n          \"id\": \"x\",\n          \"label\": \"x\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            },\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [],\n  \"files\": [\n    {\n      \"path\": \"a.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 2,\n      \"rows\": \"files/00001.json\"\n    },\n    {\n      \"path\": \"b.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 2,\n      \"rows\": \"files/00002.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [],\n    \"tests\": {},\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
+  "{\"version\":\"4e07408562bedb8b\",\"review\":{\"format\":1,\"id\":\"20260101-5feceb\",\"created\":\"2026-01-01T00:00:00.001Z\",\"updated\":\"2026-01-01T00:00:00.002Z\",\"diff\":\"69b9f2e74794708b\",\"root\":\"{tmp}/t2\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"c9800528543f1e301fe78ba495546764df578981\"},\"head\":\"c9800528543f1e301fe78ba495546764df578981\",\"coverage\":{\"changed\":4,\"inFlows\":4,\"leftOut\":[]},\"title\":\"Updated\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]}],\"edges\":[]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]}],\"edges\":[]}],\"tests\":[],\"files\":[{\"path\":\"a.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":2,\"rows\":\"files/00001.json\"},{\"path\":\"b.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":2,\"rows\":\"files/00002.json\"}]},\"rows\":[\"files/00001.json\",\"files/00002.json\"]}\n[[\"-\",1,null,\"one\"],[\"+\",null,1,\"two\"]]\n[[\"-\",1,null,\"one\"],[\"+\",null,1,\"two\"]]\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"4b227777d4dd1fc6\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-5feceb\",\n      \"version\": \"4e07408562bedb8b\",\n      \"archived\": false\n    }\n  ]\n}\n",
+  "saved review 20260101-ef2d12: Second\nworkspace {tmp}/t2\nbranch    main\nbase      c9800528543f (uncommitted changes)\nchanged lines in a flow: 4/4\n",
+  "[\n  {\n    \"id\": \"20260101-ef2d12\",\n    \"title\": \"Second\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c9800528543f1e301fe78ba495546764df578981\"\n    },\n    \"head\": \"c9800528543f1e301fe78ba495546764df578981\",\n    \"created\": \"2026-01-01T00:00:00.003Z\",\n    \"updated\": \"2026-01-01T00:00:00.003Z\",\n    \"diff\": \"69b9f2e74794708b\",\n    \"changed\": 4,\n    \"inFlows\": 4,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  },\n  {\n    \"id\": \"20260101-5feceb\",\n    \"title\": \"Updated\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c9800528543f1e301fe78ba495546764df578981\"\n    },\n    \"head\": \"c9800528543f1e301fe78ba495546764df578981\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.002Z\",\n    \"diff\": \"69b9f2e74794708b\",\n    \"changed\": 4,\n    \"inFlows\": 4,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  }\n]\n",
+  "{\n  \"format\": 1,\n  \"id\": \"20260101-ef2d12\",\n  \"created\": \"2026-01-01T00:00:00.003Z\",\n  \"updated\": \"2026-01-01T00:00:00.003Z\",\n  \"diff\": \"69b9f2e74794708b\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"c9800528543f1e301fe78ba495546764df578981\"\n  },\n  \"head\": \"c9800528543f1e301fe78ba495546764df578981\",\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 4,\n    \"leftOut\": []\n  },\n  \"title\": \"Second\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow f\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"s\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            },\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        },\n        {\n          \"id\": \"t\",\n          \"label\": \"t\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            },\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        },\n        {\n          \"id\": \"u\",\n          \"label\": \"u\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            },\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    },\n    {\n      \"id\": \"g\",\n      \"name\": \"Flow g\",\n      \"steps\": [\n        {\n          \"id\": \"x\",\n          \"label\": \"x\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            },\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [],\n  \"files\": [\n    {\n      \"path\": \"a.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 2,\n      \"rows\": \"files/00001.json\"\n    },\n    {\n      \"path\": \"b.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 2,\n      \"rows\": \"files/00002.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [],\n    \"tests\": {},\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
+  "{\"version\":\"e7f6c011776e8db7\",\"review\":{\"format\":1,\"id\":\"20260101-ef2d12\",\"created\":\"2026-01-01T00:00:00.003Z\",\"updated\":\"2026-01-01T00:00:00.003Z\",\"diff\":\"69b9f2e74794708b\",\"root\":\"{tmp}/t2\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"c9800528543f1e301fe78ba495546764df578981\"},\"head\":\"c9800528543f1e301fe78ba495546764df578981\",\"coverage\":{\"changed\":4,\"inFlows\":4,\"leftOut\":[]},\"title\":\"Second\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]}],\"edges\":[]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]}],\"edges\":[]}],\"tests\":[],\"files\":[{\"path\":\"a.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":2,\"rows\":\"files/00001.json\"},{\"path\":\"b.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":2,\"rows\":\"files/00002.json\"}]},\"rows\":[\"files/00001.json\",\"files/00002.json\"]}\n[[\"-\",1,null,\"one\"],[\"+\",null,1,\"two\"]]\n[[\"-\",1,null,\"one\"],[\"+\",null,1,\"two\"]]\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"7902699be42c8a8e\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-5feceb\",\n      \"version\": \"4e07408562bedb8b\",\n      \"archived\": false\n    },\n    {\n      \"id\": \"20260101-ef2d12\",\n      \"version\": \"e7f6c011776e8db7\",\n      \"archived\": false\n    }\n  ]\n}\n",
+  "saved review 20260101-e7f6c0: Third\nworkspace {tmp}/t2\nbranch    main\nbase      c9800528543f (uncommitted changes)\nchanged lines in a flow: 4/4\n",
+  "[\n  {\n    \"id\": \"20260101-e7f6c0\",\n    \"title\": \"Third\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c9800528543f1e301fe78ba495546764df578981\"\n    },\n    \"head\": \"c9800528543f1e301fe78ba495546764df578981\",\n    \"created\": \"2026-01-01T00:00:00.003Z\",\n    \"updated\": \"2026-01-01T00:00:00.003Z\",\n    \"diff\": \"69b9f2e74794708b\",\n    \"changed\": 4,\n    \"inFlows\": 4,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  },\n  {\n    \"id\": \"20260101-4e0740\",\n    \"title\": \"Second\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c9800528543f1e301fe78ba495546764df578981\"\n    },\n    \"head\": \"c9800528543f1e301fe78ba495546764df578981\",\n    \"created\": \"2026-01-01T00:00:00.002Z\",\n    \"updated\": \"2026-01-01T00:00:00.002Z\",\n    \"diff\": \"69b9f2e74794708b\",\n    \"changed\": 4,\n    \"inFlows\": 4,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  },\n  {\n    \"id\": \"20260101-5feceb\",\n    \"title\": \"First\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c9800528543f1e301fe78ba495546764df578981\"\n    },\n    \"head\": \"c9800528543f1e301fe78ba495546764df578981\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.001Z\",\n    \"diff\": \"69b9f2e74794708b\",\n    \"changed\": 4,\n    \"inFlows\": 4,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  }\n]\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"2c624232cdd22177\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-4e0740\",\n      \"version\": \"4b227777d4dd1fc6\",\n      \"archived\": false\n    },\n    {\n      \"id\": \"20260101-5feceb\",\n      \"version\": \"6b86b273ff34fce1\",\n      \"archived\": false\n    },\n    {\n      \"id\": \"20260101-e7f6c0\",\n      \"version\": \"7902699be42c8a8e\",\n      \"archived\": false\n    }\n  ]\n}\n",
+  "saved review 20260101-5feceb: One\nworkspace {tmp}/t2\nbranch    main\nbase      c9800528543f (uncommitted changes)\nchanged lines in a flow: 4/4\n",
+  "saved review 20260101-4e0740: Two\nworkspace {tmp}/t3\nbranch    main\nbase      c9800528543f (uncommitted changes)\nchanged lines in a flow: 4/4\n",
+  "[\n  {\n    \"id\": \"20260101-5feceb\",\n    \"title\": \"One\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c9800528543f1e301fe78ba495546764df578981\"\n    },\n    \"head\": \"c9800528543f1e301fe78ba495546764df578981\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.001Z\",\n    \"diff\": \"69b9f2e74794708b\",\n    \"changed\": 4,\n    \"inFlows\": 4,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  }\n]\n",
+  "[\n  {\n    \"id\": \"20260101-4e0740\",\n    \"title\": \"Two\",\n    \"root\": \"{tmp}/t3\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c9800528543f1e301fe78ba495546764df578981\"\n    },\n    \"head\": \"c9800528543f1e301fe78ba495546764df578981\",\n    \"created\": \"2026-01-01T00:00:00.002Z\",\n    \"updated\": \"2026-01-01T00:00:00.002Z\",\n    \"diff\": \"69b9f2e74794708b\",\n    \"changed\": 4,\n    \"inFlows\": 4,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  }\n]\n",
+  "[\n  {\n    \"path\": \"{tmp}/t3\",\n    \"at\": \"{tmp}/t3\",\n    \"name\": \"t3\",\n    \"own\": true\n  }\n]\n",
+  "{\n  \"format\": 1,\n  \"id\": \"20260101-4e0740\",\n  \"created\": \"2026-01-01T00:00:00.002Z\",\n  \"updated\": \"2026-01-01T00:00:00.002Z\",\n  \"diff\": \"69b9f2e74794708b\",\n  \"root\": \"{tmp}/t3\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"c9800528543f1e301fe78ba495546764df578981\"\n  },\n  \"head\": \"c9800528543f1e301fe78ba495546764df578981\",\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 4,\n    \"leftOut\": []\n  },\n  \"title\": \"Two\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow f\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"s\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            },\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        },\n        {\n          \"id\": \"t\",\n          \"label\": \"t\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            },\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        },\n        {\n          \"id\": \"u\",\n          \"label\": \"u\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            },\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    },\n    {\n      \"id\": \"g\",\n      \"name\": \"Flow g\",\n      \"steps\": [\n        {\n          \"id\": \"x\",\n          \"label\": \"x\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            },\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [],\n  \"files\": [\n    {\n      \"path\": \"a.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 2,\n      \"rows\": \"files/00001.json\"\n    },\n    {\n      \"path\": \"b.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 2,\n      \"rows\": \"files/00002.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [],\n    \"tests\": {},\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
+  "{\"version\":\"4b227777d4dd1fc6\",\"review\":{\"format\":1,\"id\":\"20260101-4e0740\",\"created\":\"2026-01-01T00:00:00.002Z\",\"updated\":\"2026-01-01T00:00:00.002Z\",\"diff\":\"69b9f2e74794708b\",\"root\":\"{tmp}/t3\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"c9800528543f1e301fe78ba495546764df578981\"},\"head\":\"c9800528543f1e301fe78ba495546764df578981\",\"coverage\":{\"changed\":4,\"inFlows\":4,\"leftOut\":[]},\"title\":\"Two\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]}],\"edges\":[]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]}],\"edges\":[]}],\"tests\":[],\"files\":[{\"path\":\"a.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":2,\"rows\":\"files/00001.json\"},{\"path\":\"b.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":2,\"rows\":\"files/00002.json\"}]},\"rows\":[\"files/00001.json\",\"files/00002.json\"]}\n[[\"-\",1,null,\"one\"],[\"+\",null,1,\"two\"]]\n[[\"-\",1,null,\"one\"],[\"+\",null,1,\"two\"]]\n",
+  "{\n  \"format\": 1,\n  \"id\": \"20260101-5feceb\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.001Z\",\n  \"diff\": \"69b9f2e74794708b\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"c9800528543f1e301fe78ba495546764df578981\"\n  },\n  \"head\": \"c9800528543f1e301fe78ba495546764df578981\",\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 4,\n    \"leftOut\": []\n  },\n  \"title\": \"One\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow f\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"s\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            },\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        },\n        {\n          \"id\": \"t\",\n          \"label\": \"t\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            },\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        },\n        {\n          \"id\": \"u\",\n          \"label\": \"u\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            },\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    },\n    {\n      \"id\": \"g\",\n      \"name\": \"Flow g\",\n      \"steps\": [\n        {\n          \"id\": \"x\",\n          \"label\": \"x\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            },\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [],\n  \"files\": [\n    {\n      \"path\": \"a.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 2,\n      \"rows\": \"files/00001.json\"\n    },\n    {\n      \"path\": \"b.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 2,\n      \"rows\": \"files/00002.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [],\n    \"tests\": {},\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
+  "{\"version\":\"6b86b273ff34fce1\",\"review\":{\"format\":1,\"id\":\"20260101-5feceb\",\"created\":\"2026-01-01T00:00:00.001Z\",\"updated\":\"2026-01-01T00:00:00.001Z\",\"diff\":\"69b9f2e74794708b\",\"root\":\"{tmp}/t2\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"c9800528543f1e301fe78ba495546764df578981\"},\"head\":\"c9800528543f1e301fe78ba495546764df578981\",\"coverage\":{\"changed\":4,\"inFlows\":4,\"leftOut\":[]},\"title\":\"One\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]}],\"edges\":[]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]}],\"edges\":[]}],\"tests\":[],\"files\":[{\"path\":\"a.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":2,\"rows\":\"files/00001.json\"},{\"path\":\"b.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":2,\"rows\":\"files/00002.json\"}]},\"rows\":[\"files/00001.json\",\"files/00002.json\"]}\n[[\"-\",1,null,\"one\"],[\"+\",null,1,\"two\"]]\n[[\"-\",1,null,\"one\"],[\"+\",null,1,\"two\"]]\n",
+  "[\n  {\n    \"id\": \"20260101-4e0740\",\n    \"title\": \"Second\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c9800528543f1e301fe78ba495546764df578981\"\n    },\n    \"head\": \"c9800528543f1e301fe78ba495546764df578981\",\n    \"created\": \"2026-01-01T00:00:00.002Z\",\n    \"updated\": \"2026-01-01T00:00:00.002Z\",\n    \"diff\": \"69b9f2e74794708b\",\n    \"changed\": 4,\n    \"inFlows\": 4,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": false\n  },\n  {\n    \"id\": \"20260101-5feceb\",\n    \"title\": \"First\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c9800528543f1e301fe78ba495546764df578981\"\n    },\n    \"head\": \"c9800528543f1e301fe78ba495546764df578981\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.001Z\",\n    \"diff\": \"69b9f2e74794708b\",\n    \"changed\": 4,\n    \"inFlows\": 4,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  }\n]\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"e7f6c011776e8db7\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-4e0740\",\n      \"version\": \"4b227777d4dd1fc6\",\n      \"archived\": false\n    },\n    {\n      \"id\": \"20260101-5feceb\",\n      \"version\": \"6b86b273ff34fce1\",\n      \"archived\": false\n    }\n  ]\n}\n",
+  "[\n  {\n    \"id\": \"20260101-5feceb\",\n    \"title\": \"First\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c9800528543f1e301fe78ba495546764df578981\"\n    },\n    \"head\": \"c9800528543f1e301fe78ba495546764df578981\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.001Z\",\n    \"diff\": \"69b9f2e74794708b\",\n    \"changed\": 4,\n    \"inFlows\": 4,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": false\n  }\n]\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"4e07408562bedb8b\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-5feceb\",\n      \"version\": \"6b86b273ff34fce1\",\n      \"archived\": false\n    }\n  ]\n}\n",
+  "saved review 20260101-4b2277: Second\nworkspace {tmp}/t2\nbranch    main\nbase      c9800528543f (uncommitted changes)\nchanged lines in a flow: 4/4\n",
+  "[\n  {\n    \"id\": \"20260101-4b2277\",\n    \"title\": \"Second\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c9800528543f1e301fe78ba495546764df578981\"\n    },\n    \"head\": \"c9800528543f1e301fe78ba495546764df578981\",\n    \"created\": \"2026-01-01T00:00:00.002Z\",\n    \"updated\": \"2026-01-01T00:00:00.002Z\",\n    \"diff\": \"69b9f2e74794708b\",\n    \"changed\": 4,\n    \"inFlows\": 4,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  },\n  {\n    \"id\": \"20260101-5feceb\",\n    \"title\": \"First\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c9800528543f1e301fe78ba495546764df578981\"\n    },\n    \"head\": \"c9800528543f1e301fe78ba495546764df578981\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.001Z\",\n    \"diff\": \"69b9f2e74794708b\",\n    \"changed\": 4,\n    \"inFlows\": 4,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": false\n  }\n]\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"e7f6c011776e8db7\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"20260101-4b2277\",\n      \"version\": \"ef2d127de37b942b\",\n      \"archived\": false\n    },\n    {\n      \"id\": \"20260101-5feceb\",\n      \"version\": \"6b86b273ff34fce1\",\n      \"archived\": false\n    }\n  ]\n}\n"
+ ],
+ "tests": {
+  "each page follows what the other chooses, and nothing echoes": [
+   {
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "new",
+     "args": []
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.txt",
+      "one\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "b.txt",
+      "one\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "commit",
+     "args": []
+    },
+    "got": "c9800528543f1e301fe78ba495546764df578981",
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.txt",
+      "two\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "b.txt",
+      "two\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"First\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]}]}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 2,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 1
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "list",
+        "--root={tmp}/t2",
+        "--archived",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 3,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "repos",
+        "--repo={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "requests",
+        "--root={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 6,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 7,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 8,
+       "err": 1
+      }
+     ]
+    ]
+   }
+  ],
+  "of two choices at once the last one the worker heard shows on both": [
+   {
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "new",
+     "args": []
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.txt",
+      "one\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "b.txt",
+      "one\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "commit",
+     "args": []
+    },
+    "got": "c9800528543f1e301fe78ba495546764df578981",
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.txt",
+      "two\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "b.txt",
+      "two\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"First\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]}]}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 2,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 1
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "list",
+        "--root={tmp}/t2",
+        "--archived",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 3,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "repos",
+        "--repo={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "requests",
+        "--root={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 6,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 7,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 8,
+       "err": 1
+      }
+     ]
+    ]
+   }
+  ],
+  "a page that opens late, and one that outlives the worker, show the same": [
+   {
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "new",
+     "args": []
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.txt",
+      "one\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "b.txt",
+      "one\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "commit",
+     "args": []
+    },
+    "got": "c9800528543f1e301fe78ba495546764df578981",
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.txt",
+      "two\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "b.txt",
+      "two\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"First\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]}]}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 2,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 1
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 8,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"Second\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]}]}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 9,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 2
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "list",
+        "--root={tmp}/t2",
+        "--archived",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 10,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "repos",
+        "--repo={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "requests",
+        "--root={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-4e0740",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 11,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-4e0740",
+        "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 12,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 6,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 7,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 13,
+       "err": 1
+      }
+     ]
+    ]
+   }
+  ],
+  "a save shows on both, with the place kept, whichever page hears of it first": [
+   {
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "new",
+     "args": []
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.txt",
+      "one\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "b.txt",
+      "one\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "commit",
+     "args": []
+    },
+    "got": "c9800528543f1e301fe78ba495546764df578981",
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.txt",
+      "two\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "b.txt",
+      "two\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"First\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]}]}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 2,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 1
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "list",
+        "--root={tmp}/t2",
+        "--archived",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 3,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "repos",
+        "--repo={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "requests",
+        "--root={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 6,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 7,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 8,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2",
+      "--update",
+      "20260101-5feceb"
+     ],
+     "given": "{\"title\":\"Updated\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]}]}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 14,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 2
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "list",
+        "--root={tmp}/t2",
+        "--archived",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 15,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "repos",
+        "--repo={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "requests",
+        "--root={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 16,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 17,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 18,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"Second\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]}]}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 19,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 3
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "list",
+        "--root={tmp}/t2",
+        "--archived",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 20,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "repos",
+        "--repo={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "requests",
+        "--root={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-ef2d12",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 21,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-ef2d12",
+        "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 22,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 23,
+       "err": 1
+      }
+     ]
+    ]
+   }
+  ],
+  "after a restart, a page that opens before the others ask again does not undo the choice": [
+   {
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "new",
+     "args": []
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.txt",
+      "one\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "b.txt",
+      "one\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "commit",
+     "args": []
+    },
+    "got": "c9800528543f1e301fe78ba495546764df578981",
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.txt",
+      "two\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "b.txt",
+      "two\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"First\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]}]}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 2,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 1
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 8,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"Second\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]}]}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 9,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 2
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "list",
+        "--root={tmp}/t2",
+        "--archived",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 10,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "repos",
+        "--repo={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "requests",
+        "--root={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-4e0740",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 11,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-4e0740",
+        "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 12,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 6,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 7,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 13,
+       "err": 1
+      }
+     ]
+    ]
+   }
+  ],
+  "a review being picked is not lost to a newer one the other page brings in": [
+   {
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "new",
+     "args": []
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.txt",
+      "one\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "b.txt",
+      "one\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "commit",
+     "args": []
+    },
+    "got": "c9800528543f1e301fe78ba495546764df578981",
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.txt",
+      "two\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "b.txt",
+      "two\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"First\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]}]}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 2,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 1
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 8,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"Second\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]}]}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 9,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 2
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "list",
+        "--root={tmp}/t2",
+        "--archived",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 10,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "repos",
+        "--repo={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "requests",
+        "--root={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-4e0740",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 11,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-4e0740",
+        "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 12,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 13,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"Third\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]}]}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 24,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 3
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "list",
+        "--repo",
+        "{tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 25,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "list",
+        "--root={tmp}/t2",
+        "--archived",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 25,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "repos",
+        "--repo={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "requests",
+        "--root={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 6,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 7,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 26,
+       "err": 1
+      }
+     ]
+    ]
+   }
+  ],
+  "two workspaces do not affect each other": [
+   {
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "new",
+     "args": []
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.txt",
+      "one\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "b.txt",
+      "one\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "commit",
+     "args": []
+    },
+    "got": "c9800528543f1e301fe78ba495546764df578981",
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.txt",
+      "two\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "b.txt",
+      "two\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t3",
+     "do": "new",
+     "args": []
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t3",
+     "do": "write",
+     "args": [
+      "a.txt",
+      "one\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t3",
+     "do": "write",
+     "args": [
+      "b.txt",
+      "one\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t3",
+     "do": "commit",
+     "args": []
+    },
+    "got": "c9800528543f1e301fe78ba495546764df578981",
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t3",
+     "do": "write",
+     "args": [
+      "a.txt",
+      "two\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t3",
+     "do": "write",
+     "args": [
+      "b.txt",
+      "two\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"One\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]}]}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 27,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 1
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 8,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t3"
+     ],
+     "given": "{\"title\":\"Two\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]}]}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 28,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 2
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "list",
+        "--root={tmp}/t2",
+        "--archived",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 29,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "list",
+        "--root={tmp}/t3",
+        "--archived",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 30,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "repos",
+        "--repo={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "repos",
+        "--repo={tmp}/t3",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 31,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "requests",
+        "--root={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "requests",
+        "--root={tmp}/t3",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-4e0740",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 32,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-4e0740",
+        "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 33,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 34,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 35,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 13,
+       "err": 1
+      }
+     ]
+    ]
+   }
+  ],
+  "a page knows whether the review panel is in view": [
+   {
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "new",
+     "args": []
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.txt",
+      "one\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "b.txt",
+      "one\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "commit",
+     "args": []
+    },
+    "got": "c9800528543f1e301fe78ba495546764df578981",
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.txt",
+      "two\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "b.txt",
+      "two\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "list",
+        "--root={tmp}/t2",
+        "--archived",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "repos",
+        "--repo={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "requests",
+        "--root={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   }
+  ],
+  "a sidebar on its list chooses nothing, and only a review in view stops being new": [
+   {
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "new",
+     "args": []
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.txt",
+      "one\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "b.txt",
+      "one\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "commit",
+     "args": []
+    },
+    "got": "c9800528543f1e301fe78ba495546764df578981",
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.txt",
+      "two\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "b.txt",
+      "two\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"First\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]}]}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 2,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 1
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "list",
+        "--root={tmp}/t2",
+        "--archived",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 3,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "repos",
+        "--repo={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "requests",
+        "--root={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 6,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 7,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 8,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"Second\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]}]}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 9,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 2
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "list",
+        "--root={tmp}/t2",
+        "--archived",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 10,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "repos",
+        "--repo={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "requests",
+        "--root={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-4e0740",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 11,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-4e0740",
+        "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 12,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 6,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 7,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 13,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "seen",
+      "20260101-4e0740"
+     ],
+     "given": "",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 1,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 3
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "list",
+        "--root={tmp}/t2",
+        "--archived",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 36,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "requests",
+        "--root={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-4e0740",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 11,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 37,
+       "err": 1
+      }
+     ]
+    ]
+   }
+  ],
+  "a pick on the list of the review it has loaded reaches a tab that opens later": [
+   {
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "new",
+     "args": []
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.txt",
+      "one\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "b.txt",
+      "one\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "commit",
+     "args": []
+    },
+    "got": "c9800528543f1e301fe78ba495546764df578981",
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.txt",
+      "two\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "b.txt",
+      "two\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"First\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]}]}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 2,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 1
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "list",
+        "--root={tmp}/t2",
+        "--archived",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 3,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "repos",
+        "--repo={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "requests",
+        "--root={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 6,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 7,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 8,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"Second\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]}]}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 9,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 2
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "list",
+        "--root={tmp}/t2",
+        "--archived",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 10,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "repos",
+        "--repo={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "requests",
+        "--root={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 6,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 7,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 13,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "seen",
+      "20260101-5feceb"
+     ],
+     "given": "",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 1,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 3
+    },
+    "reads": []
+   }
+  ],
+  "a sidebar whose page loads again comes back to the review it was on": [
+   {
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "new",
+     "args": []
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.txt",
+      "one\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "b.txt",
+      "one\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "commit",
+     "args": []
+    },
+    "got": "c9800528543f1e301fe78ba495546764df578981",
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.txt",
+      "two\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "b.txt",
+      "two\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"First\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]}]}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 2,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 1
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "list",
+        "--root={tmp}/t2",
+        "--archived",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 3,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "repos",
+        "--repo={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "requests",
+        "--root={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 6,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 7,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 8,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "seen",
+      "20260101-5feceb"
+     ],
+     "given": "",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 1,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 2
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "list",
+        "--root={tmp}/t2",
+        "--archived",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 38,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "repos",
+        "--repo={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "requests",
+        "--root={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 6,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 7,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 39,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"Second\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]}]}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 40,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 3
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "list",
+        "--root={tmp}/t2",
+        "--archived",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 41,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "repos",
+        "--repo={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "requests",
+        "--root={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "20260101-5feceb",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 6,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 42,
+       "err": 1
+      }
+     ]
+    ]
+   }
+  ]
+ }
+}

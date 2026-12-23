@@ -1,6 +1,5 @@
 // frontends/orca/src/worker.ts: the tab placeholder on temporary folders, and review.openTab over a mock host.
-import { temp } from '../../../tests/testenv'
-import { execFileSync } from 'node:child_process'
+import { temp, test } from '../../../tests/testenv'
 import {
   existsSync,
   mkdirSync,
@@ -12,7 +11,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { join } from 'node:path'
-import { assert, mockHost, mountWorker, test } from 'orca/testing'
+import { assert, mockHost, mountWorker } from 'orca/testing'
 import * as main from './worker'
 import { writePlaceholder } from './worker'
 
@@ -65,20 +64,6 @@ test('an existing .gitignore is left as it is', () => {
   writeFileSync(join(dir, '.flow-review', '.gitignore'), 'mine\n')
   writePlaceholder(dir, dir)
   assert.equal(readFileSync(join(dir, '.flow-review', '.gitignore'), 'utf8'), 'mine\n')
-})
-
-test('the placeholder is invisible to git status', () => {
-  const dir = temp()
-  // Without the caller's git variables, which a hook sets to its own repository.
-  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')))
-  const git = (...args: string[]) =>
-    execFileSync('git', ['-C', dir, ...args], {
-      encoding: 'utf8',
-      env: { ...env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' },
-    })
-  git('init', '-q')
-  writePlaceholder(dir, dir)
-  assert.equal(git('status', '--porcelain', '--untracked-files=all'), '')
 })
 
 type Ws = { id: string; path: string; hostId: string | null }

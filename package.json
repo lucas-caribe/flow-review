@@ -25,7 +25,11 @@
     "format:check": "prettier --check . && ruff format --check",
     "types": "tsc --noEmit",
     "shellcheck": "shellcheck -x frontends/orca/scripts/*.sh",
-    "test": "\"${ORCA_CLI:-$HOME/.config/orca/linux-orca-cli-shim/orca}\" plugin test ."
+    "test": "npm run test:command && npm run test:plugin",
+    "test:command": "python3 -B -m unittest discover -s tests/command -t .",
+    "test:plugin": "\"${ORCA_CLI:-$HOME/.config/orca/linux-orca-cli-shim/orca}\" plugin test .",
+    "test:git": "python3 -B -m unittest discover -s tests/git -t .",
+    "fixtures": "rm -rf tests/fixtures && RECORD_FIXTURES=1 npm run test:git && RECORD_FIXTURES=1 npm run test:plugin"
   },
   "lint-staged": {
     "*.ts": [

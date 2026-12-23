@@ -1,6 +1,6 @@
 // frontends/orca/src/shown.ts: what the worker accepts as a selection, and when it opens the tab.
-import '../../../tests/testenv'
-import { assert, test } from 'orca/testing'
+import { test } from '../../../tests/testenv'
+import { assert } from 'orca/testing'
 import type { Selection, WhoPost } from './protocol'
 import { createShown } from './shown'
 

@@ -36,7 +36,7 @@ jobs:
           node-version: 22
           cache: npm
 
-      # The python3 first on PATH is the one the tests run the command with.
+      # The command's tests run on the python3 that comes first on PATH.
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -56,6 +56,9 @@ jobs:
 
       - name: Lint, format, types, shellcheck and tests
         run: npm run check
+
+      - name: Tests over git itself
+        run: npm run test:git
 
       - name: Validate the plugin manifest
         run: '"$ORCA_CLI" plugin validate .'
@@ -87,3 +90,6 @@ jobs:
 
       - name: Tests
         run: npm run test
+
+      - name: Tests over git itself
+        run: npm run test:git

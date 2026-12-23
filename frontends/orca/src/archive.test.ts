@@ -1,6 +1,8 @@
 // Archiving, restoring and deleting through the worker: what the pages read, the watcher and the
-// selection afterwards. A real worker and command over the stand-in Orca.
-import { assert, test } from 'orca/testing'
+// selection afterwards. A real worker on the saved answers of the
+// command, over the stand-in Orca.
+import { test } from '../../../tests/testenv'
+import { assert } from 'orca/testing'
 import { readDocument } from '../ui/session'
 import type { DeletionResult, Listing, StampResult } from './protocol'
 import { COOLDOWN } from './deliver'
@@ -9,12 +11,12 @@ import { cli, contents, reviewOf, save, show } from '../../../tests/testreview'
 import { NEW, setup, toChat } from '../../../tests/testsend'
 import { TIMING } from './watch'
 
-TIMING.storeMs = 25
-TIMING.chatMs = 25
+TIMING.storeMs = 10
+TIMING.chatMs = 10
 COOLDOWN.ms = 0
 
 const small = reviewOf([{ file: 'a.py', lines: [2, 2] }])
-const later = () => new Promise((done) => setTimeout(done, 600))
+const later = () => new Promise((done) => setTimeout(done, 200))
 
 async function started(chat: Partial<StandInChat> = {}) {
   const t = await setup()

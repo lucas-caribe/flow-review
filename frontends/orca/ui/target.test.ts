@@ -1,5 +1,6 @@
 // The picker of an agent and the receipt of a prompt (frontends/orca/ui/target.ts).
-import { assert, test } from 'orca/testing'
+import { test } from '../../../tests/testenv'
+import { assert } from 'orca/testing'
 import type { Sent, Target, TargetsResult } from '../src/protocol'
 import * as worker from '../src/send'
 import {

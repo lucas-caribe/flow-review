@@ -1,0 +1,42 @@
+{
+ "[\"-c\", \"core.fsmonitor=false\", \"-c\", \"core.splitIndex=false\", \"-c\", \"diff.autoRefreshIndex=true\", \"-c\", \"diff.suppressBlankEmpty=false\", \"diff\", \"--raw\", \"-p\", \"-z\", \"-M\", \"-U1000000000\", \"--no-color\", \"--no-ext-diff\", \"--no-textconv\", \"--no-relative\", \"--submodule=short\", \"--src-prefix=a/\", \"--dst-prefix=b/\", \"e80efa464243a3315e5df0591e42592f976f4595\", \"--\", \"\"]": [
+  0,
+  ":100644 100644 00750ed 0000000 M\u0000f.txt\u0000:100644 100644 b68fde2 0000000 M\u0000kept.txt\u0000\u0000diff --git a/f.txt b/f.txt\nindex 00750ed..84ef5fe 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1 +1,5 @@\n+<<<<<<< HEAD\n 3\n+=======\n+2\n+>>>>>>> x\ndiff --git a/kept.txt b/kept.txt\nindex b68fde2..e589daa 100644\n--- a/kept.txt\n+++ b/kept.txt\n@@ -1 +1,2 @@\n k\n+more\n",
+  ""
+ ],
+ "[\"-c\", \"core.splitIndex=false\", \"-c\", \"core.fsmonitor=false\", \"-c\", \"core.sparseCheckout=false\", \"add\", \"--intent-to-add\", \"--pathspec-from-file=-\", \"--pathspec-file-nul\", \"kept.txt\"]": [
+  0,
+  "",
+  ""
+ ],
+ "[\"ls-files\", \"--others\", \"--exclude-standard\", \"-z\", \"\"]": [
+  0,
+  "kept.txt\u0000nested/\u0000",
+  ""
+ ],
+ "[\"rev-parse\", \"--git-path\", \"index\", \"\"]": [
+  0,
+  ".git/index\n",
+  ""
+ ],
+ "[\"rev-parse\", \"--git-path\", \"objects\", \"\"]": [
+  0,
+  ".git/objects\n",
+  ""
+ ],
+ "[\"rev-parse\", \"--quiet\", \"--verify\", \"HEAD^{commit}\", \"\"]": [
+  0,
+  "e80efa464243a3315e5df0591e42592f976f4595\n",
+  ""
+ ],
+ "[\"rev-parse\", \"--show-toplevel\", \"\"]": [
+  0,
+  "{root}\n",
+  ""
+ ],
+ "[\"symbolic-ref\", \"--quiet\", \"--short\", \"HEAD\", \"\"]": [
+  0,
+  "main\n",
+  ""
+ ]
+}

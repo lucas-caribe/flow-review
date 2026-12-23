@@ -1,6 +1,6 @@
 // The skill for agents (frontends/orca/src/agents.ts): what the worker writes in the skills folders and removes from
 // them, in temporary home folders. No test reaches the user's own ~/.claude or ~/.agents.
-import { CLI, run, temp } from '../../../tests/testenv'
+import { CLI, temp, test } from '../../../tests/testenv'
 import { createHash } from 'node:crypto'
 import {
   chmodSync,
@@ -14,7 +14,7 @@ import {
 } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { assert, mockHost, mountWorker, test } from 'orca/testing'
+import { assert, mockHost, mountWorker } from 'orca/testing'
 import { AGENTS_KEY, SKILL_DESCRIPTION, SKILL_VERSION, skillText } from './agents'
 import { launcherPath } from './launcher'
 import type { AgentsState } from './protocol'
@@ -68,7 +68,7 @@ const older = (text: string) =>
 const ON = { on: true, problem: null, asked: true }
 const OFF = { on: false, problem: null, asked: true }
 
-test('the skill names the launcher, and the guide it sends agents to runs from it', async () => {
+test('the skill sends agents to the guide, by the path of the launcher', async () => {
   const s = sandbox()
   const { set, worker } = await start()
   await set({ on: true })
@@ -79,10 +79,9 @@ test('the skill names the launcher, and the guide it sends agents to runs from i
   assert.equal(JSON.parse(front![1]), SKILL_DESCRIPTION)
   // The longest description the skill format takes.
   assert.ok(SKILL_DESCRIPTION.length <= 1024)
-  const [launcher, command] = /Run `(\S+) (\w+)`/.exec(text)!.slice(1)
-  const done = run(launcher, [command])
-  assert.equal(done.code, 0, done.err)
-  assert.ok(done.out.includes(`${launcher} save`))
+  const launcher = launcherPath(join(s.top, 'store'))
+  assert.deepEqual(/Run `(\S+) (\w+)`/.exec(text)!.slice(1), [launcher, 'guide'])
+  assert.ok(existsSync(launcher))
   await worker.deactivate()
 })
 

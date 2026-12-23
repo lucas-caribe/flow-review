@@ -1,6 +1,7 @@
-// How the tab follows a workspace's reviews (frontends/orca/ui/session.ts), on the real worker and command.
-import { Repo, temp } from '../../../tests/testenv'
-import { assert, mockHost, mountWorker, test } from 'orca/testing'
+// How the tab follows a workspace's reviews (frontends/orca/ui/session.ts), on the real worker
+// and the saved answers of the command.
+import { Repo, temp, test } from '../../../tests/testenv'
+import { assert, mockHost, mountWorker } from 'orca/testing'
 import type { Row } from '../src/protocol'
 import { cli, inStore, reviewOf, rowsOf, save } from '../../../tests/testreview'
 import * as main from '../src/worker'
@@ -154,7 +155,7 @@ test('rows an update removed bring the new review instead', async () => {
 
   repo.write('b.txt', 'four\n')
   save(store, repo.dir, twoSteps('Without its code'), '--update', id)
-  inStore(store, 'with storage.writing(): storage.execute("DELETE FROM diff_rows")')
+  inStore(store, 'DELETE FROM diff_rows')
   await session.poll()
   await assert.rejects(
     session.rows(session.state.review!.files[1]),

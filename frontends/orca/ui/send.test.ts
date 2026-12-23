@@ -1,7 +1,7 @@
 // The dialog that sends a review and the agent's state in the header (frontends/orca/ui/send.ts), against the real
 // worker and command with a stand-in Orca (tests/testorca.ts).
-import '../../../tests/testenv'
-import { assert, test } from 'orca/testing'
+import { test } from '../../../tests/testenv'
+import { assert } from 'orca/testing'
 import { COOLDOWN } from '../src/deliver'
 import type { AgentInput, AgentPost, AgentResult, Feedback, Send } from '../src/protocol'
 import { chatOf } from '../../../tests/testorca'

@@ -1,8 +1,9 @@
 // The strip that tells the code has changed, and Refresh (frontends/orca/ui/stale.ts): the watch on its own, and two
-// pages on the real worker and command.
-import { Repo, temp } from '../../../tests/testenv'
+// pages on the real worker
+// and the saved answers of the command.
+import { Repo, temp, test } from '../../../tests/testenv'
 import { mock } from 'node:test'
-import { assert, mockHost, mountWorker, test } from 'orca/testing'
+import { assert, mockHost, mountWorker } from 'orca/testing'
 import { cli, save, show } from '../../../tests/testreview'
 import type { Review } from '../src/protocol'
 import * as main from '../src/worker'
@@ -184,10 +185,10 @@ test('Refresh brings the diff with the comments placed in it, the place and the 
 test('a refusal reaches the page, and leaves the review on screen', async () => {
   const { store, repo, id, worker, page, watch } = await open()
   const { diff } = page.review!
-  repo.git('checkout', '-q', '-b', 'work')
+  repo.branch('work')
   cli(store, ['save', '-', '--update', id, '--base', 'main'], spec)
   await page.poll()
-  repo.git('branch', '-q', '-D', 'main')
+  repo.dropBranch('main')
   assert.equal(await watch.refresh(), false)
   assert.match(watch.state.is === 'failed' ? watch.state.error : '', /no such branch/)
   assert.equal(page.review!.diff, diff)

@@ -1,7 +1,7 @@
 // frontends/orca/ui/board.ts: when the sidebar shows the list, what its header and rows say, and when it asks for the
 // states of the agents and whether the code changed.
-import '../../../tests/testenv'
-import { assert, test } from 'orca/testing'
+import { test } from '../../../tests/testenv'
+import { assert } from 'orca/testing'
 import type { ListedRequest, ListedReview } from '../src/protocol'
 import { ageText, archiveHtml, createBoard, headOf, listHtml, viewOf } from './board'
 

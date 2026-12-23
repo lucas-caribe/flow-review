@@ -1,7 +1,7 @@
-// The tab and the sidebar on one place (frontends/orca/ui/follow.ts, frontends/orca/src/shown.ts): two pages on the real worker and
-// command, with the worker's posts handed to both.
-import { Repo, temp } from '../../../tests/testenv'
-import { assert, mockHost, mountWorker, test } from 'orca/testing'
+// The tab and the sidebar on one place (frontends/orca/ui/follow.ts, frontends/orca/src/shown.ts): two pages on the real worker
+// and the saved answers of the command, with the worker's posts handed to both.
+import { Repo, temp, test } from '../../../tests/testenv'
+import { assert, mockHost, mountWorker } from 'orca/testing'
 import type { ShownPost } from '../src/protocol'
 import { cli, save } from '../../../tests/testreview'
 import * as main from '../src/worker'
@@ -70,7 +70,7 @@ async function shared() {
     for (
       let last = -1;
       waiting || last !== sum();
-      await new Promise((done) => setTimeout(done, 250))
+      await new Promise((done) => setTimeout(done, 180))
     )
       last = sum()
   }

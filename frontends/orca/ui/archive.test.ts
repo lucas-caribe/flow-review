@@ -1,7 +1,8 @@
 // frontends/orca/ui/archive.ts and how the pages take an archived and a deleted review (frontends/orca/ui/session.ts,
-// frontends/orca/ui/follow.ts), on the real worker and command.
-import { Repo, temp } from '../../../tests/testenv'
-import { assert, mockHost, mountWorker, test } from 'orca/testing'
+// frontends/orca/ui/follow.ts), on the real worker
+// and the saved answers of the command.
+import { Repo, temp, test } from '../../../tests/testenv'
+import { assert, mockHost, mountWorker } from 'orca/testing'
 import type { DeletionResult, ListedReview } from '../src/protocol'
 import { cli, reviewOf, save, show } from '../../../tests/testreview'
 import * as main from '../src/worker'
@@ -36,7 +37,7 @@ async function pages() {
   }
   return { store, worker, repo, make, ask, asked, page, run, close: () => worker.deactivate() }
 }
-const settle = () => new Promise((done) => setTimeout(done, 400))
+const settle = () => new Promise((done) => setTimeout(done, 200))
 
 test('the tab keeps an archived review on screen, and a new page opens on it', async () => {
   const t = await pages()

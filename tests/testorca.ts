@@ -1,7 +1,6 @@
-// A stand-in for Orca in the tests of sending: its command-line tool, a script that logs what it is
+// A stand-in for Orca in the tests of sending: its command-line tool, a function that notes what it is
 // asked and answers what the test set, and the host. No test reaches a real agent.
-import { temp } from './testenv'
-import { chmodSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { answerFor, temp } from './testenv'
 import { join } from 'node:path'
 import { mockHost } from 'orca/testing'
 
@@ -30,33 +29,10 @@ export const chatOf = (id: string, extra: Partial<StandInChat> = {}): StandInCha
   ...extra,
 })
 
-const SCRIPT = `#!/usr/bin/env node
-const fs = require('fs'), path = require('path'); const a = process.argv.slice(2)
-const at = (name) => path.join(__dirname, name)
-fs.appendFileSync(at('log'), JSON.stringify({ a, env: Object.keys(process.env) }) + '\\n')
-const set = JSON.parse(fs.readFileSync(at('set.json'), 'utf8'))
-const said = a[1] === 'list' ? { ok: true, result: { agents: set.chats } }
-  : a[1] === 'installed' ? { ok: true, result: { agents: set.installed } }
-  : a[1] === 'launch' ? { ok: true, result: { outcome: { kind: 'structured', sessionId: 'started-1' }, prompt: { outcome: 'journaled' } } }
-  : a[1] === 'wait' ? { ok: true, result: set.waits[a[2]] || { status: 'timed_out', stage: 'queued' } }
-  : { ok: true, result: set.request ? { status: 'accepted', receipt: { requestId: set.request } } : { accepted: true } }
-if (a[1] === 'wait') process.exitCode = { done: 0, timed_out: 2 }[said.result.status] ?? 1
-const own = set.answers[a[1]]
-if (own && own.hang) setTimeout(() => {}, 5000)
-else {
-  process.stdout.write(own && 'text' in own ? own.text : JSON.stringify(own && own.json ? own.json : said))
-  if (own) process.exitCode = own.exit || 0
-}
-`
-
 export type StandInAnswer = { json?: unknown; text?: string; exit?: number; hang?: boolean }
 
 export function standInOrca() {
-  const dir = temp()
-  const bin = join(dir, 'orca')
-  const log = join(dir, 'log')
-  writeFileSync(bin, SCRIPT)
-  chmodSync(bin, 0o755)
+  const bin = join(temp(), 'orca')
   const set = {
     chats: [] as StandInChat[],
     installed: [{ id: 'claude', name: 'Claude', default: true }] as unknown[],
@@ -67,25 +43,43 @@ export function standInOrca() {
     /** By command: `list`, `installed`, `send`, `launch`. */
     answers: {} as Record<string, StandInAnswer>,
   }
-  const write = () => writeFileSync(join(dir, 'set.json'), JSON.stringify(set))
-  write()
-  const calls = (): { a: string[]; env: string[] }[] =>
-    existsSync(log)
-      ? readFileSync(log, 'utf8')
-          .trim()
-          .split('\n')
-          .map((l) => JSON.parse(l))
-      : []
+  const calls: { a: string[]; env: string[] }[] = []
+
+  /** What Orca says to a command, and the code it ends with. */
+  function said(a: string[]): [unknown, number] {
+    if (a[1] === 'list') return [{ agents: set.chats }, 0]
+    if (a[1] === 'installed') return [{ agents: set.installed }, 0]
+    if (a[1] === 'launch') {
+      const outcome = { kind: 'structured', sessionId: 'started-1' }
+      return [{ outcome, prompt: { outcome: 'journaled' } }, 0]
+    }
+    if (a[1] === 'wait') {
+      const turn = set.waits[a[2]] ?? { status: 'timed_out', stage: 'queued' }
+      return [turn, ({ done: 0, timed_out: 2 } as Record<string, number>)[turn.status] ?? 1]
+    }
+    const receipt = { requestId: set.request }
+    return [set.request ? { status: 'accepted', receipt } : { accepted: true }, 0]
+  }
+
+  answerFor(bin, async (a, { env }) => {
+    calls.push({ a, env: Object.keys(env) })
+    const own = set.answers[a[1]]
+    const [result, ends] = said(a)
+    const stdout = own?.text ?? JSON.stringify(own?.json ?? { ok: true, result })
+    const code = own ? (own.exit ?? 0) : ends
+    await new Promise((done) => setImmediate(done))
+    // As Node tells of a program it stopped on its timeout, and of one that failed.
+    if (own?.hang) throw Object.assign(new Error('stopped'), { killed: true, signal: 'SIGTERM' })
+    if (code) throw Object.assign(new Error(`exit code ${code}`), { code, stdout, stderr: '' })
+    return { stdout, stderr: '' }
+  })
   return {
     bin,
-    change(next: Partial<typeof set>) {
-      Object.assign(set, next)
-      write()
-    },
-    calls,
+    change: (next: Partial<typeof set>) => void Object.assign(set, structuredClone(next)),
+    calls: () => [...calls],
     /** The runs that would reach an agent. */
-    prompts: () => calls().filter(({ a }) => a[1] === 'send' || a[1] === 'launch'),
-    clear: () => rmSync(log, { force: true }),
+    prompts: () => calls.filter(({ a }) => a[1] === 'send' || a[1] === 'launch'),
+    clear: () => void calls.splice(0),
   }
 }
 

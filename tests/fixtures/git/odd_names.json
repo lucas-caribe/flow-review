@@ -1,0 +1,42 @@
+{
+ "[\"-c\", \"core.fsmonitor=false\", \"-c\", \"core.splitIndex=false\", \"-c\", \"diff.autoRefreshIndex=true\", \"-c\", \"diff.suppressBlankEmpty=false\", \"diff\", \"--raw\", \"-p\", \"-z\", \"-M\", \"-U1000000000\", \"--no-color\", \"--no-ext-diff\", \"--no-textconv\", \"--no-relative\", \"--submodule=short\", \"--src-prefix=a/\", \"--dst-prefix=b/\", \"71f003e33b1e36b685ba8011f3501eef30b9ef78\", \"--\", \"\"]": [
+  0,
+  ":100644 100644 a1a53b5 0000000 M\u0000dir b/\u00e9 \"q\".txt\u0000:000000 100644 0000000 8ba3a16 A\u0000new b/\u00f1.txt\u0000:000000 100644 0000000 718f4d2 A\u0000tab\there\u0000:100644 100644 94c99a3 1131d61 R087\u0000x b/y.txt\u0000z b/y.txt\u0000\u0000diff --git \"a/dir b/\\303\\251 \\\"q\\\".txt\" \"b/dir b/\\303\\251 \\\"q\\\".txt\"\nindex a1a53b5..bc8fe6d 100644\n--- \"a/dir b/\\303\\251 \\\"q\\\".txt\"\t\n+++ \"b/dir b/\\303\\251 \\\"q\\\".txt\"\t\n@@ -1,3 +1,3 @@\n a\n \n-b\n+c\ndiff --git \"a/new b/\\303\\261.txt\" \"b/new b/\\303\\261.txt\"\nnew file mode 100644\nindex 0000000..8ba3a16\n--- /dev/null\n+++ \"b/new b/\\303\\261.txt\"\t\n@@ -0,0 +1 @@\n+n\ndiff --git \"a/tab\\there\" \"b/tab\\there\"\nnew file mode 100644\nindex 0000000..718f4d2\n--- /dev/null\n+++ \"b/tab\\there\"\n@@ -0,0 +1 @@\n+t\ndiff --git a/x b/y.txt b/z b/y.txt\nsimilarity index 87%\nrename from x b/y.txt\nrename to z b/y.txt\nindex 94c99a3..1131d61 100644\n--- a/x b/y.txt\t\n+++ b/z b/y.txt\t\n@@ -1,5 +1,6 @@\n line 1\n line 2\n line 3\n line 4\n line 5\n+more\n",
+  ""
+ ],
+ "[\"-c\", \"core.splitIndex=false\", \"-c\", \"core.fsmonitor=false\", \"-c\", \"core.sparseCheckout=false\", \"add\", \"--intent-to-add\", \"--pathspec-from-file=-\", \"--pathspec-file-nul\", \"new b/\\u00f1.txt\\u0000tab\\there\\u0000z b/y.txt\"]": [
+  0,
+  "",
+  ""
+ ],
+ "[\"ls-files\", \"--others\", \"--exclude-standard\", \"-z\", \"\"]": [
+  0,
+  "new b/\u00f1.txt\u0000tab\there\u0000z b/y.txt\u0000",
+  ""
+ ],
+ "[\"rev-parse\", \"--git-path\", \"index\", \"\"]": [
+  0,
+  ".git/index\n",
+  ""
+ ],
+ "[\"rev-parse\", \"--git-path\", \"objects\", \"\"]": [
+  0,
+  ".git/objects\n",
+  ""
+ ],
+ "[\"rev-parse\", \"--quiet\", \"--verify\", \"HEAD^{commit}\", \"\"]": [
+  0,
+  "71f003e33b1e36b685ba8011f3501eef30b9ef78\n",
+  ""
+ ],
+ "[\"rev-parse\", \"--show-toplevel\", \"\"]": [
+  0,
+  "{root}\n",
+  ""
+ ],
+ "[\"symbolic-ref\", \"--quiet\", \"--short\", \"HEAD\", \"\"]": [
+  0,
+  "main\n",
+  ""
+ ]
+}
