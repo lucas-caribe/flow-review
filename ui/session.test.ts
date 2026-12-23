@@ -209,3 +209,61 @@ test('a request Orca holds back is sent again after the time it names', async ()
   assert.equal(await ask('review.stamp'), 'done')
   assert.deepEqual(waits, [40, 40])
 })
+
+test('a pick from the list reads only the review, and the list when that review is gone', async () => {
+  const { store, worker, repo, session, asked } = await following()
+  const first = save(store, repo.dir, twoSteps('First'))
+  const second = save(store, repo.dir, twoSteps('Second'))
+  await session.poll()
+  asked.length = 0
+  await session.load(first)
+  assert.equal(session.state.review?.title, 'First')
+  assert.deepEqual(asked, ['review.show'])
+  rmSync(join(store, 'reviews', second), { recursive: true })
+  await session.load(second)
+  assert.deepEqual([session.state.review?.title, session.state.error], ['First', null])
+  assert.deepEqual(
+    session.state.list.map((r) => r.id),
+    [first],
+  )
+  await worker.deactivate()
+})
+
+test('a pick does not lose a list being read', async () => {
+  const { store, worker, repo, session } = await following()
+  const first = save(store, repo.dir, twoSteps('First'))
+  save(store, repo.dir, twoSteps('Second'))
+  await session.poll()
+  save(store, repo.dir, twoSteps('Third'))
+  await Promise.all([session.poll(), session.load(first)])
+  assert.equal(session.state.review?.title, 'First')
+  await session.poll()
+  assert.equal(session.state.list.length, 3)
+  await worker.deactivate()
+})
+
+test('a page that opens takes the last list read, unless the store holds other reviews', async () => {
+  const { store, worker, repo, session, asked } = await following()
+  const first = save(store, repo.dir, twoSteps('First'))
+  await session.poll()
+  const quick = () => {
+    const ask: Ask = (name, input) => {
+      asked.push(`${name} ${(input as { recent?: boolean }).recent}`)
+      return worker.request(name, input as never)
+    }
+    return createSession(ask, repo.dir, () => {}, undefined, true)
+  }
+  save(store, repo.dir, twoSteps('First again'), '--update', first)
+  asked.length = 0
+  const opened = quick()
+  await opened.load(first)
+  // The review itself is the store's, whatever the list says.
+  assert.equal(opened.state.review?.title, 'First again')
+  assert.deepEqual(asked, ['review.list true', 'review.show undefined'])
+  const second = save(store, repo.dir, twoSteps('Second'))
+  const later = quick()
+  await later.load(second)
+  assert.equal(later.state.review?.title, 'Second')
+  assert.equal(later.state.list.length, 2)
+  await worker.deactivate()
+})

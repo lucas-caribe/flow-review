@@ -100,7 +100,7 @@ temporary folder when trying things out.
 
 - No dashes in prose (em or en); use a comma, colon, parentheses or a new sentence.
 - Tests use temporary folders and a stand-in host, never a real workspace.
-- A page's `root` is the workspace: selection, tab, placeholder, targets and the agent's workspace. A review's `root` is its repository. A check that a review belongs to a page asks `reads.holds`, and the worker takes a repository path from a page only when it is one of `reads.repos` ("Repositories of a workspace" in `docs/store.md`). The stamp never searches, and the list searches only when what was found is old or a review came or went.
+- A page's `root` is the workspace: selection, tab, placeholder, targets and the agent's workspace. A review's `root` is its repository. A check that a review belongs to a page asks `reads.holds`, and the worker takes a repository path from a page only when it is one of `reads.repos` ("Repositories of a workspace" in `docs/store.md`). The stamp never searches, a page that asks for a `recent` list takes the last one read, and the list searches only when what was found is old or a review came or went.
 - A command printed for an agent names the repository with `--repo`: the agent works in the workspace's folder.
 - A page asks the worker through `orca.plugin.request`; request and answer types live in `src/protocol.ts`. A request
   that fails shows its message in the page (`errorHtml`).

@@ -73,8 +73,9 @@ export type Part = { version: string; parts: number; data: string }
 
 /** The requests that read reviews, and what each part's document holds once joined. */
 export type ReadRequests = {
-  /** A `Listing`: the reviews of the workspace at `root`, and what waits for one. */
-  'review.list': { root: string }
+  /** A `Listing`: the reviews of the workspace at `root`, and what waits for one. With `recent`, the
+   * last one read will do while the store holds the same reviews: its rows may be behind. */
+  'review.list': { root: string; recent?: boolean }
   /** A `Review`. */
   'review.show': { id: string }
   /** A `Feedback`: what the reviewer added to a review. */

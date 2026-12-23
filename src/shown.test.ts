@@ -82,6 +82,27 @@ test('the tab opens only when none in view answers', async () => {
   assert.deepEqual(opened, ['/w'])
 })
 
+test('the tab opens at once when none was lately in view', async () => {
+  const { shown, posts, opened, clock } = made()
+  const tab = { on: 'tab', root: '/w' }
+  clock.now += 10_000
+  assert.deepEqual(await shown.reveal({ root: '/w' }), { opened: true })
+  shown.meet(tab)
+  shown.meet({ ...tab, hidden: true })
+  await shown.reveal({ root: '/w' })
+  shown.meet(tab)
+  shown.meet({ ...tab, root: '/v' })
+  clock.now += 5000
+  await shown.reveal({ root: '/w' })
+  assert.deepEqual(posts, [])
+  assert.deepEqual(opened, ['/w', '/w', '/w'])
+  // One that asked a moment ago may be in view: it is asked.
+  shown.meet(tab)
+  const asked = shown.reveal({ root: '/w' })
+  shown.seen({ ask: (posts[0][1] as WhoPost).ask })
+  assert.deepEqual(await asked, { opened: false })
+})
+
 test('the sidebar is told once that the tab asked for it, when it is in view', () => {
   const { shown } = made()
   shown.want('/w')

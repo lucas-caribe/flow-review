@@ -91,6 +91,7 @@ export function createFollower(
       see()
     },
     feedback.prepare,
+    on === 'tab',
   )
   let review = session.state.review
 

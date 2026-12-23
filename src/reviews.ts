@@ -65,6 +65,10 @@ function partOf(input: unknown): number {
 export function createReads(cli: string, store: () => string) {
   const kept = new Map<string, Buffer>()
   const looking = new Map<string, Promise<boolean>>()
+  /** The last reviews read, each with the stamp of its file, and each workspace's last listing with
+   * the reviews the store held: the tab opens on what the sidebar has just read. */
+  const shows = new Map<string, { stamp: string; review: Promise<Review> }>()
+  const listings = new Map<string, { reviews: string; listing: Listing }>()
 
   async function command(
     args: string[],
@@ -123,6 +127,22 @@ export function createReads(cli: string, store: () => string) {
   async function show(id: string): Promise<Review> {
     const { stdout } = await command(['show', id, '--json'])
     const { feedback: _f, folder: _d, session: _s, ...review } = JSON.parse(stdout)
+    return review
+  }
+
+  /** The review as `show` answers it, read again only when its file changed. */
+  async function current(id: string): Promise<Review> {
+    const path = join(store(), 'reviews', id, 'review.json')
+    const at = await stat(path, { bigint: true }).catch(() => null)
+    if (!at) return show(id)
+    const stamp = `${path} ${at.ino} ${at.mtimeNs} ${at.size}`
+    const have = shows.get(id)
+    if (have?.stamp === stamp) return have.review
+    const review = show(id)
+    shows.delete(id)
+    shows.set(id, { stamp, review })
+    for (const old of shows.keys()) if (shows.size > KEPT) shows.delete(old)
+    review.catch(() => shows.get(id)?.review === review && shows.delete(id))
     return review
   }
 
@@ -188,7 +208,10 @@ export function createReads(cli: string, store: () => string) {
   }
 
   /** The reviews and the waiting requests of the workspace at `root`: those of its repositories. */
-  async function listed(root: string): Promise<Listing> {
+  async function listed(root: string, recent = false): Promise<Listing> {
+    const reviews = `${store()} ${(await namesIn(join(store(), 'reviews'))).join()}`
+    const have = listings.get(root)
+    if (recent && have?.reviews === reviews) return have.listing
     const all = await repos(root)
     const roots = [...new Set([root, ...all.map((r) => r.path)])].map((r) => `--root=${r}`)
     const [{ stdout, stderr }, waiting] = await Promise.all([
@@ -204,11 +227,15 @@ export function createReads(cli: string, store: () => string) {
         const repo = all.find((r) => r.path === row.root && !r.own)
         return repo ? { ...row, repo: repo.name } : row
       })
-    return {
+    const listing: Listing = {
       reviews: named(JSON.parse(stdout) as Listing['reviews']),
       requests: named(JSON.parse(waiting.stdout) as Listing['requests']),
       problems,
     }
+    listings.delete(root)
+    listings.set(root, { reviews, listing })
+    for (const old of listings.keys()) if (listings.size > WORKSPACES) listings.delete(old)
+    return listing
   }
 
   return {
@@ -298,12 +325,12 @@ export function createReads(cli: string, store: () => string) {
       const root = field(input, 'root')
       if (typeof root !== 'string' || !isAbsolute(root) || root.includes('\0'))
         throw refuse('Invalid workspace folder')
-      return cut(`list ${root}`, input, () => listed(root))
+      return cut(`list ${root}`, input, () => listed(root, field(input, 'recent') === true))
     },
 
     async review(input: unknown): Promise<Part> {
       const id = reviewId(field(input, 'id'))
-      return cut(`show ${id}`, input, () => show(id))
+      return cut(`show ${id}`, input, () => current(id))
     },
 
     /** Part of a rows file, by its bytes: the file is immutable, so nothing is kept. */

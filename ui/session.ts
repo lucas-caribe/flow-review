@@ -86,18 +86,22 @@ export type State = {
 export const STALE = 'stale'
 
 /** `changed` runs after each change of the state. `beside` reads what has to come with the new diff of
- * the review on screen: the review waits for it. */
+ * the review on screen: the review waits for it. `quick`: the first read takes the list the worker read
+ * last, for a page that opens on a review just picked elsewhere. */
 export function createSession(
   ask: Ask,
   root: string,
   changed: (state: State) => void,
   beside?: (review: Review) => Promise<void>,
+  quick = false,
 ) {
   let state: State = { phase: 'loading', list: [], requests: [], review: null, error: null }
   let version = ''
   let stamp: string | null = null
   /** The review the reader asked for, until it is on screen. */
   let picked: string | null = null
+  /** The list on screen may not be the store's: a read of it is under way, or failed. */
+  let due = true
   let turn = 0
   let last: Promise<void> = Promise.resolve()
   const files = new Map<string, Promise<Row[]>>()
@@ -108,21 +112,33 @@ export function createSession(
   }
 
   /** Reads the list, then the review to show: `pick`, else the one on screen, else the newest. A
-   * review saved meanwhile does not take the place of the one on screen. */
+   * review saved meanwhile does not take the place of the one on screen. A pick from the list on
+   * screen reads only the review: the store's stamp tells when the list has changed. */
   function load(pick?: string): Promise<void> {
     if (pick) picked = pick
-    return (last = read(++turn))
+    const listed = !due && !!pick && state.list.some((r) => r.id === pick)
+    if (!listed) due = true
+    return (last = read(++turn, listed))
+  }
+  async function list(): Promise<Listing> {
+    const get = async (recent: boolean) =>
+      (await readDocument(ask, 'review.list', { root, recent })).value as Listing
+    if (!quick || state.phase !== 'loading') return get(false)
+    const got = await get(true)
+    return !picked || got.reviews.some((r) => r.id === picked) ? got : get(false)
   }
   /** A read that a later one overtook ends when the last one does. */
-  async function read(mine: number): Promise<void> {
+  async function read(mine: number, listed: boolean): Promise<void> {
     try {
-      const listing = (await readDocument(ask, 'review.list', { root })).value as Listing
+      const { reviews, requests, problems } = listed
+        ? { reviews: state.list, requests: state.requests, problems: [] }
+        : await list()
       if (mine !== turn) return last
-      const { reviews, requests, problems } = listing
       const has = (want: string | null | undefined) => reviews.find((r) => r.id === want)?.id
       const id = has(picked) ?? has(state.review?.id) ?? reviews[0]?.id
       if (!id) {
         picked = null
+        due = false
         version = ''
         files.clear()
         const error = problems.join('\n') || null
@@ -137,6 +153,7 @@ export function createSession(
         if (mine !== turn) return last
       }
       picked = null
+      due = false
       if (got.version === version && state.phase === 'ready' && !state.error) {
         const rows = (s: Pick<State, 'list' | 'requests'>) => JSON.stringify([s.list, s.requests])
         if (rows({ list: reviews, requests }) !== rows(state)) set({ list: reviews, requests })
@@ -147,6 +164,11 @@ export function createSession(
       set({ phase: 'ready', list: reviews, requests, review, error: null })
     } catch (e) {
       if (mine !== turn) return last
+      // The review may be gone: the list tells.
+      if (listed) {
+        due = true
+        return (last = read(++turn, false))
+      }
       set({ phase: state.review ? 'ready' : 'error', error: messageOf(e) })
     }
   }

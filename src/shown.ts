@@ -21,9 +21,9 @@ import { refuse, reviewId } from './reviews'
 const KEPT = 50
 const TEXT_MAX = 4096
 /** A tab in view answers a question within this time, or it is opened. */
-const SEEN_MS = 600
-/** A sidebar in view asks every 2 s. */
-const PANEL_MS = 5000
+const SEEN_MS = 400
+/** A page in view asks every 2 s: one that has not for this long is out of view. */
+const PAGE_MS = 5000
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object'
 
@@ -80,6 +80,8 @@ export function createShown(
   let panelAt: number | null = null
   /** What the sidebar shows of each workspace, or showed last: Orca loads its page anew. */
   const views = new Map<string, SidebarView>()
+  /** When the tab of each workspace last asked while in view. */
+  const tabAt = new Map<string, number>()
   let asks = 0
   const asked = new Map<number, () => void>()
   /** Workspaces whose sidebar should show the review, not the list, when it next asks. */
@@ -135,12 +137,17 @@ export function createShown(
       if (asking.on !== 'tab' && asking.on !== 'sidebar') throw refuse('Invalid page')
       if (asking.on === 'sidebar') panelAt = asking.hidden ? -Infinity : now()
       const sidebar =
-        panelAt === null && now() - started < PANEL_MS
+        panelAt === null && now() - started < PAGE_MS
           ? null
-          : now() - (panelAt ?? -Infinity) < PANEL_MS
+          : now() - (panelAt ?? -Infinity) < PAGE_MS
       if (asking.root === null) return { shown: null, sidebar }
       const root = rootOf(asking.root)
       const mine = shownOf(asking.mine)
+      if (asking.on === 'tab') {
+        tabAt.delete(root)
+        if (!asking.hidden) tabAt.set(root, now())
+        for (const old of tabAt.keys()) if (tabAt.size > KEPT) tabAt.delete(old)
+      }
       if (asking.view !== undefined) keepView(root, asking.view)
       const have = shown.get(root)
       const open =
@@ -152,9 +159,15 @@ export function createShown(
       return { shown: have ?? null, sidebar, ...open }
     },
 
-    /** Opens the tab of a root, unless one in view answers. */
+    /** Opens the tab of a root, unless one in view answers. With none lately in view it opens at once:
+     * the reader is waiting for it. */
     async reveal(input: unknown): Promise<RevealResult> {
       const root = rootOf(isRecord(input) ? input.root : undefined)
+      const lately = Math.max(started, tabAt.get(root) ?? -Infinity)
+      if (now() - lately >= PAGE_MS) {
+        await openTab(root)
+        return { opened: true }
+      }
       const ask = ++asks
       const seen = await new Promise<boolean>((done) => {
         const late = setTimeout(() => done(false), SEEN_MS)
