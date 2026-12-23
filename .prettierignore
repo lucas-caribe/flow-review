@@ -5,7 +5,7 @@ node_modules/
 .flow-review/
 .claude/worktrees/
 package-lock.json
-ui/fonts/
+frontends/orca/ui/fonts/
 *.md
 frontends/html/viewer.html
 docs/

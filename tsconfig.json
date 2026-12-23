@@ -13,5 +13,5 @@
       "node"
     ]
   },
-  "include": ["src", "ui", "scripts"]
+  "include": ["frontends/orca/src", "frontends/orca/ui", "frontends/orca/scripts", "tests"]
 }

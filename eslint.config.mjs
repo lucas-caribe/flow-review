@@ -9,7 +9,7 @@ export default tseslint.config(
       'node_modules/',
       '.orca/',
       '.preview/',
-      'ui/fonts/',
+      'frontends/orca/ui/fonts/',
       '.claude/worktrees/',
       'docs/',
       'example/',
@@ -29,11 +29,11 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/**/*.ts', 'scripts/**/*.{ts,mjs}'],
+    files: ['frontends/orca/src/**/*.ts', 'frontends/orca/scripts/**/*.{ts,mjs}', 'tests/**/*.ts'],
     languageOptions: { globals: globals.node },
   },
   {
-    files: ['ui/**/*.ts'],
+    files: ['frontends/orca/ui/**/*.ts'],
     languageOptions: { globals: globals.browser },
   },
   {

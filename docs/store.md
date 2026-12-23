@@ -258,7 +258,7 @@ The text is stored when the send starts, and never changes. The command prints i
 | `numbers` | By the number in the text (`1`, `2`, `F1`), the id of the comment or test. |
 | `overall` | The `overallUpdated` of the note, when it holds the note. |
 
-**What counts as sent.** An entry is sent when a send whose outcome is `delivered` or `pending` holds it with its present `updated`. An edit gives an entry another `updated`, so it is new again; a refresh that moves a comment does not. The command (`store/sends.py`) and the tab (`ui/send.ts`) both work it out from the sends: nothing on an entry says that it was sent.
+**What counts as sent.** An entry is sent when a send whose outcome is `delivered` or `pending` holds it with its present `updated`. An edit gives an entry another `updated`, so it is new again; a refresh that moves a comment does not. The command (`store/sends.py`) and the tab (`frontends/orca/ui/send.ts`) both work it out from the sends: nothing on an entry says that it was sent.
 
 **The two scopes.** `new` holds what is not sent, `all` everything there is. `flow-review send <id> --preview` prints both as `{"new": view, "all": view}`. A view has the `text`, the numbers `comments` and `tests`, whether it has the `note`, and a `key` made from the text and the versions in it. A view that holds nothing has an empty `key`.
 
@@ -408,7 +408,7 @@ Rows of a stored diff never change, so they can be kept by review and diff id. W
 
 The two values are apart because a page answers them differently: a change of the feedback never makes it read rows, scroll or change the selection. Both are random, so a value never comes back, and empty while there is no database.
 
-A reader that polls does not run the command each time. It takes the path from `state` and looks at the file: SQLite raises the four bytes at 24 with each commit. That count is one for both values, so a change of it says no more than "ask again". It can also repeat, as a commit that was cut short is rolled back with its count, so the reader compares the file's inode, size and modification time with it (`markOf` in `src/reviews.ts`). It reads the file before it runs `state`, never after: a change between the two then shows as one more question, and is not missed.
+A reader that polls does not run the command each time. It takes the path from `state` and looks at the file: SQLite raises the four bytes at 24 with each commit. That count is one for both values, so a change of it says no more than "ask again". It can also repeat, as a commit that was cut short is rolled back with its count, so the reader compares the file's inode, size and modification time with it (`markOf` in `frontends/orca/src/reviews.ts`). It reads the file before it runs `state`, never after: a change between the two then shows as one more question, and is not missed.
 
 ## Writing
 

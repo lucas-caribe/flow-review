@@ -18,13 +18,13 @@
   "scripts": {
     "prepare": "husky",
     "check": "npm run lint && npm run format:check && npm run types && npm run shellcheck && npm run test",
-    "preview": "scripts/preview.sh",
+    "preview": "frontends/orca/scripts/preview.sh",
     "lint": "eslint . && ruff check",
     "lint:fix": "eslint . --fix && ruff check --fix",
     "format": "prettier --write . && ruff format",
     "format:check": "prettier --check . && ruff format --check",
     "types": "tsc --noEmit",
-    "shellcheck": "shellcheck -x scripts/*.sh",
+    "shellcheck": "shellcheck -x frontends/orca/scripts/*.sh",
     "test": "\"${ORCA_CLI:-$HOME/.config/orca/linux-orca-cli-shim/orca}\" plugin test ."
   },
   "lint-staged": {
@@ -37,6 +37,6 @@
       "ruff check --force-exclude --fix",
       "ruff format --force-exclude"
     ],
-    "scripts/*.sh": "shellcheck -x"
+    "frontends/orca/scripts/*.sh": "shellcheck -x"
   }
 }
