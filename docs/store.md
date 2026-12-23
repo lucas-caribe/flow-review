@@ -456,4 +456,6 @@ A command that is killed leaves the review as it was or fully changed: SQLite ro
 
 A read of several parts of a review is a transaction too, so they are of the same moment.
 
+`save --update` leaves feedback that is malformed or in a later format as it is, and updates the review. When the database fails while the feedback is read, the update is refused and nothing changes.
+
 After an update or a refresh, the diffs that nothing names are removed in the same write: neither `diff`, `written`, `previous` or a reference of the review, nor an entry of its feedback.

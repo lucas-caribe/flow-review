@@ -468,7 +468,7 @@ def create(review, packed):
 def replace(before, after, packed, feedback, moved, always=False):
     """Replaces the review `before` with `after` and its feedback with `moved`, in a write that is under
     way, and only what differs (`always`: the review too). `packed` is its new diff, None when it keeps
-    its own; `feedback` is None when it cannot be read, and is then left alone. Answers (the review,
+    its own; `feedback` is None when it is malformed, and is then left alone. Answers (the review,
     whether anything changed)."""
     review_id = before["id"]
     review_changed = always or after != before or (packed and packed[0] != before["diff"])

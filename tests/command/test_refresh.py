@@ -108,6 +108,18 @@ class Refresh(Reviewed):
         self.refresh()
         self.assertEqual((self.at(c), self.at(both)), ("outdated", "outdated"))
 
+    def test_a_comment_whose_lines_an_unchanged_one_now_splits_is_outdated(self):
+        repo = Repo().write("n.txt", text("top", "former", "middle", "end"))
+        repo.commit()
+        self.review(repo.write("n.txt", text("top", "three other words", "middle", "end")))
+        former, new = self.comment("n.txt", "-former"), self.comment("n.txt", "+three other words")
+        both = self.comment("n.txt", "-former", "+three other words")
+        repo.write("n.txt", text("top", "middle", "three other words", "end"))
+        self.refresh()
+        self.assertEqual([r[0] for r in self.rows("n.txt")], [" ", "-", " ", "+", " "])
+        self.assertEqual((self.at(former), self.at(new)), ("n.txt:2-2", "n.txt:3-3"))
+        self.assertEqual(self.at(both), "outdated")
+
     def test_a_comment_follows_a_file_git_reports_as_renamed_also_when_it_is_renamed_again(self):
         repo = Repo().write("a.txt", with_line("old"))
         repo.commit()

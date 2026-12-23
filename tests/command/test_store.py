@@ -147,6 +147,46 @@ class Store(Case):
             self.assertEqual(contents(store), after)
         shutil.rmtree(os.path.dirname(store))
 
+    def test_an_update_is_refused_when_the_feedback_cannot_be_read_from_the_database(self):
+        args, given = ["save", "-", "--update", self.review_id], spec("Updated")
+        before, whole, said = contents(self.store), self.copy(), []
+        self.assertEqual(self.run_watched(whole, args, given, said.append).code, 0)
+        reads = [i for i, sql in enumerate(said) if sql.startswith("SELECT body FROM feedback")]
+        # Once before the write, and again in it.
+        begins = said.index("BEGIN IMMEDIATE")
+        self.assertEqual([at > begins for at in reads], [False, True])
+        for at in reads:
+            error = sqlite3.OperationalError("disk I/O error")
+            self.stop_at(at, error, args, given, before, contents(whole))
+
+    def test_a_request_that_cannot_be_read_from_the_database_keeps_the_review_and_stays_open(self):
+        args, given = ["save", "-", "--request", REQUEST], spec("Second")
+        before, failed = contents(self.store), []
+
+        def fail(sql):
+            # The read that ties the review to its request, not the check ahead of the save.
+            if sql.startswith("SELECT body FROM requests") and "BEGIN IMMEDIATE" in failed:
+                failed.append("read")
+                raise sqlite3.OperationalError("disk I/O error")
+            if sql == "BEGIN IMMEDIATE":
+                failed.append(sql)
+
+        done = self.run_watched(self.store, args, given, fail)
+        self.assertEqual((done.code, failed), (0, ["BEGIN IMMEDIATE", "read"]), done.err)
+        self.assertRegex(done.out, "^saved review fr-2: Second\n")
+        self.assertRegex(done.out, "warning: .* not linked to the request: .*disk I/O error\n")
+        after = contents(self.store)
+        self.assertEqual(after["requests"], before["requests"])
+        self.assertEqual([r[0] for r in after["reviews"]], ["fr-1", "fr-2"])
+        self.assertEqual(self.show(self.store, "fr-2")["title"], "Second")
+        with inside(self.store):
+            self.assertEqual(storage.query("PRAGMA integrity_check"), [("ok",)])
+        # The store takes writes, and the request a review.
+        self.assertEqual(
+            self.save(self.store, self.repo.dir, spec("Third"), "--request", REQUEST), "fr-3"
+        )
+        self.assertEqual(self.data(self.store, ["requests", "--repo", self.repo.dir, "--json"]), [])
+
     def test_a_change_that_lands_while_a_command_waits_for_its_turn_stays(self):
         other = {"do": "test", "test": "t1", "diff": self.diff, "result": "fail", "note": "Broke"}
         for args, given in self.writes()[1:5]:

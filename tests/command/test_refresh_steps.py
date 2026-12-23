@@ -60,6 +60,20 @@ class RefreshSteps(Reviewed):
         self.update({"flows": again})
         self.assertNotIn('"diff"', json.dumps(self.now()["flows"]))
 
+    def test_a_diff_that_only_an_outdated_step_names_is_kept(self):
+        self.review(python(), [ref("a.py", 2)])
+        for x, top in ((3, "import os\n"), (4, ""), (5, ""), (6, "")):
+            self.repo.write("a.py", top + two(f"x = {x}"))
+            self.refresh()
+            if top:
+                named = self.now()["diff"]
+        now = self.now()
+        self.assertEqual(self.refs()[0]["diff"], named)
+        others = [now["diff"], now["previous"], now["written"]]
+        self.assertNotIn(named, others)
+        self.assertEqual(self.diffs(), sorted([named, *others]))
+        self.assertIn("a.py 3", self.ok(self.store, ["todo", self.review_id]))
+
     def test_a_line_deleted_inside_a_step_takes_its_mark_though_its_lines_are_all_found(self):
         repo = Repo().write("a.txt", text(1, 2, 3, 4))
         repo.commit()

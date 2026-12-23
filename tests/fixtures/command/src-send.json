@@ -5738,6 +5738,700 @@
     ]
    }
   ],
+  "a review takes one send at a time, whatever the target": [
+   {
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "new",
+     "args": []
+    },
+    "got": null,
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.py",
+      "alpha one\nbeta two\ngamma three\ndelta four\n"
+     ]
+    },
+    "got": null,
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "commit",
+     "args": []
+    },
+    "got": "c7f07763173c79db9cd3f1b2afb377b5624492e9",
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.py",
+      "alpha one\nBETA TWO two\ngamma three\nDELTA FOUR four\n"
+     ]
+    },
+    "got": null,
+    "reads": []
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"A change\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"refs\":[{\"file\":\"a.py\",\"lines\":[2,2]}]}]}],\"tests\":[{\"id\":\"t1\",\"title\":\"It works\"}]}",
+     "cwd": "{home}",
+     "env": {
+      "ORCA_AGENT_SESSION_ID": "writer-1"
+     }
+    },
+    "got": {
+     "code": 0,
+     "out": 0,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 1
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "fr-1",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 2,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "answer",
+      "fr-1"
+     ],
+     "given": "{\"do\":\"comment-add\",\"id\":\"c1\",\"diff\":\"630c08791868aa03\",\"file\":\"a.py\",\"rows\":[1,2],\"text\":\"Why $(touch /tmp/x) upper case?\"}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 2
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "fr-1",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "answer",
+      "fr-1"
+     ],
+     "given": "{\"do\":\"test\",\"test\":\"t1\",\"diff\":\"630c08791868aa03\",\"result\":\"fail\",\"note\":\"Nothing happened\"}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 3
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "send",
+        "fr-1",
+        "--preview"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "fr-1",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 6,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "fr-1",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 6,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 7,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "send",
+      "fr-1"
+     ],
+     "given": "{\"do\":\"start\",\"send\":\"s-6b86b273ff34fce1\",\"scope\":\"new\",\"key\":\"0fa188578fb51baaf2e55d034f98434f\",\"to\":{\"kind\":\"chat\",\"chat\":\"one\",\"workspace\":\"folder:here\",\"agent\":\"claude\",\"label\":\"Chat one\"}}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 4
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "send",
+        "fr-1",
+        "--preview"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "fr-1",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 8,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "fr-1",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 8,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 9,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "send",
+      "fr-1"
+     ],
+     "given": "{\"do\":\"finish\",\"send\":\"s-6b86b273ff34fce1\",\"outcome\":\"delivered\",\"to\":{\"kind\":\"chat\",\"chat\":\"one\",\"workspace\":\"folder:here\",\"agent\":\"claude\",\"label\":\"Chat one\"}}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 5
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "fr-1",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 11,
+       "err": 1
+      }
+     ]
+    ]
+   }
+  ],
+  "a review is not deleted while a send of it is on its way": [
+   {
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "new",
+     "args": []
+    },
+    "got": null,
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.py",
+      "alpha one\nbeta two\ngamma three\ndelta four\n"
+     ]
+    },
+    "got": null,
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "commit",
+     "args": []
+    },
+    "got": "c7f07763173c79db9cd3f1b2afb377b5624492e9",
+    "reads": []
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.py",
+      "alpha one\nBETA TWO two\ngamma three\nDELTA FOUR four\n"
+     ]
+    },
+    "got": null,
+    "reads": []
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"A change\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"refs\":[{\"file\":\"a.py\",\"lines\":[2,2]}]}]}],\"tests\":[{\"id\":\"t1\",\"title\":\"It works\"}]}",
+     "cwd": "{home}",
+     "env": {
+      "ORCA_AGENT_SESSION_ID": "writer-1"
+     }
+    },
+    "got": {
+     "code": 0,
+     "out": 0,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 1
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "fr-1",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 2,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "answer",
+      "fr-1"
+     ],
+     "given": "{\"do\":\"comment-add\",\"id\":\"c1\",\"diff\":\"630c08791868aa03\",\"file\":\"a.py\",\"rows\":[1,2],\"text\":\"Why $(touch /tmp/x) upper case?\"}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 2
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "fr-1",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "answer",
+      "fr-1"
+     ],
+     "given": "{\"do\":\"test\",\"test\":\"t1\",\"diff\":\"630c08791868aa03\",\"result\":\"fail\",\"note\":\"Nothing happened\"}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 3
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "send",
+        "fr-1",
+        "--preview"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "fr-1",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 6,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "fr-1",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 6,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 7,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "send",
+      "fr-1"
+     ],
+     "given": "{\"do\":\"start\",\"send\":\"s-6b86b273ff34fce1\",\"scope\":\"new\",\"key\":\"0fa188578fb51baaf2e55d034f98434f\",\"to\":{\"kind\":\"terminal\",\"started\":true,\"workspace\":\"folder:here\",\"agent\":\"claude\",\"label\":\"New Claude agent\"}}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 4
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "send",
+        "fr-1",
+        "--preview"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "fr-1",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 63,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "fr-1",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 63,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 9,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "send",
+      "fr-1"
+     ],
+     "given": "{\"do\":\"finish\",\"send\":\"s-6b86b273ff34fce1\",\"outcome\":\"pending\",\"to\":{\"kind\":\"terminal\",\"terminal\":\"term-new\",\"workspace\":\"folder:here\",\"agent\":\"claude\",\"label\":\"New Claude agent\",\"started\":true}}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 3,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 5
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "fr-1",
+        "--json"
+       ],
+       "given": "",
+       "cwd": "{home}",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 64,
+       "err": 1
+      }
+     ]
+    ]
+   }
+  ],
   "without Orca's tool a new agent still starts in a terminal": [
    {
     "reads": []
