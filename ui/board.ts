@@ -2,32 +2,48 @@
 // reading of what a row says that the store does not hold: the agents' states and whether the code
 // changed. No DOM, so the tests drive it.
 import type { BoardResult, ListedRequest, ListedReview, SidebarView } from '../src/protocol'
+import { moreHtml } from './archive'
 import { AGENT_MS, STATES } from './send'
 import type { Ask, State } from './session'
 import { LOOK_MS } from './stale'
 import { esc, ICON } from './view'
 
-/** What a workspace shows, given what it showed before: a workspace with no reviews has only its list. */
-export const viewOf = (view: SidebarView, state: Pick<State, 'phase'>): SidebarView =>
-  state.phase === 'empty' ? 'list' : view
+/** What a workspace shows, given what it showed before: its list when there is no review to show, or
+ * none in the archive. */
+export function viewOf(view: SidebarView, state: Pick<State, 'phase' | 'archived'>): SidebarView {
+  if (state.phase === 'loading' || state.phase === 'error') return view
+  if (view === 'archive') return state.archived.length ? view : 'list'
+  return state.phase === 'ready' ? view : 'list'
+}
 
 /** Whether a review other than `current` has never been shown. */
 export const newElsewhere = (list: readonly ListedReview[], current: string | null): boolean =>
   list.some((r) => r.new && r.id !== current)
 
-/** What the sidebar's header holds: with a review, the way back to the list and the review's title;
- * else the plugin's name, and the button that starts a review when the list has rows. */
-export function headOf(state: Pick<State, 'list' | 'requests' | 'review'>, reading: boolean) {
-  const review = reading ? state.review : null
-  const dot = !!review && newElsewhere(state.list, review.id)
+/** What the sidebar's header holds: with a review, the way back and the review's title and menu; with
+ * the archive, the way back to the list; else the plugin's name, and the button that starts a review
+ * when the list has rows. */
+export function headOf(
+  state: Pick<State, 'list' | 'archived' | 'requests' | 'review'>,
+  view: SidebarView,
+) {
+  const review = view === 'review' ? state.review : null
+  const back = !!review || view === 'archive'
+  const dot = back && newElsewhere(state.list, review?.id ?? null)
+  const to = review && backTo(state, review.id) === 'archive' ? 'Archived reviews' : 'All reviews'
   return {
-    title: review?.title ?? 'Flow Review',
-    back: !!review,
+    title: review?.title ?? (back ? 'Archived' : 'Flow Review'),
+    back,
     dot,
-    backName: dot ? 'All reviews, one is new' : 'All reviews',
-    newButton: !review && !!(state.list.length || state.requests.length),
+    backName: dot ? `${to}, one is new` : to,
+    review: !!review,
+    newButton: !back && !!(state.list.length || state.requests.length),
   }
 }
+
+/** Where the way back from review `id` leads: to the list that has it. */
+export const backTo = (state: Pick<State, 'archived'>, id: string): SidebarView =>
+  state.archived.some((r) => r.id === id) ? 'archive' : 'list'
 
 export function ageText(iso: string, now = new Date(), locale?: string): string {
   const at = new Date(iso)
@@ -68,7 +84,7 @@ function requestHtml(r: ListedRequest, state: BoardResult['requests'][string] | 
 function reviewHtml(r: ListedReview, board: BoardResult, changed: boolean, now: Date) {
   const state = r.send && board.reviews[r.id]
   const right = r.new ? '<span class="rv-new">New</span>' : state ? agentState(state) : ''
-  return `<button class="rv" type="button" data-review="${esc(r.id)}"><span class="rv-line"><span class="rv-name" title="${esc(r.title)}">${esc(r.title)}</span>${right}</span>${meta(
+  return `<div class="rv is-review"><button class="rv-open" type="button" data-review="${esc(r.id)}"><span class="rv-line"><span class="rv-name" title="${esc(r.title)}">${esc(r.title)}</span>${right}</span>${meta(
     [
       part(r.repo ?? '', ICON.folder),
       part(r.branch ?? '', ICON.branch),
@@ -78,11 +94,11 @@ function reviewHtml(r: ListedReview, board: BoardResult, changed: boolean, now: 
         ? `<span class="rv-part is-changed">${ICON.warn}<span>Code changed</span></span>`
         : '',
     ],
-  )}</button>`
+  )}</button>${moreHtml(r.id, r.title)}</div>`
 }
 
 export function listHtml(
-  state: Pick<State, 'list' | 'requests'>,
+  state: Pick<State, 'list' | 'archived' | 'requests'>,
   board: BoardResult,
   changed: ReadonlySet<string>,
   now = new Date(),
@@ -91,12 +107,23 @@ export function listHtml(
     ...state.requests.map((r) => requestHtml(r, board.requests[r.id])),
     ...state.list.map((r) => reviewHtml(r, board, changed.has(r.id), now)),
   ]
+  const n = state.archived.length
+  if (n)
+    rows.push(
+      `<button class="rv rv-archive" type="button" data-action="archive">${ICON.archive}<span class="rv-archive-name">Archived (${n})</span>${ICON.chevronRight}</button>`,
+    )
   return rows.length ? `<div class="rows">${rows.join('')}</div>` : ''
 }
 
-/** The list with nothing in it. */
-export const noneHtml = (): string =>
-  `<div class="empty">${ICON.inbox}<p class="empty-title">No reviews yet</p><p class="empty-sub">An agent reads your change and writes a review of the flows it touches. Start one here, or ask an agent in a chat for a flow review.</p><button class="btn primary" type="button" data-action="new">${ICON.plus}New review</button></div>`
+/** The archived reviews. */
+export const archiveHtml = (state: Pick<State, 'archived'>, now = new Date()): string =>
+  `<div class="rows">${state.archived
+    .map((r) => reviewHtml(r, { reviews: {}, requests: {} }, false, now))
+    .join('')}</div>`
+
+/** What stands in for the reviews of a list that has none. */
+export const noneHtml = (archived = 0): string =>
+  `<div class="empty">${ICON.inbox}<p class="empty-title">${archived ? 'Every review is archived' : 'No reviews yet'}</p><p class="empty-sub">An agent reads your change and writes a review of the flows it touches. Start one here, or ask an agent in a chat for a flow review.</p><button class="btn primary" type="button" data-action="new">${ICON.plus}New review</button></div>`
 
 /** The least share of the time between two looks at the code of one review that the look itself may
  * take, as in ui/stale.ts. */

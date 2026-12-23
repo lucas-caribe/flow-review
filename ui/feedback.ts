@@ -368,6 +368,18 @@ export function createFeedback(ask: Ask, root: string, changed: () => void) {
       if (post.root === root && post.id === review) void reload()
     },
 
+    /** Review `id` was deleted: what was being typed for it has nowhere to go. */
+    forget(id: string): void {
+      for (const [at, s] of savers) {
+        if (!at.startsWith(`${id} `)) continue
+        clearTimeout(s.timer)
+        s.dirty = false
+        savers.delete(at)
+      }
+      adds.delete(id)
+      edits.delete(id)
+    },
+
     /* The marks, the test results and removals. */
 
     mark: (flow: string, step: string, diff: string, on: boolean) =>

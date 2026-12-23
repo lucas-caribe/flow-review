@@ -23,6 +23,7 @@ Pick the part you need. A workspace can hold several repositories, and a review 
 - A change to review: "Write a review".
 - A review that no longer fits the code, or that the user wants corrected or extended: "Update a review".
 - Comments or failed tests to act on: "Work through the comments".
+- A review the user is done with, or wants back: "Archive a review".
 
 ## Write a review
 
@@ -107,6 +108,14 @@ and marks stay, and follow their code.
    comments and results in place: they are theirs to remove, and `answer` is not for you.
 5. Reply to each by its number in the text you read (1, 2, F1): what you changed, or your answer. Each send
    counts from 1 again.
+
+## Archive a review
+
+Only when the user asks. `{cmd} archive <id>` takes a review out of the list and
+keeps all of it, and `{cmd} restore <id>` brings it back. So does `save --update`,
+but not `refresh`. `{cmd} list --archived` lists the archived ones too. Removing
+a review for good is the user's alone, with Delete in the review's menu in Flow
+Review's sidebar: leave the store's files alone.
 
 ## The format
 

@@ -32,6 +32,19 @@
             <span data-icon="openTab"></span>
             <span id="open-name" hidden>Open tab</span>
           </button>
+          <button
+            id="review-more"
+            class="icon-btn"
+            type="button"
+            data-menu="open"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            aria-label="Actions for this review"
+            title="Archive or delete"
+            hidden
+          >
+            <span data-icon="more"></span>
+          </button>
           <button id="new-review" class="btn primary" type="button" hidden>
             <span data-icon="plus"></span>
             <span>New review</span>
@@ -41,7 +54,9 @@
       <div class="notice">
         <div id="error-slot"></div>
         <div id="failure"></div>
+        <div id="archived"></div>
       </div>
+      <div id="undo" role="status"></div>
       <div id="setup"></div>
       <div id="reviews" aria-live="polite"></div>
       <section class="panel" id="panel" aria-label="Review" hidden>
@@ -120,6 +135,29 @@
         </div>
         <div class="dlg-body send-body" id="new-body"></div>
         <div class="dlg-foot" id="new-foot"></div>
+      </div>
+    </div>
+    <div class="dialog" id="delete" hidden>
+      <div class="dialog-backdrop" id="delete-backdrop"></div>
+      <div
+        class="dialog-box"
+        id="delete-box"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="delete-title"
+        aria-describedby="delete-body"
+        tabindex="-1"
+      >
+        <div class="dlg-head">
+          <h2 class="dlg-title" id="delete-title">Delete this review?</h2>
+        </div>
+        <div class="dlg-body" id="delete-body" aria-live="polite"></div>
+        <div class="dlg-foot">
+          <span class="dlg-actions">
+            <button class="btn ghost" type="button" id="delete-cancel">Cancel</button>
+            <button class="btn outline is-danger" type="button" id="delete-confirm">Delete</button>
+          </span>
+        </div>
       </div>
     </div>
     <div class="menu-sr" id="said" role="status"></div>

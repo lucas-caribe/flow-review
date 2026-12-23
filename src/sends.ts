@@ -10,6 +10,8 @@ import type {
   AgentPost,
   AgentResult,
   AgentState,
+  DeleteResult,
+  DeletionResult,
   FeedbackPost,
   Part,
   SendInput,
@@ -26,6 +28,8 @@ import { replyOf, type Watcher } from './watch'
 const SEND_ID = /^s-[0-9a-f]{16}$/
 /** The sends whose agent this worker knows. */
 const KNOWN = 200
+/** The states of an agent that has not finished. */
+const AT_WORK: AgentState[] = ['working', 'needs-you', 'starting']
 
 /** The line an agent is given. Only values the worker made go in, never a text of the review: a
  * session that dropped to a shell runs nothing of it. `command` is how a shell calls the command. */
@@ -143,6 +147,7 @@ export function createSends(
 
   return {
     stateNow,
+    reviewAt,
 
     async preview(input: unknown): Promise<Part> {
       const { root, id } = (input ?? {}) as { root?: unknown; id?: unknown }
@@ -152,6 +157,42 @@ export function createSends(
         const send = `s-${randomBytes(8).toString('hex')}`
         return { send, prompt: sendPrompt(host.command(), review, send) }
       })
+    },
+
+    /** What goes with a review that is deleted. An agent counts as working through its comments while
+     * the end of its turn on one of the sends is waited for, or when the last one's is at work. */
+    async deletion(input: unknown): Promise<DeletionResult> {
+      const { review } = await reviewAt(input)
+      const { comments, overall, tests } = review.feedback
+      const went = review.sends.filter((s) => s.outcome !== 'sending')
+      const busy = await Promise.all(
+        went.map(async (s) => {
+          const last = s === went.at(-1)
+          const followed = await watcher.follows(s.id)
+          if (!last && !followed) return false
+          const state = await stateNow(s.to, Date.now() - (Date.parse(s.at) || 0))
+          return followed ? state !== 'closed' : AT_WORK.includes(state)
+        }),
+      )
+      const at = went[busy.lastIndexOf(true)]
+      return {
+        comments: comments.length,
+        note: !!overall.trim(),
+        tests: Object.keys(tests).length,
+        working: !!at,
+        ...(at?.to.label ? { agent: at.to.label } : {}),
+      }
+    },
+
+    /** Deletes a review for good, and forgets what was sent of it. */
+    async remove(input: unknown): Promise<DeleteResult> {
+      const { id } = await reviewAt(input)
+      if (sending.has(id))
+        throw new Error('Its comments are on their way to an agent. Try again in a moment.')
+      await reads.remove(id)
+      for (const [send, at] of known) if (at.id === id) known.delete(send)
+      await watcher.drop(id)
+      return { deleted: true }
     },
 
     async targets(input: unknown): Promise<TargetsResult> {

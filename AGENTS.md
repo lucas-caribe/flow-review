@@ -19,9 +19,9 @@ alone.
 | `orca-plugin.json` | The manifest: the sidebar panel, the custom editor for files named `Flow Review`, the capabilities. |
 | `cli/` | The `flow-review` command: the entry point `flow-review` and the package `flow_review_cli/` (`gitdiff.py` reads the change, `repos.py` finds the repositories of a workspace, `spec.py` checks the review, `coverage.py` its references, `storage.py` the store, `feedback.py` reads the reviewer's part, `sends.py` keeps what went to an agent, `requests.py` keeps the requests for new reviews, `session.py` names the Orca session it runs in, `guide.py` holds the guide agents follow, `answers.py` changes it, `refresh.py` brings a review to the present code, `placing.py` finds its comments, refs and marks there, `matching.py` finds lines in another version of a text, `cli.py` the commands). Python 3.9 or later, standard library only. |
 | `docs/store.md` | The review's JSON and the store's files: the contract between the command, the worker, the tab and the skill. A change to either goes in both. |
-| `src/worker.ts` | The worker: writes the launcher when it starts, and answers the pages' requests: `review.here` names the focused workspace's root, `review.openTab` writes the tab's placeholder and opens it, `review.openPanel` shows the sidebar panel, `review.choose`, `review.reveal` and `review.seen` share the selection, `review.view` keeps whether the sidebar shows its list or a review, `review.stamp`, `review.list`, `review.show`, `review.rows` and `review.feedback` read the store, `review.answer` saves one change of the reviewer's, `review.changed` asks whether the code differs from the review's, `review.refresh` loads the present code, `review.place` finds a draft's lines in it, `review.sendPreview`, `review.targets`, `review.setSurface` and `review.send` send the comments to an agent, `review.agent` and `review.showAgent` follow that agent, `review.agents` and `review.setAgents` read and turn the skill for agents, `review.draft`, `review.branches`, `review.compare`, `review.newTargets`, `review.request` and `review.dismiss` ask an agent for a new review, `review.board` answers the agents' states for the list, `review.markSeen` takes a review's New mark, `review.openFile` opens a file in Orca. It runs in Node with the user's access. |
+| `src/worker.ts` | The worker: writes the launcher when it starts, and answers the pages' requests: `review.here` names the focused workspace's root, `review.openTab` writes the tab's placeholder and opens it, `review.openPanel` shows the sidebar panel, `review.choose`, `review.reveal` and `review.seen` share the selection, `review.view` keeps whether the sidebar shows its list, the archive or a review, `review.stamp`, `review.list`, `review.show`, `review.rows` and `review.feedback` read the store, `review.answer` saves one change of the reviewer's, `review.changed` asks whether the code differs from the review's, `review.refresh` loads the present code, `review.place` finds a draft's lines in it, `review.sendPreview`, `review.targets`, `review.setSurface` and `review.send` send the comments to an agent, `review.agent` and `review.showAgent` follow that agent, `review.agents` and `review.setAgents` read and turn the skill for agents, `review.draft`, `review.branches`, `review.compare`, `review.newTargets`, `review.request` and `review.dismiss` ask an agent for a new review, `review.board` answers the agents' states for the list, `review.markSeen` takes a review's New mark, `review.archive` archives or restores a review, `review.deletion` says what goes with one and whether an agent is at work on it, `review.delete` deletes it, `review.openFile` opens a file in Orca. It runs in Node with the user's access. |
 | `src/reviews.ts` | Reads the store for the tab, through the command and from the rows' files, and cuts each answer into parts under Orca's 1 MiB cap. |
-| `src/shown.ts` | The selection both pages show, one for each workspace root: numbers each choice, posts it as `review.shown`, keeps whether the sidebar showed the list or a review, and knows whether the sidebar is in view. |
+| `src/shown.ts` | The selection both pages show, one for each workspace root: numbers each choice, posts it as `review.shown`, keeps whether the sidebar showed the list, the archive or a review, drops a deleted review, and knows whether the sidebar is in view. |
 | `src/sends.ts` | Sends the comments of a review: the preview, the record in the store around the send, and the state of the agent it went to. |
 | `src/requests.ts` | New reviews asked for from the sidebar: the request around the send, and the states the list shows. |
 | `src/watch.ts` | What the worker follows with no page in view: saved reviews and the agents that hold a send or a request. Shows the notifications. |
@@ -33,7 +33,7 @@ alone.
 | `src/launcher.ts` | The launcher `<store>/bin/flow-review`, the path agents call the command by. |
 | `src/protocol.ts` | Types shared by the worker and the pages. |
 | `ui/` | The sandboxed pages: the sidebar (`sidebar.html`, `sidebar.ts`) and the tab (`review.html`, `review.ts`), with `app.css`, `view.ts` (markup as strings, `esc`, the `ICON` set), `menu.ts` (the popover menu), `modal.ts` (a modal's keys, focus trap, backdrop and paging) and the fonts. |
-| `ui/` (the review's parts) | `review.ts` wires the tab and `sidebar.ts` the sidebar, both with `page.ts` (shared page helpers) and `follow.ts` (keeps a page on the shared selection). `session.ts` follows the workspace's reviews, `model.ts` works out rows, flows and the lines in no flow, `feedback.ts` holds what the reviewer adds (stored, on its way and being typed), `comments.ts` places it in the review, `stale.ts` asks whether the code has changed and runs Refresh, `sheets.ts` draws it and `cards.ts` keeps its boxes on the page, `panes.ts` draws the panes, `diff.ts` the code, `highlight.ts` its colors, `layout.ts` places a chart's steps, `tree.ts` the file list, `typography.ts` follows the editor's font, `agents.ts` holds the sidebar's switch for the skill, `board.ts` the sidebar's list of reviews and `newreview.ts` its New review dialog. `send.ts` holds what is new, the send dialog and the agent's state, `target.ts` its picker and receipt, which know nothing of reviews. All but `review.ts`, `sidebar.ts`, `page.ts` and `cards.ts` run in Node. |
+| `ui/` (the review's parts) | `review.ts` wires the tab and `sidebar.ts` the sidebar, both with `page.ts` (shared page helpers) and `follow.ts` (keeps a page on the shared selection). `session.ts` follows the workspace's reviews, `model.ts` works out rows, flows and the lines in no flow, `feedback.ts` holds what the reviewer adds (stored, on its way and being typed), `comments.ts` places it in the review, `stale.ts` asks whether the code has changed and runs Refresh, `sheets.ts` draws it and `cards.ts` keeps its boxes on the page, `panes.ts` draws the panes, `diff.ts` the code, `highlight.ts` its colors, `layout.ts` places a chart's steps, `tree.ts` the file list, `typography.ts` follows the editor's font, `agents.ts` holds the sidebar's switch for the skill, `board.ts` the sidebar's list of reviews and its archive, `archive.ts` a review's menu, the Undo notice and the question before a deletion, and `newreview.ts` its New review dialog. `send.ts` holds what is new, the send dialog and the agent's state, `target.ts` its picker and receipt, which know nothing of reviews. All but `review.ts`, `sidebar.ts`, `page.ts` and `cards.ts` run in Node. |
 | `icons/` | The tab icon. The panel icon is an SVG path in the manifest. |
 | `scripts/` | `preview.sh` and `preview/`: every page state rendered, screenshotted and checked for layout and contrast (`pages.ts` builds them, `tab.ts` the review's from the stored review in `demo.json`, `shoot.mjs` shoots them with Playwright core, `layout.ts` and `contrast.ts` measure); `chrome.sh`, the Chromium lookup. |
 | `.orca/`, `node_modules/` | Generated (`orca plugin types .`, `npm install`) and ignored. Dev tools only: the plugin needs neither at runtime. |
@@ -65,8 +65,8 @@ headless shell, then `chromium` or Chrome on PATH). Below each shot's path it pr
 scrolling, elements past the window's edge, uneven insets around a vertical scroller) and the contrast problems (text by
 axe-core; icons, switches, pressed options, the focus ring and placeholders by measure). It exits 1 when there is any.
 The exceptions are listed, each with its reason, in `scripts/preview/layout.ts` and `contrast.ts`. The states are the
-sidebar (`sidebar-*`: empty, loading, errors, the list of reviews with New, changed code, each agent state, requests being written or ended and long texts, the New review dialog with its branch and repository menus and receipts, the repository's name in the list and on an open review, the back arrow's dot, overview, flows and long content at 280, 440 and 600px, lines in no flow,
-focus, reviewed marks, outdated steps, the Tests tab, the switch of the skill for agents), the tab (`review-*`: empty, loading, errors, code, lines in no flow, the panel closed,
+sidebar (`sidebar-*`: empty, loading, errors, the list of reviews with New, changed code, each agent state, requests being written or ended and long texts, the New review dialog with its branch and repository menus and receipts, the repository's name in the list and on an open review, the back arrow's dot, a review's menu, the Undo notice, the archive, an archived review and the question before a deletion with and without its warning, overview, flows and long content at 280, 440 and 600px, lines in no flow,
+focus, reviewed marks, outdated steps, the Tests tab, the switch of the skill for agents), the tab (`review-*`: empty, every review archived, the review deleted, loading, errors, code, lines in no flow, the panel closed,
 focus, long content, narrow windows, comments under their lines and being written, selected lines, the
 Comments view, reviewed marks, the strip of changed code, refreshing and failed, outdated comments and steps with their
 dialog, the send dialog, its receipts, the agent's state and what was sent), `code-colors`, which shows every syntax
@@ -91,6 +91,7 @@ cli/flow-review compare --base main         # how many files differ
 cli/flow-review requests                   # requests for new reviews that have none yet
 cli/flow-review request                    # one step of a request, as JSON on stdin
 cli/flow-review seen <id>                  # a page showed the review: it is no longer new
+cli/flow-review archive <id> | restore <id>    # out of the list, and back; list --archived lists them too
 ```
 
 `-h` holds the JSON format, and `show <id> --source` prints a review as `save` takes it. The store is `~/.local/share/flow-review`; set `FLOW_REVIEW_HOME` to a
@@ -125,7 +126,13 @@ temporary folder when trying things out.
   from: `<publisher>.<id>` for an installed copy, `local.<id>` for a development one.
 - A prompt for an agent is one line that names a command, never the reviewer's text: a shell or a terminal may read it.
   The text is stored with the send and printed as the preview showed it (`docs/store.md`, "Sends").
-- A review saved while another is on screen never takes its place, on either page.
+- A review saved while another is on screen never takes its place, on either page. Nor does another one when the review on
+  screen is archived or deleted: the tab keeps an archived one and says when one was deleted (`Listing.gone`), until the
+  reader picks another.
+- Only the user deletes a review, in the sidebar and after the confirmation. The step the worker runs (`user-delete`,
+  "Deleting" in `docs/store.md`) is in no help, error or guide, and is refused in an agent's session.
+- A menu that each row of a list has is defined once, by the name before the colon of its buttons' `data-menu`
+  (`row:<review id>`, `define` in `ui/menu.ts`).
 - Orca's tool is polled by the worker only while a chat holds a send or a request (`src/watch.ts`), and by a page only
   for what is in view.
 - A chat's turn ends when `orca agent wait` says so for the request id `agent send` gave. Without an id, or when Orca
@@ -210,12 +217,21 @@ are exempt.
 
 ## Loading the plugin in Orca
 
+Orca loads the plugin from a second clone of the repository, `flow-review-live` beside the main checkout. Orca restarts a
+development plugin's worker when a file changes in the folder it loads, and the launcher that agents run points at that
+folder's `cli/flow-review`. Edits stay in the main checkout and its worktrees, where they leave the running plugin and
+the agents' command alone. Never load a worktree. Below, `<live>` is the live clone's path and `<main>` the main
+checkout's.
+
 ```sh
-orca plugin dev load <folder>              # once; prints the --approve command with its fingerprint
-orca plugin dev reload <folder>            # after a change
-orca plugin dev reload <folder> --approve  # when the manifest asks for new access
+orca plugin dev load <live>                # once; prints the --approve command with its fingerprint
+git -C <live> fetch <main> <branch> && git -C <live> switch --detach FETCH_HEAD   # run a branch's commits
+orca plugin dev reload <live>              # after that
+orca plugin dev reload <live> --approve    # when the manifest asks for new access
 orca plugin logs local.flow-review
 ```
+
+The live clone runs commits only: commit a change before trying it in Orca.
 
 Orca asks the user to approve the access first (fingerprints look like `ap1-...`). The manifest holds these grants:
 

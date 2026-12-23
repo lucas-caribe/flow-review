@@ -1,6 +1,7 @@
 """The commands: what each takes, checks and prints."""
 
 import argparse
+import functools
 import json
 import os
 import sys
@@ -181,10 +182,13 @@ def cmd_save(args):
     if args.update is None:
         review = storage.create(review, storage.pack_diff(files))
     else:
+        archived = storage.is_archived(args.update)
         review = refresh.update(args.update, review, files)
     print(
         f"{'saved' if args.update is None else 'updated'} review {review['id']}: {review['title']}"
     )
+    if args.update is not None and archived:
+        print("it was archived, and is back in the list")
     if args.request is not None:
         problem = requests.link(args.request, review)
         if problem:
@@ -242,6 +246,9 @@ def cmd_list(args):
         root = roots[0]
         found = [pair for pair in found if pair[0]["root"] in roots]
     keys = ("id", "title", "root", "branch", "base", "head", "created", "updated", "diff")
+    archived = {pair[0]["id"] for pair in found if storage.is_archived(pair[0]["id"])}
+    if not args.archived:
+        found = [pair for pair in found if pair[0]["id"] not in archived]
     out = []
     for review, answers in found:
         got = feedback.gather(review, answers)
@@ -251,6 +258,8 @@ def cmd_list(args):
         entry["comments"] = len(got["comments"])
         entry["failedTests"] = len(got["failedTests"])
         entry["new"] = storage.is_new(review["id"])
+        if review["id"] in archived:
+            entry["archived"] = True
         went = [s for s in answers["sends"] if s.get("outcome") != "sending"]
         if went:
             entry["send"] = {k: went[-1][k] for k in ("id", "at", "to")}
@@ -259,15 +268,18 @@ def cmd_list(args):
         print(f"flow-review: {problem}", file=sys.stderr)
     if args.json:
         print_json(out)
-    elif not out:
+        return 0
+    if not out:
         print("no reviews" if args.all else f"no reviews of {root}")
-    else:
-        for e in out:
-            where = f"  {e['root']}" if args.all or e["root"] != root else ""
-            print(
-                f"{e['id']}  {e['updated'][:16].replace('T', ' ')}  {e['title']}"
-                f"  ({count(e['comments'], 'comment')}, {count(e['failedTests'], 'failed test')}){where}"
-            )
+    for e in out:
+        where = f"  {e['root']}" if args.all or e["root"] != root else ""
+        print(
+            f"{e['id']}  {e['updated'][:16].replace('T', ' ')}  {e['title']}"
+            f"  ({count(e['comments'], 'comment')}, {count(e['failedTests'], 'failed test')}"
+            f"{', archived' if e.get('archived') else ''}){where}"
+        )
+    if archived and not args.archived:
+        print(f"{len(archived)} archived, not listed (--archived lists them too)")
     return 0
 
 
@@ -368,6 +380,18 @@ def cmd_place(args):
 
 def cmd_seen(args):
     storage.mark_seen(args.id)
+    return 0
+
+
+def cmd_archive(args):
+    changed = storage.set_archived(args.id, True)
+    print(f"archived review {args.id}" if changed else f"review {args.id} is archived already")
+    return 0
+
+
+def cmd_restore(args):
+    changed = storage.set_archived(args.id, False)
+    print(f"restored review {args.id}" if changed else f"review {args.id} is not archived")
     return 0
 
 
@@ -486,7 +510,8 @@ def parser():
     p.add_argument(
         "--update",
         metavar="ID",
-        help="replace this review's content and diff; comments, test results and marks stay",
+        help="replace this review's content and diff; comments, test results and marks stay, and an"
+        " archived review comes back to the list",
     )
     p.add_argument(
         "--repo", help="a folder in the repository (default: this one, or the updated review's)"
@@ -506,6 +531,7 @@ def parser():
     p.add_argument("--repo", default=".", help="the workspace's folder (default: this one)")
     p.add_argument("--root", action="append", metavar="REPOSITORY", help=root_help)
     p.add_argument("--all", action="store_true", help="the reviews of every workspace")
+    p.add_argument("--archived", action="store_true", help="list the archived reviews too")
     p.add_argument("--json", action="store_true", help="print a JSON list")
 
     p = command("show", cmd_show, "print a review")
@@ -591,6 +617,17 @@ def parser():
     p = command("seen", cmd_seen, "record that a page has shown a review, so that it is not new")
     p.add_argument("id")
 
+    p = command(
+        "archive",
+        cmd_archive,
+        "take a review out of the list",
+        "It keeps its diff, comments, test\n"
+        "results and marks. `list --archived` lists it, and `restore` or an update brings it back.",
+    )
+    p.add_argument("id")
+    p = command("restore", cmd_restore, "bring an archived review back to the list")
+    p.add_argument("id")
+
     command(
         "request",
         cmd_request,
@@ -618,11 +655,27 @@ def parser():
     return top
 
 
+# What the plugin's worker calls once the user has confirmed a deletion in the sidebar. The parser does
+# not know it, so no help and no error names it to an agent.
+USER_DELETE = "user-delete"
+
+
+def user_delete(review_id):
+    if caller_session(os.environ):
+        raise Refused("only the user can do that, in Flow Review's sidebar")
+    storage.delete(review_id)
+    return 0
+
+
 def main(argv):
     """Runs the command; answers the exit code."""
-    args = parser().parse_args(argv)
+    if len(argv) == 2 and argv[0] == USER_DELETE:
+        run = functools.partial(user_delete, argv[1])
+    else:
+        args = parser().parse_args(argv)
+        run = functools.partial(args.run, args)
     try:
-        return args.run(args)
+        return run()
     except Refused as e:
         print(f"flow-review: {e}", file=sys.stderr)
     except BrokenPipeError:

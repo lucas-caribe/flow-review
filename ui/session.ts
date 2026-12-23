@@ -73,14 +73,26 @@ export async function readDocument<K extends keyof ReadRequests>(
   }
 }
 
+/** `empty`: no review is on screen and the list has none. `gone`: the one on screen was deleted, and
+ * nothing takes its place until the reader picks another. */
 export type State = {
-  phase: 'loading' | 'empty' | 'ready' | 'error'
+  phase: 'loading' | 'empty' | 'ready' | 'error' | 'gone'
   list: Listing['reviews']
+  archived: Listing['archived']
   requests: Listing['requests']
   review: Review | null
+  /** The title of the review that was deleted, in the phase `gone`. */
+  gone?: string
   /** Why the last read failed. With a review, that one stays on screen. */
   error: string | null
 }
+
+/** The row of a review, in the list or in the archive. */
+export const rowOf = (
+  state: Pick<State, 'list' | 'archived'>,
+  id: string | null | undefined,
+): Listing['reviews'][number] | undefined =>
+  state.list.find((r) => r.id === id) ?? state.archived.find((r) => r.id === id)
 
 /** What `rows` rejects with when the review it was asked for is no longer the one on screen. */
 export const STALE = 'stale'
@@ -95,7 +107,14 @@ export function createSession(
   beside?: (review: Review) => Promise<void>,
   quick = false,
 ) {
-  let state: State = { phase: 'loading', list: [], requests: [], review: null, error: null }
+  let state: State = {
+    phase: 'loading',
+    list: [],
+    archived: [],
+    requests: [],
+    review: null,
+    error: null,
+  }
   let version = ''
   let stamp: string | null = null
   /** The review the reader asked for, until it is on screen. */
@@ -112,56 +131,63 @@ export function createSession(
   }
 
   /** Reads the list, then the review to show: `pick`, else the one on screen, else the newest. A
-   * review saved meanwhile does not take the place of the one on screen. A pick from the list on
+   * review saved meanwhile does not take the place of the one on screen, archiving that one leaves it
+   * there, and once it is deleted only a pick brings another. A pick from the list on
    * screen reads only the review: the store's stamp tells when the list has changed. */
   function load(pick?: string): Promise<void> {
     if (pick) picked = pick
-    const listed = !due && !!pick && state.list.some((r) => r.id === pick)
+    const listed = !due && !!pick && !!rowOf(state, pick)
     if (!listed) due = true
     return (last = read(++turn, listed))
   }
   async function list(): Promise<Listing> {
+    const shown = state.review?.id
     const get = async (recent: boolean) =>
-      (await readDocument(ask, 'review.list', { root, recent })).value as Listing
+      (await readDocument(ask, 'review.list', { root, recent, ...(shown ? { shown } : {}) }))
+        .value as Listing
     if (!quick || state.phase !== 'loading') return get(false)
     const got = await get(true)
-    return !picked || got.reviews.some((r) => r.id === picked) ? got : get(false)
+    return !picked || rowOf({ ...got, list: got.reviews }, picked) ? got : get(false)
   }
   /** A read that a later one overtook ends when the last one does. */
   async function read(mine: number, listed: boolean): Promise<void> {
     try {
-      const { reviews, requests, problems } = listed
-        ? { reviews: state.list, requests: state.requests, problems: [] }
-        : await list()
+      const have = { reviews: state.list, archived: state.archived, requests: state.requests }
+      const got: Listing = listed ? { ...have, problems: [] } : await list()
       if (mine !== turn) return last
-      const has = (want: string | null | undefined) => reviews.find((r) => r.id === want)?.id
-      const id = has(picked) ?? has(state.review?.id) ?? reviews[0]?.id
+      const { archived, requests, problems } = got
+      const rows = { list: got.reviews, archived, requests }
+      const has = (want: string | null | undefined) => rowOf(rows, want)?.id
+      const gone = got.gone ? state.review?.title : state.gone
+      const id =
+        has(picked) ??
+        (gone === undefined ? (has(state.review?.id) ?? got.reviews[0]?.id) : undefined)
       if (!id) {
         picked = null
         due = false
         version = ''
         files.clear()
         const error = problems.join('\n') || null
-        set({ phase: 'empty', list: [], requests, review: null, error })
+        set({ ...rows, phase: gone === undefined ? 'empty' : 'gone', review: null, gone, error })
         return
       }
-      const got = await readDocument(ask, 'review.show', { id })
+      const doc = await readDocument(ask, 'review.show', { id })
       if (mine !== turn) return last
-      const review = got.value as Review
+      const review = doc.value as Review
       if (beside && review.id === state.review?.id && review.diff !== state.review.diff) {
         await beside(review)
         if (mine !== turn) return last
       }
       picked = null
       due = false
-      if (got.version === version && state.phase === 'ready' && !state.error) {
-        const rows = (s: Pick<State, 'list' | 'requests'>) => JSON.stringify([s.list, s.requests])
-        if (rows({ list: reviews, requests }) !== rows(state)) set({ list: reviews, requests })
+      if (doc.version === version && state.phase === 'ready' && !state.error) {
+        const text = (s: typeof rows) => JSON.stringify([s.list, s.archived, s.requests])
+        if (text(rows) !== text(state)) set(rows)
         return
       }
-      version = got.version
+      version = doc.version
       if (review.diff !== state.review?.diff || review.id !== state.review.id) files.clear()
-      set({ phase: 'ready', list: reviews, requests, review, error: null })
+      set({ ...rows, phase: 'ready', review, gone: undefined, error: null })
     } catch (e) {
       if (mine !== turn) return last
       // The review may be gone: the list tells.
@@ -169,7 +195,8 @@ export function createSession(
         due = true
         return (last = read(++turn, false))
       }
-      set({ phase: state.review ? 'ready' : 'error', error: messageOf(e) })
+      const phase = state.review ? 'ready' : state.phase === 'gone' ? 'gone' : 'error'
+      set({ phase, error: messageOf(e) })
     }
   }
 

@@ -31,10 +31,12 @@ test('every command and option the guide names exists', () => {
   const { out } = cli(temp(), ['guide'])
   const named = [...out.matchAll(/`[^`\n]*\/flow-review ([a-z]+)([^`]*)`/g)]
   assert.deepEqual([...new Set(named.map((m) => m[1]))].sort(), [
+    'archive',
     'changes',
     'feedback',
     'list',
     'refresh',
+    'restore',
     'save',
     'show',
   ])

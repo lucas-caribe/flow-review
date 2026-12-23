@@ -3,7 +3,7 @@
 // document goes to the page in parts under Orca's 1 MiB cap on an answer.
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { constants } from 'node:fs'
+import { constants, existsSync } from 'node:fs'
 import { open, readdir, realpath, stat } from 'node:fs/promises'
 import { isAbsolute, join, sep } from 'node:path'
 import { promisify } from 'node:util'
@@ -12,6 +12,7 @@ import type {
   Branches,
   CompareResult,
   Feedback,
+  ListedReview,
   Listing,
   Part,
   PlaceInput,
@@ -146,15 +147,18 @@ export function createReads(cli: string, store: () => string) {
     return review
   }
 
-  /** What sending needs to know of a review: its workspace, who wrote it and what was sent. */
-  async function sending(id: string): Promise<{ root: string; session?: Session; sends: Send[] }> {
+  /** What sending needs to know of a review: its workspace, who wrote it, what was sent and what the
+   * reviewer added. */
+  async function sending(
+    id: string,
+  ): Promise<{ root: string; session?: Session; sends: Send[]; feedback: Feedback }> {
     const { stdout } = await command(['show', id, '--json'])
     const { root, session, feedback } = JSON.parse(stdout) as {
       root: string
       session?: Session
       feedback: Feedback
     }
-    return { root, session, sends: feedback.sends }
+    return { root, session, sends: feedback.sends, feedback }
   }
 
   const namesIn = async (folder: string): Promise<string[]> => {
@@ -209,13 +213,14 @@ export function createReads(cli: string, store: () => string) {
 
   /** The reviews and the waiting requests of the workspace at `root`: those of its repositories. */
   async function listed(root: string, recent = false): Promise<Listing> {
-    const reviews = `${store()} ${(await namesIn(join(store(), 'reviews'))).join()}`
+    const names = (await namesIn(join(store(), 'reviews'))).join()
+    const reviews = `${store()} ${names} ${await stampOf(['archived'])}`
     const have = listings.get(root)
     if (recent && have?.reviews === reviews) return have.listing
     const all = await repos(root)
     const roots = [...new Set([root, ...all.map((r) => r.path)])].map((r) => `--root=${r}`)
     const [{ stdout, stderr }, waiting] = await Promise.all([
-      command(['list', ...roots, '--json']),
+      command(['list', ...roots, '--archived', '--json']),
       command(['requests', ...roots, '--json']),
     ])
     const problems = stderr
@@ -227,8 +232,10 @@ export function createReads(cli: string, store: () => string) {
         const repo = all.find((r) => r.path === row.root && !r.own)
         return repo ? { ...row, repo: repo.name } : row
       })
+    const rows = named(JSON.parse(stdout) as (ListedReview & { archived?: true })[])
     const listing: Listing = {
-      reviews: named(JSON.parse(stdout) as Listing['reviews']),
+      reviews: rows.filter((r) => !r.archived),
+      archived: rows.filter((r) => r.archived),
       requests: named(JSON.parse(waiting.stdout) as Listing['requests']),
       problems,
     }
@@ -241,15 +248,25 @@ export function createReads(cli: string, store: () => string) {
   return {
     show,
 
-    /** A value that changes when a review is saved, updated or removed. Each save replaces
-     * review.json with a new file. */
-    stamp: () => stampOf(['review.json', 'unseen'], ['requests']),
+    /** A value that changes when a review is saved, updated, archived, restored or deleted. Each save
+     * replaces review.json with a new file. */
+    stamp: () => stampOf(['review.json', 'unseen', 'archived'], ['requests']),
     /** The same for what the reviewer added: each change replaces feedback.json. */
     notes: () => stampOf(['feedback.json']),
 
     listed,
     repos,
     holds,
+    /** Whether the store has the review. */
+    exists: (id: string): boolean => existsSync(join(store(), 'reviews', id)),
+    async archive(id: string, archived: boolean): Promise<void> {
+      await command([archived ? 'archive' : 'restore', id])
+    },
+    /** Deletes a review for good, for the user alone (docs/store.md, "Deleting"). */
+    async remove(id: string): Promise<void> {
+      await command(['user-delete', id])
+      shows.delete(id)
+    },
     async markSeen(id: string): Promise<void> {
       await command(['seen', id])
     },
@@ -325,7 +342,13 @@ export function createReads(cli: string, store: () => string) {
       const root = field(input, 'root')
       if (typeof root !== 'string' || !isAbsolute(root) || root.includes('\0'))
         throw refuse('Invalid workspace folder')
-      return cut(`list ${root}`, input, () => listed(root, field(input, 'recent') === true))
+      const shown = field(input, 'shown')
+      if (shown !== undefined) reviewId(shown)
+      return cut(`list ${root}`, input, async (): Promise<Listing> => {
+        const listing = await listed(root, field(input, 'recent') === true)
+        const here = shown === undefined || existsSync(join(store(), 'reviews', String(shown)))
+        return here ? listing : { ...listing, gone: true }
+      })
     },
 
     async review(input: unknown): Promise<Part> {

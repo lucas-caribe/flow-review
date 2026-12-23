@@ -71,6 +71,7 @@ In a stored review a reference can be outdated: it has a `diff`, the id of the s
     review.json                    what the agent wrote, and what it was written against
     feedback.json                  what the reviewer added
     unseen                         empty; there until a page has shown the review
+    archived                       empty; there while the review is archived
     sends/<send id>.md             the text of one send to an agent
     diffs/<diff id>/
       index.json                   the changed files, without their code
@@ -208,7 +209,25 @@ The prompt goes out between the two, so an agent that reads at once finds the te
 
 ## New reviews and requests
 
-`save` creates `unseen` in the folder of a new review. `flow-review seen <id>`, which the plugin runs once a page has shown the review, removes it. An update or a refresh does not bring it back, and a review without the file is not new.
+`save` creates `unseen` in the folder of a new review. `flow-review seen <id>`, which the plugin runs once a page has shown the review, removes it. A refresh does not bring it back, nor does an update, unless the review was archived. A review without the file is not new.
+
+## Archiving
+
+`flow-review archive <id>` creates `archived` in the review's folder, and `flow-review restore <id>` removes it. Nothing else changes: an archived review keeps its diff, comments, test results, marks and sends, and every command works on it. `list` leaves archived reviews out and says how many there are; with `--archived` it lists them too.
+
+`save --update` on an archived review removes `archived` and creates `unseen`, so the review is back in the list as a new one. A refresh leaves it in the archive.
+
+## Deleting
+
+Only the user deletes a review, in the sidebar and after a confirmation. The worker then runs `flow-review user-delete <id>`. The command's help, its errors and the guide do not name that step, and it is refused in an agent's session. Under the exclusive lock it:
+
+1. Checks the id, and refuses when `reviews` or the review's folder is a symlink.
+2. Renames the folder to `.new-<id>-<six hex digits>`, so the review is gone at once.
+3. Removes that folder. A symlink in it is removed, never followed.
+
+A deletion cut short after the rename leaves that folder, which readers skip. The next write that adds or deletes a review removes it.
+
+Files outside the review's folder stay as they are, the text of its requests included.
 
 ## Repositories of a workspace
 
@@ -250,7 +269,7 @@ Use the command when it answers the question:
 | Command | Answers |
 | --- | --- |
 | `flow-review repos --repo <folder>` | As JSON, the repositories of a workspace, its own first: `path` (the real folder), `at` (as reached from the workspace), `name` (the folder's name for its own, else the path from the workspace) and `own`. |
-| `flow-review list --repo <folder> --json` | The reviews of a workspace's repositories, last updated first: `id`, `title`, `root`, `branch`, `base`, `head`, `created`, `updated`, `diff`, `changed`, `inFlows`, the numbers `comments` and `failedTests`, `new`, and `send` (`id`, `at`, `to` of the last send, absent without one). `--all` for every workspace. `--root <repository>`, repeated, names the repositories without a search. |
+| `flow-review list --repo <folder> --json` | The reviews of a workspace's repositories, last updated first: `id`, `title`, `root`, `branch`, `base`, `head`, `created`, `updated`, `diff`, `changed`, `inFlows`, the numbers `comments` and `failedTests`, `new`, `archived` (true, absent when it is not), and `send` (`id`, `at`, `to` of the last send, absent without one). `--all` for every workspace, `--archived` for the archived ones too. `--root <repository>`, repeated, names the repositories without a search. |
 | `flow-review requests --repo <folder> --json` | The requests of a workspace's repositories that have no review, newest first. Takes `--root` as `list` does. |
 | `flow-review branches --repo <folder>` | As JSON: `current` (null on a detached HEAD), `default` (what `origin/HEAD` names, else `main` or `master`) and `branches`, the default first, then by last commit: the local ones, and each remote one unless the local branch of its name is at the same commit, 500 at most. For the default, `origin/<name>` is picked over the local branch when that one is behind it, has diverged from it or does not exist. |
 | `flow-review compare --repo <folder> --base <base>` | As JSON: `files`, how many files a review against that base would hold. |

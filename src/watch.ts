@@ -110,7 +110,9 @@ export function createWatcher(
   async function finished(f: Followed, succeeded = true): Promise<void> {
     if (!follows.delete(f.id)) return
     if (f.kind === 'send') {
-      if (succeeded) await notify('Agent finished your comments', titleOf(f.about))
+      // The review may be deleted, and this not told yet.
+      if (succeeded && reads.exists(f.about))
+        await notify('Agent finished your comments', titleOf(f.about))
     } else
       await reads
         .requestStep({ do: 'end', id: f.id })
@@ -192,6 +194,7 @@ export function createWatcher(
   return {
     async follow(f: Followed): Promise<void> {
       await ready
+      if (f.kind === 'send' && !reads.exists(f.about)) return
       follows.set(f.id, f)
       await keep()
       pace()
@@ -200,6 +203,15 @@ export function createWatcher(
     async follows(id: string): Promise<boolean> {
       await ready
       return follows.has(id)
+    },
+    /** Review `id` was deleted: the agents that hold its comments are followed no more. */
+    async drop(id: string): Promise<void> {
+      await ready
+      const held = [...follows.values()].filter((f) => f.kind === 'send' && f.about === id)
+      if (!held.length) return
+      for (const f of held) follows.delete(f.id)
+      await keep()
+      pace()
     },
     stop(): void {
       stopped = true

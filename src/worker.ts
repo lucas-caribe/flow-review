@@ -25,6 +25,7 @@ import { findOrcaCli } from './orca'
 import type {
   AnswerInput,
   AnswerResult,
+  ArchiveInput,
   ChangedInput,
   ChangedResult,
   FeedbackPost,
@@ -39,7 +40,7 @@ import type {
   SetSurfaceResult,
   StampResult,
 } from './protocol'
-import { createReads, reviewId } from './reviews'
+import { createReads, refuse, reviewId } from './reviews'
 import { promptPath } from './send'
 import { createSends } from './sends'
 import { createRequests } from './requests'
@@ -212,7 +213,13 @@ export default function activate(
     const view = shown.viewOf(root)
     return { root, ...(view ? { view } : {}) }
   })
-  const shown = createShown((event, payload) => orca.panels.post(event, payload), queueTab)
+  const reads = createReads(cli, storeFolder)
+  const shown = createShown(
+    (event, payload) => orca.panels.post(event, payload),
+    queueTab,
+    Date.now,
+    reads.exists,
+  )
   orca.panels.handle('review.choose', (input) => shown.choose(input))
   orca.panels.handle('review.reveal', (input) => shown.reveal(input))
   orca.panels.handle('review.view', (input) => shown.view(input))
@@ -224,7 +231,6 @@ export default function activate(
     return null
   })
 
-  const reads = createReads(cli, storeFolder)
   orca.panels.handle('review.stamp', async (input): Promise<StampResult> => {
     const met = shown.meet(input)
     const [stamp, notes] = await Promise.all([reads.stamp(), reads.notes()])
@@ -281,6 +287,15 @@ export default function activate(
     await reads.markSeen(reviewId((input as { id?: unknown } | null)?.id))
     return null
   })
+  orca.panels.handle('review.archive', async (input) => {
+    const { id } = await sends.reviewAt(input)
+    const { archived } = (input ?? {}) as Partial<ArchiveInput>
+    if (typeof archived !== 'boolean') throw refuse('Invalid request')
+    await reads.archive(id, archived)
+    return null
+  })
+  orca.panels.handle('review.deletion', (input) => sends.deletion(input))
+  orca.panels.handle('review.delete', (input) => sends.remove(input))
   orca.panels.handle('review.sendPreview', (input) => sends.preview(input))
   orca.panels.handle('review.targets', (input) => sends.targets(input))
   orca.panels.handle('review.setSurface', async (input): Promise<SetSurfaceResult> => {

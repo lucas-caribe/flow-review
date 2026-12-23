@@ -182,7 +182,7 @@ test('a list says which reviews could not be read, and an unknown workspace has 
   const { store, worker, ask } = await reading()
   const list = async () =>
     (await readDocument(ask, 'review.list', { root: temp() })).value as Listing
-  assert.deepEqual(await list(), { reviews: [], requests: [], problems: [] })
+  assert.deepEqual(await list(), { reviews: [], archived: [], requests: [], problems: [] })
   const broken = join(store, 'reviews', '20260101-abcdef')
   mkdirSync(broken, { recursive: true })
   writeFileSync(join(broken, 'review.json'), '{')

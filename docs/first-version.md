@@ -8,6 +8,7 @@ It is a product of its own. It starts from the code of Hercilio's `flow-review` 
 
 - **Review tab:** a full tab, opened from the sidebar the way Agent Kanban opens its board. Two views switch the whole tab: **Code** (the file list and the diff at full width) and **Comments** (every line comment and the overall note). Comments also show under their lines in the code. A line above the code names the selected flow and step, with a menu of the flows and buttons for the previous and next step, so a flow can be read with the sidebar closed. The tab's header shows the review's title. With no review picked, the tab shows the newest one and stays on it.
 - **Sidebar:** three tabs. **Overview** has the requirement coverage and the lines in no flow; **Flows** has the flows with their charts and the selected step with its code references; **Tests** has the manual tests, passed or failed with what happened. The sidebar starts on the list of the focused workspace's reviews, and with none it offers **New review**. Coming back to a workspace shows what was left there, the list or the review being read, until Orca restarts. A back arrow leads from a review to the list, which has **New review** and a button that opens the tab. A review saved while another is read does not take its place: it is marked **New** in the list and the back arrow gets a dot.
+- **Archive and delete:** a review's `⋯` button in the list or a right-click on its row, and the same button on an open review, have **Archive** and **Delete**. Archive takes the review out of the list at once and offers **Undo**. **Archived** at the end of the list opens the archived reviews, which can be read, restored and deleted. A review an agent updates comes back to the list as new. Delete asks first: it names the review, counts the comments and test results that go with it, and warns while an agent is at work on it. Agents can archive and restore a review when asked, never delete one.
 - **Several repositories:** a workspace can hold or link to more repositories than its own, as one folder with a backend, a frontend and a shared package does. Its list holds the reviews of all of them, and a review of one that is not the workspace's own names it in the list and when open. The agents and the selection stay the workspace's.
 - **Reviewed marks:** a step is marked as reviewed in the tab or the sidebar, or with `r`. The chart shows a check on it and each flow how many of its steps are done. A mark counts until the step's own code changes.
 - **One selection for both:** a review, flow, step or reference chosen in the sidebar or the tab shows in the other. Choosing a step or reference opens the tab when it is not in view, and the tab has a **Show flows** button when the sidebar is not. The tab keeps to its own workspace; the sidebar follows the focused one.
@@ -30,7 +31,7 @@ Orca has no plugin access to its own diff view: a plugin cannot embed it or add 
 
 - A status bar item, fixing comments in a separate workspace, and scheduled reviews.
 - Posting to GitHub, and reviewing a pull request that is not checked out.
-- Reviews that start on their own.
+- Reviews that start or are archived on their own.
 - Agent runs hidden inside the plugin: every review is written in a chat or terminal you can see.
 - The standalone HTML page.
 
