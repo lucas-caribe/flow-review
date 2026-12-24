@@ -9,6 +9,7 @@ export default tseslint.config(
       'node_modules/',
       '.orca/',
       '.preview/',
+      '.store-images/',
       'frontends/orca/ui/fonts/',
       '.claude/worktrees/',
       'docs/',

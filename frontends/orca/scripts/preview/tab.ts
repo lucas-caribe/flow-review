@@ -604,7 +604,13 @@ export const pictureHeight = (tall: number, s: Shown): number =>
   Math.max(112, tall - (s.stale ? 275 : 215) - (s.split ?? 330))
 
 /** The sidebar showing `stored`, the way frontends/orca/ui/sidebar.ts puts it together. `width`: the window's. */
-function sidebarPage(shell: string, stored: Stored, s: Shown, width: number, height = 920): string {
+export function sidebarPage(
+  shell: string,
+  stored: Stored,
+  s: Shown,
+  width: number,
+  height = 920,
+): string {
   const { review } = stored
   const views = viewsOf(review)
   const view = views.find((v) => v.id === s.flow) ?? views[0]

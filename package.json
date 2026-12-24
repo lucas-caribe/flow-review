@@ -19,6 +19,7 @@
     "prepare": "husky",
     "check": "npm run lint && npm run format:check && npm run types && npm run shellcheck && npm run test",
     "preview": "frontends/orca/scripts/preview.sh",
+    "store-images": "frontends/orca/scripts/store-images.sh",
     "lint": "eslint . && ruff check",
     "lint:fix": "eslint . --fix && ruff check --fix",
     "format": "prettier --write . && ruff format",

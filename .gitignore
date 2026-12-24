@@ -3,5 +3,6 @@ node_modules/
 .ruff_cache/
 __pycache__/
 .preview/
+.store-images/
 .claude/worktrees/
 *.pyc
