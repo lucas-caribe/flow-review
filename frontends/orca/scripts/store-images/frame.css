@@ -1,0 +1,164 @@
+@font-face {
+  font-family: 'Geist';
+  src: url('../../ui/fonts/geist-latin.woff2') format('woff2');
+  font-weight: 100 900;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('../../ui/fonts/geist-mono-latin.woff2') format('woff2');
+  font-weight: 100 900;
+}
+
+:root {
+  --surface: #0a0a0a;
+  --surface-bar: #0e0e10;
+  --border: rgba(255, 255, 255, 0.12);
+  --border-soft: rgba(255, 255, 255, 0.1);
+  --shadow: 0 30px 90px rgba(0, 0, 0, 0.55);
+  --text: #ececee;
+  --text-strong: #e6e6ea;
+  --text-title: #fafafa;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  width: var(--frame-w);
+  height: var(--frame-h);
+  overflow: hidden;
+}
+
+body {
+  position: relative;
+  background:
+    radial-gradient(1000px 640px at 0 0, rgba(70, 74, 84, 0.42), transparent 70%),
+    radial-gradient(900px 520px at 100% 100%, rgba(70, 76, 130, 0.1), transparent 70%),
+    radial-gradient(800px 420px at 0 100%, rgba(130, 100, 200, 0.06), transparent 70%),
+    linear-gradient(#111317, var(--surface) 75%);
+  color: #f2f2f2;
+  font-family: 'Geist', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1 {
+  position: absolute;
+  margin: 0;
+  font-weight: 600;
+  font-size: 64px;
+  line-height: 66px;
+  letter-spacing: -0.035em;
+  color: var(--text-title);
+}
+
+.glyph {
+  position: absolute;
+  padding: 25px;
+  border-radius: 30px;
+  background: linear-gradient(#2d2e34, #131417);
+  box-shadow:
+    0 0 0 1px var(--border-soft),
+    0 18px 40px rgba(0, 0, 0, 0.5);
+  fill: none;
+  stroke: #5aa9ff;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.title {
+  position: absolute;
+  font-size: 96px;
+  line-height: 110px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  color: var(--text-title);
+  white-space: nowrap;
+}
+
+.tagline {
+  position: absolute;
+  font-size: 36px;
+  line-height: 56px;
+  letter-spacing: -0.01em;
+  color: #a4a5ad;
+}
+
+.panel {
+  position: absolute;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.panel iframe {
+  display: block;
+  border: 0;
+  transform-origin: 0 0;
+  background: var(--surface);
+}
+
+.win {
+  position: absolute;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.win-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--surface-bar);
+  color: #9c9ca4;
+  font-size: 17px;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #4fb57d;
+}
+
+.win-bar b {
+  color: var(--text-strong);
+  font-weight: 500;
+}
+
+.chat {
+  padding: 22px 22px;
+  font-size: 20px;
+  line-height: 30px;
+  color: var(--text);
+}
+
+.chat p {
+  margin: 0 0 18px;
+}
+
+.bubble {
+  margin: 0 0 20px auto;
+  width: fit-content;
+  max-width: 486px;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #161618;
+}
+
+.chat code {
+  font-family: 'Geist Mono', monospace;
+  font-size: 16px;
+}

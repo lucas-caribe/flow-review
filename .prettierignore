@@ -1,6 +1,7 @@
 node_modules/
 .orca/
 .preview/
+.store-images/
 .agent-kanban/
 .flow-review/
 .claude/worktrees/

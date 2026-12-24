@@ -8,7 +8,7 @@ the repositories, written by the `flow-review` command. `docs/first-version.md` 
 transpiles the TypeScript when it loads, so there is no build step.
 
 The same reviews are written as a standalone HTML page by `frontends/html/`, for use without Orca or Node. The
-`flow-review` Claude Code skill (`SKILL.md`, `README.md`, `example/`) leads agents to that page. The plugin does not
+`flow-review` Claude Code skill (`SKILL.md`, `docs/html-page.md`, `example/`) leads agents to that page. The plugin does not
 load it; the skill it installs for agents is another one, `orca-flow-review` (`frontends/orca/src/agents.ts`). The formatters and
 linters leave `SKILL.md`, `README.md`, `example/`, `docs/` and `frontends/html/viewer.html` alone.
 
@@ -38,6 +38,9 @@ linters leave `SKILL.md`, `README.md`, `example/`, `docs/` and `frontends/html/v
 | `frontends/orca/src/protocol.ts` | Types shared by the worker and the pages. |
 | `frontends/orca/ui/` | The sandboxed pages: the sidebar (`sidebar.html`, `sidebar.ts`) and the tab (`review.html`, `review.ts`), with `app.css`, `view.ts` (markup as strings, `esc`, the `ICON` set), `menu.ts` (the popover menu), `modal.ts` (a modal's keys, focus trap, backdrop and paging) and the fonts. |
 | `frontends/orca/ui/` (the review's parts) | `review.ts` wires the tab and `sidebar.ts` the sidebar, both with `page.ts` (shared page helpers) and `follow.ts` (keeps a page on the shared selection). `session.ts` follows the workspace's reviews, `model.ts` works out rows, flows and the lines in no flow, `feedback.ts` holds what the reviewer adds (stored, on its way and being typed), `comments.ts` places its comments in the review, `ranges.ts` works out what is reviewed of a step, a file and the review and shows a change of marks before it is stored, `stale.ts` asks whether the code has changed and runs Refresh, `update.ts` draws the strip that says so, with Update review and its agent's state, `sheets.ts` draws it, `replies.ts` what agents answered to it, `folds.ts` holds which requirements and which test are open in the sidebar, and `cards.ts` keeps its boxes on the page, `panes.ts` draws the panes, `diff.ts` the code, `highlight.ts` its colors, `layout.ts` places a chart's steps, `zoom.ts` works out where the chart or the class diagram sits in its box and how large, `chart.ts` drags, scrolls and zooms it there, `split.ts` works out how that picture and the step's details share their height, `divider.ts` moves the divider between them, `classes.ts` reads the class graph and draws the classes and files of a flow (what a step touches, what each box holds), `diagram.ts` places those boxes and the lines between them, `tree.ts` the file list, `typography.ts` follows the editor's font, `agents.ts` holds the sidebar's switch for the skill, `board.ts` the sidebar's list of reviews and its archive, `archive.ts` a review's menu, the Undo notice and the question before a deletion, `newreview.ts` what the dialog for a new review or an update holds, and `asking.ts` runs that dialog on both pages. `send.ts` holds what is new, the send dialog and the agent's state, `target.ts` its picker and receipt, which know nothing of reviews. All but `review.ts`, `sidebar.ts`, `page.ts`, `asking.ts`, `cards.ts`, `chart.ts` and `divider.ts` run in Node. |
+| `frontends/orca/scripts/store-images.sh`, `store-images/` | The generator of `images/`: `frames.ts` has one frame per image, with real pages over the demo review, `shoot.mjs` shoots them, `frames.test.ts` keeps them in step with the manifest and the README. |
+| `images/` | The pictures of the README, which are also those of the plugin's page in Orca. Written by `npm run store-images`. |
+| `README.md`, `docs/orca-plugin.md`, `docs/cli.md`, `docs/html-page.md` | For users: the README is a short front page of the Orca plugin, and the details are in the others. |
 | `frontends/orca/icons/` | The tab icon. The panel icon is an SVG path in the manifest. |
 | `frontends/orca/scripts/` | `preview.sh` and `preview/`: every page state rendered, screenshotted and checked for layout and contrast (`pages.ts` builds them, `tab.ts` the review's from the stored review in `demo.json`, `classes.ts` those with the classes of a flow from the demo's class graph in `classes.json` and flows of a real review in `flows.json`, `updating.ts` those of an update, `shoot.mjs` shoots them with Playwright core, `layout.ts` and `contrast.ts` measure); `chrome.sh`, the Chromium lookup. |
 | `.github/` | What runs on GitHub: the workflows, `actions/setup-orca/` (the pinned Orca the checks run on) and Dependabot's settings. |
@@ -77,6 +80,7 @@ npm run fixtures         # writes tests/fixtures anew, with git and the command 
 npm run format           # Prettier and ruff format, in place
 npm run lint:fix         # ESLint and ruff, with fixes
 npm run preview [name]   # every page state, as PNGs in .preview/ (gitignored), with its layout and contrast problems
+npm run store-images [name]  # draws images/ again, see below
 orca plugin validate . && orca plugin check .
 ```
 
@@ -95,6 +99,10 @@ Comments view, reviewed marks, the strip of changed code, refreshing and failed,
 dialog, the send dialog, its receipts, the agent's state and what was sent), the checks of ranges on both pages (`*-ranges-*`: none, some and all done, a save that failed, focus, many ranges and long paths, each width, an archived review, an outdated step), `code-colors`, which shows every syntax
 color on every fill of a row, and `controls`, which shows every control of `app.css`. A new state of a review goes
 into `frontends/orca/scripts/preview/tab.ts`, one with the classes of a flow into `classes.ts`, one of an update into `updating.ts`, any other state or control into `pages.ts`.
+
+`npm run store-images` draws `images/<name>.webp` (1600x1000) from the present pages: run it after a change to a page that
+the images show, look at them, and commit them. It needs ImageMagick's `convert` with WebP support. A new image needs a
+frame in `frames.ts`, an entry in the manifest and its line in the README, with the manifest's alt text.
 
 ### The flow-review command
 

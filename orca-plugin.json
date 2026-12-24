@@ -3,11 +3,48 @@
   "id": "flow-review",
   "name": "Flow Review",
   "version": "0.1.0",
-  "description": "Review a change by the runtime flows it touches.",
+  "description": "Review code by the flows it changes, not file by file. An agent maps your diff to flow charts, and each step opens the code behind it.",
   "author": {
     "name": "Lucas Caribé",
     "url": "https://github.com/lucas-caribe"
   },
+  "repository": "https://github.com/lucas-caribe/flow-review",
+  "cover": {
+    "path": "images/cover.webp",
+    "alt": "The Flow Review icon, name and tagline \"Review code by the flows it changes, not file by file\", beside the sidebar with a flow chart and its selected step"
+  },
+  "screenshots": [
+    {
+      "path": "images/ask.webp",
+      "alt": "An agent chat asking for a flow review, beside the sidebar's Overview: what was built, and the requirements with one marked Missing",
+      "caption": "Ask for a review, see what was built"
+    },
+    {
+      "path": "images/flows.webp",
+      "alt": "The review tab with the lines of the step charge() highlighted in charge.py, beside the sidebar with that step selected in the flow chart",
+      "caption": "Click a step, read the code behind it"
+    },
+    {
+      "path": "images/classes.webp",
+      "alt": "The sidebar with the flow \"Declined card at checkout\" as a diagram of its classes and files, the ones of the selected step highlighted",
+      "caption": "See which classes a step touches, and what they use"
+    },
+    {
+      "path": "images/tests.webp",
+      "alt": "The sidebar's Tests tab: a passed test, and a failed one open with its setup, steps, expected result and a note on what happened",
+      "caption": "Know what to try by hand"
+    },
+    {
+      "path": "images/send.webp",
+      "alt": "The Send to agent dialog: the chat that wrote the review as the target, what the agent reads, the prompt and a field to add to it",
+      "caption": "Send your comments to the agent"
+    },
+    {
+      "path": "images/replies.webp",
+      "alt": "The Comments view of the review tab: two comments on charge.py, one answered by the agent as Fixed and one as Replied",
+      "caption": "Get an answer to each comment"
+    }
+  ],
   "engines": {
     "orca": ">=1.4.291"
   },

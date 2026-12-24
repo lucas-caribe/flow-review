@@ -109,13 +109,16 @@ const controls = () =>
     v.skeletonHtml('Loading'),
   ].join('')
 
+/** The markup of a page's shell in the dark theme, with its icons and without its script. */
+export const shellOf = (cssUrl: string) => (name: 'sidebar' | 'review') =>
+  ui(`${name}.html`)
+    .replace('<html lang="en">', '<html lang="en" class="dark">')
+    .replace('href="./app.css" />', () => `href="${cssUrl}" />${THEME}`)
+    .replace(/<script type="module"[^>]*><\/script>/, '')
+    .replace(/<span data-icon="(\w+)"><\/span>/g, (_, k: keyof typeof v.ICON) => v.ICON[k])
+
 export function renderPages(cssUrl: string): Page[] {
-  const shell = (name: string) =>
-    ui(`${name}.html`)
-      .replace('<html lang="en">', '<html lang="en" class="dark">')
-      .replace('href="./app.css" />', () => `href="${cssUrl}" />${THEME}`)
-      .replace(/<script type="module"[^>]*><\/script>/, '')
-      .replace(/<span data-icon="(\w+)"><\/span>/g, (_, k: keyof typeof v.ICON) => v.ICON[k])
+  const shell = shellOf(cssUrl)
 
   const blank = shell('sidebar').replace(
     /<main class="app"[^>]*>[\s\S]*<\/main>/,
