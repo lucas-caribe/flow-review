@@ -127,7 +127,7 @@ test('a review of a linked repository, asked for from the workspace and followed
   const [sent] = show(store, review).feedback.sends
   const text = cli(store, ['feedback', review, '--send', sent.id], undefined, dir).out
   assert.match(text, new RegExp(`The repository of this review is ${linked.dir},`))
-  assert.match(text, new RegExp(`changes --repo ${linked.dir} --base`))
+  assert.match(text, /guide --update`/)
 
   // The code changes: the review is told, refreshed, and a place of the earlier diff is found.
   linked.write('a.py', 'zero\none\nTWO\nTHREE\n')

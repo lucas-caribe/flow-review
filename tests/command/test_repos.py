@@ -81,4 +81,4 @@ class Repos(Case):
         self.ok(self.store, ["answer", listed["id"]], {"do": "overall", "text": "Fine."})
         said = self.ok(self.store, ["feedback", listed["id"]], cwd=self.dir)
         self.assertIn(f"The repository of this review is {root},", said)
-        self.assertIn(f"changes --repo {root} --base", said)
+        self.assertIn(f"update review {listed['id']}: `", said)

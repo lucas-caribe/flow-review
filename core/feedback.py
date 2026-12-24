@@ -96,16 +96,12 @@ def total(found):
 
 
 def update_note(review, cmd):
-    """The commands for the review's repository, which need not be the folder the reader is in."""
-    commit = review["base"].get("commit")
-    base = f" --base {commit}" if commit else ""
-    if review.get("headRef"):
-        base += f" --head {shlex.quote(review['headRef'])}"
-    repo = shlex.quote(review["root"])
+    """How the review is brought up to date, and its repository, which need not be the folder the reader
+    is in."""
     return (
-        f"\nThe repository of this review is {repo}, which need not be your current folder. When you "
-        f"changed code, update the review: `{cmd} show {review['id']} --source`, "
-        f"`{cmd} changes --repo {repo}{base}`, then `{cmd} save <file> --update {review['id']}`.\n"
+        f"\nThe repository of this review is {shlex.quote(review['root'])}, which need not be your current "
+        f"folder. When you changed code, update review {review['id']}: `{cmd} guide --update` says how, and "
+        "only the parts the changed code touches are read and saved.\n"
     )
 
 

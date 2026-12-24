@@ -40,7 +40,7 @@ The user can name a review by its id, like `fr-12`: that is the `<id>` of the co
    should stay as it is. For a failed test, find the cause and fix it, or say why the result is right.
    Change only what they ask for.
 3. Check your changes the way that repository does: its tests, linters and types.
-4. When you changed code, update the review, so that it shows the code as it is now. Leave the reviewer's
+4. When you changed code, do "Update a review", so that it shows the code as it is now. Leave the reviewer's
    comments and results in place: they are theirs to remove, and `answer` is not for you.
 5. Reply to each by its number in the text you read (1, 2, F1): what you changed, or your answer. Each send
    counts from 1 again. Say it in your answer to the user, since the sidebar and the tab do not show stored

@@ -100,7 +100,7 @@ into `frontends/orca/scripts/preview/tab.ts`, one of an update into `updating.ts
 
 ```sh
 cli/flow-review changes [--base main]      # the changed lines, as ranges for refs; --head <ref> for a range of commits, as in save
-cli/flow-review guide                       # how an agent writes, updates and answers a review; --for html for the HTML page
+cli/flow-review guide                       # how an agent writes, updates and answers a review; --update for the update alone, --for html for the HTML page
 cli/flow-review export <id> --out page.html # the review as a standalone HTML page
 cli/flow-review paste <file>                # store what came back from that page
 cli/flow-review save review.json           # check and store a review; --update <id> replaces one, --part only what the file holds
@@ -203,7 +203,7 @@ temporary folder when trying things out. The command keeps its compiled Python i
   only.
 - `todo` and `save --update` list the same lines in no flow: `split` in `store/todo.py` alone tells the new and edited
   ones from the others.
-- `guide --request` of an update prints only the sections in `UPDATING` (`guide/__init__.py`). They name no other
+- `guide --update`, and `guide --request` of an update, print only the sections in `UPDATING` (`guide/__init__.py`). They name no other
   section.
 - What agents are told goes in the guide (`guide/`), which always fits the installed command. A
   change to the skill's own text (`skillText` in `frontends/orca/src/agents.ts`) raises `SKILL_VERSION`. After a change to either, ask

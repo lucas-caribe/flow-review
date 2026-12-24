@@ -347,7 +347,7 @@ A review's `root` is its repository. It belongs to a workspace when that is one 
 
 ## Requests
 
-A request is what Flow Review sends an agent to get a new review, or an update of one. Its prompt is one line that names the request, and `flow-review guide --request <id>` prints what is asked, ahead of the guide: for a new review what to compare, with the `changes` and `save` commands to run (`guide/request.txt`), and for an update the review and the `save` command (`guide/update.txt`). For an update only the sections of the guide it needs follow: how to update a review, how to write its texts, and the format.
+A request is what Flow Review sends an agent to get a new review, or an update of one. Its prompt is one line that names the request, and `flow-review guide --request <id>` prints what is asked, ahead of the guide: for a new review what to compare, with the `changes` and `save` commands to run (`guide/request.txt`), and for an update the review and the `save` command (`guide/update.txt`). For an update only the sections of the guide it needs follow: how to update a review, how to write its texts, and the format. `flow-review guide --update` prints those sections alone.
 
 | Field | Holds |
 | --- | --- |
@@ -395,7 +395,7 @@ Every reader goes through the command:
 | `flow-review todo <id>` | What an update has to look at, for an agent to read: the outdated steps with their former lines, the [new and edited lines in no flow](#new-and-edited-lines), and the files whose change is not what it was in the diff `written`, each with its new and edited lines and the steps that point into it. The other lines in no flow are only counted. With `--all` it lists every changed line in no flow, also when there is nothing to update. It reads the diff the last refresh stored, never git. |
 | `flow-review place <id>` | Where rows of a stored diff are in the review's: `{diff, file, rows}` on standard input, the same with `code` as the answer, or null. |
 | `flow-review ranges <id>` | As JSON, the review's `diff`; `flows` with their `steps`, each with `id`, `reviewed` and `ranges`; and `earlier`, the marks on earlier diffs. A range has `file`, `rows` (first and last, from 0), `side` and `lines` of those rows, `core` (its first and last row) and `reviewed`. |
-| `flow-review feedback <id> --json` | `overall`, `comments` in file order with `current` and `replies`, and `failedTests` with the test's fields, `note`, `inReview`, `current`, `updated` and `replies`. Without `--json`, the prompt an agent works through. |
+| `flow-review feedback <id> --json` | `overall`, `comments` in file order with `current` and `replies`, and `failedTests` with the test's fields, `note`, `inReview`, `current`, `updated` and `replies`. Without `--json`, the prompt an agent works through, which names `guide --update` for an agent that changed code. |
 | `flow-review feedback <id> --send <send id>` | The text of one send, as its preview showed it. |
 | `flow-review export <id>` | Writes the review as an HTML page and prints its path: `--out <file>`, else a new file in `$ORCA_CHAT_SCRATCH_DIR`, or in a new temporary folder that only the user can open. It writes the page's diff to `pages`. See [The HTML page](#the-html-page). |
 | `flow-review send <id> --preview` | What a send would hold now, for both scopes. See [Sends](#sends). |

@@ -194,7 +194,9 @@ class Update(Reviewed):
         for frontend in ("orca", "html"):
             whole = self.ok(self.store, ["guide", "--for", frontend])
             out = self.ok(self.store, ["guide", "--for", frontend, "--request", ID])
-            asked, _, rest = out.partition("## Update a review\n")
+            asked, heading, rest = out.partition("## Update a review\n")
+            alone = self.ok(self.store, ["guide", "--for", frontend, "--update"])
+            self.assertEqual(alone, heading + rest)
             self.assertIn("What Flow Review asks for", asked)
             titles = re.findall(r"^##+ (.*)$", whole, re.M)
             self.assertEqual(re.findall(r"^##+ (.*)$", rest, re.M), ["The text", "The format"])

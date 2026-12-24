@@ -1,7 +1,7 @@
 """`flow-review send` and `feedback --send`: what a send holds, what it is kept as, and what counts as
 sent. And the session `save` records, by which the chat that wrote a review is found."""
 
-from tests.support.case import Case, Repo, contents, ref, review_of, rewrite, temp
+from tests.support.case import CLI, Case, Repo, contents, ref, review_of, rewrite, temp
 
 A = "s-aaaaaaaa"
 B = "s-bbbbbbbb"
@@ -64,7 +64,7 @@ class Send(Case):
         self.assertEqual(text, self.on("feedback"))
         self.assertIn("Why $(touch /tmp/x) upper case?", text)
         self.assertIn(f"The repository of this review is {self.repo.dir},", text)
-        self.assertRegex(text, f"changes --repo {self.repo.dir} --base")
+        self.assertIn(f"update review {self.review_id}: `{CLI} guide --update`", text)
         self.assertEqual(self.start(A, "new", seen["new"]["key"]), "saved\n")
         self.finish(A, "delivered")
 

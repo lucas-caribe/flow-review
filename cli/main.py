@@ -127,7 +127,7 @@ def cmd_guide(args):
     request = None if args.request is None else requests.open_request(args.request)
     ahead = guide.request_text(request, command()) if request else ""
     cmd = command() if args.frontend == "orca" else own_command()
-    only = guide.UPDATING if request and "update" in request else None
+    only = guide.UPDATING if args.update or (request and "update" in request) else None
     print(ahead + guide.text(args.frontend, FORMAT, cmd, only), end="")
     return 0
 
@@ -747,7 +747,13 @@ def parser():
         default=guide.FRONTENDS[0],
         help="where the review is read: Flow Review in Orca (the default), or a standalone HTML page",
     )
-    p.add_argument(
+    which = p.add_mutually_exclusive_group()
+    which.add_argument(
+        "--update",
+        action="store_true",
+        help="print only how to update a review, its texts and the format",
+    )
+    which.add_argument(
         "--request",
         metavar="ID",
         help="say first what a request of Flow Review asks for; for an update, print only the parts of the"

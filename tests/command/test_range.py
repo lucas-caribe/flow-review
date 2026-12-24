@@ -50,12 +50,12 @@ class Range(Case):
         self.assertEqual(self.show(self.store, review_id)["headRef"], "feature")
         self.assertEqual(self.check(review_id), "same")
 
-    def test_the_prompt_says_what_it_is_of_and_gives_its_commands_the_same_range(self):
+    def test_the_prompt_says_what_it_is_of_and_how_to_update_it(self):
         review_id = self.save(self.store, self.repo.dir, review_of([TWO]), *FEATURE)
         self.ok(self.store, ["answer", review_id], {"do": "overall", "text": "Fine."})
         out = self.ok(self.store, ["feedback", review_id])
         self.assertIn("the commits of `feature` against `main`", out)
-        self.assertIn(f"--base {self.base} --head feature", out)
+        self.assertIn("guide --update`", out)
 
     def test_a_range_needs_a_base_and_refs_that_exist(self):
         for said, args in (
