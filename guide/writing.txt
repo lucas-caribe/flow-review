@@ -27,14 +27,14 @@ the review: say it in the step's `note` or ask about it in its `check`.
    - **steps:** reference the tightest ranges that show the step. A step the change leaves as it was
      (`"change": "same"`) keeps a path readable.
    - **built:** 3 to 5 points on what the change does for the product.
-   - **requirements:** one for each criterion or request, with the flows that implement it. `covered`: the
-     change does it. `partial`: some of it is done, and `note` says what is missing. `missing`: it was asked
-     for in this change and is not there. `later`: it is not meant for this change.
+   - **requirements:** one for each criterion or request, with the flows that implement it. The format says
+     what each `status` means.
 {tests}
 5. **Save it:** `{cmd} save <file>`, with the `--base` and `--head` that
-   `changes` had. When it lists problems, nothing was saved: fix them all and save again. Then look at the lines it lists as in no flow. Add each to the step
-   it belongs to, a blank line to the range beside it, and save again with `--update <id>`. Lines that are
-   part of no flow, such as formatting or a lockfile, can stay out: do not make up a flow to hold them.
+   `changes` had. When it lists problems, nothing was saved: fix them all and save again. Then look at the
+   lines it lists as in no flow. Add each to the step it belongs to, a blank line to the range beside it,
+   and save again with `--update <id>`, which lists only what changed since the save before it. Lines that
+   are part of no flow, such as formatting or a lockfile, can stay out: do not make up a flow to hold them.
 {reply}
 
 ### The text
@@ -48,7 +48,39 @@ People scan a review, so keep every text short and plain.
   same case".
 {markdown}
 
-{update}
+## Update a review
+
+Read and save only what the update needs. All you do not save stays word for word, and so do the reviewer's
+comments, test results and marks, which follow their code.{update}
+
+1. `{cmd} refresh <id>` loads the code as it is now and moves the review's
+   ranges with it.
+2. `{cmd} todo <id>` lists what the changed code needs: the outdated steps, the
+   new and edited lines in no flow, and the files that changed since the review was written, with the steps
+   in them. Read that code, and work from this list and what the user asked for: do not go through the whole
+   change again. When it prints a `head`, read the files with `git show <head>:<file>`. The other lines in
+   no flow are only counted, and are no work.
+3. Read the parts of the review that this touches, and put them in a file in a temporary folder:
+   - `{cmd} show <id> --source --flow <flow id>` prints one flow. Repeat `--flow`
+     for more. `{cmd} show <id>` lists the flows with their ids.
+   - `{cmd} show <id> --source --about` prints the title, summary, overview and
+     tests. With `--flow` it prints those flows too.
+4. Edit the file. Keep the ids of the flows, steps, tests and requirements in it: the reviewer's marks and
+   results are tied to them.
+   - A ref with a `diff` is outdated: its code changed or is gone, and its lines are those of earlier code.
+     Give it the lines of the present code and take the `diff` out, or remove the ref.
+   - Put the listed lines in no flow in the steps they belong to, or in a new step or flow. Lines that are
+     part of no flow, such as formatting or a lockfile, can stay out.
+   - Correct the flow texts, step texts, tests and requirement statuses that the listed code made wrong.
+5. `{cmd} save <file> --update <id> --part`. The flows, requirements and tests in
+   the file take the place of those with the same id, or are added, and any other field in it replaces the
+   stored one. What you leave out stays, inside `overview` too. When it lists problems, nothing was saved: fix them all and save again.
+   - When nothing had to be corrected, save a file that holds only `{}`: it says that the review fits the code.
+   - It lists the new and edited lines still in no flow. Look at them now: a later save lists only what
+     changed after this one.
+   - To remove a flow, requirement or test, edit the whole review, which `{cmd} show <id> --source`
+     prints, and save it without `--part`. A step goes with a part: save its flow without it.
+{updated}
 
 {comments}
 

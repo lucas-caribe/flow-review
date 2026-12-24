@@ -1,5 +1,6 @@
 """`flow-review guide`, and `show --source`, which it sends agents to."""
 
+import json
 import os
 import re
 
@@ -7,7 +8,7 @@ from tests.support.case import CLI, HOME, Case, Repo, cli, ref, review_of, temp
 
 NAMED = {
     "orca": "archive changes feedback list refresh reply restore save show todo",
-    "html": "archive changes export feedback list paste refresh reply restore save show",
+    "html": "archive changes export feedback list paste refresh reply restore save show todo",
 }
 
 
@@ -79,3 +80,33 @@ class Guide(Case):
         self.assertGreaterEqual(after.pop("updated"), before.pop("updated"))
         self.assertEqual(after, before)
         self.assertEqual(cli(store, ["show", review_id, "--source", "--json"]).code, 2)
+
+    def test_show_source_has_a_line_for_each_step_and_prints_the_parts_asked_for(self):
+        store = temp()
+        repo = Repo().write("a.txt", "1\n")
+        repo.commit()
+        repo.write("a.txt", "2\n")
+        steps = [{"id": n, "label": "Caf\u00e9", "refs": [ref("a.txt", 1)]} for n in "st"]
+        flows = [{"id": n, "name": n, "steps": steps, "edges": [["s", "t"]]} for n in "fgh"]
+        tests = [{"id": "t", "title": "Test", "steps": ["one", "two"]}]
+        needs = [{"id": "A", "title": "Need", "status": "later"}]
+        given = review_of([], flows=flows, tests=tests, overview={"requirements": needs})
+        review_id = self.save(store, repo.dir, given)
+        show = ["show", review_id, "--source"]
+        out = self.ok(store, show)
+        whole = json.loads(out)
+        stored = self.show(store, review_id)
+        self.assertEqual(whole, {k: stored[k] for k in ("title", "overview", "flows", "tests")})
+        lines = [line.strip().rstrip(",") for line in out.splitlines()]
+        items = [s for f in whole["flows"] for s in f["steps"]] + whole["tests"]
+        for item in [*items, *whole["overview"]["requirements"]]:
+            self.assertIn(json.dumps(item, ensure_ascii=False), lines)
+        part = self.data(store, [*show, "--flow", "h", "--flow", "f"])
+        self.assertEqual(part, {"flows": [whole["flows"][0], whole["flows"][2]]})
+        about = {k: v for k, v in whole.items() if k != "flows"}
+        self.assertEqual(self.data(store, [*show, "--about"]), about)
+        both = self.data(store, [*show, "--about", "--flow", "g"])
+        self.assertEqual(both, {**about, "flows": [whole["flows"][1]]})
+        self.refused(r'no flow "z" \(it has f, g, h\)', store, [*show, "--flow", "z"])
+        for more in (["--about"], ["--flow", "f"]):
+            self.assertEqual(cli(store, ["show", review_id, *more]).code, 2)

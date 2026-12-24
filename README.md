@@ -188,6 +188,8 @@ cli/flow-review refresh <id>                                # load the present c
 cli/flow-review todo <id>                                   # what the changed code needs in the review
 cli/flow-review show <id> --source > review.json            # the review as save takes it
 cli/flow-review save review.json --update <id>              # replace it, and keep the reviewer's part
+cli/flow-review show <id> --source --flow <flow id>         # one flow of it
+cli/flow-review save flow.json --update <id> --part         # replace only what the file holds
 ```
 
 `save` checks every reference against the diff. It refuses lines that don't exist, and lists the changed lines that no flow covers. A reference can also point at unchanged code, to show context.

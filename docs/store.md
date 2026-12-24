@@ -239,7 +239,7 @@ One copy left is no proof: it can be another blank line or brace, or the same ca
 
 **A comment** is found when all its rows are, with no unchanged row that it does not have between them. It then takes the `file`, `side`, `lines`, `code` and `diff` of its new place.
 
-**A reference** is found the same way and takes its new `file` and `lines`. Coverage counts the found ones. An update brings the agent's own references, so none is outdated after it.
+**A reference** is found the same way and takes its new `file` and `lines`. Coverage counts the found ones. An update brings the agent's own references, so none is outdated after it. An update with `--part` places those of the flows it leaves as they are, and is refused when one is not found.
 
 **A mark on a range** is found as a comment is, and only when no other row is between its own. It then takes the `file`, `rows` and `diff` of its new place. It brings no file into the diff: when nothing else of the review is in a file the change does not touch, the mark stays on its diff.
 
@@ -347,7 +347,7 @@ A review's `root` is its repository. It belongs to a workspace when that is one 
 
 ## Requests
 
-A request is what Flow Review sends an agent to get a new review, or an update of one. Its prompt is one line that names the request, and `flow-review guide --request <id>` prints what is asked, ahead of the guide: for a new review what to compare, with the `changes` and `save` commands to run (`guide/request.txt`), and for an update the review and the `save` command (`guide/update.txt`).
+A request is what Flow Review sends an agent to get a new review, or an update of one. Its prompt is one line that names the request, and `flow-review guide --request <id>` prints what is asked, ahead of the guide: for a new review what to compare, with the `changes` and `save` commands to run (`guide/request.txt`), and for an update the review and the `save` command (`guide/update.txt`). For an update only the sections of the guide it needs follow: how to update a review, how to write its texts, and the format. `flow-review guide --update` prints those sections alone.
 
 | Field | Holds |
 | --- | --- |
@@ -385,16 +385,17 @@ Every reader goes through the command:
 | `flow-review requests --repo <folder> --json` | The requests of a workspace's repositories that have nothing saved yet, newest first. Takes `--root` as `list` does. |
 | `flow-review branches --repo <folder>` | As JSON: `current` (null on a detached HEAD), `default` (what `origin/HEAD` names, else `main` or `master`) and `branches`, the default first, then by last commit: the local ones, and each remote one unless the local branch of its name is at the same commit, 500 at most. For the default, `origin/<name>` is picked over the local branch when that one is behind it, has diverged from it or does not exist. |
 | `flow-review compare --repo <folder> --base <base>` | As JSON: `files`, how many files a review against that base would hold. |
-| `flow-review show <id> --source` | The agent's fields alone, as `save` takes them, to edit and save with `--update`. |
+| `flow-review show <id> --source` | The agent's fields alone, as `save` takes them, to edit and save with `--update`. Each step, requirement and test is on a line of its own. |
+| `flow-review show <id> --source --flow <flow id>` | Only that flow, in the same form, to save with `--update` and `--part`. `--flow` can be repeated. `--about` prints the title, summary, overview and tests, without the flows that no `--flow` names. |
 | `flow-review show <id> --json` | The review, with `files` (its diff's file list) and `feedback`. |
 | `flow-review show <id> --rows` | What a page opens a review with, as lines of JSON. The first has `version`, `review` (with `files`, without `feedback` and `session`) and `rows`: names of rows. Then the rows of each of those names, one line each: first the files of the flows, then the others, as many as fit in 8 MiB. |
 | `flow-review rows <id> <diff> <name>` | The rows of one file of a stored diff, or null when the review does not have them any more. |
 | `flow-review state` | What tells that the store has changed. See [Noticing a change](#noticing-a-change). |
 | `flow-review refresh <id> --check` | Whether a refresh would load other code: `changed` or `same`. |
-| `flow-review todo <id>` | What an update has to look at, for an agent to read: the outdated steps with their former lines, the changed lines in no flow, and the files whose change is not what it was in the diff `written`, each with its new and edited lines and the steps that point into it. Lines in no flow of the other files are only counted. It reads the diff the last refresh stored, never git. |
+| `flow-review todo <id>` | What an update has to look at, for an agent to read: the outdated steps with their former lines, the [new and edited lines in no flow](#new-and-edited-lines), and the files whose change is not what it was in the diff `written`, each with its new and edited lines and the steps that point into it. The other lines in no flow are only counted. With `--all` it lists every changed line in no flow, also when there is nothing to update. It reads the diff the last refresh stored, never git. |
 | `flow-review place <id>` | Where rows of a stored diff are in the review's: `{diff, file, rows}` on standard input, the same with `code` as the answer, or null. |
 | `flow-review ranges <id>` | As JSON, the review's `diff`; `flows` with their `steps`, each with `id`, `reviewed` and `ranges`; and `earlier`, the marks on earlier diffs. A range has `file`, `rows` (first and last, from 0), `side` and `lines` of those rows, `core` (its first and last row) and `reviewed`. |
-| `flow-review feedback <id> --json` | `overall`, `comments` in file order with `current` and `replies`, and `failedTests` with the test's fields, `note`, `inReview`, `current`, `updated` and `replies`. Without `--json`, the prompt an agent works through. |
+| `flow-review feedback <id> --json` | `overall`, `comments` in file order with `current` and `replies`, and `failedTests` with the test's fields, `note`, `inReview`, `current`, `updated` and `replies`. Without `--json`, the prompt an agent works through, which names `guide --update` for an agent that changed code. |
 | `flow-review feedback <id> --send <send id>` | The text of one send, as its preview showed it. |
 | `flow-review export <id>` | Writes the review as an HTML page and prints its path: `--out <file>`, else a new file in `$ORCA_CHAT_SCRATCH_DIR`, or in a new temporary folder that only the user can open. It writes the page's diff to `pages`. See [The HTML page](#the-html-page). |
 | `flow-review send <id> --preview` | What a send would hold now, for both scopes. See [Sends](#sends). |
@@ -425,7 +426,19 @@ Only the command writes in the database. `flow-review paste` stores what comes b
 
 `flow-review refresh <id>` stores the change as it is now, places what the review holds in it, and says whether anything changed. The commit it compares with is `base.commit` while `base.ref` is `HEAD`, also after the changes were committed; for another `ref` the merge base is worked out again. `save --update` without `--base` picks the commit the same way. A commit or repository that is gone is refused: exit 1, nothing changed.
 
-Git is read before the write starts. When the review changed meanwhile, the work starts over.
+Git is read before the write starts. When the review changed meanwhile, the work starts over. The same holds for `save --update`, so a part is put into the review as it is when it is stored.
+
+### A part of a review
+
+`flow-review save <file> --update <id> --part` replaces only what the file holds. A flow, requirement or test takes the place of the stored one with its id, or is added at the end of its list. `title`, `summary`, `source` and `built` replace the stored ones when they are given. What the file does not hold stays word for word, and `{}` says that the review fits the present code. Nothing is removed that way, but a flow in the file is the whole flow: a step it does not have is gone.
+
+The review is checked as a whole, as it is with the part in it, and nothing is saved when anything is wrong. The references of the flows that are not in the file go where their code is. One whose code is not found is a problem, so no save leaves an outdated reference behind.
+
+### New and edited lines
+
+A changed line in no flow is new or edited when the diff `written` does not have it as the same change: it was not there, had another text, or was not added or deleted then. Its number says nothing, so a line that only moved up or down is not new. A renamed file is compared with the file it was renamed from.
+
+`todo` compares the review's diff with `written`. `save --update` compares the diff it stores with the `written` from before that save, so a second save of the same code lists none. Both print the others as one number, whether they were in no flow all along or a flow dropped them. The first save of a review lists every line in no flow.
 
 ### One change to the feedback
 

@@ -30,6 +30,47 @@ def parse(data, name):
         raise Refused(f"{name} is not valid JSON: {e}") from None
 
 
+def listed(raw, key):
+    """The objects in the list at `key` of what an agent wrote, which is not checked yet."""
+    value = raw.get(key) if isinstance(raw, dict) else None
+    return [v for v in value if isinstance(v, dict)] if isinstance(value, list) else []
+
+
+def merged(review, part):
+    """The agent's fields of a stored review with `part` in them, for `check`: a flow, requirement or test
+    takes the place of the one with its id or is added, and any other field replaces the stored one."""
+    whole = {k: review[k] for k in FIELDS if k in review}
+    if not isinstance(part, dict):
+        return part
+    out = {**whole, **part}
+    for key in ("flows", "tests"):
+        out[key] = merged_list(whole[key], part.get(key))
+    given = part.get("overview")
+    if given is None:
+        out["overview"] = whole["overview"]
+    elif isinstance(given, dict):
+        needs = merged_list(whole["overview"]["requirements"], given.get("requirements"))
+        out["overview"] = {**whole["overview"], **given, "requirements": needs}
+    return out
+
+
+def merged_list(stored, given):
+    """`stored` with the items of `given`. An id that `given` has twice is there twice, for `check` to
+    refuse."""
+    if given is None:
+        return stored
+    if not isinstance(given, list):
+        return given
+    ids, new, more = {s["id"] for s in stored}, {}, []
+    for item in given:
+        key = item.get("id") if isinstance(item, dict) else None
+        if isinstance(key, str) and key in ids and key not in new:
+            new[key] = item
+        else:
+            more.append(item)
+    return [new.get(s["id"], s) for s in stored] + more
+
+
 class Checker:
     def __init__(self):
         self.problems = []

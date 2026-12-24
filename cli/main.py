@@ -46,6 +46,9 @@ the review's JSON (* = required; any other field is refused):
   ids     Letters, digits, dots, dashes and underscores, unique in their list. Keep them in an
           update: the reviewer's marks and test results are tied to them. A requirement's id is
           any text.
+  status  covered: the change does it. partial: some of it is done, and note says what is missing.
+          missing: it was asked for in this change and is not there. later: it is not meant for
+          this change.
   kind    Default step.    change  Default changed; same is a step the change leaves as it was.
   refs    file is the path from the repository's top folder. lines is [first, last], counted from
           1, on the new side. Deleted lines take "side": "old". A new-side range also takes the
@@ -121,11 +124,11 @@ def print_change(about):
 
 
 def cmd_guide(args):
-    ahead = ""
-    if args.request is not None:
-        ahead = guide.request_text(requests.open_request(args.request), command())
+    request = None if args.request is None else requests.open_request(args.request)
+    ahead = guide.request_text(request, command()) if request else ""
     cmd = command() if args.frontend == "orca" else own_command()
-    print(ahead + guide.text(args.frontend, FORMAT, cmd), end="")
+    only = guide.UPDATING if args.update or (request and "update" in request) else None
+    print(ahead + guide.text(args.frontend, FORMAT, cmd, only), end="")
     return 0
 
 
@@ -161,12 +164,11 @@ def read_input(name):
         raise Refused(f"cannot read {name}: {e.strerror}") from None
 
 
-def workspace_of(args):
-    """(root, base, what `read_change` takes as `at` and as `end`) to diff: an update keeps the review's own unless
-    told otherwise."""
-    if args.update is None:
+def workspace_of(args, before):
+    """(root, base, what `read_change` takes as `at` and as `end`) to diff: an update keeps those of `before`, the
+    stored review, unless told otherwise."""
+    if before is None:
         return gitdiff.root_of(args.repo or "."), args.base or "HEAD", None, args.head
-    before = storage.read_review(args.update)
     if args.repo is not None and gitdiff.root_of(args.repo) != before["root"]:
         raise Refused(f"review {args.update} is of {before['root']}, not of {args.repo}")
     at = refresh.base_of(before, args.base, args.head)
@@ -178,26 +180,44 @@ def workspace_of(args):
     )
 
 
-def cmd_save(args):
-    raw = read_input(args.file)
-    root, base, at, end = workspace_of(args)
-    written, problems = spec.check(raw)
+def checked(args, raw, before):
+    """(the review `raw` asks for, the files of its diff, what `save` says of the change). `before` is the
+    stored review it updates."""
+    root, base, at, end = workspace_of(args, before)
     about, files, notes = read_change(root, base, at, end)
-    changed = sorted(files)
-    covered, bad = coverage.measure(root, about["base"]["commit"], files, written["flows"])
-    problems += bad
+    commit = about["base"]["commit"]
+    bare = [f for _, f in sorted(files.items()) if not any(r[0] != " " for r in f["rows"])]
+    lost = []
+    if args.part:
+        raw, lost = refresh.joined(before, raw, commit, files)
+    written, problems = spec.check(raw)
+    covered, bad = coverage.measure(root, commit, files, written["flows"])
+    problems += lost + bad
     if problems:
         lines = "\n".join(f"  {p}" for p in problems)
         raise Refused(f"nothing was saved, {count(len(problems), 'problem')}:\n{lines}")
     written.setdefault("title", about["branch"] or os.path.basename(root))
     session = caller_session(os.environ)
     review = {**about, **({"session": session} if session else {}), "coverage": covered, **written}
+    return review, files, (bare, notes)
+
+
+def cmd_save(args):
+    if args.part and args.update is None:
+        args.wrong("--part needs --update")
+    raw = read_input(args.file)
     if args.request is not None and not requests.REQUEST_ID.fullmatch(args.request):
         print(f"warning: {args.request} is not a request id, so it was ignored", file=sys.stderr)
         args.request = None
     if args.request is not None:
         requests.check_save(args.request, args.update)
     problem = None
+    said = None
+
+    def write(before):
+        nonlocal said
+        review, files, said = checked(args, raw, before)
+        return review, files
 
     def answer(stored):
         nonlocal problem
@@ -205,14 +225,16 @@ def cmd_save(args):
             problem = requests.link(args.request, stored)
 
     if args.update is None:
+        review, files = write(None)
         packed = storage.pack_diff(files)
         # The request ends as its review comes.
         with storage.writing():
             review = storage.create(review, packed)
             answer(review)
+        left_out, others = review["coverage"]["leftOut"], 0
     else:
         archived = storage.is_archived(args.update)
-        review = refresh.update(args.update, review, files, answer)
+        review, (left_out, others) = refresh.update(args.update, write, answer)
     print(
         f"{'saved' if args.update is None else 'updated'} review {review['id']}: {review['title']}"
     )
@@ -220,28 +242,78 @@ def cmd_save(args):
         print("it was archived, and is back in the list")
     if problem:
         print(f"warning: the review is saved, but not linked to the request: {problem}")
-    print_change(about)
-    print_coverage(covered, [files[p] for p in changed])
+    print_change(review)
+    covered = review["coverage"]
+    print(f"changed lines in a flow: {covered['inFlows']}/{covered['changed']}")
+    new = "" if args.update is None else "new and edited lines "
+    print_left_out(f"{new}in no flow", left_out, others, review["id"])
+    bare, notes = said
+    if bare:
+        print("\nchanged with no lines to reference:")
+        for f in bare:
+            print(f"  {shown(f['path'])} [{describe_file(f)}]")
     for note in notes:
         print(note)
     return 0
 
 
-def print_coverage(covered, files):
-    print(f"changed lines in a flow: {covered['inFlows']}/{covered['changed']}")
-    if covered["leftOut"]:
-        print("\nin no flow (each can be used as a ref):")
-        for ref in covered["leftOut"]:
-            print(f"  {shown(ref['file'])} {ranged(ref['side'], ref['lines'])}")
-    bare = [f for f in files if not any(r[0] != " " for r in f["rows"])]
-    if bare:
-        print("\nchanged with no lines to reference:")
-        for f in bare:
-            print(f"  {shown(f['path'])} [{describe_file(f)}]")
+def print_left_out(heading, refs, others, review_id):
+    """Prints changed lines in no flow, a line for each file, and the number of the `others`."""
+    if refs:
+        print(f"\n{heading} (each range can be used as a ref):")
+    for path in dict.fromkeys(r["file"] for r in refs):
+        ranges = [ranged(r["side"], r["lines"]) for r in refs if r["file"] == path]
+        print(f"  {shown(path)}: {', '.join(ranges)}")
+    if others:
+        print(
+            f"\n{count(others, 'other changed line')} in no flow, unchanged since the review was last"
+            f" written; `{command()} todo {review_id} --all` lists every line in no flow"
+        )
 
 
 def print_json(data):
     print(storage.dumps(data, indent=2))
+
+
+# Where the agent's JSON goes on more lines than one: each field of an object here has a line of its own,
+# and so has each item of a list.
+LINES = {
+    "overview": {"built": [None], "requirements": [None]},
+    "flows": [{"steps": [None]}],
+    "tests": [None],
+}
+
+
+def laid_out(value, lines, pad=""):
+    """`value` as JSON, on the lines that `lines` asks for."""
+    if not value or not lines:
+        return json.dumps(value, ensure_ascii=False)
+    deep = pad + " "
+    if isinstance(value, dict):
+        parts = [
+            f"{json.dumps(k, ensure_ascii=False)}: {laid_out(v, lines.get(k), deep)}"
+            for k, v in value.items()
+        ]
+        start, end = "{}"
+    else:
+        parts = [laid_out(v, lines[0], deep) for v in value]
+        start, end = "[]"
+    return f"{start}\n{deep}" + f",\n{deep}".join(parts) + f"\n{pad}{end}"
+
+
+def source_of(review, flow_ids, about):
+    """The agent's fields of a review: all, or the flows `flow_ids`, and with `about` all but the flows."""
+    whole = {k: review[k] for k in spec.FIELDS if k in review}
+    if not (flow_ids or about):
+        return whole
+    known = [f["id"] for f in review["flows"]]
+    for name in flow_ids:
+        if name not in known:
+            raise Refused(f'review {review["id"]} has no flow "{name}" (it has {", ".join(known)})')
+    out = {k: v for k, v in whole.items() if about and k != "flows"}
+    if flow_ids:
+        out["flows"] = [f for f in review["flows"] if f["id"] in flow_ids]
+    return out
 
 
 def workspace_root(folder):
@@ -314,11 +386,13 @@ ROWS_BYTES = 8 * 1024 * 1024
 
 
 def cmd_show(args):
+    if (args.flow or args.about) and not args.source:
+        args.wrong("--flow and --about need --source")
     if args.rows:
         return show_open(args.id)
     review, files, answers = storage.read_whole(args.id)
     if args.source:
-        print_json({k: review[k] for k in spec.FIELDS if k in review})
+        print(laid_out(source_of(review, args.flow, args.about), LINES))
         return 0
     if args.json:
         print_json({**review, "files": files, "feedback": storage.compact(answers)})
@@ -498,22 +572,22 @@ def cmd_refresh(args):
 
 
 def cmd_todo(args):
-    review, outdated, left_out, more, files = todo.read(args.id)
+    review, outdated, left_out, others, files = todo.read(args.id)
+    heading = "new and edited lines in no flow"
+    if args.all:
+        heading, left_out, others = "lines in no flow", review["coverage"]["leftOut"], 0
     print_change(review)
     if not (outdated or files):
         print("\nnothing to update: the code is the one the review was written for")
-        return 0
+        others = 0
     if outdated:
         print("\noutdated steps, with the lines they had in the earlier code:")
         for flow, step, refs in outdated:
             lost = ", ".join(f"{shown(r['file'])} {ranged(r['side'], r['lines'])}" for r in refs)
             print(f"  flow {flow}, step {step}: {lost}")
-    if left_out:
-        print("\nchanged lines in no flow:")
-        for ref in left_out:
-            print(f"  {shown(ref['file'])} {ranged(ref['side'], ref['lines'])}")
-        if more:
-            print(f"  ({more} more in files that are as they were)")
+    print_left_out(heading, left_out, others, review["id"])
+    if args.all and not left_out:
+        print("\nno changed line is in no flow")
     if files:
         print("\nfiles changed since the review was written, with their new and edited lines:")
         for f in files:
@@ -649,7 +723,7 @@ def parser():
             formatter_class=raw,
             allow_abbrev=False,
         )
-        p.set_defaults(run=run)
+        p.set_defaults(run=run, wrong=p.error)
         return p
 
     base = (
@@ -673,8 +747,17 @@ def parser():
         default=guide.FRONTENDS[0],
         help="where the review is read: Flow Review in Orca (the default), or a standalone HTML page",
     )
-    p.add_argument(
-        "--request", metavar="ID", help="say first what a request of Flow Review asks for"
+    which = p.add_mutually_exclusive_group()
+    which.add_argument(
+        "--update",
+        action="store_true",
+        help="print only how to update a review, its texts and the format",
+    )
+    which.add_argument(
+        "--request",
+        metavar="ID",
+        help="say first what a request of Flow Review asks for; for an update, print only the parts of the"
+        " guide it needs",
     )
 
     p = command(
@@ -692,7 +775,9 @@ def parser():
         "save",
         cmd_save,
         "check a review and store it, or update one",
-        "Prints the review's id and the changed lines in no flow.\n"
+        "Prints the review's id and the changed lines in no flow: for\n"
+        "an update those that are new or edited since the review was last written, with the number of the\n"
+        "others.\n"
         "When anything is wrong, every problem is listed, nothing is stored and the exit code is 1.",
         FORMAT,
     )
@@ -704,6 +789,14 @@ def parser():
         type=str.lower,
         help="replace this review's content and diff; comments, test results and marks stay, and an"
         " archived review comes back to the list",
+    )
+    p.add_argument(
+        "--part",
+        action="store_true",
+        help="with --update: replace only what the file holds. Its flows, requirements and tests take the"
+        " place of those with the same id or are added, and any other field replaces the stored one."
+        " {} replaces nothing, and says that the review fits the present code. To remove something,"
+        " save the whole review",
     )
     p.add_argument(
         "--repo", help="a folder in the repository (default: this one, or the updated review's)"
@@ -734,6 +827,18 @@ def parser():
         "--source",
         action="store_true",
         help="print it as the JSON save takes, to edit and save with --update",
+    )
+    p.add_argument(
+        "--flow",
+        action="append",
+        default=[],
+        metavar="FLOW",
+        help="with --source: print only this flow (repeatable), to save with --update and --part",
+    )
+    p.add_argument(
+        "--about",
+        action="store_true",
+        help="with --source: print the title, summary, overview and tests, and only the flows --flow names",
     )
     how.add_argument(
         "--json",
@@ -862,11 +967,16 @@ def parser():
         "todo",
         cmd_todo,
         "list what an update of a review has to look at",
-        "Outdated steps, changed lines in\n"
-        "no flow, and the files that changed since the review was written. It reads the code the last\n"
-        "`refresh` loaded.",
+        "Outdated steps, the lines in no\n"
+        "flow that are new or edited since the review was written, with the number of the others, and the\n"
+        "files that changed since. It reads the code the last `refresh` loaded.",
     )
     p.add_argument("id", **review)
+    p.add_argument(
+        "--all",
+        action="store_true",
+        help="list every changed line in no flow, also when there is nothing to update",
+    )
 
     p = command(
         "place",
