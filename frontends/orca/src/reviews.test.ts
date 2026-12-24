@@ -2,6 +2,7 @@
 // answers, read back the way the tab does (frontends/orca/ui/session.ts).
 import { CLI, Repo, temp, test } from '../../../tests/testenv'
 import type { ExecFileOptions } from 'node:child_process'
+import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { assert, mockHost, mountWorker } from 'orca/testing'
 import { readDocument, type Ask } from '../ui/session'
@@ -112,6 +113,28 @@ test('the classes of a review come in parts, and are worked out once for each di
   assert.equal((await classes()).diff, diff)
   assert.equal(runs, 2)
   await assert.rejects(() => ask('review.classes', { id: '../x' }), /Invalid review id/)
+  restore()
+  await worker.deactivate()
+})
+
+test('the feedback is read again only when the store changed', async () => {
+  const { store, worker, ask } = await reading()
+  let runs = 0
+  const restore = answering({
+    state: () => stateOf(store),
+    show: () => ({ overall: `read ${++runs}` }),
+  })
+  const feedback = async () => (await readDocument(ask, 'review.feedback', { id: ID })).value
+  await ask('review.stamp', { on: 'tab', root: store })
+  assert.deepEqual(await feedback(), { overall: 'read 1' })
+  assert.deepEqual(await feedback(), { overall: 'read 1' })
+  writeFileSync(join(store, 'reviews.db'), 'x'.repeat(100))
+  // Both pages ask at once after a change, and share one read.
+  assert.deepEqual(await Promise.all([feedback(), feedback()]), [
+    { overall: 'read 2' },
+    { overall: 'read 2' },
+  ])
+  assert.deepEqual(await feedback(), { overall: 'read 2' })
   restore()
   await worker.deactivate()
 })

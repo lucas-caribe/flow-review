@@ -22,8 +22,9 @@ import { diffId, refuse, reviewId } from './reviews'
 /** Workspaces whose selection is kept. */
 const KEPT = 50
 const TEXT_MAX = 4096
-/** A tab in view answers a question within this time, or it is opened. */
-const SEEN_MS = 400
+/** A tab in view answers a question within this time, or it is opened. It takes a few milliseconds, and
+ * the reader waits all of it for a tab that Orca has just dropped. */
+const SEEN_MS = 100
 /** A page in view asks every 2 s: one that has not for this long is out of view. */
 const PAGE_MS = 5000
 /** The longest a page waits for a tab it opened to load. */

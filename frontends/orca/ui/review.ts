@@ -292,10 +292,9 @@ function describeActive(): void {
   else code.removeAttribute('aria-activedescendant')
 }
 
-function scrollTo(top: number, smooth = true): void {
-  const near = Math.abs(top - code.scrollTop) < code.clientHeight * 2
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
-  code.scrollTo({ top, behavior: smooth && near && !calm ? 'smooth' : 'instant' })
+/** Goes there at once: the reader waits for the lines, and a glide to them takes half a second. */
+function scrollTo(top: number): void {
+  code.scrollTo({ top, behavior: 'instant' })
   paint()
 }
 /** Scrolls item `at` near the top, with its headings and a few lines over it. */
@@ -316,9 +315,8 @@ function setActive(at: number, reveal = false): void {
   if (reveal) {
     const top = items.top[drawn.active]
     const bottom = items.top[drawn.active + 1]
-    if (top < code.scrollTop) scrollTo(top, false)
-    else if (bottom > code.scrollTop + code.clientHeight)
-      scrollTo(bottom - code.clientHeight, false)
+    if (top < code.scrollTop) scrollTo(top)
+    else if (bottom > code.scrollTop + code.clientHeight) scrollTo(bottom - code.clientHeight)
   }
   $(`item-${drawn.active}`)?.classList.add('is-active')
   describeActive()
