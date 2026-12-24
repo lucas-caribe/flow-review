@@ -7,6 +7,10 @@ export type MenuItem = {
   value: string
   label: string
   detail?: string
+  /** Muted text under the label that is never cut, as trusted markup. */
+  text?: string
+  /** What ends the label's line, as trusted markup. A screen reader hears `describe` instead. */
+  tail?: string
   /** A small tag after the label. */
   badge?: string
   icon?: string
@@ -36,6 +40,10 @@ export type MenuSpec = {
   groups: MenuGroup[]
   current: string | null
   pick(value: string): void
+  /** As wide as its button: what is longer wraps. */
+  wide?: boolean
+  /** Trusted markup over the list, which stays while the list scrolls: not an option. */
+  top?: string
   footer?: MenuFooter
   /** A muted line at the very bottom of the popover, below the footer: not an option, never reached
    * by the keyboard. */
@@ -104,6 +112,10 @@ export function menuFooterHtml(f: MenuFooter): string {
   return `<div class="menu-foot" role="group" aria-label="${esc(f.label)}"><span class="menu-foot-label" aria-hidden="true">${esc(f.label)}</span><div class="menu-seg">${f.options.map(opt).join('')}</div></div>`
 }
 
+/** What stays over the list; '' without anything. `top` is trusted markup. */
+export const menuTopHtml = (top?: string): string =>
+  top ? `<div class="menu-top">${top}</div>` : ''
+
 /** The note under the list and footer: plain text, outside the listbox; '' without a note. */
 export const menuNoteHtml = (note?: string): string =>
   note ? `<div class="menu-note">${esc(note)}</div>` : ''
@@ -137,7 +149,7 @@ export function footerKey(
  * the list), the current one selected and checked, each group under its header. */
 export function menuListHtml(
   menu: string,
-  spec: Pick<MenuSpec, 'label' | 'groups' | 'current' | 'describe'>,
+  spec: Pick<MenuSpec, 'label' | 'groups' | 'current' | 'describe' | 'wide'>,
   active: number,
 ): string {
   let i = 0
@@ -153,11 +165,13 @@ export function menuListHtml(
           const on = it.value === spec.current
           const cls = `menu-item${n === active ? ' is-active' : ''}${on ? ' is-current' : ''}`
           const detail = it.detail ? `<span class="menu-detail">${esc(it.detail)}</span>` : ''
+          const text = it.text ? `<span class="menu-detail">${it.text}</span>` : ''
+          const tail = it.tail ? `<span class="menu-tail" aria-hidden="true">${it.tail}</span>` : ''
           const desc = it.describe
             ? `<span class="menu-sr" id="${optionId(menu, n)}-desc">${esc(it.describe)}</span>`
             : ''
           const by = it.describe ? ` aria-describedby="${optionId(menu, n)}-desc"` : ''
-          return `<div class="${cls}" role="option" id="${optionId(menu, n)}" data-index="${n}" aria-selected="${on}"${by}${it.disabled ? ' aria-disabled="true"' : ''}>${it.icon ? `<span class="menu-icon">${it.icon}</span>` : ''}<span class="menu-text"><span class="menu-label">${esc(it.label)}${it.badge ? `<span class="menu-badge">${esc(it.badge)}</span>` : ''}</span>${detail}</span><span class="menu-check">${on ? CHECK : ''}</span>${desc}</div>`
+          return `<div class="${cls}" role="option" id="${optionId(menu, n)}" data-index="${n}" aria-selected="${on}"${by}${it.disabled ? ' aria-disabled="true"' : ''}>${it.icon ? `<span class="menu-icon">${it.icon}</span>` : ''}<span class="menu-text"><span class="menu-label">${esc(it.label)}${it.badge ? `<span class="menu-badge">${esc(it.badge)}</span>` : ''}</span>${detail}${text}</span>${tail}<span class="menu-check">${on ? CHECK : ''}</span>${desc}</div>`
         })
         .join('')
       return g.label
@@ -170,7 +184,7 @@ export function menuListHtml(
     ? `<span class="menu-sr" id="${menu}-hint">${esc(spec.describe)}</span>`
     : ''
   const by = spec.describe ? ` aria-describedby="${menu}-hint"` : ''
-  return `<div class="menu" id="${menu}-list" role="listbox" tabindex="-1" aria-label="${esc(spec.label)}"${by}${activeAttr}>${groups}${hint}</div>`
+  return `<div class="menu${spec.wide ? ' is-wide' : ''}" id="${menu}-list" role="listbox" tabindex="-1" aria-label="${esc(spec.label)}"${by}${activeAttr}>${groups}${hint}</div>`
 }
 
 /** Where the popover goes for a button at `r` in a window `w` x `h`: under it (over it when there
@@ -236,6 +250,7 @@ export function createMenus(doc: Document = document) {
     const tmp = doc.createElement('div')
     tmp.innerHTML = menuListHtml(open.id, open.spec, open.active)
     const fresh = tmp.firstElementChild as HTMLElement
+    open.pop.querySelector('.menu-top')?.remove()
     const l = list()
     if (!l) open.pop.appendChild(fresh)
     else {
@@ -246,6 +261,7 @@ export function createMenus(doc: Document = document) {
         else l.setAttribute(a, v)
       }
     }
+    list()!.insertAdjacentHTML('beforebegin', menuTopHtml(open.spec.top))
     open.pop.querySelector('.menu-foot')?.remove()
     if (open.spec.footer) open.pop.insertAdjacentHTML('beforeend', menuFooterHtml(open.spec.footer))
     open.pop.querySelector('.menu-note')?.remove()
@@ -262,7 +278,8 @@ export function createMenus(doc: Document = document) {
     const pad = 4
     if (top - pad < l.scrollTop) l.scrollTop = Math.max(0, top - pad)
     else if (bottom + pad > l.scrollTop + l.clientHeight)
-      l.scrollTop = bottom + pad - l.clientHeight
+      // Of one taller than the list, the start shows.
+      l.scrollTop = Math.min(top - pad, bottom + pad - l.clientHeight)
   }
   function place() {
     if (!open) return
@@ -270,19 +287,21 @@ export function createMenus(doc: Document = document) {
     if (!t) return close(false)
     const l = list()!
     l.style.maxHeight = ''
+    const at = anchorRect(open, t)
     // Measured at its natural size, not at the size a last placement left it.
-    Object.assign(open.pop.style, { left: '0px', minWidth: '', maxWidth: '' })
-    const foot =
-      (open.pop.querySelector<HTMLElement>('.menu-foot')?.offsetHeight ?? 0) +
-      (open.pop.querySelector<HTMLElement>('.menu-note')?.offsetHeight ?? 0)
+    const maxWidth = open.spec.wide ? `${at.width}px` : ''
+    Object.assign(open.pop.style, { left: '0px', minWidth: '', maxWidth })
+    const around = ['.menu-top', '.menu-foot', '.menu-note'].reduce(
+      (n, part) => n + (open!.pop.querySelector<HTMLElement>(part)?.offsetHeight ?? 0),
+      0,
+    )
     // The width rounded up: offsetWidth rounds to the nearest pixel, and a max-width a fraction short
     // of the content cuts the widest label with an ellipsis.
-    const at = anchorRect(open, t)
     const p = placeMenu(
       at,
       {
         width: Math.ceil(open.pop.getBoundingClientRect().width),
-        height: l.scrollHeight + 2 + foot,
+        height: l.scrollHeight + 2 + around,
       },
       doc.documentElement.clientWidth,
       doc.documentElement.clientHeight,
@@ -293,7 +312,7 @@ export function createMenus(doc: Document = document) {
       minWidth: `${Math.min(at.width, p.width)}px`,
       maxWidth: `${p.width}px`,
     })
-    l.style.maxHeight = `${Math.max(40, p.maxHeight - foot)}px`
+    l.style.maxHeight = `${Math.max(40, p.maxHeight - around)}px`
     // Once the list has its final height, the current option is scrolled into it.
     reveal()
   }
@@ -353,9 +372,9 @@ export function createMenus(doc: Document = document) {
     const opt = (e.target as Element).closest?.<HTMLElement>('.menu-pop [role="option"]')
     if (opt) pick(Number(opt.dataset.index))
   })
-  // A press on the footer or the note keeps focus on the list, so the keyboard goes on working.
+  // A press around the list keeps focus on the list, so the keyboard goes on working.
   doc.addEventListener('mousedown', (e) => {
-    if ((e.target as Element).closest?.('.menu-pop .menu-foot, .menu-pop .menu-note'))
+    if ((e.target as Element).closest?.('.menu-pop :is(.menu-top, .menu-foot, .menu-note)'))
       e.preventDefault()
   })
   doc.addEventListener(

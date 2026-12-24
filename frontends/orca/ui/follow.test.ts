@@ -115,13 +115,42 @@ test('each page follows what the other chooses, and nothing echoes', async () =>
   assert.deepEqual(at(side), ['First', 'g', 'x', 'b.txt'])
   side.goToRef(0)
   await all.settled()
-  assert.deepEqual(tab.where, { flow: 'g', step: 'x', file: 'a.txt', ref: 0 })
+  assert.deepEqual(tab.where, { flow: 'g', step: 'x', file: 'a.txt', ref: 0, at: null })
   // Going to the same place again moves the other page again.
   const moves = tab.moves.length
   side.goToRef(0)
   await all.settled()
   assert.equal(tab.moves.length, moves + 1)
   assert.equal(all.counts['review.choose'], 5)
+  await all.close()
+})
+
+test('a line of a file goes to the other page, and one of another diff goes nowhere', async () => {
+  const all = await shared()
+  const repo = changed()
+  save(all.store, repo.dir, review('First'))
+  const tab = all.page('tab', repo.dir)
+  const side = all.page('sidebar', repo.dir)
+  await Promise.all([tab.poll(), side.poll()])
+  await all.settled()
+  const line = { diff: side.review!.diff, side: 'new' as const, line: 1 }
+  assert.equal(side.goToLine('b.txt', line), true)
+  await all.settled()
+  assert.deepEqual(tab.where, { flow: 'f', step: 's', file: 'b.txt', ref: null, at: line })
+  // Going there again moves the other page again: its reader may have scrolled away.
+  const moves = tab.moves.length
+  side.goToLine('b.txt', line)
+  await all.settled()
+  assert.equal(tab.moves.length, moves + 1)
+
+  assert.equal(side.goToLine('gone.txt', line), false)
+  assert.equal(side.goToLine('a.txt', { ...line, diff: '0'.repeat(16) }), false)
+  await all.settled()
+  assert.equal(tab.moves.length, moves + 1)
+  // Any other choice leaves the line.
+  tab.openFile('a.txt')
+  await all.settled()
+  assert.equal(side.where.at, null)
   await all.close()
 })
 
@@ -303,7 +332,10 @@ test('a sidebar on its list chooses nothing, and only a review in view stops bei
   const all = await shared()
   const repo = changed()
   save(all.store, repo.dir, review('First'))
-  const side = all.page('sidebar', repo.dir, { view: () => 'list', showing: () => false })
+  const side = all.page('sidebar', repo.dir, {
+    shows: () => ({ view: 'list' }),
+    showing: () => false,
+  })
   await side.poll()
   await all.settled()
   assert.equal(all.counts['review.choose'], undefined)
@@ -330,7 +362,7 @@ test('a pick on the list of the review it has loaded reaches a tab that opens la
   save(all.store, repo.dir, review('First'))
   let list = true
   const side = all.page('sidebar', repo.dir, {
-    view: () => (list ? 'list' : 'review'),
+    shows: () => ({ view: list ? 'list' : 'review' }),
     showing: () => !list,
   })
   await side.poll()
@@ -354,14 +386,20 @@ test('a sidebar whose page loads again comes back to the review it was on', asyn
   const all = await shared()
   const repo = changed()
   save(all.store, repo.dir, review('First'))
-  const first = all.page('sidebar', repo.dir, { view: () => 'review', showing: () => true })
+  const first = all.page('sidebar', repo.dir, {
+    shows: () => ({ view: 'review' }),
+    showing: () => true,
+  })
   await first.poll()
   await all.settled()
   await first.pick(first.review!.id)
   save(all.store, repo.dir, review('Second'))
   await first.poll(true)
   await all.settled()
-  const again = all.page('sidebar', repo.dir, { view: () => 'review', showing: () => true })
+  const again = all.page('sidebar', repo.dir, {
+    shows: () => ({ view: 'review' }),
+    showing: () => true,
+  })
   await again.poll()
   await all.settled()
   assert.equal(again.review?.title, 'First')

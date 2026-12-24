@@ -1,13 +1,19 @@
-// The review panel in Orca's right sidebar: the overview, the flows and the manual tests of the
-// focused workspace's review. The code is in the review tab (frontends/orca/ui/review.ts), which frontends/orca/ui/follow.ts keeps
+// The review panel in Orca's right sidebar: the overview, the flows and the manual tests of the focused
+// workspace's review. The code is in the review tab (frontends/orca/ui/review.ts), which frontends/orca/ui/follow.ts keeps
 // on the same step.
 import type {
   AgentsState,
   ArchiveInput,
+  ClassGraph,
   HereResult,
   OpenFileInput,
+  FileEntry,
   OpenTabResult,
+  Picture,
   RevealResult,
+  Ref,
+  Row,
+  SidebarShows,
   SidebarView,
   ViewInput,
 } from '../src/protocol'
@@ -33,8 +39,20 @@ import {
   viewOf,
 } from './board'
 import { createChartBox } from './chart'
+import {
+  classesHtml,
+  createClasses,
+  legendHtml,
+  lineAt,
+  noClassesHtml,
+  placeAt,
+  touchedBy,
+  unlitText,
+  type Drawing,
+} from './classes'
 import { reconcile, setHtml, setValue, type Card } from './cards'
-import { doneSteps, marking, testsDone } from './comments'
+import { testsDone } from './comments'
+import { createDivider } from './divider'
 import { feedbackByRoot } from './feedback'
 import { createFolds } from './folds'
 import { createFollower, type Cause, type Follower, type Where } from './follow'
@@ -52,18 +70,23 @@ import {
   inField,
   keepingFocus,
   keepTab,
+  rangesOf,
   say,
   sayStep,
   toggleMark,
+  toggleRange,
+  toggleRanges,
   walkKey,
 } from './page'
 import * as panes from './panes'
+import { atRange, doneSteps, fileMarkName, fileMarks, marking, rangesDone } from './ranges'
 import { messageOf, rowOf, STALE, type State } from './session'
 import { goneTestHtml, noteLostHtml, noTestsHtml, resultHtml, statusHtml, testHtml } from './sheets'
 import { repliesHtml } from './replies'
 import { createWatch } from './stale'
 import { staleHtml, updateOf } from './update'
 import { errorHtml, esc, ICON } from './view'
+import { EDGE } from './zoom'
 
 fillIcons()
 
@@ -72,12 +95,12 @@ const chart = createChartBox($('chart-frame'), $('chart'), $('zoom'))
 let here: Follower | null = null
 /** Whether the workspace shows its list, its archive or a review. */
 let view: SidebarView = 'list'
+/** What shows a flow in the Flows tab. */
+let picture: Picture = 'steps'
 /** By workspace root, for as long as the page lives. */
-const kept = new Map<string, { follower: Follower; view: SidebarView }>()
+const kept = new Map<string, { follower: Follower; shows: SidebarShows }>()
 /** The review is what the panel shows. */
 const reading = () => view === 'review' && !!here?.review
-
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Shows `text` as an error over the panel; empty removes it. `again` reads the reviews again. */
 function fail(text: string, again = false): void {
@@ -96,42 +119,29 @@ const markOf = () => {
   return data && review && view && step ? marking(data, review, view.id, step.id) : undefined
 }
 
-/** The progress of the review, and the list of its flows. */
-function drawPicker(flow: string | null, read: ReturnType<typeof done>): void {
-  setHtml($('progress'), panes.progressHtml(here?.views ?? [], read))
-  $('flow-list').innerHTML = panes.flowListHtml(here?.views ?? [], flow, read)
-  tellMore()
-}
-/** The first flow of the list that is past its end or under the button there, or -1. */
-function firstHidden(): number {
-  const box = $('flow-pick')
-  const rows = [...$('flow-list').children]
-  if (!rows.length || box.scrollTop + box.clientHeight >= box.scrollHeight - 1) return -1
-  const { scrollMarginBottom } = getComputedStyle(rows[0])
-  const end = box.getBoundingClientRect().bottom - parseFloat(scrollMarginBottom)
-  return rows.findIndex((el) => el.getBoundingClientRect().bottom > end + 1)
-}
-/** Says how many flows lie past the end of the list. */
-function tellMore(): void {
-  const rows = $('flow-list').children
-  const more = $('flow-more')
-  const first = firstHidden()
-  const focused = document.activeElement === more
-  more.hidden = first < 0
-  if (first >= 0) setHtml(more, panes.moreHtml(rows.length - first))
-  else if (focused) (rows[rows.length - 1] as HTMLElement).focus({ preventScroll: true })
+/** The selected flow, and the menu of them all when that is open. */
+function drawPick(): void {
+  setHtml($('flow-pick'), panes.flowPickHtml(here?.views ?? [], here?.view, done()))
+  if (menus.openId === 'flows') menus.sync()
 }
 
 function drawFlows(): void {
-  const v = here?.view
-  const { flow = null } = here?.where ?? {}
-  $('panel').className = `panel ${panes.flowClass(v)}`
-  drawPicker(flow, done())
-  $('flow-list').querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' })
-  $('flow-head').innerHTML = v ? panes.flowHeadHtml(v) : ''
-  drawChart()
+  $('panel').className = `panel ${panes.flowClass(here?.view)}`
+  drawPick()
+  drawPicture()
   drawStep()
+}
+/** Draws the picture of the flow that is in front: its chart, or its classes. */
+function drawPicture(): void {
+  $('chart-frame').hidden = picture !== 'steps'
+  $('classes').hidden = picture !== 'classes'
+  if (picture === 'classes') return redrawClasses()
+  drawPictureBar(null)
+  drawChart()
   revealStep(false)
+}
+function drawPictureBar(withTests: boolean | null): void {
+  setHtml($('picture-bar'), here?.view ? panes.pictureHtml(picture, withTests) : '')
 }
 function drawChart(): void {
   const v = here?.view
@@ -144,7 +154,10 @@ function drawStep(): void {
   const v = here?.view
   const s = here?.step
   $('step').innerHTML =
-    v && s ? panes.stepHtml(v, s, here!.review!.files, here!.where.file, markOf()) : ''
+    v && s
+      ? panes.stepHtml(v, s, here!.review!.files, here!.where.file, markOf(), rangesOf(here))
+      : ''
+  divider.settle()
 }
 
 /** Moves the chart's marks to the selected step, without drawing it again. */
@@ -165,8 +178,193 @@ let revealed = ''
 function revealStep(glide = true): void {
   const { flow, step } = here?.where ?? {}
   const at = `${here?.review?.id} ${flow} ${step}`
-  if (at !== revealed && chart.reveal(glide)) revealed = at
+  if (picture === 'steps' && at !== revealed && chart.reveal(glide)) revealed = at
 }
+
+const divider = createDivider(
+  $('flows'),
+  $('divider'),
+  [$('chart-frame'), $('classes')],
+  $('step'),
+  tellView,
+)
+
+/* The classes and files of the selected flow. */
+
+const classChart = createChartBox($('class-frame'), $('class-chart'), $('class-zoom'))
+const classes = createClasses(ask, () => {
+  classStop = null
+  redrawClasses()
+})
+/** Whether the tests show among them. */
+let tests = false
+/** The box or function that had the keyboard last. */
+let classStop: string | null = null
+/** The diagram on screen, the step whose boxes it last showed, and its markup. */
+let classRevealed = { diagram: '', step: '' }
+let classDrawn = ''
+
+/** The rows of the files whose removed lines a step points at. An empty list where they are not there. */
+const oldRows = new Map<string, readonly Row[]>()
+function rowsFor(file: FileEntry): readonly Row[] | undefined {
+  const at = here!
+  const key = `${at.root} ${at.review!.id} ${at.review!.diff} ${file.path}`
+  const has = oldRows.get(key)
+  if (has) return has
+  oldRows.set(key, [])
+  void at.rows(file).then(
+    (rows) => {
+      oldRows.set(key, rows)
+      if (here === at) redrawClasses()
+    },
+    // Read again with the next drawing: until then the step takes none of them.
+    () => oldRows.delete(key),
+  )
+  return undefined
+}
+
+function classDrawing(graph: ClassGraph): Drawing {
+  const { view, step, where, review, feedback } = here!
+  const { files } = review!
+  const refs = view?.steps.flatMap((s) => s.refs) ?? []
+  return {
+    view,
+    step,
+    flow: touchedBy(graph, refs, files, rowsFor),
+    touched: touchedBy(graph, step?.refs ?? [], files, rowsFor),
+    tests,
+    files,
+    file: where.file,
+    at: where.at,
+    marks: fileMarks(feedback.data, review!, where.flow, where.step),
+    // The frame of the diagram has no width while something else is in its place.
+    room: $('classes').clientWidth - 2 * EDGE.x,
+    stop: classStop,
+  }
+}
+/** Draws the classes while they are in front. The graph is read the first time. */
+function drawClasses(): void {
+  const review = reading() ? here!.review : null
+  if (!review || tab !== 'flows' || picture !== 'classes') return
+  const { view, step } = here!
+  const at = `${review.id} ${view?.id} ${step?.id}`
+  classes.show(review)
+  const { now } = classes
+  const graph = now.is === 'ready' ? now.graph : null
+  const d = graph && classDrawing(graph)
+  const html = d ? classesHtml(graph!, d) : ''
+  const some = !!d && [...d.flow.keys()].some((i) => graph!.nodes[i].test)
+  drawPictureBar(some ? tests : null)
+  setHtml(
+    $('class-none'),
+    now.is === 'loading'
+      ? '<p class="class-wait"><span class="spinner"></span>Reading the classes</p>'
+      : now.is === 'error'
+        ? errorHtml(now.error, 'retry')
+        : html
+          ? ''
+          : noClassesHtml(graph!, d!),
+  )
+  setHtml($('class-keys'), html ? legendHtml(graph!, d!) : '')
+  setHtml($('class-unlit'), html ? unlitText(graph!, d!) : '')
+  const diagram = `${review.id} ${view?.id} ${tests}`
+  const same = diagram === classRevealed.diagram
+  if (!same || html !== classDrawn) classChart.draw(diagram, html)
+  else classChart.settle()
+  classDrawn = html
+  markNear()
+  if (!html || (same && at === classRevealed.step)) return
+  const found = classChart.reveal(same, '.class-node.is-touched', '.class-member.is-touched')
+  classRevealed = { diagram, step: found ? at : '' }
+}
+/** Draws it again with the focus where it was, or on the box that takes Tab when what had it is gone. */
+function redrawClasses(): void {
+  const box = $('class-chart')
+  const had = box.contains(document.activeElement)
+  keepingFocus(drawClasses)
+  if (had && !box.contains(document.activeElement))
+    box.querySelector<HTMLElement>('[data-at][tabindex="0"]')?.focus({ preventScroll: true })
+}
+
+/** The lines of the box under the pointer stand out, or else those of the one with the keyboard's focus. */
+function markNear(): void {
+  const box = $('class-chart')
+  const near =
+    box.querySelector<HTMLElement>('.class-node:hover') ??
+    box.querySelector<HTMLElement>('.class-node:has(:focus-visible)')
+  for (const line of box.querySelectorAll<SVGElement>('[data-ends]'))
+    line.classList.toggle(
+      'is-near',
+      !!near && line.dataset.ends!.split(' ').includes(near.dataset.node!),
+    )
+}
+for (const event of ['pointerover', 'pointerleave', 'focusin', 'focusout'])
+  $('class-chart').addEventListener(event, () => requestAnimationFrame(markNear))
+
+/** Shows the code of a box or of a function in the review tab. */
+function openClass(name: string): void {
+  const graph = classes.now.is === 'ready' ? classes.now.graph : null
+  const found = graph && lineAt(graph, name)
+  if (!here || !found) return
+  const [n, m] = found
+  classStop = name
+  const went = here.goToLine(n.file, placeAt(graph, n, m))
+  redrawClasses()
+  if (!went) return
+  say(`Showing ${m ? m[0] : n.name} in the review tab`)
+  void reveal()
+}
+
+$('class-chart').addEventListener('click', (e) => {
+  const graph = classes.now.is === 'ready' ? classes.now.graph : null
+  if (!graph || !here?.review) return
+  const path = attr(e, 'check')
+  if (path) {
+    const { flow, step } = here.where
+    const mark = fileMarks(here.feedback.data, here.review, flow, step).get(path)
+    return mark && toggleRanges(here, mark.ranges, fileMarkName(path, mark))
+  }
+  const name = attr(e, 'at')
+  if (name) openClass(name)
+})
+$('class-chart').addEventListener('focusin', (e) => {
+  const name = (e.target as HTMLElement).dataset.at
+  if (!name) return
+  classStop = name
+  for (const el of $('class-chart').querySelectorAll<HTMLElement>('[data-at]'))
+    el.tabIndex = el.dataset.at === name ? 0 : -1
+})
+$('class-chart').addEventListener('keyup', (e) => {
+  if (e.key === 'Tab') classChart.reveal(true, ':focus')
+})
+$('class-chart').addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return
+  const all = [...$('class-chart').querySelectorAll<HTMLElement>('[data-at], [data-check]')]
+  const at = all.indexOf(document.activeElement as HTMLElement)
+  const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[e.key]
+  if (to === undefined || at < 0) return
+  e.preventDefault()
+  all[to]?.focus({ preventScroll: true })
+  classChart.reveal(true, ':focus')
+})
+$('class-none').addEventListener('click', (e) => {
+  if (attr(e, 'action') === 'retry' && here?.review) return classes.retry(here.review)
+  if (attr(e, 'tests') === undefined) return
+  tests = true
+  drawClasses()
+  $('picture-bar').querySelector<HTMLElement>('[data-tests]')?.focus()
+})
+$('picture-bar').addEventListener('change', (e) => {
+  tests = (e.target as HTMLInputElement).checked
+  keepingFocus(drawClasses)
+})
+$('picture-bar').addEventListener('click', (e) => {
+  const next = attr(e, 'picture') as Picture | undefined
+  if (!next || next === picture) return
+  picture = next
+  keepingFocus(drawPicture)
+  tellView()
+})
 
 /* What is folded, in the Overview and the Tests tab. */
 
@@ -284,19 +482,23 @@ function noted(): void {
     failure ? errorHtml(failure, 'dismiss') : error ? errorHtml(error, 'retry') : '',
   )
   drawTests()
-  const read = done()
   keepingFocus(() => {
-    drawPicker(here!.where.flow, read)
+    drawPick()
     const slot = document.getElementById('step-mark')
     const mark = markOf()
-    if (slot) setHtml(slot, mark ? panes.markHtml(mark) : '')
+    const { step, review, where } = here!
+    if (slot) setHtml(slot, mark ? panes.markHtml(mark, rangesOf(here)) : '')
+    const code = document.getElementById('step-code')
+    if (code && step) setHtml(code, panes.codeHtml(step, review!.files, where.file, rangesOf(here)))
   })
-  const marked = read?.get(here.where.flow ?? '')
+  divider.settle()
+  const marked = done()?.get(here.where.flow ?? '')
   for (const el of $('chart').querySelectorAll<HTMLElement>('.node')) {
     const on = !!marked?.has(el.dataset.step!)
     el.classList.toggle('is-done', on)
     el.setAttribute('aria-label', `${el.dataset.said}${on ? '. Reviewed' : ''}`)
   }
+  redrawClasses()
 }
 
 /* The review as it comes in, and the place in it. */
@@ -425,12 +627,15 @@ function draw(state: State, fresh: boolean): void {
 function move(was: Where, cause: Cause): void {
   const { flow, step, file } = here!.where
   if (flow !== was.flow) keepingFocus(drawFlows)
-  else if (step !== was.step) {
-    keepingFocus(drawStep)
-    markChart()
-  } else if (file !== was.file)
-    for (const el of $('step').querySelectorAll<HTMLElement>('[data-path]'))
-      el.setAttribute('aria-current', String(el.dataset.path === file))
+  else {
+    if (step !== was.step) {
+      keepingFocus(drawStep)
+      markChart()
+    } else if (file !== was.file)
+      for (const el of $('step').querySelectorAll<HTMLElement>('[data-path]'))
+        el.setAttribute('aria-current', String(el.dataset.path === file))
+    redrawClasses()
+  }
   if (cause === 'here' && (flow !== was.flow || step !== was.step)) sayStep(here!)
   if (here!.picked && ($('flows').hidden || flow !== was.flow || step !== was.step))
     showTab(panes.tabAfterPick(tab))
@@ -474,18 +679,22 @@ async function reveal(): Promise<void> {
 }
 
 let asking = false
-async function openRef(n: number): Promise<void> {
+/** Opens in Orca the first line of code of the step: of `ref`, whose first row `rowIn` finds when only the
+ * side before the change has its line. */
+async function openCode(
+  ref: Pick<Ref, 'file' | 'side' | 'lines'> | undefined,
+  rowIn: (rows: readonly Row[]) => number | undefined,
+): Promise<void> {
   const review = here?.review
-  const ref = here?.step?.refs[n]
   const file = review?.files.find((f) => f.path === ref?.file)
-  if (!review || !ref || ref.diff || !file || asking) return
+  if (!review || !ref || !file || asking) return
   asking = true
   fail('')
   try {
     let line = ref.lines[0]
     if (ref.side === 'old') {
       const rows = await here!.rows(file)
-      line = openLines(rows)[refRanges(rows, ref)[0]?.[0] ?? 0]
+      line = openLines(rows)[rowIn(rows) ?? 0]
     }
     say(`Opening ${baseName(ref.file)} at line ${line} in Orca`)
     const input: OpenFileInput = { root: here!.root, id: review.id, path: ref.file, line }
@@ -602,11 +811,6 @@ $('chart').addEventListener('dblclick', (e) => {
 $('chart').addEventListener('keyup', (e) => {
   if (e.key === 'Tab') chart.reveal()
 })
-$('flow-pick').addEventListener('scroll', tellMore)
-$('flow-more').addEventListener('click', () => {
-  const row = $('flow-list').children[firstHidden()]
-  row?.scrollIntoView({ block: 'start', behavior: calm() ? 'instant' : 'smooth' })
-})
 $('chart').addEventListener('keydown', (e) => {
   const by = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]
   if (!by || e.ctrlKey || e.metaKey || e.altKey) return
@@ -616,12 +820,9 @@ $('chart').addEventListener('keydown', (e) => {
     .querySelector<HTMLElement>('.node[aria-pressed="true"]')
     ?.focus({ preventScroll: true })
 })
-for (const id of ['flow-list', 'overview'])
-  $(id).addEventListener('click', (e) => {
-    const flow = attr(e, 'flow')
-    if (flow) here?.selectFlow(flow)
-  })
 $('overview').addEventListener('click', (e) => {
+  const flow = attr(e, 'flow')
+  if (flow) return here?.selectFlow(flow)
   const button = (e.target as Element).closest<HTMLElement>('[data-req]')
   const r = here?.review?.overview.requirements.find((x) => x.id === button?.dataset.req)
   if (!button || !r) return
@@ -633,11 +834,20 @@ $('step').addEventListener('click', (e) => {
   if (attr(e, 'action') === 'mark' && here) return toggleMark(here)
   const way = attr(e, 'move')
   if (way) return here?.moveStep(way === 'next' ? 1 : -1)
-  const open = attr(e, 'open-ref')
-  if (open) return void openRef(Number(open))
+  const { step, review } = here ?? {}
+  if (!here || !step || !review) return
+  const ranges = rangesOf(here)
+  const check = attr(e, 'check')
+  if (check) return toggleRange(here, ranges[Number(check)])
+  const openRange = ranges[Number(attr(e, 'open-range') ?? -1)]
+  if (openRange) return void openCode(openRange, () => openRange.rows[0])
+  const openRef = step.refs[Number(attr(e, 'open-ref') ?? -1)]
+  if (openRef) return void openCode(openRef, (rows) => refRanges(rows, openRef)[0]?.[0])
+  const range = ranges[Number(attr(e, 'range') ?? -1)]
   const ref = attr(e, 'ref')
-  if (!ref) return
-  here?.goToRef(Number(ref))
+  if (range) here.goToLine(range.file, atRange(range, review.diff))
+  else if (ref) here.goToRef(Number(ref))
+  else return
   void reveal()
 })
 
@@ -670,7 +880,14 @@ new ResizeObserver(() => {
   width = clientWidth
   keepingFocus(drawChart)
 }).observe($('chart'))
-new ResizeObserver(tellMore).observe($('flow-pick'))
+let classWidth = 0
+new ResizeObserver(() => {
+  const { clientWidth } = $('class-chart')
+  if (!clientWidth) return
+  if (clientWidth === classWidth) return classChart.settle()
+  classWidth = clientWidth
+  redrawClasses()
+}).observe($('class-chart'))
 
 /* The skill that lets agents write reviews. */
 
@@ -735,12 +952,22 @@ void skill.load()
 
 /* The list of reviews, and the way into one and back. */
 
+/** What shows of the workspace, for the next sidebar that opens on it. */
+const shows = (): SidebarShows => ({
+  view,
+  picture,
+  ...(divider.height === null ? {} : { split: divider.height }),
+})
+/** Has the worker keep what shows of the workspace. The next stamp tells it again, should this fail. */
+function tellView(): void {
+  if (!here) return
+  void ask('review.view', { root: here.root, ...shows() } satisfies ViewInput).catch(() => {})
+}
 function show(next: SidebarView): void {
   view = next
   if (next !== 'list') undo = null
   if (!here) return
-  // The next stamp tells the worker again, should this fail.
-  void ask('review.view', { root: here.root, view } satisfies ViewInput).catch(() => {})
+  tellView()
   draw(here.state, false)
   here.see()
 }
@@ -795,6 +1022,12 @@ setInterval(() => {
 /* Asking an agent for a new review, or for an update of the open one. */
 
 const menus = createMenus()
+menus.define('flows', () => {
+  if (!reading() || tab !== 'flows') return null
+  const read = done()
+  const ranges = read && rangesDone(here!.feedback.data, here!.review!)
+  return panes.flowMenu(here!.views, here!.where.flow, (id) => here?.selectFlow(id), read, ranges)
+})
 const asker = createAskDialog(menus, /mac/i.test(navigator.platform) ? 'Cmd' : 'Ctrl', {
   root: () => here?.root ?? null,
   covered: coverApp,
@@ -989,7 +1222,7 @@ async function find(): Promise<void> {
   if (mine !== turn || (root && root === here?.root)) return
   // Saves what is being typed before the panel leaves its workspace.
   const feedback = stores.go(root ?? null)
-  if (here) kept.set(here.root, { follower: here, view })
+  if (here) kept.set(here.root, { follower: here, shows: shows() })
   here = null
   view = 'list'
   drawn = null
@@ -1017,13 +1250,16 @@ async function find(): Promise<void> {
         draw: (state, fresh) => here === next && draw(state, fresh),
         move: (was, cause) => here === next && move(was, cause),
         showing: () => here === next && !hidden() && reading(),
-        view: () => view,
+        shows,
         opened: () => here === next && show('review'),
       },
       feedback!,
     )
   here = next
-  view = was?.view ?? got.view ?? 'list'
+  const last: Partial<SidebarShows> = was?.shows ?? got
+  view = last.view ?? 'list'
+  picture = last.picture ?? 'steps'
+  divider.keep(last.split ?? null)
   draw(next.state, true)
   noted()
   void next.poll(hidden())

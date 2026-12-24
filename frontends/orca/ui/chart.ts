@@ -2,7 +2,7 @@
 // worked out in frontends/orca/ui/zoom.ts. The markup is frontends/orca/ui/panes.ts's `chartHtml`.
 import type { Point } from './layout'
 import {
-  bring,
+  bringMost,
   carry,
   EDGE,
   fit,
@@ -13,6 +13,7 @@ import {
   zoomTo,
   type Frame,
   type Place,
+  type Rect,
 } from './zoom'
 
 /** How far the pointer goes before a press is a drag. */
@@ -31,6 +32,8 @@ export function createChartBox(frame: HTMLElement, box: HTMLElement, tools: HTML
   let last: Frame | null = null
   /** The flow that is drawn. */
   let drawn = ''
+  /** It was fitted by its button, and is fitted again when its box changes size. */
+  let fitted = false
 
   const inner = () => box.querySelector<HTMLElement>('.chart-in')
   /** Null while the box or the chart has no size. */
@@ -47,10 +50,31 @@ export function createChartBox(frame: HTMLElement, box: HTMLElement, tools: HTML
     }
   }
 
-  function show(next: Place, glide = false): void {
+  /** Where an element of the chart is in it, at scale 1. */
+  function cornerOf(el: HTMLElement): Point {
+    const at = { x: 0, y: 0 }
+    for (
+      let e: Element | null = el;
+      e instanceof HTMLElement && e !== inner();
+      e = e.offsetParent
+    ) {
+      at.x += e.offsetLeft
+      at.y += e.offsetTop
+    }
+    return at
+  }
+
+  const rectOf = (el: HTMLElement): Rect => ({
+    ...cornerOf(el),
+    width: el.offsetWidth,
+    height: el.offsetHeight,
+  })
+
+  function show(next: Place, glide = false, fits = false): void {
     const el = inner()
     if (!el || !last) return
     place = next
+    fitted = fits
     const dots = devicePixelRatio || 1
     // Whole pixels keep the text and the lines sharp.
     const whole = (n: number) => Math.round(n * dots) / dots
@@ -70,9 +94,9 @@ export function createChartBox(frame: HTMLElement, box: HTMLElement, tools: HTML
   function settle(): void {
     const now = measure()
     if (!now) return
-    const next = place && last ? carry(last, now, place) : home(now)
+    const next = !place || !last ? home(now) : fitted ? fit(now) : carry(last, now, place)
     last = now
-    show(next)
+    show(next, false, fitted)
   }
 
   /** The press that may become a drag. */
@@ -138,7 +162,7 @@ export function createChartBox(frame: HTMLElement, box: HTMLElement, tools: HTML
   tools.addEventListener('click', (e) => {
     const does = (e.target as Element).closest<HTMLElement>('[data-zoom]')?.dataset.zoom
     if (!does || !place || !last) return
-    if (does === 'fit') return show(fit(last), true)
+    if (does === 'fit') return show(fit(last), true, true)
     const next = stop(last, place.scale, does === 'in' ? 1 : -1)
     if (next === null) return
     show(zoomTo(last, place, next, { x: last.box.width / 2, y: last.box.height / 2 }), true)
@@ -152,23 +176,22 @@ export function createChartBox(frame: HTMLElement, box: HTMLElement, tools: HTML
       if (flow !== drawn) {
         place = null
         press = null
+        fitted = false
       }
       drawn = flow
       box.innerHTML = html
       settle()
     },
     settle,
-    /** Brings the selected step into view, clear of the buttons. False while nothing is in view. */
-    reveal(glide = true): boolean {
+    /** Brings what `selector` finds, the selected step unless told otherwise, into view, clear of the
+     * buttons. When that is too much, the first one comes, or what `part` finds in it. False while
+     * nothing is in view. */
+    reveal(glide = true, selector = '.node[aria-pressed="true"]', part = ''): boolean {
       settle()
-      const node = box.querySelector<HTMLElement>('.node[aria-pressed="true"]')
-      if (!node || !place || !last) return false
-      const next = bring(last, place, {
-        x: node.offsetLeft,
-        y: node.offsetTop,
-        width: node.offsetWidth,
-        height: node.offsetHeight,
-      })
+      const found = [...box.querySelectorAll<HTMLElement>(selector)]
+      if (!found.length || !place || !last) return false
+      const inner = part && found[0].querySelector<HTMLElement>(part)
+      const next = bringMost(last, place, found.map(rectOf), inner ? rectOf(inner) : undefined)
       if (next.x !== place.x || next.y !== place.y) show(next, glide)
       return true
     },

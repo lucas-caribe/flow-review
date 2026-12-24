@@ -4,6 +4,7 @@
 // selection from the pages, which send theirs with every `review.stamp`.
 import { isAbsolute } from 'node:path'
 import type {
+  At,
   ChooseInput,
   ChooseResult,
   LandedResult,
@@ -11,12 +12,12 @@ import type {
   Selection,
   Shown,
   ShownPost,
-  SidebarView,
+  SidebarShows,
   StampInput,
   ViewInput,
   WhoPost,
 } from './protocol'
-import { refuse, reviewId } from './reviews'
+import { diffId, refuse, reviewId } from './reviews'
 
 /** Workspaces whose selection is kept. */
 const KEPT = 50
@@ -48,6 +49,17 @@ function textOf(value: unknown): string | null {
 const whole = (n: unknown): n is number =>
   typeof n === 'number' && Number.isSafeInteger(n) && n >= 0
 
+function atOf(value: unknown): At | null {
+  if (value === null || value === undefined) return null
+  if (
+    !isRecord(value) ||
+    !whole(value.line) ||
+    value.line < 1 ||
+    (value.side !== 'new' && value.side !== 'old')
+  )
+    throw refuse('Invalid selection')
+  return { diff: diffId(value.diff), side: value.side, line: value.line }
+}
 function selectionOf(value: unknown): Selection {
   if (!isRecord(value) || typeof value.picked !== 'boolean') throw refuse('Invalid selection')
   if (value.ref !== null && !whole(value.ref)) throw refuse('Invalid selection')
@@ -57,6 +69,7 @@ function selectionOf(value: unknown): Selection {
     step: textOf(value.step),
     file: textOf(value.file),
     ref: value.ref,
+    at: atOf(value.at),
     picked: value.picked,
   }
 }
@@ -66,8 +79,13 @@ function shownOf(value: unknown): Shown | null {
   return { ...selectionOf(value), rev: value.rev }
 }
 
+const showsOf = ({ view, picture, split }: Partial<SidebarShows>) => ({ view, picture, split })
+
 const FIELDS = ['review', 'flow', 'step', 'file', 'ref'] as const
-const same = (a: Selection, b: Selection) => FIELDS.every((k) => a[k] === b[k])
+const same = (a: Selection, b: Selection) =>
+  FIELDS.every((k) => a[k] === b[k]) && sameAt(a.at, b.at)
+const sameAt = (a: At | null, b: At | null) =>
+  a?.diff === b?.diff && a?.side === b?.side && a?.line === b?.line
 
 export type Post = (event: 'review.shown' | 'review.who', payload: ShownPost | WhoPost) => void
 
@@ -84,7 +102,7 @@ export function createShown(
   /** When the sidebar last asked; null before it ever did. */
   let panelAt: number | null = null
   /** What the sidebar shows of each workspace, or showed last: Orca loads its page anew. */
-  const views = new Map<string, SidebarView>()
+  const views = new Map<string, SidebarShows>()
   /** When the tab of each workspace last asked while in view. */
   const tabAt = new Map<string, number>()
   /** When the tab of each workspace was last opened from here, and who waits for it to load. */
@@ -103,10 +121,20 @@ export function createShown(
     return next
   }
 
-  function keepView(root: string, view: unknown): void {
-    if (view !== 'list' && view !== 'archive' && view !== 'review') throw refuse('Invalid view')
+  function keepView(root: string, shows: Record<keyof SidebarShows, unknown>): void {
+    const { view, picture, split } = shows
+    if (
+      (view !== 'list' && view !== 'archive' && view !== 'review') ||
+      (picture !== undefined && picture !== 'steps' && picture !== 'classes') ||
+      (split !== undefined && !whole(split))
+    )
+      throw refuse('Invalid view')
     views.delete(root)
-    views.set(root, view)
+    views.set(root, {
+      view,
+      ...(picture ? { picture } : {}),
+      ...(split === undefined ? {} : { split }),
+    })
     for (const old of views.keys()) if (views.size > KEPT) views.delete(old)
   }
 
@@ -142,11 +170,11 @@ export function createShown(
     },
     view(input: unknown): null {
       const asking = (isRecord(input) ? input : {}) as Partial<ViewInput>
-      keepView(rootOf(asking.root), asking.view)
+      keepView(rootOf(asking.root), showsOf(asking))
       return null
     },
     /** What the sidebar showed of `root` last. */
-    viewOf: (root: string): SidebarView | undefined => views.get(root),
+    viewOf: (root: string): SidebarShows | undefined => views.get(root),
 
     /** The reader asked for the sidebar from the tab of `root`. */
     want(root: string): void {
@@ -191,7 +219,7 @@ export function createShown(
         }
         for (const old of tabAt.keys()) if (tabAt.size > KEPT) tabAt.delete(old)
       }
-      if (asking.view !== undefined) keepView(root, asking.view)
+      if (asking.view !== undefined) keepView(root, showsOf(asking))
       let have = shown.get(root)
       if (have && !exists(have.review)) {
         shown.delete(root)

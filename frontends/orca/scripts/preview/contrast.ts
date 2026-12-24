@@ -25,8 +25,12 @@ export const CONTRAST_BY_DESIGN: readonly { selector: string; why: string }[] = 
     why: 'the box around a line that goes around steps reaches over them, which axe counts as another element behind their labels; a label has its step\u2019s fill under it, which axe measures where no such line runs',
   },
   {
-    selector: '.flow-more',
-    why: 'its fill fades out above its text, which axe reads as a gradient; the text is --fg-2 where the fill is solid --bg, a pair axe measures elsewhere',
+    selector: '.chart-in .class-node, .class-apart',
+    why: 'the box around a line that goes around classes can end within a text, and a large diagram fitted to the panel is so small that boxes and texts round into each other; the same texts on the same fills are measured where neither happens',
+  },
+  {
+    selector: '.class-unlit',
+    why: 'the boxes it lies over count as behind it for axe; its text is --fg on its own --float fill, which axe measures in the hint of the chart',
   },
   {
     selector: '.show-files .diff',
@@ -50,20 +54,31 @@ export const COVERS: readonly { selector: string; why: string }[] = [
     why: 'the hint lies over the corner of the chart, whose parts under it other states measure in view',
   },
   {
+    selector: '.class-unlit',
+    why: 'the notice lies over the corner of the diagram, whose parts under it other states measure in view',
+  },
+  {
     selector: '.zoom',
     why: 'the buttons float over the chart, whose parts under them other states measure in view',
   },
   {
-    selector: '.flow-more',
-    why: 'the end of the flow list fades under the button there; the same rows are measured above it and in the states whose list fits',
+    selector: '.divider, .step',
+    why: 'in a very short window the picture of a flow scrolls under the details of its step, and higher windows measure it in view',
   },
 ]
 
 /** Boxes that clip what they hold. axe counts the parts past their edges as drawn over what is there,
  * so whatever crosses an edge is hidden while axe runs. */
 export const CLIPPED: readonly { selector: string; parts: string }[] = [
-  { selector: '.chart', parts: '.chart-in, .node, .edge-label, .edges' },
-  { selector: '.step-body', parts: '.step-title, p, .step-kind, .tag, .ref, .muted' },
+  {
+    selector: '.chart',
+    parts: '.chart-in, .node, .edge-label, .edges, .class-node, .class-node *, .class-apart',
+  },
+  { selector: '.menu', parts: '.menu-label, .menu-detail, .menu-detail code, .flow-done' },
+  {
+    selector: '.step-body',
+    parts: '.step-title, p, .step-kind, .tag, .ref, .muted, .ranges-head, .ranges-head span',
+  },
 ]
 
 /** Marks whose non-text contrast is not checked, each for its reason. An element is left out when it
@@ -78,8 +93,9 @@ export const GRAPHICS: readonly {
   on: 'own' | 'behind'
 }[] = [
   { selector: '.shape, .shape-line, .edge', paint: 'stroke', on: 'behind' },
+  { selector: '.class-node', paint: 'shadow', on: 'behind' },
   {
-    selector: '.flow-dot, .flow-num, .node-num, .ruler i, .bar-done i',
+    selector: '.flow-dot, .flow-num, .node-num, .ruler i, .bar-done i, .divider i',
     paint: 'background',
     on: 'behind',
   },

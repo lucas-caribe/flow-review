@@ -2,7 +2,13 @@
 // frontends/orca/ui/view.ts and frontends/orca/ui/menu.ts and the real shells in frontends/orca/ui/*.html, plus a page that shows every control
 // of frontends/orca/ui/app.css. `npm run preview` photographs them; the test renders them without a browser.
 import { readFileSync } from 'node:fs'
-import { menuFooterHtml, menuListHtml, menuNoteHtml, type MenuGroup } from '../../ui/menu'
+import {
+  menuFooterHtml,
+  menuListHtml,
+  menuNoteHtml,
+  menuTopHtml,
+  type MenuGroup,
+} from '../../ui/menu'
 import { foldHtml, statusTag } from '../../ui/panes'
 import * as v from '../../ui/view'
 import { fill, sidebarStates, swap, tabStates } from './tab'
@@ -56,6 +62,21 @@ const menu = () =>
     },
   )}${menuNoteHtml('A note under the menu.')}</div>`
 
+/** The same as wide as its button, with a part over the list. */
+const wideMenu = () => {
+  const items = [
+    {
+      value: 'a',
+      label: 'Current option, with a name that wraps',
+      text: 'A muted text that is never cut, with <code>code</code> in it.',
+      tail: '1/2',
+      icon: v.ICON.file,
+    },
+    { value: 'b', label: 'Another option', tail: '0/2', icon: v.ICON.chat },
+  ]
+  return `<div class="menu-pop" style="position:static;width:280px">${menuTopHtml('Over the list')}${menuListHtml('w', { label: 'Wide', groups: [{ items }], current: 'a', wide: true }, 1)}</div>`
+}
+
 const iconButtons = Object.values(v.ICON)
   .map(
     (icon) =>
@@ -70,14 +91,17 @@ const controls = () =>
     `<p><button id="focused" class="btn primary" type="button">${v.ICON.check}Primary</button> <button class="btn success" type="button">Success</button> <button class="btn ghost" type="button">Ghost</button> <button class="btn outline" type="button">Outline</button> <button class="link-btn" type="button">Link</button></p>`,
     `<p><button class="btn primary" type="button" disabled>Primary</button> <button class="btn success" type="button" disabled>Success</button> <button class="btn ghost" type="button" disabled>Ghost</button> <button class="btn outline" type="button" disabled><span class="spinner"></span>Outline</button></p>`,
     `<div>${iconButtons}</div>`,
+    `<p>${(['no', 'part', 'yes'] as const).map((is) => v.checkHtml(is, `Check: ${is}`, '')).join(' ')}</p>`,
     `<label class="search">${v.ICON.search}<input type="search" placeholder="Search" aria-label="Search" /><kbd>/</kbd></label>`,
     `<label class="search">${v.ICON.search}<input type="search" value="Typed text" aria-label="Search" /></label>`,
     `<div><label class="label" for="f1">Field <span class="n">optional</span></label><div class="field"><textarea class="input" id="f1" rows="2" placeholder="Placeholder"></textarea></div></div>`,
     `<div class="field"><textarea class="input" aria-label="Read only" rows="2" readonly>Read only text</textarea></div>`,
     `<p><span class="hint"><span class="nw"><kbd>Enter</kbd> to confirm<span class="sep" aria-hidden="true">·</span></span><span class="nw"><kbd>Esc</kbd> to cancel</span></span></p>`,
     `<div class="toolbar"><div class="tabs" role="tablist" aria-label="Show"><button class="tab" type="button" role="tab" aria-selected="true">Selected<span class="n">3</span></button><button class="tab" type="button" role="tab" aria-selected="false">Other<span class="n">0</span></button></div></div>`,
-    `<p><label class="toggle"><input type="checkbox" /><span class="toggle-track" aria-hidden="true"></span>Off</label> <label class="toggle"><input type="checkbox" checked /><span class="toggle-track" aria-hidden="true"></span>On</label> <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Off"></button> <button class="switch" type="button" role="switch" aria-checked="true" aria-label="On"></button> <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Disabled" disabled></button></p>`,
+    `<p><label class="toggle"><input type="checkbox" /><span class="toggle-track" aria-hidden="true"></span>Off</label> <label class="toggle"><input type="checkbox" checked /><span class="toggle-track" aria-hidden="true"></span>On</label> <label class="toggle"><input type="checkbox" disabled /><span class="toggle-track" aria-hidden="true"></span>Disabled</label> <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Off"></button> <button class="switch" type="button" role="switch" aria-checked="true" aria-label="On"></button> <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Disabled" disabled></button></p>`,
     menu(),
+    wideMenu(),
+    `<div class="divider" role="separator" aria-orientation="horizontal" aria-label="Height" aria-valuenow="50" tabindex="0"><i></i></div>`,
     `<div class="dialog-box"><div class="dlg-head"><h2 class="dlg-title">Dialog</h2></div><div class="dlg-body"><p class="dlg-text">What the dialog asks.</p>${v.errorHtml('An error in a dialog.', 'dismiss')}</div><div class="dlg-foot"><span class="hint"><kbd>Esc</kbd> to cancel</span><span class="dlg-actions"><button class="btn ghost" type="button">Cancel</button><button class="btn primary" type="button">Confirm</button></span></div></div>`,
     `<div class="folds"><div>${foldHtml('', true, '', 'Open line', '')}<div class="fold-body"><p>What it opens.</p></div></div><div>${foldHtml('', false, '', 'Folded line', statusTag('covered', v.ICON.checkCircle, 'Status'))}</div></div>`,
     v.errorHtml('Something failed.', 'retry'),

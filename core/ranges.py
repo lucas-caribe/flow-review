@@ -58,9 +58,12 @@ def marked(diff, marks, diff_id):
     }
 
 
+def alone(step, own):
+    """Whether a step goes by its own mark: it has no range, or it also points at code that is not there."""
+    return not own or any(r.get("diff") for r in step["refs"])
+
+
 def settled(step, own, held, step_mark):
-    """Whether a step counts as reviewed for who looks at ranges: all of `own`, its ranges' cores, are in
-    `held`. One with no range, or that also points at code that is not there, goes by its own mark."""
-    if not own or any(r.get("diff") for r in step["refs"]):
-        return step_mark
-    return own <= held
+    """Whether a step counts as reviewed: all of `own`, its ranges' cores, are in `held`, or it has a mark
+    and goes by that one."""
+    return step_mark if alone(step, own) else own <= held

@@ -213,8 +213,7 @@ export default function activate(
     if (workspace && !isLocal(workspace)) return { root: null, refused: NOT_LOCAL }
     if (!workspace) return { root: null }
     const root = real(workspace.path)
-    const view = shown.viewOf(root)
-    return { root, ...(view ? { view } : {}) }
+    return { root, ...shown.viewOf(root) }
   })
   const reads = createReads(cli)
   const shown = createShown(
@@ -252,6 +251,7 @@ export default function activate(
   orca.panels.handle('review.list', (input) => reads.list(input))
   orca.panels.handle('review.show', (input) => reads.review(input))
   orca.panels.handle('review.rows', (input) => reads.rows(input))
+  orca.panels.handle('review.classes', (input) => reads.classGraph(input))
   orca.panels.handle('review.feedback', (input) => reads.feedback(input))
   orca.panels.handle('review.answer', async (input): Promise<AnswerResult> => {
     const asked = (input ?? {}) as Partial<AnswerInput>

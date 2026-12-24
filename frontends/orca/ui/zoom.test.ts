@@ -1,6 +1,7 @@
 import { assert, test } from 'orca/testing'
 import {
   bring,
+  bringMost,
   carry,
   fit,
   home,
@@ -122,6 +123,20 @@ test('a step larger than the box shows its start', () => {
   const f = { ...tall, box: { width: 280, height: 112 } }
   const p = bring(f, { ...home(f), scale: 2 }, { x: 20, y: 400, width: 160, height: 56 })
   assert.deepEqual([p.x + 40, p.y + 800], [8, 8])
+})
+
+test('of several boxes as many come into view as fit: all, the first, or a part of it', () => {
+  const box = (y: number, height = 100): Rect => ({ x: 20, y, width: 120, height })
+  const both = bringMost(tall, home(tall), [box(400), box(520)])
+  assert.ok(shown(tall, both, box(400)) && shown(tall, both, box(520)))
+  assert.deepEqual(bringMost(tall, both, [box(400), box(520)]), both)
+  const first = bringMost(tall, home(tall), [box(300), box(700)])
+  assert.ok(shown(tall, first, box(300)) && !shown(tall, first, box(700)))
+  const line = { x: 20, y: 640, width: 120, height: 20 }
+  const part = bringMost(tall, home(tall), [box(300, 400)], line)
+  assert.ok(shown(tall, part, line))
+  assert.deepEqual(bringMost(tall, part, [box(300, 400)], line), part)
+  assert.equal(bringMost(tall, home(tall), [box(300, 400)]).y, 8 - 300)
 })
 
 test('a new width keeps the chart in the middle, or what was there', () => {

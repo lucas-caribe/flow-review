@@ -5,7 +5,7 @@ import type { ExecFileOptions } from 'node:child_process'
 import { join } from 'node:path'
 import { assert, mockHost, mountWorker } from 'orca/testing'
 import { readDocument, type Ask } from '../ui/session'
-import type { Listing, Review, Row } from './protocol'
+import type { ClassGraph, Listing, Review, Row } from './protocol'
 import { cli, reviewOf, rewrite, save } from '../../../tests/testreview'
 import { createReads } from './reviews'
 import { PROGRAMS } from './run'
@@ -81,6 +81,37 @@ test('a diff over 1 MiB comes back as stored: many files, a large one and one lo
   assert.deepEqual(got, review)
   for (const path of Object.keys(code)) assert.deepEqual(await rows(got, path), code[path], path)
   assert.ok(sizes.filter((n) => n > MIB / 2).length > 5)
+  restore()
+  await worker.deactivate()
+})
+
+test('the classes of a review come in parts, and are worked out once for each diff', async () => {
+  const { store, worker, ask, sizes } = await reading()
+  let diff = 'a'.repeat(16)
+  let version = 'v'
+  let runs = 0
+  const node = (i: number) => ({ name: `Class${i} ${'x'.repeat(400)}`, file: 'a.py', members: [] })
+  const restore = answering({
+    state: () => stateOf(store, version),
+    show: () => lines({ version, review: { id: ID, diff, files: [] }, rows: [] }),
+    classes: ([id]) => {
+      runs++
+      return id === ID
+        ? { diff, nodes: Array.from({ length: 5000 }, (_, i) => node(i)), edges: [] }
+        : null
+    },
+  })
+  const classes = async () =>
+    (await readDocument(ask, 'review.classes', { id: ID })).value as ClassGraph
+  assert.equal((await classes()).nodes.length, 5000)
+  assert.ok(sizes.length > 1)
+  assert.equal((await classes()).diff, diff)
+  assert.equal(runs, 1)
+  diff = 'b'.repeat(16)
+  version = 'w'
+  assert.equal((await classes()).diff, diff)
+  assert.equal(runs, 2)
+  await assert.rejects(() => ask('review.classes', { id: '../x' }), /Invalid review id/)
   restore()
   await worker.deactivate()
 })

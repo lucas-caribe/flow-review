@@ -1,7 +1,7 @@
 // Where comments belong in a diff, and how they are named (frontends/orca/ui/comments.ts).
 import { assert, test } from 'orca/testing'
 import type { Comment, FileEntry, Row } from '../src/protocol'
-import { byFile, contextOf, linesLabel, marking, outdatedOf, placeComments } from './comments'
+import { byFile, contextOf, linesLabel, outdatedOf, placeComments } from './comments'
 import { itemOfRow, itemsOf } from './diff'
 import type { View } from './model'
 
@@ -83,12 +83,6 @@ test('the context is the selected flow and step first', () => {
   assert.deepEqual(contextOf(views, marks, [1, 1], 'f', null), { flow: 'f', step: 's' })
   assert.deepEqual(contextOf(views, marks, [3, 4], 'f', 's'), { flow: 'g', step: 't' })
   assert.equal(contextOf(views, new Map(), [0, 0], 'f', 's'), null)
-})
-
-test('a mark made on another diff does not count', () => {
-  const data = { reviewed: { f: { s: { diff: 'one' }, t: { diff: 'two' } } } } as never
-  const of = (step: string) => marking(data, { diff: 'two' }, 'f', step)
-  assert.deepEqual([of('s'), of('t'), of('u')], ['earlier', 'yes', 'no'])
 })
 
 test('the rows of a comment are never folded, and its box follows its last row', () => {

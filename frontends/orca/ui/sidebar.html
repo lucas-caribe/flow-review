@@ -108,12 +108,8 @@
         </div>
         <div class="overview" id="overview" role="tabpanel" aria-labelledby="tab-overview"></div>
         <div class="flows" id="flows" role="tabpanel" aria-labelledby="tab-flows" hidden>
-          <div class="progress" id="progress"></div>
-          <div class="flow-pick" id="flow-pick">
-            <div class="flow-list" id="flow-list" role="group" aria-label="Flows"></div>
-            <button class="flow-more" id="flow-more" type="button" hidden></button>
-          </div>
-          <div class="flow-head" id="flow-head"></div>
+          <div class="flow-pick" id="flow-pick"></div>
+          <div class="picture-bar" id="picture-bar"></div>
           <div class="chart-frame" id="chart-frame">
             <div class="chart" id="chart"></div>
             <div class="chart-hint" id="chart-hint" aria-hidden="true"></div>
@@ -150,6 +146,62 @@
                 </button>
               </span>
             </div>
+          </div>
+          <div class="classes" id="classes" hidden>
+            <div class="class-none" id="class-none" aria-live="polite"></div>
+            <div class="chart-frame" id="class-frame">
+              <div class="chart" id="class-chart"></div>
+              <p class="class-unlit" id="class-unlit"></p>
+              <div class="zoom" id="class-zoom" role="group" aria-label="Diagram size">
+                <span class="float">
+                  <button
+                    class="icon-btn"
+                    type="button"
+                    data-zoom="fit"
+                    aria-label="Fit the diagram"
+                    title="Fit the diagram"
+                  >
+                    <span data-icon="fit"></span>
+                  </button>
+                </span>
+                <span class="float">
+                  <button
+                    class="icon-btn"
+                    type="button"
+                    data-zoom="out"
+                    aria-label="Zoom out"
+                    title="Zoom out (Ctrl and the wheel)"
+                  >
+                    <span data-icon="minus"></span>
+                  </button>
+                  <button
+                    class="icon-btn"
+                    type="button"
+                    data-zoom="in"
+                    aria-label="Zoom in"
+                    title="Zoom in (Ctrl and the wheel)"
+                  >
+                    <span data-icon="plus"></span>
+                  </button>
+                </span>
+              </div>
+            </div>
+            <div class="class-keys" id="class-keys"></div>
+          </div>
+          <div
+            class="divider"
+            id="divider"
+            role="separator"
+            aria-orientation="horizontal"
+            aria-label="Height of the picture"
+            aria-controls="chart-frame classes"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+            tabindex="0"
+            title="Drag to resize, double-click to put it back"
+          >
+            <i></i>
           </div>
           <div class="step" id="step" role="region" aria-label="Selected step"></div>
         </div>

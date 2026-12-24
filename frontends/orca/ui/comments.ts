@@ -1,5 +1,5 @@
 // Where the reviewer's entries belong in a review: a comment's rows in the diff, the flow and step
-// they are part of, the comments' order and whether a step counts as reviewed. Pure functions, so the
+// they are part of, and the comments' order. Pure functions, so the
 // tests read them in Node.
 import type { Comment, Feedback, FileEntry, Review, Row } from '../src/protocol'
 import { joined, type Range, type View } from './model'
@@ -95,36 +95,6 @@ export function byFile(comments: readonly Comment[]): [file: string, comments: C
   const out = new Map<string, Comment[]>()
   for (const c of sorted) out.set(c.file, [...(out.get(c.file) ?? []), c])
   return [...out]
-}
-
-/** Whether a step counts as reviewed: marked on this diff, on an earlier one, or not at all. */
-export type Marking = 'yes' | 'earlier' | 'no'
-export function marking(
-  data: Feedback | null,
-  review: Pick<Review, 'diff'>,
-  flow: string,
-  step: string,
-): Marking {
-  const mark = data?.reviewed[flow]?.[step]
-  return !mark ? 'no' : mark.diff === review.diff ? 'yes' : 'earlier'
-}
-
-/** The reviewed steps of each flow, by flow. */
-export function doneSteps(
-  data: Feedback | null,
-  review: Pick<Review, 'diff'>,
-  views: readonly View[],
-): Map<string, Set<string>> {
-  return new Map(
-    views
-      .filter((v) => !v.leftOut)
-      .map((v) => [
-        v.id,
-        new Set(
-          v.steps.filter((s) => marking(data, review, v.id, s.id) === 'yes').map((s) => s.id),
-        ),
-      ]),
-  )
 }
 
 /** The tests of the review that have a result, and their number. */

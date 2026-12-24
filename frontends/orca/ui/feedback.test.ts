@@ -2,12 +2,13 @@
 // and the saved answers of the command into the store, and back.
 import { Repo, temp, test } from '../../../tests/testenv'
 import { assert, mockHost, mountWorker } from 'orca/testing'
-import type { FeedbackPost, ShownPost } from '../src/protocol'
-import { cli, rewrite, save, show } from '../../../tests/testreview'
+import type { Change, FeedbackPost, ShownPost, StepMarks, StepRange } from '../src/protocol'
+import { cli, rewrite, save, show, text } from '../../../tests/testreview'
 import * as main from '../src/worker'
 import { createFeedback, feedbackByRoot } from './feedback'
 import { createFollower } from './follow'
 import { SIDE_TABS, tabAfterPick } from './panes'
+import { fileMarks, marking, rangesDone, stepMarks, withMark } from './ranges'
 import { createSession } from './session'
 
 const review = (title = 'A change') => ({
@@ -25,13 +26,24 @@ const review = (title = 'A change') => ({
   tests: [{ id: 't1', title: 'Works', expect: 'It does' }],
 })
 
-async function shared() {
+/** A store with `of`, a review of `code`: the files before the change and after it. */
+async function shared(
+  of: object = review(),
+  code = [
+    { 'a.txt': 'one\ntwo\n', 'b.txt': 'one\n' },
+    { 'a.txt': 'one\nTWO\n', 'b.txt': 'two\n' },
+  ],
+) {
   const store = temp()
   process.env.FLOW_REVIEW_HOME = store
-  const repo = new Repo().write('a.txt', 'one\ntwo\n').write('b.txt', 'one\n')
+  const repo = new Repo()
+  const write = (files: object) => {
+    for (const [name, content] of Object.entries(files)) repo.write(name, content as string)
+  }
+  write(code[0])
   repo.commit()
-  repo.write('a.txt', 'one\nTWO\n').write('b.txt', 'two\n')
-  const id = save(store, repo.dir, review())
+  write(code[1])
+  const id = save(store, repo.dir, of)
   const { diff } = show(store, id)
   let worker = await mountWorker(main, { host: mockHost() })
   const asked: string[] = []
@@ -361,5 +373,162 @@ test('a field reads as typed at every change while it saves', async () => {
   typed = true
   await feedback.flush()
   assert.deepEqual([...seen], ['Typed'])
+  await all.close()
+})
+
+/* The marks on ranges. Lines 2 and 20 of a.txt changed, and line 1 of b.txt. Step `both` has the two in
+ * a.txt, `top` the first of them with a line more, `other` b.txt, and `none` points at no code. */
+
+const long = (changed: Record<number, string>) =>
+  text(...Array.from({ length: 24 }, (_, i) => changed[i + 1] ?? `line ${i + 1} of the file`))
+const RANGED = {
+  title: 'Ranges',
+  flows: [
+    {
+      id: 'f',
+      name: 'Flow',
+      steps: [
+        {
+          id: 'both',
+          label: 'Both',
+          refs: [
+            { file: 'a.txt', lines: [2, 2] },
+            { file: 'a.txt', lines: [20, 20] },
+          ],
+        },
+        { id: 'top', label: 'Top', refs: [{ file: 'a.txt', lines: [1, 3] }] },
+        { id: 'other', label: 'Other', refs: [{ file: 'b.txt', lines: [1, 1] }] },
+        { id: 'none', label: 'None', refs: [] },
+      ],
+    },
+  ],
+}
+const ranged = () =>
+  shared(RANGED, [
+    { 'a.txt': long({}), 'b.txt': 'one\n' },
+    { 'a.txt': long({ 2: 'second changed', 20: 'twentieth changed' }), 'b.txt': 'two\n' },
+  ])
+type Page = Awaited<ReturnType<Awaited<ReturnType<typeof ranged>>['open']>>
+const marksIn = (p: Page, step: string): StepMarks =>
+  stepMarks(p.feedback.data, p.review!, 'f', step)!
+const rangesIn = (p: Page, step: string): readonly StepRange[] => marksIn(p, step).ranges
+/** Each step with its ranges' marks, and + when it counts as reviewed. */
+const stateOf = (p: Page) =>
+  p.feedback
+    .data!.steps!.flows[0].steps.map(
+      (s) =>
+        `${s.id}${s.reviewed ? '+' : '-'}${s.ranges.map((r) => (r.reviewed ? 'x' : '.')).join('')}`,
+    )
+    .join(' ')
+
+test('a range is marked on both pages, for every step with that change, and taken back', async () => {
+  const all = await ranged()
+  const tab = await all.open()
+  const side = await all.open('sidebar')
+  const both = async (said: string) => {
+    await until(() => stateOf(side) === stateOf(tab))
+    assert.equal(stateOf(tab), said)
+  }
+  await both('both-.. top-. other-. none-')
+  assert.deepEqual(rangesDone(tab.feedback.data, tab.review!), [0, 3])
+
+  // The change that `both` and `top` share: `top` is done, `both` in part.
+  await tab.feedback.markRanges(all.diff, [rangesIn(tab, 'both')[0]], true)
+  await both('both-x. top+x other-. none-')
+  assert.deepEqual(rangesDone(side.feedback.data, side.review!), [1, 3])
+  assert.equal(marking(side.feedback.data, side.review!, 'f', 'top'), 'yes')
+  assert.equal(all.stored().reviewed.f.top.diff, all.diff)
+
+  // The step, from the other page.
+  await side.feedback.markRanges(all.diff, rangesIn(side, 'both'), true)
+  await both('both+xx top+x other-. none-')
+  await side.feedback.markRanges(all.diff, rangesIn(side, 'both'), false)
+  await both('both-.. top-. other-. none-')
+  assert.deepEqual(all.stored().reviewed.f ?? {}, {})
+
+  // A file: what its check stands for, by what is selected.
+  const file = fileMarks(tab.feedback.data, tab.review!, 'f', 'other').get('a.txt')!
+  assert.deepEqual([file.of, file.done, file.ranges.length], ['flow', 0, 2])
+  await tab.feedback.markRanges(all.diff, file.ranges, true)
+  await both('both+xx top+x other-. none-')
+
+  // A step with no code goes by its own mark.
+  await tab.feedback.mark('f', 'none', all.diff, true)
+  await both('both+xx top+x other-. none+')
+  await all.close()
+})
+
+test('a change of marks shows at once, as the store then has it', async () => {
+  const all = await ranged()
+  const tab = await all.open()
+  const [first, second] = rangesIn(tab, 'both').map((r) => ({ file: r.file, rows: r.core }))
+  const { diff } = all
+  const step = { flow: 'f', diff }
+  const changes = [
+    { do: 'range-mark', diff, ranges: [first] },
+    { do: 'range-mark', diff, ranges: [second] },
+    { do: 'range-unmark', diff, ranges: [first] },
+    { do: 'range-mark', diff, ranges: [first, second] },
+    { do: 'range-unmark', diff, ranges: [first, second] },
+    { do: 'mark', ...step, step: 'both' },
+    { do: 'mark', ...step, step: 'top' },
+    // `top` keeps the range it shares.
+    { do: 'unmark', flow: 'f', step: 'both' },
+    { do: 'unmark', flow: 'f', step: 'top' },
+    { do: 'mark', ...step, step: 'none' },
+    { do: 'unmark', flow: 'f', step: 'none' },
+  ] as Extract<Change, { do: 'mark' | 'unmark' | 'range-mark' | 'range-unmark' }>[]
+  const told = (data: NonNullable<Page['feedback']['data']>) => ({
+    steps: data.steps,
+    own: Object.keys(data.reviewed.f ?? {}).sort(),
+  })
+  for (const change of changes) {
+    const shown = told(withMark(tab.feedback.data!, change))
+    await all.ask('review.answer', { root: all.repo.dir, id: all.id, change })
+    await tab.feedback.reload()
+    assert.deepEqual(shown, told(tab.feedback.data!), JSON.stringify(change))
+  }
+  await all.close()
+})
+
+test('a mark that is not saved goes back and says why, all of its ranges with it', async () => {
+  const all = await ranged()
+  const tab = await all.open()
+  await tab.feedback.markRanges(all.diff, [rangesIn(tab, 'both')[1]], true)
+  const before = stateOf(tab)
+  assert.equal(before, 'both-.x top-. other-. none-')
+
+  let refuse = (_: Error) => {}
+  all.hold.answer = new Promise((_, reject) => (refuse = reject))
+  const saving = tab.feedback.markRanges(all.diff, rangesIn(tab, 'both'), true)
+  assert.equal(stateOf(tab), 'both+xx top+x other-. none-')
+  refuse(new Error('the store is held'))
+  assert.equal(await saving, false)
+  assert.equal(stateOf(tab), before)
+  assert.match(tab.feedback.failure!, /the store is held/)
+
+  all.hold.answer = null
+  assert.equal(await tab.feedback.markRanges(all.diff, rangesIn(tab, 'both'), true), true)
+  assert.equal(tab.feedback.failure, null)
+  assert.equal(stateOf(tab), 'both+xx top+x other-. none-')
+  await all.close()
+})
+
+test('an outdated step goes by its own mark, and the ranges follow the code on screen', async () => {
+  const all = await ranged()
+  const tab = await all.open()
+  await tab.feedback.markRanges(all.diff, rangesIn(tab, 'both'), true)
+  all.repo.write('a.txt', long({ 2: 'second changed', 20: 'twentieth again' }))
+  assert.equal(cli(all.store, ['refresh', all.id]).code, 0)
+  await tab.poll()
+  await until(() => tab.review!.diff !== all.diff && !!tab.feedback.data?.steps)
+  await until(() => tab.feedback.data!.steps!.diff === tab.review!.diff)
+
+  // Line 20 is outdated: what is left of `both` is marked, and the step is not.
+  assert.equal(stateOf(tab), 'both-x top+x other-. none-')
+  assert.equal(marksIn(tab, 'both').alone, true)
+  assert.equal(marking(tab.feedback.data, tab.review!, 'f', 'both'), 'earlier')
+  await tab.feedback.mark('f', 'both', tab.review!.diff, true)
+  assert.equal(stateOf(tab), 'both+x top+x other-. none-')
   await all.close()
 })

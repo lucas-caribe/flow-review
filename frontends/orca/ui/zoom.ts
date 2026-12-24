@@ -175,3 +175,31 @@ export function bring(f: Frame, p: Place, step: Rect): Place {
   const tries = [p, scrolled(into(box)), scrolled(over), over, beside]
   return tries.find(clear) ?? over
 }
+
+/** The smallest part of the chart that holds all of `rects`, of which there is one at least. */
+export function around(rects: readonly Rect[]): Rect {
+  const x = Math.min(...rects.map((r) => r.x))
+  const y = Math.min(...rects.map((r) => r.y))
+  return {
+    x,
+    y,
+    width: Math.max(...rects.map((r) => r.x + r.width)) - x,
+    height: Math.max(...rects.map((r) => r.y + r.height)) - y,
+  }
+}
+
+/** Brings into view as much of `rects` as fits: all of them, or the first, or, when that does not fit
+ * either, `part` of it. */
+export function bringMost(f: Frame, p: Place, rects: readonly Rect[], part?: Rect): Place {
+  const { box, corner } = f
+  const fits = (r: Rect) => {
+    const width = r.width * p.scale + 2 * AROUND
+    const height = r.height * p.scale + 2 * AROUND
+    return (
+      (width <= box.width && height <= box.height - corner.height) ||
+      (width <= box.width - corner.width && height <= box.height)
+    )
+  }
+  const [first] = rects
+  return bring(f, p, [around(rects), first].find(fits) ?? part ?? first)
+}

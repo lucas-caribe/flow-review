@@ -9,6 +9,7 @@ import {
   menuKey,
   menuNoteHtml,
   menuListHtml,
+  menuTopHtml,
   placeMenu,
   startIndex,
   type MenuFooter,
@@ -280,4 +281,21 @@ test('a menu with a description names it on the listbox for a screen reader', ()
   const plain = menuListHtml('m', spec, 0)
   assert.equal(plain.includes('aria-describedby="m-hint"'), false)
   assert.equal(plain.includes('m-hint'), false)
+})
+
+test('a wide menu shows the text and the end of a line as they are, and has a part over its list', () => {
+  const item = {
+    value: 'a',
+    label: '<A>',
+    text: 'All <code>of</code> it',
+    tail: '<b>1/2</b>',
+    describe: '1 of 2',
+  }
+  const spec = { label: 'Wide', groups: [{ items: [item] }], current: null, wide: true }
+  const html = menuListHtml('m', spec, 0)
+  assert.ok(html.startsWith('<div class="menu is-wide"'))
+  assert.ok(html.includes('&lt;A&gt;') && html.includes('All <code>of</code> it'))
+  assert.ok(html.includes('<span class="menu-tail" aria-hidden="true"><b>1/2</b></span>'))
+  assert.equal(menuTopHtml('<b>Half</b>'), '<div class="menu-top"><b>Half</b></div>')
+  assert.equal(menuTopHtml(), '')
 })

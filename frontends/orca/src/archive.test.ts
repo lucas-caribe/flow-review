@@ -164,6 +164,7 @@ test('the worker shows a deleted review nowhere, whatever a page says', async ()
     step: 's',
     file: 'a.py',
     ref: null,
+    at: null,
     picked: true,
   }
   const root = t.repo.dir

@@ -136,6 +136,29 @@ export const KIND: Record<StepKind, { icon: string; name: string }> = {
   test: { icon: ICON.test, name: 'Test' },
 }
 
+export type Checked = 'yes' | 'part' | 'no'
+/** How much of `all` is `done`. */
+export const checkedOf = (done: number, all: number): Checked =>
+  !done ? 'no' : done < all ? 'part' : 'yes'
+export const CHECK: Record<Checked, [icon: string, aria: string]> = {
+  yes: [ICON.checkCircle, 'true'],
+  part: [ICON.partial, 'mixed'],
+  no: [ICON.circle, 'false'],
+}
+/** A check that marks code as reviewed. `name` says of which code, and `names` is its data attribute.
+ * `stop`: Tab reaches it; the places that go by other keys leave it out. `key`: the key that does the
+ * same. */
+export function checkHtml(
+  is: Checked,
+  name: string,
+  names: string,
+  { stop = false, key = '' } = {},
+): string {
+  const [icon, aria] = CHECK[is]
+  const title = `${name}. ${is === 'yes' ? 'Reviewed: take the mark back' : 'Mark as reviewed'}${key ? ` (${key})` : ''}`
+  return `<button class="tick is-${is}" type="button" role="checkbox" aria-checked="${aria}"${stop ? '' : ' tabindex="-1"'} ${names} aria-label="${esc(name)}" title="${esc(title)}">${icon}</button>`
+}
+
 /** A fenced code block, with the indentation of its opening fence. */
 const FENCED = /([ \t]*)(`{3,})([^\n`]*\n)?([\s\S]*?)\n?[ \t]*\2(?!`)/g
 

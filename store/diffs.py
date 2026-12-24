@@ -32,6 +32,11 @@ class Stored(placing.Diff):
     def unchanged(self, path):
         return None
 
+    def whole(self):
+        """The files that have rows, or are binary, each with its rows: the store is not asked again."""
+        read = {path: {**f, "rows": self.rows(path)} for path, f in self.files.items()}
+        return {path: f for path, f in read.items() if f["rows"] or f["binary"]}
+
 
 def open_stored(review_id, diff_id):
     """The review's diff of that id, or None when it has none."""

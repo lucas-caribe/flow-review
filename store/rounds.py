@@ -67,8 +67,8 @@ class Taking:
         if given["ctx"]:
             about["context"] = given["ctx"]
         if given["rows"] and self.then and path in self.then.files:
-            asked = {"diff": self.then.id, "file": path, "rows": given["rows"]}
-            diff_id, _, code = answers.selection(self.review, asked)
+            asked = {"file": path, "rows": given["rows"]}
+            diff_id, (_, code) = self.then.id, answers.selection(self.then, asked)
         else:
             diff_id, code = "" if self.then else self.state["diff"], given["code"]
         comment = {"id": given["id"], "diff": diff_id, "file": path, **placing.selected(code)}
@@ -111,7 +111,7 @@ class Taking:
         path, rows = item["file"], item["rows"]
         if not self.then or path not in self.then.files:
             return None
-        answers.selection(self.review, {"diff": self.then.id, **item})
+        answers.selection(self.then, item)
         if self.current:
             return ranges.core(self.marks.now, item)
         found = self.finder.range({"diff": self.then.id, "file": path, "rows": rows})
@@ -123,12 +123,12 @@ class Taking:
         for item in self.state["unranged"]:
             core = self.range_now(item)
             if core and core in self.marks.held():
-                self.marks.unmark_range(core)
+                self.marks.unmark_ranges(core)
         lost = 0
         for item in self.state["ranges"]:
             core = self.range_now(item)
             if core and self.marks.having(core):
-                self.marks.mark_range(core)
+                self.marks.mark_ranges(core)
             elif core:
                 # Lines in no flow, or a range the review had when the page was written.
                 self.marks.add([core])

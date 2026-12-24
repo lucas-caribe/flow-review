@@ -3,7 +3,7 @@
 import type { FileEntry, Row, Step } from '../src/protocol'
 import { highlight, languageOf } from './highlight'
 import { inRanges, joined, type Range, type View } from './model'
-import { esc, ICON, KIND } from './view'
+import { checkHtml, esc, ICON, KIND } from './view'
 
 /** Unchanged lines kept in view around a change and around the lines of a flow. */
 export const CONTEXT = 4
@@ -12,7 +12,11 @@ const FOLD = 4
 /** A line is drawn up to this many characters; the file in Orca's editor has the rest. */
 export const LINE_MAX = 2000
 
-export type Marked = { step: Step; number: number; ranges: Range[] }
+/** A step of the selected flow with the runs of rows it takes. `starts`: the first row of each of its
+ * ranges, once they are known. A long run can have several. */
+export type Marked = { step: Step; number: number; ranges: Range[]; starts?: readonly number[] }
+/** What a check says of a range: its place among the step's, its lines, and whether it is reviewed. */
+export type RangeCheck = { n: number; lines: string; name: string; on: boolean }
 export type Bar =
   | { kind: 'step'; mark: Marked; row: number }
   | { kind: 'fold'; rows: Range }
@@ -40,6 +44,10 @@ export function changes(rows: readonly Row[]): Range[] {
   return out
 }
 
+/** The rows that a step has a heading over: the first of each run and of each range. */
+export const headsOf = (m: Marked): number[] =>
+  [...new Set([...m.ranges.map((r) => r[0]), ...(m.starts ?? [])])].sort((a, b) => a - b)
+
 /** `keep`: rows that are never folded, on top of the changes. `marks`: the selected flow's steps in
  * this file, whose headings go above their lines. */
 export function itemsOf(
@@ -63,7 +71,7 @@ export function itemsOf(
   const bars: Bar[] = []
   const heads = new Map<number, Bar[]>()
   for (const mark of marks)
-    for (const [row] of mark.ranges)
+    for (const row of headsOf(mark))
       heads.set(row, [...(heads.get(row) ?? []), { kind: 'step', mark, row }])
 
   const at: number[] = []
@@ -189,6 +197,8 @@ export type Drawn = {
   active: number
   /** The rows selected for a comment, or that the one being written is on. */
   picked?: Range | null
+  /** The ranges of the selected step in this file, by their first row. */
+  checks?: ReadonlyMap<number, RangeCheck>
 }
 
 const TYPE = { ' ': '', '+': ' add', '-': ' del' } as const
@@ -249,9 +259,14 @@ function barHtml(d: Drawn, item: number, bar: Bar): string {
   const { step, number } = bar.mark
   if (d.view?.leftOut) return row('bar-step', `${ICON.warn}<b>Not in any flow</b>`, '')
   const on = step.id === d.selected
+  const range = on ? d.checks?.get(bar.row) : undefined
+  const check = range
+    ? checkHtml(range.on ? 'yes' : 'no', range.name, `data-check="${range.n}"`, { key: 'v' }) +
+      `<span class="bar-lines">${esc(range.lines)}</span>`
+    : ''
   return row(
     `bar-step${on ? ' is-chosen' : ''}`,
-    `${KIND[step.kind].icon}<b>${number} · ${esc(step.label)}</b>${on ? '<span class="bar-note">Selected step</span>' : ''}`,
+    `${check}${KIND[step.kind].icon}<b>${number} · ${esc(step.label)}</b>${on ? '<span class="bar-note">Selected step</span>' : ''}`,
     on ? '' : 'Select this step',
   )
 }

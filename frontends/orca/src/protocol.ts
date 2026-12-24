@@ -6,14 +6,18 @@ export type OpenTabInput = { root?: string }
 export type OpenTabResult = { opened: true; workspaceId: string }
 
 /** What `review.here` answers: the focused workspace's folder, as the tab's placeholder names it.
- * Null when no workspace is focused, or when `refused` says why it can have no reviews. `view`: what
+ * Null when no workspace is focused, or when `refused` says why it can have no reviews. The rest is what
  * the sidebar showed there last, when the worker knows. */
-export type HereResult = { root: string | null; refused?: string; view?: SidebarView }
+export type HereResult = { root: string | null; refused?: string } & Partial<SidebarShows>
 
 /** What the sidebar shows of a workspace: its list of reviews, the archived ones, or a review. */
 export type SidebarView = 'list' | 'archive' | 'review'
-/** `review.view` keeps `view` for the next sidebar that opens on `root`. */
-export type ViewInput = { root: string; view: SidebarView }
+/** The picture of a flow: its steps as a chart, or its classes as a diagram. */
+export type Picture = 'steps' | 'classes'
+/** `split` is the height of the step's details under the picture, in pixels, once the reader set it. */
+export type SidebarShows = { view: SidebarView; picture?: Picture; split?: number }
+/** `review.view` keeps these for the next sidebar that opens on `root`. */
+export type ViewInput = { root: string } & SidebarShows
 
 /* The skill that teaches agents to write reviews (frontends/orca/src/agents.ts). */
 
@@ -35,6 +39,9 @@ export type SetAgentsInput = { on: boolean; discard?: boolean }
 
 /* What the tab and the sidebar both show (frontends/orca/src/shown.ts). */
 
+/** A line of a file, counted on `side` of the diff `diff`. A page that shows another diff goes to the file
+ * and not to the line. */
+export type At = { diff: string; side: Side; line: number }
 /** The review, flow, step and file on screen. */
 export type Selection = {
   review: string
@@ -43,6 +50,8 @@ export type Selection = {
   file: string | null
   /** The step's reference the reader went to, counted from 0. */
   ref: number | null
+  /** The line of `file` the reader went to, such as that of a class. */
+  at: At | null
   /** The reader picked the step or flow; false while it is the one a review opens on. */
   picked: boolean
 }
@@ -89,20 +98,21 @@ export type ReadRequests = {
   /** `Row[]`: one file of a stored diff. `rows` is the name the file list gives it. Fails with
    * `conflict` when an update has removed the diff. */
   'review.rows': { id: string; diff: string; rows: string }
+  /** A `ClassGraph`: the classes of a review's change. */
+  'review.classes': { id: string }
 }
 /** `part` counts from 0, and part 0 takes no version. */
 export type PartInput = { part: number; version?: string }
 
 /** The regular question of a page in view. `mine` is what it shows, so a worker that started again
- * learns it, and `view` is the sidebar's, kept as `review.view` does. `hidden` says the page is going
- * out of view. */
+ * learns it. What the sidebar shows is kept as `review.view` does. `hidden` says the page is going out of
+ * view. */
 export type StampInput = {
   on: 'tab' | 'sidebar'
   root: string | null
   mine?: Shown | null
   hidden?: boolean
-  view?: SidebarView
-}
+} & Partial<SidebarShows>
 /** `stamp` changes with any review of the store. `shown` is what the page should show. `sidebar`
  * tells whether the review panel is in view, null while the worker cannot know. */
 export type StampResult = {
@@ -142,8 +152,12 @@ export type Change =
   | { do: 'test-remove'; test: string }
   | { do: 'mark'; flow: string; step: string; diff: string }
   | { do: 'unmark'; flow: string; step: string }
-  /** A range of a step, by rows of the file in that diff. No page of the plugin sends these. */
-  | { do: 'range-mark' | 'range-unmark'; diff: string; file: string; rows: [number, number] }
+  /** Ranges of steps, each by the rows of its core in that diff: all are marked, or none is. */
+  | {
+      do: 'range-mark' | 'range-unmark'
+      diff: string
+      ranges: { file: string; rows: [number, number] }[]
+    }
 
 /** `review.changed` asks whether the code differs from the diff of review `id`: whether a refresh
  * would store another one. */
@@ -348,6 +362,39 @@ export type TestCase = {
   example?: string
 }
 
+/* The classes of a change, as `flow-review classes` prints them ("The class graph" in docs/store.md). */
+
+export type ClassKind = 'class' | 'abstract' | 'interface' | 'trait' | 'enum' | 'module' | 'config'
+export type ClassChange = 'new' | 'changed' | 'same' | 'removed'
+export type Member = [
+  name: string,
+  kind: 'method' | 'prop' | 'const' | 'function',
+  visibility: '+' | '#' | '-',
+  line: number,
+  end: number,
+  change: ClassChange,
+]
+/** `line` and `end` are on the new side of the review's diff, and on the old one in a deleted file. `ctx`: a
+ * class the change does not touch, in a file the review does not hold. */
+export type ClassNode = {
+  file: string
+  name: string
+  kind: ClassKind
+  line: number
+  end: number
+  change: ClassChange
+  ctx: boolean
+  test: boolean
+  members: Member[]
+}
+export type ClassLink = 'ext' | 'impl' | 'uses' | 'tests'
+/** `edges` go by the places in `nodes`. */
+export type ClassGraph = {
+  diff: string
+  nodes: ClassNode[]
+  edges: [from: number, to: number, link: ClassLink][]
+}
+
 /* What the reviewer added. */
 
 export type TestResult = 'pass' | 'fail' | null
@@ -407,6 +454,18 @@ export type Reply = ({ comment: string } | { test: string }) & {
 }
 /** A reviewed range of a step: its first and last row in the diff's rows of the file. */
 export type RangeMark = { diff: string; file: string; rows: [number, number]; at: string }
+/** A range of a step ("Marks" in docs/store.md): its first and last row, those of its `core`, which steps
+ * that show the same change share, and the lines on `side`. */
+export type StepRange = {
+  file: string
+  rows: [number, number]
+  side: Side
+  lines: [number, number]
+  core: [number, number]
+  reviewed: boolean
+}
+/** The ranges of a step. `alone`: it goes by its own mark, as it has no range or its code is outdated. */
+export type StepMarks = { id: string; reviewed: boolean; alone: boolean; ranges: StepRange[] }
 /** The Orca session that wrote a review. */
 export type Session = {
   kind: 'chat' | 'terminal'
@@ -422,8 +481,10 @@ export type Feedback = {
   comments: Comment[]
   tests: Record<string, TestEntry>
   reviewed: Record<string, Record<string, { diff: string; at: string }>>
-  /** Stored for every frontend. No page of the plugin shows them. */
+  /** The marks on ranges as they are stored. `steps` has what they come to. */
   ranges?: RangeMark[]
+  /** The ranges of each step in `diff`, and which are reviewed. */
+  steps?: { diff: string; flows: { id: string; steps: StepMarks[] }[] }
   /** One for each version of a comment or failed test that was answered. */
   replies?: Reply[]
   /** Oldest first. */

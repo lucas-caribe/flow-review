@@ -10,6 +10,7 @@ const selection = (step: string, more: Partial<Selection> = {}): Selection => ({
   step,
   file: 'a.txt',
   ref: null,
+  at: null,
   picked: true,
   ...more,
 })
@@ -65,6 +66,17 @@ test('a deleted review is no longer the selection, and cannot be chosen', () => 
   assert.throws(() => shown.choose(good), /was deleted/)
 })
 
+const line = { diff: 'a'.repeat(16), side: 'new' as const, line: 7 }
+test('a line goes with the selection, and only what belongs to it', () => {
+  const { shown } = made()
+  const at = { ...line, more: 'x' }
+  const chosen = shown.choose({ root: '/w', selection: selection('a', { at }), known: 0 }).shown
+  assert.deepEqual(chosen.at, line)
+  // Another line is another selection.
+  const next = { root: '/w', selection: selection('a', { at: { ...line, line: 8 } }), known: 0 }
+  assert.ok(shown.choose(next).shown.rev > chosen.rev)
+})
+
 test('what is not a selection is refused', () => {
   const { shown, posts } = made()
   const good = { root: '/w', selection: selection('a'), known: 0 }
@@ -76,6 +88,9 @@ test('what is not a selection is refused', () => {
     { ...good, selection: selection('a', { review: '../x' }) },
     { ...good, selection: selection('x'.repeat(5000)) },
     { ...good, selection: selection('a', { ref: -1 }) },
+    { ...good, selection: selection('a', { at: { ...line, line: 0 } }) },
+    { ...good, selection: selection('a', { at: { ...line, diff: 'x' } }) },
+    { ...good, selection: selection('a', { at: { ...line, side: 'both' as never } }) },
     { ...good, selection: { ...selection('a'), step: undefined } },
   ])
     assert.throws(() => shown.choose(bad), /Invalid/)
@@ -150,10 +165,16 @@ test('what the sidebar showed of a workspace is kept, from a choice and from a s
   const { shown } = made()
   assert.equal(shown.viewOf('/w'), undefined)
   shown.view({ root: '/w', view: 'review' })
-  shown.meet({ on: 'sidebar', root: '/v', view: 'list' })
+  shown.meet({ on: 'sidebar', root: '/v', view: 'list', picture: 'classes', split: 93 })
   shown.meet({ on: 'tab', root: '/w' })
-  assert.deepEqual([shown.viewOf('/w'), shown.viewOf('/v')], ['review', 'list'])
+  assert.deepEqual(shown.viewOf('/w'), { view: 'review' })
+  assert.deepEqual(shown.viewOf('/v'), { view: 'list', picture: 'classes', split: 93 })
   assert.throws(() => shown.view({ root: '/w', view: 'tab' }), /Invalid/)
+  assert.throws(() => shown.view({ root: '/w', view: 'list', picture: 'code' }), /Invalid/)
+  for (const split of [-1, 0.5, '93', null])
+    assert.throws(() => shown.view({ root: '/w', view: 'list', split }), /Invalid/)
   assert.throws(() => shown.view({ root: 'w', view: 'list' }), /Invalid/)
-  assert.equal(shown.viewOf('/w'), 'review')
+  assert.deepEqual(shown.viewOf('/w'), { view: 'review' })
+  shown.view({ root: '/v', view: 'list', picture: 'classes' })
+  assert.deepEqual(shown.viewOf('/v'), { view: 'list', picture: 'classes' })
 })

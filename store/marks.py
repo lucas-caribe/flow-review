@@ -53,12 +53,13 @@ class Marks:
     def is_marked(self, name):
         return step_diff(self.feedback, *name) == self.now.id
 
-    def having(self, core):
-        """The steps that have a range."""
+    def having(self, *cores):
+        """The steps that have any of these ranges."""
+        files, wanted = {core[0] for core in cores}, set(cores)
         return [
             name
             for name, step in self.steps.items()
-            if any(r["file"] == core[0] for r in step["refs"]) and core in self.cores(name)
+            if any(r["file"] in files for r in step["refs"]) and wanted & self.cores(name)
         ]
 
     def add(self, wanted):
@@ -110,19 +111,19 @@ class Marks:
                 gone -= self.cores(other)
         return self.remove(gone) or changed
 
-    def mark_range(self, core):
-        """Marks a range, and each step that has it and whose ranges are all marked with that."""
-        changed = self.add([core])
+    def mark_ranges(self, *cores):
+        """Marks ranges, and each step that has one of them and whose ranges are all marked with that."""
+        changed = self.add(cores)
         held = self.held()
-        for name in self.having(core):
+        for name in self.having(*cores):
             if ranges.settled(self.steps[name], self.cores(name), held, False):
                 changed = set_step(self.feedback, *name, self.now.id) or changed
         return changed
 
-    def unmark_range(self, core):
-        """Takes the mark off a range, and off each step that has it."""
-        changed = self.remove({core})
-        for name in self.having(core):
+    def unmark_ranges(self, *cores):
+        """Takes the mark off ranges, and off each step that has one of them."""
+        changed = self.remove(set(cores))
+        for name in self.having(*cores):
             if self.is_marked(name):
                 changed = clear_step(self.feedback, *name) or changed
         return changed
@@ -135,33 +136,48 @@ def shown(diff, item):
     return {**item, "side": place["side"], "lines": place["lines"]}
 
 
+def by_step(review, marks):
+    """The ranges of each step on the review's diff, and what is marked: {diff, flows}."""
+    now, held = marks.now, marks.held()
+    flows = []
+    for flow in review["flows"]:
+        steps = []
+        for step in flow["steps"]:
+            own = [(item, ranges.core(now, item)) for item in ranges.of_step(now, step)]
+            cores = {core for _, core in own}
+            on = marks.is_marked((flow["id"], step["id"]))
+            steps.append(
+                {
+                    "id": step["id"],
+                    "reviewed": ranges.settled(step, cores, held, on),
+                    "alone": ranges.alone(step, cores),
+                    "ranges": [
+                        {**shown(now, item), "core": list(core[1:]), "reviewed": core in held}
+                        for item, core in own
+                    ],
+                }
+            )
+        flows.append({"id": flow["id"], "steps": steps})
+    return {"diff": now.id, "flows": flows}
+
+
 def report(review_id):
     """The ranges of each step and what is marked, for a page that shows them."""
     with storage.reading():
         review = storage.read_review(review_id)
         marks = Marks(review, storage.read_feedback(review_id))
-        now, held = marks.now, marks.held()
-        flows = []
-        for flow in review["flows"]:
-            steps = []
-            for step in flow["steps"]:
-                own = [(item, ranges.core(now, item)) for item in ranges.of_step(now, step)]
-                on = marks.is_marked((flow["id"], step["id"]))
-                steps.append(
-                    {
-                        "id": step["id"],
-                        "reviewed": ranges.settled(step, {core for _, core in own}, held, on),
-                        "ranges": [
-                            {**shown(now, item), "core": list(core[1:]), "reviewed": core in held}
-                            for item, core in own
-                        ],
-                    }
-                )
-            flows.append({"id": flow["id"], "steps": steps})
-        earlier = [m for m in marks.feedback["ranges"] if m["diff"] != now.id]
+        earlier = [m for m in marks.feedback["ranges"] if m["diff"] != marks.now.id]
         diffs = {i: open_stored(review_id, i) for i in {m["diff"] for m in earlier}}
         return {
-            "diff": now.id,
-            "flows": flows,
+            **by_step(review, marks),
             "earlier": [shown(diffs[m["diff"]], m) for m in earlier if diffs[m["diff"]]],
         }
+
+
+def feedback_of(review_id):
+    """What the reviewer added, with `steps`: the ranges of each step and what is marked."""
+    with storage.reading():
+        review = storage.read_review(review_id)
+        feedback = storage.read_feedback(review_id)
+        steps = by_step(review, Marks(review, feedback))
+        return {**storage.compact(feedback), "steps": steps}

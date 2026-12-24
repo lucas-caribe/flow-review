@@ -61,6 +61,8 @@
   /* A field's placeholder: lighter than typed text so it does not read as typed, and at 3:1 on
      --field. */
   --placeholder: color-mix(in srgb, var(--fg-2) 86%, var(--bg));
+  /* The outline of a box in a diagram: quieter than --fg-3, at 3:1. */
+  --outline: color-mix(in srgb, var(--fg-2) 78%, var(--bg));
   --border: var(--orca-border, var(--fb-border));
   --border-strong: color-mix(in srgb, var(--fg) 15%, var(--bg));
   --hover: color-mix(in srgb, var(--fg) 5%, transparent);
@@ -153,6 +155,7 @@ html.dark {
   --fb-primary-fg: #18191d;
 
   --placeholder: color-mix(in srgb, var(--fg-2) 74%, var(--bg));
+  --outline: color-mix(in srgb, var(--fg-2) 58%, var(--bg));
   --border-strong: color-mix(in srgb, var(--fg) 14%, var(--bg));
   --hover: color-mix(in srgb, var(--fg) 5.5%, transparent);
   --active: color-mix(in srgb, var(--fg) 9%, transparent);
@@ -981,6 +984,55 @@ kbd {
   text-overflow: ellipsis;
 }
 
+/* As wide as its button. Long texts wrap, and the one under the label takes the width past it. */
+.menu.is-wide {
+  padding: 4px 0 4px var(--scrollbar);
+  scrollbar-gutter: stable;
+}
+
+.menu.is-wide .menu-sep {
+  margin: 4px 0;
+}
+
+.menu.is-wide .menu-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 4px 8px;
+  padding: 8px;
+}
+
+.menu.is-wide .menu-text {
+  display: contents;
+}
+
+.menu.is-wide :is(.menu-label, .menu-detail) {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.menu.is-wide .menu-detail {
+  grid-row: 2;
+  grid-column: 2 / -1;
+}
+
+.menu.is-wide .menu-icon {
+  width: auto;
+  height: auto;
+  color: inherit;
+}
+
+.menu-tail {
+  color: var(--fg-2);
+  font-size: 11px;
+}
+
+.menu.is-wide .menu-icon,
+.menu.is-wide .menu-tail,
+.menu.is-wide .menu-check {
+  align-self: start;
+}
+
 .menu-item.is-current .menu-label {
   font-weight: 500;
 }
@@ -1016,6 +1068,12 @@ kbd {
 /* At the top of the sidebar, so it adds no height under a page as tall as the window. */
 .surface-sidebar > .menu-sr {
   top: 0;
+}
+
+/* Over the list, and in place while it scrolls. */
+.menu-top {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
 }
 
 /* A row under the list: a muted label and a segmented control (two or three options). */
@@ -1185,7 +1243,12 @@ kbd {
   opacity: 0.5;
 }
 
-.toggle:hover {
+.toggle:has(input:disabled) {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.toggle:hover:not(:has(input:disabled)) {
   color: var(--fg);
 }
 
@@ -2218,6 +2281,13 @@ main#reviews {
   color: color-mix(in srgb, var(--diff-del) 85%, var(--fg));
 }
 
+.tr-check {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-right: -4px;
+}
+
 .tree-none {
   padding: 8px;
   font-size: 12px;
@@ -2336,7 +2406,7 @@ main#reviews {
 }
 
 /* The path gives way to the button. */
-.file-head:has(.file-outdated) {
+.file-head:has(.btn) {
   align-items: center;
 }
 
@@ -2596,8 +2666,9 @@ main#reviews {
   user-select: none;
 }
 
-/* The line the keyboard is on. */
-.code:focus-visible :is(.row, .bar).is-active {
+/* The line the keyboard is on, or the one a class of the sidebar led to. */
+.code:focus-visible :is(.row, .bar).is-active,
+.code.is-led .row.is-active {
   box-shadow: inset 0 0 0 1px var(--ring);
 }
 
@@ -2638,6 +2709,16 @@ main#reviews {
 
 .bar-note {
   font-size: 11px;
+}
+
+.bar-lines {
+  margin-left: -4px;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.bar-step > .bar-in > .tick {
+  margin-left: -8px;
 }
 
 .bar-fold {
@@ -2745,7 +2826,8 @@ main#reviews {
   min-height: 0;
 }
 
-.panel code {
+.panel code,
+.menu code {
   padding: 0 4px;
   border-radius: 4px;
   background: var(--well);
@@ -3100,29 +3182,65 @@ button.fold:hover {
   background: var(--flow);
 }
 
-/* A flow: the list, its chart, and the selected step. */
+/* A flow: which one it is, its picture, and the selected step. */
 
+/* In a window too short for the least height of all its parts it scrolls under the last two. */
 .flows {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
+  overflow-y: auto;
 }
 
-/* How much of the review is reviewed. */
+/* The selected flow, on the button that opens the menu of them all. */
+.flow-pick {
+  flex: none;
+  padding: 12px 12px 0;
+}
+
+.flow-pick:empty {
+  display: none;
+}
+
+.flow-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  background: var(--card);
+  font-weight: 600;
+}
+
+.flow-picker:hover {
+  background: var(--float-hover);
+}
+
+.flow-picker:is(:focus-visible, [aria-expanded='true']) {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+.flow-picker > svg.i {
+  width: 14px;
+  height: 14px;
+  color: var(--fg-3);
+}
+
+/* How much of the review is reviewed, over the menu of its flows. */
 .progress {
   display: flex;
-  flex: none;
   align-items: center;
   gap: 12px;
-  padding: 12px 20px 4px;
   color: var(--fg-2);
   font-size: 12px;
-  white-space: nowrap;
 }
 
-.progress:empty {
-  display: none;
+.progress span {
+  white-space: nowrap;
 }
 
 .progress b {
@@ -3147,72 +3265,6 @@ button.fold:hover {
 
 .progress .bar-done {
   flex: 1;
-}
-
-/* The list scrolls. While flows lie past its end, that end fades under a button that says so. */
-.flow-pick {
-  flex: none;
-  max-height: min(152px, 28%);
-  padding: 0 calc(12px - var(--scrollbar)) 0 12px;
-  border-bottom: 1px solid var(--border);
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-}
-
-.flow-list {
-  padding: 8px 0;
-}
-
-.flow-more {
-  display: flex;
-  position: sticky;
-  bottom: 0;
-  align-items: end;
-  justify-content: center;
-  gap: 4px;
-  width: 100%;
-  height: 36px;
-  margin-top: -36px;
-  padding-bottom: 4px;
-  background: linear-gradient(transparent, var(--bg) 60%);
-  color: var(--fg-2);
-  font-size: 11px;
-  line-height: 16px;
-}
-
-.flow-more:hover {
-  color: var(--fg);
-}
-
-.flow-more:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--ring);
-}
-
-.flow-more svg.i {
-  width: 12px;
-  height: 16px;
-}
-
-.flow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: var(--radius);
-  font-size: 12.5px;
-  /* Brought into view, it is clear of the button at the end of the list. */
-  scroll-margin: 8px 0 36px;
-}
-
-.flow:hover {
-  background: var(--hover);
-}
-
-.flow[aria-current='true'] {
-  background: var(--active);
-  font-weight: 500;
 }
 
 .flow-num,
@@ -3244,57 +3296,42 @@ button.fold:hover {
   text-overflow: ellipsis;
 }
 
-.flow-count {
+.flow-done {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   color: var(--fg-2);
   font-size: 11px;
   font-weight: 400;
-}
-
-.flow-done {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
-  min-width: 36px;
   font-variant-numeric: tabular-nums;
 }
 
 .flow-done svg.i {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   color: var(--st-done);
 }
 
-.flow-head {
-  flex: 0 10 auto;
-  min-height: 36px;
-  max-height: 25%;
-  padding: 12px calc(12px - var(--scrollbar)) 4px 12px;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
+/* Which picture of the flow shows, over it. */
+.picture-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px 0;
 }
 
-.flow-title {
-  font-size: 13px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.flow-head p {
-  margin-top: 4px;
-  color: var(--fg-2);
-  font-size: 12px;
+.picture-bar:empty {
+  display: none;
 }
 
 .chart-frame {
   position: relative;
   /* In a short window the texts around it give way first, down to their least height. */
-  flex: 1 1 112px;
-  min-height: 0;
+  flex: 1 1 200px;
+  min-height: 112px;
 }
 
 /* It is dragged, and clips what it does not show: with no scroll of its own, a focus never moves it. */
@@ -3370,7 +3407,7 @@ button.fold:hover {
   display: none;
 }
 
-.chart-frame:not(:has(.node)) .zoom {
+.chart-frame:not(:has(.node, .class-node)) .zoom {
   display: none;
 }
 
@@ -3471,6 +3508,11 @@ button.fold:hover {
   --node: color-mix(in srgb, var(--flow) 24%, var(--bg));
 }
 
+/* Muted text is too faint on those fills. */
+.node.is-same:is(:hover, [aria-pressed='true']) {
+  color: var(--fg);
+}
+
 .node:is(.kind-entry, .kind-output) {
   border-radius: 999px;
 }
@@ -3567,15 +3609,61 @@ button.fold:hover {
   color: var(--fg);
 }
 
-/* On a card, apart from the chart over it and the footer under it. */
+/* Between the picture and the details, on top of the card of the details. */
+.divider {
+  position: sticky;
+  bottom: var(--least, 93px);
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 12px;
+  border-top: 1px solid var(--card-border);
+  background: var(--card);
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.divider i {
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--fg-3);
+}
+
+.divider:is(:hover, .is-dragging) {
+  background: var(--float-hover);
+}
+
+.divider:is(:hover, .is-dragging) i {
+  background: var(--fg);
+}
+
+.divider:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+
+.divider:has(+ .step:empty) {
+  display: none;
+}
+
+/* On a card, apart from the chart over it and the footer under it. It takes what it needs, up to a limit,
+ * until the reader drags the divider: then its height is set on it. */
 .step {
+  position: sticky;
+  bottom: 0;
   display: flex;
   flex: 0 100 auto;
   flex-direction: column;
-  min-height: 96px;
+  min-height: var(--least, 93px);
   max-height: 45%;
-  border-top: 1px solid var(--card-border);
   background: var(--card);
+}
+
+.is-split > .step {
+  flex: none;
+  max-height: none;
 }
 
 .step:empty {
@@ -3585,9 +3673,12 @@ button.fold:hover {
 .step-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  flex: 1 1 auto;
   align-content: start;
   gap: 8px;
-  min-height: 0;
+  /* A title of two lines, or one with a line of the text. */
+  min-height: 48px;
+  padding-top: 4px;
 }
 
 /* Under the text, which scrolls: its buttons stay in place from step to step. */
@@ -3625,8 +3716,14 @@ button.fold:hover {
 }
 
 @media (max-width: 380px) {
-  .flow .bar-done {
-    width: 32px;
+  /* The bar gets a line of its own over the numbers. */
+  .progress {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .progress .bar-done {
+    flex-basis: 100%;
   }
 
   /* The button stays on the line of the step's number. */
@@ -3638,6 +3735,282 @@ button.fold:hover {
     gap: 4px;
     padding: 0 8px;
   }
+}
+
+/* The classes and files of a flow, as a diagram, in the place of its chart. */
+.classes {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 112px;
+}
+
+.classes:has(.class-key) {
+  min-height: 136px;
+}
+
+.class-none:empty,
+.class-none:not(:empty) + .chart-frame {
+  display: none;
+}
+
+.class-none {
+  flex: 1 1 200px;
+  min-height: 0;
+  padding: 0 calc(12px - var(--scrollbar)) 0 12px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.class-wait {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 40px 0;
+  color: var(--fg-2);
+  font-size: 12px;
+}
+
+.class-none .error {
+  margin-top: 12px;
+}
+
+/* A line is faint, and stands out between two boxes of the selected step, or at the box pointed at. */
+.class-link {
+  stroke-width: 1.2;
+}
+
+.class-link.is-near {
+  stroke: var(--fg);
+  stroke-width: 2;
+}
+
+.class-tip,
+.class-arrow {
+  fill: var(--bg);
+  stroke: context-stroke;
+  stroke-width: 1.4;
+}
+
+.class-arrow {
+  fill: none;
+}
+
+.class-apart {
+  position: absolute;
+  color: var(--fg-2);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+/* Its height is set on it, and so is that of its head (frontends/orca/ui/classes.ts). */
+.class-node {
+  --box: var(--card);
+  --quiet: var(--fg-2);
+
+  position: absolute;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--box);
+  box-shadow: inset 0 0 0 1px var(--outline);
+}
+
+/* Letters set to whole pixels run into the dot of a file's name at this size. */
+.class-node,
+.class-node button {
+  text-rendering: geometricPrecision;
+}
+
+.class-node.is-touched {
+  --box: color-mix(in srgb, var(--flow) 14%, var(--bg));
+  --quiet: color-mix(in srgb, var(--fg-2) 88%, var(--fg));
+
+  box-shadow: inset 0 0 0 2px var(--flow);
+}
+
+.class-head {
+  display: grid;
+  align-content: center;
+  width: 100%;
+  padding: 0 8px;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.class-name,
+.class-place,
+.class-member,
+.class-words,
+.class-file span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Clear of the check. */
+.class-name {
+  margin-right: 16px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.class-line {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  font-size: 10.5px;
+  line-height: 14px;
+}
+
+.class-place {
+  flex: 1;
+  color: var(--quiet);
+}
+
+.class-change {
+  flex: none;
+  color: color-mix(in srgb, var(--change) 74%, var(--fg));
+  font-weight: 500;
+}
+
+.class-change.is-new {
+  --change: var(--st-done);
+}
+
+.class-change.is-changed {
+  --change: var(--st-progress);
+}
+
+.class-change.is-removed {
+  --change: var(--st-blocked);
+}
+
+.class-node > .tick {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+}
+
+.class-node .tick svg.i {
+  width: 14px;
+  height: 14px;
+}
+
+.class-list {
+  padding-bottom: 4px;
+}
+
+.class-list::before,
+.class-file::before {
+  content: '';
+  display: block;
+  height: 1px;
+  margin: 0 8px 4px;
+  background: color-mix(in srgb, var(--fg) 16%, var(--box));
+}
+
+.class-member,
+.class-words {
+  display: block;
+  width: 100%;
+  height: 20px;
+  padding: 0 8px;
+  font-size: 11px;
+  line-height: 20px;
+  text-align: left;
+}
+
+.class-member {
+  font-family: var(--mono);
+  letter-spacing: 0;
+}
+
+.class-member,
+.class-words {
+  color: var(--quiet);
+}
+
+/* A function of the selected step. */
+.class-member.is-touched {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+/* The mark of a file with several boxes: on a line of its own, that names the file. */
+.class-file {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  height: 28px;
+  padding: 0 8px 0 2px;
+  color: var(--quiet);
+  font-size: 10.5px;
+}
+
+.class-file::before {
+  grid-column: 1 / -1;
+  margin: 0 0 0 4px;
+}
+
+.class-head:hover,
+.class-member:hover,
+.class-head[aria-current='true'],
+.class-member[aria-current='true'] {
+  --quiet: color-mix(in srgb, var(--fg-2) 50%, var(--fg));
+
+  background: var(--active);
+}
+
+.class-head:focus-visible,
+.class-member:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+
+/* What the tips of the lines mean. */
+.class-keys {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  padding: 4px 12px;
+  color: var(--fg-2);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.class-keys:empty {
+  display: none;
+}
+
+.class-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Says that no box is of the selected step, in the corner of the diagram. */
+.class-unlit {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  /* Clear of the buttons in the other corner. */
+  max-width: calc(100% - 124px);
+  padding: 4px 8px;
+  border: 1px solid var(--float-border);
+  border-radius: var(--radius);
+  background: var(--float);
+  color: var(--fg);
+  font-size: 11px;
+  line-height: 16px;
+  pointer-events: none;
+}
+
+.class-unlit:empty {
+  display: none;
 }
 
 /* What the step is and its code. */
@@ -3666,6 +4039,10 @@ button.fold:hover {
 
 .tag.is-changed {
   background: color-mix(in srgb, var(--st-progress) 14%, var(--bg));
+}
+
+.tag.is-removed {
+  background: color-mix(in srgb, var(--st-blocked) 14%, var(--bg));
 }
 
 .tag.is-outdated {
@@ -4317,15 +4694,112 @@ button.note-goto:hover .note-where {
   flex: none;
 }
 
-.btn.mark[aria-pressed='true'],
-.btn.mark[aria-pressed='true']:hover:not(:disabled) {
+.mark-part {
+  color: var(--fg-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.btn.mark:is([aria-pressed='true'], [aria-checked='true']),
+.btn.mark:is([aria-pressed='true'], [aria-checked='true']):hover:not(:disabled) {
   border-color: var(--st-done);
   background: color-mix(in srgb, var(--st-done) 12%, transparent);
   color: var(--fg);
 }
 
-.btn.mark[aria-pressed='true'] svg.i {
+.btn.mark:not([aria-pressed='false'], [aria-checked='false']) svg.i {
   color: var(--st-done);
+}
+
+.btn.file-mark {
+  height: 24px;
+  padding: 0 8px;
+  gap: 4px;
+  margin-left: auto;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.file-outdated + .file-mark {
+  margin-left: 0;
+}
+
+/* The check on a range, or on the ranges of a file. */
+.tick {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  color: var(--fg-2);
+}
+
+.tick svg.i {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  color: inherit;
+}
+
+.tick:is(.is-yes, .is-part) {
+  color: var(--st-done);
+}
+
+.tick:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+
+.tick:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+
+/* The code of the selected step in the sidebar: a line for each range, then what has none. */
+.step-code {
+  display: grid;
+  gap: 4px;
+}
+
+.step-code:empty {
+  display: none;
+}
+
+.ranges-head {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.ranges-head span {
+  margin-left: 4px;
+  color: var(--fg-2);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.ranges {
+  display: grid;
+  margin-left: -4px;
+}
+
+.ranges .ref-code {
+  box-shadow: none;
+}
+
+.ranges .ref-code[aria-current='true'] {
+  background: none;
+}
+
+.ranges .ref-code[aria-current='true'] .ref-file {
+  font-weight: 600;
+}
+
+.ranges .ref-code:hover {
+  background: var(--hover);
+}
+
+.ranges .ref-code:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
 }
 
 .node > .node-done {

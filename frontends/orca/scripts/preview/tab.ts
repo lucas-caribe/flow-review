@@ -14,6 +14,7 @@ import type {
   ListedReview,
   Review,
   Step,
+  StepRange,
   Reply,
   Row,
   Send,
@@ -26,21 +27,38 @@ import type {
 } from '../../src/protocol'
 import {
   byFile,
-  doneSteps,
   isCurrent,
   linesLabel,
-  marking,
   outdatedOf,
   placeComments,
   testsDone,
-  type Marking,
 } from '../../ui/comments'
+import {
+  doneSteps,
+  fileMarks,
+  linesText,
+  marking,
+  rangeName,
+  rangesDone,
+  stepMarks,
+  withMark,
+  type Marking,
+} from '../../ui/ranges'
 import * as agents from '../../ui/agents'
 import * as archive from '../../ui/archive'
 import { archiveHtml, headOf, idHtml, listHtml, noneHtml } from '../../ui/board'
-import { bareEnds, columns, itemsHtml, itemsOf, noRows, rulerHtml, type Drawn } from '../../ui/diff'
+import {
+  bareEnds,
+  columns,
+  itemOfRow,
+  itemsHtml,
+  itemsOf,
+  noRows,
+  rulerHtml,
+  type Drawn,
+} from '../../ui/diff'
 import { layoutIn } from '../../ui/layout'
-import { menuFooterHtml, menuListHtml, menuNoteHtml } from '../../ui/menu'
+import { menuFooterHtml, menuListHtml, menuNoteHtml, menuTopHtml } from '../../ui/menu'
 import * as newreview from '../../ui/newreview'
 import {
   baseName,
@@ -50,6 +68,7 @@ import {
   openLines,
   PALETTE,
   rangesIn,
+  stepRanges,
   viewsOf,
   type Range,
 } from '../../ui/model'
@@ -64,10 +83,11 @@ import { treeOf, treeRows } from '../../ui/tree'
 import { staleHtml } from '../../ui/update'
 import { errorHtml, esc, goneHtml, ICON, noReviewsHtml } from '../../ui/view'
 import { EDGE, fit, home, scrollBy, zoomTo, type Frame, type Place } from '../../ui/zoom'
+import { classPicture, classStates, roomStates, type Classes } from './classes'
 import { askDialog, updateRows, updateStates, type Updating } from './updating'
 
-type Stored = { review: Review; rows: Record<string, Row[]> }
-const demo = (): Stored =>
+export type Stored = { review: Review; rows: Record<string, Row[]> }
+export const demo = (): Stored =>
   JSON.parse(readFileSync(new URL('./demo.json', import.meta.url), 'utf8')) as Stored
 
 /** Puts `inner` in the element with `id`, which the shell leaves empty. */
@@ -129,7 +149,7 @@ function withSkill(html: string, s: Skill = {}): string {
   return swap(html, 'id="app"', 'id="app" inert')
 }
 
-type Shown = {
+export type Shown = {
   /** The tab is opening. */
   opening?: boolean
   /** The review's id was just copied. */
@@ -164,6 +184,8 @@ type Shown = {
   editing?: { id: string; text: string; problem?: string }
   confirming?: string
   picked?: Range
+  /** The row a class of the sidebar led to. */
+  led?: number
   /** The button offered for selected text. */
   offer?: boolean
   /** The overall note's state, when it is not saved. */
@@ -174,11 +196,19 @@ type Shown = {
   open?: string | null
   /** Where the chart is, when it is not where a flow starts. */
   place?: (chart: Frame) => Place
-  /** How many flows the list says lie past its end. */
-  more?: number
+  /** The classes show in the place of the chart. */
+  classes?: Classes
+  /** The menu of the flows is open. */
+  flows?: boolean
+  /** The height the reader gave the step's details with the divider. */
+  split?: number
   /** The requirements the reader opened. */
   opened?: boolean
   mark?: Marking
+  /** The ranges that are reviewed besides those of the marked steps, by their number in each step. */
+  read?: Record<string, number[]>
+  /** Why the last change was not saved. */
+  failed?: string
   /** The strip that tells the code has changed. */
   stale?: Stale
   /** The update an agent was asked for, in that strip. */
@@ -193,7 +223,55 @@ type Shown = {
   targets?: boolean
 }
 
-const none = (): Feedback => ({
+/** `fb` with the ranges of the steps, a stand-in for what the command says of them: each run of rows of a step
+ * is one. The marks are those of the steps in `fb`, and `extra` holds the ranges marked besides, by their
+ * number in each step. */
+function ranged(stored: Stored, fb: Feedback, extra: Record<string, number[]> = {}): Feedback {
+  const { review, rows } = stored
+  const flows = review.flows.map((f) => ({
+    id: f.id,
+    steps: f.steps.map((s) => {
+      const ranges = [...new Set(filesOf(s))].sort().flatMap((file) => {
+        // Without the rows of a file, each reference is a range.
+        if (!rows[file])
+          return s.refs
+            .filter((r) => r.file === file)
+            .map(({ side, lines }): StepRange => {
+              return { file, rows: lines, side, lines, core: lines, reviewed: false }
+            })
+        return stepRanges(rows[file], s, file).map(([a, b]): StepRange => {
+          const code = rows[file].slice(a, b + 1)
+          const changed = code.flatMap((r, i) => (r[0] === ' ' ? [] : [a + i]))
+          const now = code.flatMap((r) => r[2] ?? [])
+          const lines = now.length ? now : code.map((r) => r[1]!)
+          return {
+            file,
+            rows: [a, b],
+            side: now.length ? 'new' : 'old',
+            lines: [lines[0], lines.at(-1)!],
+            core: changed.length ? [changed[0], changed.at(-1)!] : [a, b],
+            reviewed: false,
+          }
+        })
+      })
+      const alone = !ranges.length || s.refs.some((r) => r.diff)
+      return { id: s.id, reviewed: false, alone, ranges }
+    }),
+  }))
+  const { diff } = review
+  let out: Feedback = { ...fb, steps: { diff, flows } }
+  for (const f of flows)
+    for (const s of f.steps) {
+      if (fb.reviewed[f.id]?.[s.id]?.diff === diff)
+        out = withMark(out, { do: 'mark', flow: f.id, step: s.id, diff })
+      const more = (extra[s.id] ?? []).map((n) => s.ranges[n])
+      const ranges = more.map((r) => ({ file: r.file, rows: r.core }))
+      if (ranges.length) out = withMark(out, { do: 'range-mark', diff, ranges })
+    }
+  return out
+}
+
+export const none = (): Feedback => ({
   overall: '',
   overallUpdated: '',
   comments: [],
@@ -246,14 +324,18 @@ export function tabPage(shell: string, stored: Stored, s: Shown): string {
   const path = s.file ?? filesOf(step)[0]
   const file = review.files.find((f) => f.path === path)!
   const rows = stored.rows[path] ?? []
+  const fb = ranged(stored, s.feedback ?? none(), s.read)
+  const files = fileMarks(fb, review, view.id, step.id)
+  const own = stepMarks(fb, review, view.id, step.id)?.ranges ?? []
   const marksIn = (v: typeof view) =>
     v.steps.flatMap((x, i) => {
       const ranges = rangesIn(v, x, rows, path)
-      return ranges.length ? [{ step: x, number: i + 1, ranges }] : []
+      const all = stepMarks(fb, review, v.id, x.id)?.ranges ?? []
+      const starts = all.filter((r) => r.file === path).map((r) => r.rows[0])
+      return ranges.length ? [{ step: x, number: i + 1, ranges, starts }] : []
     })
   const marks = marksIn(view)
   const keep: Range[] = joined(views.flatMap(marksIn).flatMap((m) => m.ranges))
-  const fb = s.feedback ?? none()
   const current = fb.comments.filter((c) => isCurrent(c, review))
   const lost = outdatedOf(fb.comments, review, file)
   const places = placeComments(
@@ -277,7 +359,15 @@ export function tabPage(shell: string, stored: Stored, s: Shown): string {
     selected: step.id,
     active: 0,
     picked: s.picked ?? (s.draft ? [s.draft.first, s.draft.last] : null),
+    checks: new Map(
+      own.flatMap((r, n) =>
+        r.file === path
+          ? [[r.rows[0], { n, lines: linesText(r), name: rangeName(r), on: r.reviewed }]]
+          : [],
+      ),
+    ),
   }
+  if (s.led !== undefined) drawn.active = itemOfRow(drawn.items, s.led)
   const count = drawn.items.at.length
   const steps = new Map<string, number>()
   for (const x of view.steps) for (const p of filesOf(x)) steps.set(p, (steps.get(p) ?? 0) + 1)
@@ -300,6 +390,9 @@ export function tabPage(shell: string, stored: Stored, s: Shown): string {
     `<main id="review" class="review ${panes.flowClass(view)} ${s.cls ?? ''}">`,
   )
   html = swap(html, '<main id="reviews"', '<main id="reviews" hidden')
+  if (s.led !== undefined)
+    html = swap(html, 'class="code is-focused"', 'class="code is-focused is-led"')
+  if (s.failed) html = fill(html, 'failure', errorHtml(s.failed, 'dismiss'))
   if (s.notice) html = fill(html, 'notice', errorHtml(s.notice, 'retry'))
   if (s.error) html = fill(html, 'diff-error', errorHtml(s.error, 'dismiss'))
   html = fill(
@@ -311,9 +404,10 @@ export function tabPage(shell: string, stored: Stored, s: Shown): string {
       chosen: new Set(filesOf(step)),
       current: path,
       tab: path,
+      marks: files,
     }),
   )
-  html = fill(html, 'file-head', panes.fileHeadHtml(file, lost.length))
+  html = fill(html, 'file-head', panes.fileHeadHtml(file, lost.length, files.get(path)))
   html = fill(html, 'stale', staleHtml(s.stale ?? { is: 'same' }, { review, ...s.strip }))
   const instead =
     s.instead ??
@@ -333,7 +427,7 @@ export function tabPage(shell: string, stored: Stored, s: Shown): string {
     html = fill(html, 'ruler-step', rulerHtml(drawn, 700, 'step'))
   }
   const mark = s.mark ?? marking(fb, review, view.id, step.id)
-  html = fill(html, 'walk', panes.walkHtml(views, view, step, !!s.panel, mark))
+  html = fill(html, 'walk', panes.walkHtml(views, view, step, !!s.panel, mark, own))
   const box = (key: string) => {
     if (key === 'draft') {
       const d = s.draft!
@@ -504,11 +598,13 @@ function testList(shell: string, { review }: Stored, s: Shown): string {
   )
 }
 
-/** About what the panel leaves the chart in a shot: the page has no script to measure it. */
-const CHART_HEIGHT = 300
+/** About how high the picture of a flow is in a window as high as `tall`: a shot has no script to measure
+ * it. */
+export const pictureHeight = (tall: number, s: Shown): number =>
+  Math.max(112, tall - (s.stale ? 275 : 215) - (s.split ?? 330))
 
 /** The sidebar showing `stored`, the way frontends/orca/ui/sidebar.ts puts it together. `width`: the window's. */
-function sidebarPage(shell: string, stored: Stored, s: Shown, width: number): string {
+function sidebarPage(shell: string, stored: Stored, s: Shown, width: number, height = 920): string {
   const { review } = stored
   const views = viewsOf(review)
   const view = views.find((v) => v.id === s.flow) ?? views[0]
@@ -529,26 +625,39 @@ function sidebarPage(shell: string, stored: Stored, s: Shown, width: number): st
     `<section class="panel ${panes.flowClass(view)}" id="panel" aria-label="Review">`,
   )
   if (s.error) html = fill(html, 'error-slot', errorHtml(s.error, 'dismiss'))
+  if (s.failed) html = fill(html, 'failure', errorHtml(s.failed, 'dismiss'))
   html = fill(html, 'flow-total', String(review.flows.length))
   html = fill(
     html,
     'overview',
     panes.overviewHtml(review, views, (r) => !!s.opened || createFolds().isOpen(r), s.repo),
   )
-  const fb = s.feedback ?? none()
+  const fb = ranged(stored, s.feedback ?? none(), s.read)
+  const own = stepMarks(fb, review, view.id, step.id)?.ranges
   const done = doneSteps(fb, review, views)
-  html = fill(html, 'flow-list', panes.flowListHtml(views, view.id, done))
-  html = fill(html, 'flow-head', panes.flowHeadHtml(view))
-  html = fill(html, 'progress', panes.progressHtml(views, done))
-  if (s.more)
+  html = fill(html, 'flow-pick', panes.flowPickHtml(views, view, done))
+  if (s.split) {
+    html = swap(html, 'class="flows"', 'class="flows is-split"')
     html = swap(
       html,
-      '<button class="flow-more" id="flow-more" type="button" hidden>',
-      `<button class="flow-more" id="flow-more" type="button">${panes.moreHtml(s.more)}`,
+      'class="step" id="step"',
+      `class="step" id="step" style="height:${s.split}px"`,
     )
+  }
+  if (s.flows) {
+    const menu = panes.flowMenu(views, view.id, () => {}, done, rangesDone(fb, review))
+    const top = s.stale ? 208 : 148
+    const pop = `<div class="menu-pop" style="left:12px;top:${top}px;width:${width - 24}px">${menuTopHtml(menu.top)}${swap(menuListHtml('flows', menu, views.indexOf(view)), '<div class="menu', `<div style="max-height:${height - top - 50}px" class="menu`)}</div>`
+    html = swap(
+      html,
+      'data-menu="flows" aria-haspopup="listbox" aria-expanded="false"',
+      'data-menu="flows" aria-haspopup="listbox" aria-expanded="true"',
+    )
+    html = swap(html, '<div class="menu-sr" id="said"', `${pop}<div class="menu-sr" id="said"`)
+  }
   const room = width - 2 * EDGE.x
   const frame: Frame = {
-    box: { width, height: CHART_HEIGHT },
+    box: { width, height: pictureHeight(height, s) },
     chart: layoutIn(view, room),
     corner: { width: 106, height: 40 },
   }
@@ -556,7 +665,7 @@ function sidebarPage(shell: string, stored: Stored, s: Shown, width: number): st
   html = fill(html, 'chart', panes.chartHtml(view, step.id, room, done.get(view.id), place))
   if (place.scale === 2) html = swap(html, 'data-zoom="in"', 'data-zoom="in" aria-disabled="true"')
   const mark = s.mark ?? marking(fb, review, view.id, step.id)
-  html = fill(html, 'step', panes.stepHtml(view, step, review.files, filesOf(step)[0], mark))
+  html = fill(html, 'step', panes.stepHtml(view, step, review.files, filesOf(step)[0], mark, own))
   html = fill(html, 'chart-hint', panes.chartHintHtml(s.opening))
   if (s.opening) {
     html = swap(html, 'class="chart-frame"', 'class="chart-frame is-opening"')
@@ -568,6 +677,9 @@ function sidebarPage(shell: string, stored: Stored, s: Shown, width: number): st
   }
   html = fill(html, 'test-total', panes.testCount(testsDone(fb, review)))
   html = testList(html, stored, s)
+  html = s.classes
+    ? classPicture(html, stored, s, fb, width, height)
+    : fill(html, 'picture-bar', panes.pictureHtml('steps', null))
   if (s.tab && s.tab !== 'overview') {
     html = swap(
       html,
@@ -610,8 +722,8 @@ function withPlain(): Stored {
   return d
 }
 
-/** The demo with seven flows, some of them read in part. */
-function manyFlows(): Stored {
+/** The demo with seven flows, one of them with a long name and text. */
+export function manyFlows(): Stored {
   const d = demo()
   const { flows } = d.review
   const names = [
@@ -623,8 +735,22 @@ function manyFlows(): Stored {
   ]
   const [first] = flows
   names.forEach((name, i) =>
-    flows.push({ ...first, id: `more-${i}`, name, steps: first.steps.slice(0, 3 + (i % 3)) }),
+    flows.push({
+      ...first,
+      id: `more-${i}`,
+      name,
+      why: name === LONG ? `${LONG} ${LONG}` : first.why,
+      steps: first.steps.slice(0, 3 + (i % 3)),
+    }),
   )
+  return d
+}
+/** The same with one more, whose text is the longest, and with changed lines in no flow. */
+function crowded(): Stored {
+  const d = manyFlows()
+  d.review.flows.push({ ...d.review.flows[0], id: 'last', name: 'An agent updates a review' })
+  d.review.flows[0].why = `${LONG} It runs \`charge.py --retry\` for each order. ${LONG}`
+  d.review.coverage = withLeftOut().review.coverage
   return d
 }
 
@@ -641,7 +767,7 @@ function someRead({ review }: Stored): Feedback {
 }
 
 /** The demo with changed lines in no flow: two steps of its flows point at nothing. */
-function withLeftOut(): Stored {
+export function withLeftOut(): Stored {
   const d = demo()
   const { coverage } = d.review
   coverage.leftOut = [
@@ -747,10 +873,10 @@ function labelled(skip: string, loop: string, apart = false): Stored {
   return d
 }
 
-const LONG =
+export const LONG =
   'A very long name that goes on without a break: ConfigurableRetryableSoftDeclineSchedulerFactoryBeanPostProcessorImplementation'
 /** Long names and texts everywhere, a step of each kind, a loop, and files of each status. */
-function long(): Stored {
+export function long(): Stored {
   const d = demo()
   const r = d.review
   r.title = LONG
@@ -929,7 +1055,7 @@ function answers(stored: Stored, long = false): Feedback {
     },
   }
 }
-function results(stored: Stored): Record<string, TestEntry> {
+export function results(stored: Stored): Record<string, TestEntry> {
   const { diff } = stored.review
   const of = (result: TestEntry['result'], note = '', made = diff, title?: string) => ({
     result,
@@ -1292,6 +1418,7 @@ function reviewerStates(shell: string): TabState[] {
   const draft = { first: 24, last: 25, text: 'Why is the key fixed?' }
   const small = { width: 440, height: 760 }
   const narrow = { width: 680, height: 760 }
+  const soft = { flow: 'checkout', step: 'soft', file: CHARGE }
   return [
     tab('comment', 'class="note-body"', { ...one, feedback: fb }),
     tab('comment-focus', 'data-focus', {
@@ -1330,6 +1457,7 @@ function reviewerStates(shell: string): TabState[] {
       ...one,
       draft: { ...draft, text: '' },
     }),
+    tab('led', 'is-led', { ...one, file: 'app/orders/models.py', led: 0 }),
     tab('selected', 'row add held chosen picked', { ...one, picked: [23, 27] }),
     tab('selected-text', 'id="pick-button" style', { ...one, offer: true }),
     tab('editing', 'data-draft="a"', {
@@ -1365,6 +1493,28 @@ function reviewerStates(shell: string): TabState[] {
     }),
     tab('mark-narrow', 'aria-pressed="true"', { ...one, feedback: fb, panel: true }, narrow),
     tab('mark-small', 'on an earlier', { ...one, mark: 'earlier', panel: true }, small),
+    tab('ranges-none', 'aria-checked="false"', { ...soft, panel: true }),
+    tab('ranges-part', 'aria-pressed="mixed"', { ...soft, read: { soft: [0] }, panel: true }),
+    tab('ranges-done', 'aria-checked="true"', { ...soft, read: { soft: [0, 1] } }),
+    tab('ranges-failed', 'held the store', { ...soft, failed: HELD_STORE }),
+    tab('ranges-focus', 'data-focus', { ...soft, focus: '.bar .tick' }),
+    tab('ranges-many', 'data-check="4"', { ...one, read: { charge: [0, 2] } }, wide, manyRanges()),
+    ...[narrow, small].map((size) =>
+      tab(
+        `ranges-${size.width}`,
+        'aria-checked="mixed"',
+        { ...one, read: { charge: [0, 2] }, panel: true },
+        size,
+        manyRanges(),
+      ),
+    ),
+    tab(
+      'ranges-files',
+      'show-files',
+      { ...one, read: { charge: [0, 2] }, cls: 'show-files' },
+      narrow,
+      manyRanges(),
+    ),
     tab('comments', 'is-outdated', { ...comments, feedback: fb }),
     tab('comments-empty', 'No comments yet', comments),
     tab('comments-editing', 'data-draft="a"', {
@@ -1393,6 +1543,27 @@ function reviewerStates(shell: string): TabState[] {
     ),
   ]
 }
+/** The demo with a step of many ranges, in files with short and long paths. */
+function manyRanges(): Stored {
+  const d = long()
+  const { path } = d.review.files[0]
+  const { flows } = demo().review
+  const old = d.review.files.find((f) => f.status === 'deleted')!
+  d.rows[old.path] = [1, 2, 3].map((n): Row => ['-', n, null, `gone ${n}`])
+  flows[0].steps[1].refs = [
+    ...[1, 5, 9, 14, 18, 23].map((n) => ({
+      file: CHARGE,
+      lines: [n, n + 1] as [number, number],
+      side: 'new' as const,
+    })),
+    { file: path, lines: [1, 5], side: 'new' },
+    { file: old.path, lines: [1, 3], side: 'old' },
+  ]
+  d.review.flows = flows
+  return d
+}
+const HELD_STORE = 'another command held the store for 30s; nothing was changed, try again'
+
 /** The demo after its code changed: the second reference of a step and a comment lost their lines. */
 function withOutdated(stored = demo()): Stored {
   const { flows } = stored.review
@@ -2185,7 +2356,7 @@ function testStates(state: SidebarState): TabState[] {
   ])
 }
 
-type SidebarState = (
+export type SidebarState = (
   name: string,
   key: string,
   stored: Stored,
@@ -2247,15 +2418,44 @@ function skillStates(shell: string, state: SidebarState): TabState[] {
   )
 }
 
+/** The button and the menu of the flows, and the divider under the picture. */
+function pickStates(state: SidebarState): TabState[] {
+  const many = crowded()
+  const read = { flow: 'checkout', step: 'charge', tab: 'flows' as const, feedback: someRead(many) }
+  const cut = many.review.flows.find((f) => f.name === LONG)!
+  const menu = 'class="menu is-wide"'
+  /** The details at their least, and with the picture at its own. */
+  const [down, up] = [93, 560]
+  const flows = { ...read, flows: true }
+  const classes = {}
+  return [
+    ...[280, 440, 600].flatMap((w) => [
+      state(`flow-menu-${w}`, menu, many, flows, w),
+      state(`flow-menu-cut-${w}`, menu, many, { ...flows, flow: cut.id, step: cut.steps[0].id }, w),
+      state(`flow-menu-left-out-${w}`, menu, many, { ...flows, flow: LEFT_OUT }, w),
+      state(`split-down-${w}`, 'is-split', many, { ...read, split: down }, w),
+      state(`split-up-${w}`, 'is-split', many, { ...read, split: up }, w),
+      state(`split-down-classes-${w}`, 'is-split', many, { ...read, split: down, classes }, w),
+      state(`split-long-${w}`, 'is-split', long(), { tab: 'flows', step: 'step', split: down }, w),
+    ]),
+    ...[280, 440].flatMap((w) => [
+      state(`flow-pick-focus-${w}`, 'data-focus', many, { ...read, focus: '.flow-picker' }, w),
+      state(`divider-focus-${w}`, 'data-focus', many, { ...read, focus: '.divider' }, w),
+      state(`flow-menu-short-${w}`, menu, many, flows, w, 420),
+    ]),
+  ]
+}
+
 /** The sidebar's states with a review, at the widths it can have. */
 export function sidebarStates(shell: string): TabState[] {
   const one = { flow: 'checkout', step: 'charge', tab: 'flows' as const }
+  const soft = { ...one, step: 'soft' }
   const state: SidebarState = (name, key, stored, s, width = 440, height = 920) => ({
     name: `sidebar-${name}`,
     width,
     height,
     key,
-    html: sidebarPage(shell, stored, s, width),
+    html: sidebarPage(shell, stored, s, width, height),
   })
   return [
     ...[280, 440, 600].flatMap((w) => [
@@ -2269,6 +2469,9 @@ export function sidebarStates(shell: string): TabState[] {
       ),
       state(`flows-${w}`, 'class="node', demo(), one, w),
       state(`long-${w}`, 'class="node', long(), { tab: 'flows', step: 'step' }, w),
+      ...[560, 420].map((tall) =>
+        state(`short-${tall}-${w}`, 'class="node', long(), { tab: 'flows', step: 'step' }, w, tall),
+      ),
       state(`long-overview-${w}`, 'is-later', long(), {}, w),
       state(`long-overview-open-${w}`, 'is-later', long(), { opened: true }, w, 1700),
     ]),
@@ -2322,6 +2525,7 @@ export function sidebarStates(shell: string): TabState[] {
         ),
       ),
     ),
+    ...classStates(state),
     state('left-out', 'no flow covers', withLeftOut(), { flow: LEFT_OUT, tab: 'flows' }),
     state('new-elsewhere', 'id="back-dot"', demo(), { newElsewhere: true }, 280),
     state('overview-copied-280', '<span>Copied</span>', demo(), { copied: true }, 280),
@@ -2339,6 +2543,35 @@ export function sidebarStates(shell: string): TabState[] {
       state(`marks-${w}`, 'is-done', demo(), { ...one, feedback: answers(demo()) }, w),
     ),
     ...[280, 440, 600].flatMap((w) => [
+      state(`ranges-${w}`, '1/2 reviewed', demo(), { ...soft, read: { soft: [0] } }, w),
+      state(
+        `ranges-many-${w}`,
+        '3/8 reviewed',
+        manyRanges(),
+        { ...one, read: { charge: [0, 2, 7] } },
+        w,
+        1100,
+      ),
+    ]),
+    state('ranges-none', '0/2 reviewed', demo(), soft, 280),
+    state('ranges-done', '2/2 reviewed', demo(), { ...soft, read: { soft: [0, 1] } }, 280),
+    state('ranges-failed', 'held the store', demo(), { ...soft, failed: HELD_STORE }, 280),
+    state('ranges-focus', 'data-focus', demo(), { ...soft, focus: '.ranges .tick' }, 440),
+    state(
+      'ranges-archived',
+      '1/2 reviewed',
+      demo(),
+      { ...soft, read: { soft: [0] }, archived: true },
+      440,
+    ),
+    state(
+      'ranges-outdated',
+      'Reviewed on an earlier',
+      withOutdated(),
+      { ...one, read: { charge: [0] }, mark: 'earlier' },
+      280,
+    ),
+    ...[280, 440, 600].flatMap((w) => [
       state(
         `outdated-${w}`,
         'was old 3',
@@ -2348,19 +2581,11 @@ export function sidebarStates(shell: string): TabState[] {
       ),
       state(`outdated-long-${w}`, 'was ', longOutdated(), { tab: 'flows', step: 'step' }, w),
     ]),
+    ...pickStates(state),
+    ...roomStates(state),
     ...[280, 440].flatMap((w) => {
-      const many = manyFlows()
-      const read = { ...one, feedback: someRead(many) }
-      const last = many.review.flows[0].steps.at(-1)!.id
+      const last = demo().review.flows[0].steps.at(-1)!.id
       return [
-        state(`many-flows-${w}`, 'class="flow-more"', many, { ...read, more: 3 }, w),
-        state(
-          `many-flows-focus-${w}`,
-          'data-focus',
-          many,
-          { ...read, more: 3, focus: '#flow-more' },
-          w,
-        ),
         state(
           `zoomed-${w}`,
           'scale(2)',

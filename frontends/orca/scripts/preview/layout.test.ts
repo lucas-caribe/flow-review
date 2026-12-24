@@ -20,6 +20,7 @@ const box = (over: Partial<Box> = {}): Box => ({
   paddingRight: 0,
   scroller: false,
   inScroller: false,
+  fullWidth: false,
   ...over,
 })
 
@@ -107,4 +108,5 @@ test('a sideways scroller by design is not checked for even insets', () => {
     'main#body: content 0px from the left edge, 10px from the right',
   ])
   assert.deepEqual(layoutProblems(page([box({ ...both, scroller: true })])), [])
+  assert.deepEqual(layoutProblems(page([box({ ...both, fullWidth: true })])), [])
 })

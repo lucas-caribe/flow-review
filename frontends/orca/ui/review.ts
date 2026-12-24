@@ -5,29 +5,24 @@
 import type {
   AgentInput,
   AgentPost,
+  At,
   Comment,
   FileEntry,
   OpenFileInput,
   Review,
   Row,
   ShowAgentResult,
+  StepRange,
 } from '../src/protocol'
 import { createAskDialog, RECEIPT_MS } from './asking'
 import { createBoard } from './board'
 import { reconcile, setHtml, setValue, type Card } from './cards'
-import {
-  byFile,
-  contextOf,
-  isCurrent,
-  linesLabel,
-  marking,
-  outdatedOf,
-  placeComments,
-} from './comments'
+import { byFile, contextOf, isCurrent, linesLabel, outdatedOf, placeComments } from './comments'
 import {
   bareEnds,
   columns,
   headOf,
+  headsOf,
   isNote,
   itemAt,
   itemOfRow,
@@ -41,6 +36,7 @@ import {
   type Items,
   type Marked,
   type Note,
+  type RangeCheck,
 } from './diff'
 import type { EditDraft } from './feedback'
 import { createFollower, type Cause, type Follower, type Where } from './follow'
@@ -56,6 +52,7 @@ import {
   placeAgain,
   rangesIn,
   refRanges,
+  rowOfLine,
   type Range,
 } from './model'
 import {
@@ -67,12 +64,27 @@ import {
   hidden,
   inField,
   keepingFocus,
+  rangesOf,
   say,
   sayStep,
   toggleMark,
+  toggleRange,
+  toggleRanges,
   walkKey,
 } from './page'
 import * as panes from './panes'
+import {
+  atRange,
+  fileMarkName,
+  fileMarks,
+  keyOf,
+  linesText,
+  marking,
+  markInView,
+  rangeName,
+  stepMarks,
+  type FileMark,
+} from './ranges'
 import {
   agentHtml,
   canSend,
@@ -123,7 +135,7 @@ const menus = createMenus()
 let here: Follower | null = null
 let review: Review | null = null
 let tree: Folder | null = null
-let place: Readonly<Where> = { flow: null, step: null, file: null, ref: null }
+let place: Readonly<Where> = { flow: null, step: null, file: null, ref: null, at: null }
 let only = false
 const closed = new Set<string>()
 let treeTab: string | null = null
@@ -147,6 +159,8 @@ type Loaded = {
   /** The boxes under its lines, and what names them and their places. */
   notes: Omit<Note, 'height'>[]
   noted: string
+  /** The first rows of the ranges in this file, as they were last taken into `marks`. */
+  ranged: string
   /** Where each comment of the file is, worked out for this list of them. */
   placed?: { of: readonly Comment[]; at: Map<string, Range> }
   /** The items and the ruler's marks for each flow, kept while the reader goes through its steps. */
@@ -183,7 +197,54 @@ function prepare(file: FileEntry, rows: Row[]): Loaded {
     opened: [],
     notes: [],
     noted: '',
+    ranged: '',
     laid: new Map(),
+  }
+}
+
+/** Takes the ranges of the steps into the marks of a file, whose headings go over them. True when they
+ * differ from the last ones. */
+function setStarts(l: Loaded, path: string): boolean {
+  const data = here?.feedback.data ?? null
+  if (!review || !data) return false
+  const found = [...l.marks].flatMap(([flow, marks]) =>
+    marks.map((m) => {
+      const ranges = stepMarks(data, review!, flow, m.step.id)?.ranges ?? []
+      return { m, starts: ranges.filter((r) => r.file === path).map((r) => r.rows[0]) }
+    }),
+  )
+  const named = found.map((f) => f.starts.join()).join(' ')
+  if (named === l.ranged) return false
+  for (const { m, starts } of found) m.starts = starts
+  l.ranged = named
+  l.laid.clear()
+  return true
+}
+/** The checks on the headings of the selected step in a file. */
+function checksIn(path: string): Map<number, RangeCheck> {
+  const checks = rangesOf(here).map((r, n) => ({ r, n }))
+  return new Map(
+    checks
+      .filter(({ r }) => r.file === path)
+      .map(({ r, n }) => [
+        r.rows[0],
+        { n, lines: linesText(r), name: rangeName(r), on: r.reviewed },
+      ]),
+  )
+}
+/** Draws the checks in view again, without drawing the code. */
+function markChecks(): void {
+  if (!drawn) return
+  const checks = checksIn(drawn.file.path)
+  const was = drawn.checks ?? new Map<number, RangeCheck>()
+  drawn.checks = checks
+  const { items } = drawn
+  for (const el of [...lines.children]) {
+    const at = Number((el as HTMLElement).dataset.item)
+    const n = items.at[at]
+    const bar = n < 0 ? items.bars[-1 - n] : null
+    if (bar?.kind !== 'step' || checks.get(bar.row)?.on === was.get(bar.row)?.on) continue
+    keepingFocus(() => (el.outerHTML = itemsHtml(drawn!, at, at + 1)))
   }
 }
 
@@ -243,6 +304,7 @@ const scrollToItem = (at: number) =>
 
 function setActive(at: number, reveal = false): void {
   if (!drawn) return
+  code.classList.remove('is-led')
   const { items } = drawn
   $(`item-${drawn.active}`)?.classList.remove('is-active')
   const by = at < drawn.active ? -1 : 1
@@ -545,6 +607,7 @@ function showRows(file: FileEntry, l: Loaded, target: Target): void {
   $('code-none').hidden = true
   code.hidden = false
   code.style.setProperty('--view-width', `${code.clientWidth}px`)
+  setStarts(l, file.path)
   setNotes(l, file.path)
   drawNotes(l)
   // A reader going to a comment lands on its lines.
@@ -578,10 +641,12 @@ function showRows(file: FileEntry, l: Loaded, target: Target): void {
     selected: place.step,
     active: 0,
     picked: picking() ?? draftRange(l, file.path),
+    checks: checksIn(file.path),
   }
-  const chosen = marks.find((m) => m.step.id === place.step)?.ranges
+  const step = marks.find((m) => m.step.id === place.step)
+  const chosen = step?.ranges
   const held = joined(marks.flatMap((m) => m.ranges))
-  blocks = (chosen ?? (held.length ? held : l.keep)).map((r) => r[0])
+  blocks = step ? headsOf(step) : (held.length ? held : l.keep).map((r) => r[0])
   if (!blocks.length) blocks = firstRows(l.rows)
   block = 0
 
@@ -675,7 +740,9 @@ const outdatedHere = (file: FileEntry | undefined): Comment[] =>
   file && review ? outdatedOf(here?.feedback.data?.comments ?? [], review, file) : []
 function drawFileHead(): void {
   const file = fileAt(place.file)
-  const html = file ? panes.fileHeadHtml(file, outdatedHere(file).length) : ''
+  const html = file
+    ? panes.fileHeadHtml(file, outdatedHere(file).length, marksOfFiles().get(file.path))
+    : ''
   keepingFocus(() => setHtml($('file-head'), html))
 }
 
@@ -688,6 +755,14 @@ function redrawCode(): void {
 }
 
 /* The other panes. */
+
+/** What the checks of the files stand for, by the selected step. */
+const marksOfFiles = (): Map<string, FileMark> =>
+  review && here ? fileMarks(here.feedback.data, review, place.flow, place.step) : new Map()
+function toggleFile(path: string | null): void {
+  const mark = path && marksOfFiles().get(path)
+  if (mark) toggleRanges(here!, mark.ranges, fileMarkName(path, mark))
+}
 
 function drawTree(): void {
   if (!tree || !review) return
@@ -705,8 +780,29 @@ function drawTree(): void {
     chosen: new Set(s ? filesOf(s) : []),
     current: place.file,
     tab: treeTab,
+    marks: marksOfFiles(),
   }
+  treeOn = treeMarked()
   keepingFocus(() => ($('tree').innerHTML = panes.treeHtml(rows, marks)))
+}
+
+/** What the checks of the tree were drawn for. */
+let treeOn: readonly unknown[] = []
+const treeMarked = () => [here?.feedback.data?.steps, place.flow, place.step]
+/** Draws the checks of the tree again when they can differ, and nothing else of it. */
+function checkTree(): void {
+  const now = treeMarked()
+  if (now.every((x, i) => x === treeOn[i])) return
+  treeOn = now
+  const marks = marksOfFiles()
+  keepingFocus(() => {
+    for (const el of $('tree').querySelectorAll<HTMLElement>('[data-file]')) {
+      const { file = '', said } = el.dataset
+      const check = panes.fileCheck(file, marks.get(file))
+      setHtml(el.querySelector('.tr-check')!, check.html)
+      el.setAttribute('aria-label', [said, check.said].filter(Boolean).join(', '))
+    }
+  })
 }
 
 /** Moves the marks of the tree to the selected step and file, without drawing it again. */
@@ -722,6 +818,7 @@ function markTree(): void {
       if (on) el.scrollIntoView({ block: 'nearest' })
     }
   }
+  checkTree()
 }
 
 /** The line over the code, and the color of the selected flow. */
@@ -734,7 +831,10 @@ function drawWalk(): void {
   const mark =
     data && review && v && here?.step ? marking(data, review, v.id, here.step.id) : undefined
   keepingFocus(() =>
-    setHtml($('walk'), panes.walkHtml(here?.views ?? [], v, here?.step, panel, mark)),
+    setHtml(
+      $('walk'),
+      panes.walkHtml(here?.views ?? [], v, here?.step, panel, mark, rangesOf(here)),
+    ),
   )
   menus.sync()
 }
@@ -958,14 +1058,17 @@ function noted(): void {
       const l = drawn && loaded.get(drawn.file.path)
       if (drawn && l) {
         const anchor = anchorNow()!
-        if (setNotes(l, drawn.file.path)) showRows(drawn.file, l, anchor)
+        const moved = setStarts(l, drawn.file.path)
+        if (setNotes(l, drawn.file.path) || moved) showRows(drawn.file, l, anchor)
         else {
           drawNotes(l)
           markPicked()
+          markChecks()
           relayout()
         }
       }
       drawFileHead()
+      checkTree()
       drawDrafts()
       drawOutdated()
     } else drawComments()
@@ -1287,19 +1390,25 @@ function selectHere(id: string): void {
 /** The place changed, here or in the sidebar. */
 function move(was: Where, cause: Cause): void {
   place = here!.where
+  code.classList.remove('is-led')
   const flow = was.flow !== place.flow
   const step = flow || was.step !== place.step
   if (step || was.file !== place.file) pick = null
   // A step or file chosen in the sidebar is shown: the code comes forward.
-  if (cause === 'there' && (step || was.file !== place.file || place.ref !== null))
+  if (cause === 'there' && (step || was.file !== place.file || place.ref !== null || place.at))
     setView('code', false)
   if (was.file !== place.file) closeOutdated()
-  if (step) drawWalk()
+  if (step) {
+    aimed = ''
+    drawWalk()
+    drawFileHead()
+  }
   if (flow) drawTree()
   else markTree()
   if (cause === 'review') return
   if (step && cause === 'here') sayStep(here!)
   if (place.ref !== null) return void showRef(place.ref)
+  if (place.at) return void showLine(place.at)
   if (!step && was.file !== place.file) return void drawFile('flow')
   const l = drawn && loaded.get(drawn.file.path)
   const anchor = anchorNow()
@@ -1319,6 +1428,68 @@ async function showRef(n: number): Promise<void> {
   if (place.ref === n && place.file === file.path) await drawFile(row)
 }
 
+/** The rows opened where a line the reader went to is folded, from that line on. */
+const UNFOLDED = 20
+/** Shows a line of the file, and opens the fold it is in. */
+async function showLine(at: At): Promise<void> {
+  const file = fileAt(place.file)
+  if (!file) return
+  const range = rangesOf(here).find(
+    (r) => r.file === file.path && r.side === at.side && r.lines[0] === at.line,
+  )
+  let row = -1
+  try {
+    const rows = await here!.rows(file)
+    row = range ? range.rows[0] : rowOfLine(rows, at)
+  } catch {}
+  if (place.at !== at || place.file !== file.path) return
+  if (row < 0) return drawFile('flow')
+  await drawFile(row)
+  if (place.at !== at || tabView !== 'code' || drawn?.file.path !== file.path) return
+  if (drawn.items.at[itemOfRow(drawn.items, row)] < 0) {
+    openFold([row, Math.min(row + UNFOLDED, drawn.rows.length - 1)])
+    scrollToItem(drawn.active)
+  }
+  code.classList.add('is-led')
+  if (range) aimed = keyOf(range)
+}
+
+/* The key that marks the ranges of the selected step, one after the other. */
+
+/** The range the reader was taken to, until they move on their own: a scroll to it can be under way, and
+ * the last ones of a file never reach the top. */
+let aimed = ''
+for (const event of ['wheel', 'pointerdown', 'touchmove'])
+  $('code').parentElement!.addEventListener(event, () => (aimed = ''), { passive: true })
+
+/** The range of the selected step that is in view: the first one that is not reviewed, else the first. */
+function rangeInView(ranges: readonly StepRange[]): StepRange | undefined {
+  if (!drawn) return undefined
+  const { items, file } = drawn
+  const own = ranges.filter((r) => r.file === file.path)
+  const led = own.find((r) => keyOf(r) === aimed)
+  if (led) return led
+  const top = code.scrollTop
+  // The rows a jump leaves over a heading belong to what is before it.
+  const over = Math.min(top, height.row * 3)
+  const seen = own.filter(
+    (r) =>
+      items.top[headOf(items, itemOfRow(items, r.rows[0]))] < top + code.clientHeight &&
+      items.top[itemOfRow(items, r.rows[1]) + 1] > top + over,
+  )
+  return seen.find((r) => !r.reviewed) ?? seen[0]
+}
+/** Marks the range in view and goes to the next one that has no mark, or takes its mark back. */
+function markRange(): void {
+  const ranges = rangesOf(here)
+  if (!here || !review) return
+  if (!ranges.length) return say('This step has no ranges to mark')
+  const { change, next } = markInView(ranges, rangeInView(ranges))
+  toggleRange(here, change)
+  if (next) here.goToLine(next.file, atRange(next, review.diff))
+  aimed = next ? keyOf(next) : change ? keyOf(change) : ''
+}
+
 function openFile(path: string): void {
   treeTab = path
   here?.openFile(path)
@@ -1326,6 +1497,7 @@ function openFile(path: string): void {
 
 function jumpBlock(by: 1 | -1): void {
   if (!drawn || !blocks.length) return
+  aimed = ''
   block = (block + by + blocks.length) % blocks.length
   setActive(itemOfRow(drawn.items, blocks[block]))
   scrollToItem(drawn.active)
@@ -1354,6 +1526,16 @@ function act(at: number): void {
   if (!ids.length) return
   const next = ids[(ids.indexOf(place.step ?? '') + 1) % ids.length]
   if (next !== place.step) selectHere(next)
+}
+
+/** Marks the range whose heading the keyboard is on, or takes the mark back. False when it is on none. */
+function markHeading(at: number): boolean {
+  const n = drawn!.items.at[at]
+  const bar = n < 0 ? drawn!.items.bars[-1 - n] : null
+  const check = bar?.kind === 'step' && bar.mark.step.id === place.step
+  const range = check ? drawn!.checks?.get(bar.row) : undefined
+  if (range) toggleRange(here!, rangesOf(here)[range.n])
+  return !!range
 }
 
 /** Shows why a file could not be opened, over the view in front. */
@@ -1452,6 +1634,7 @@ function draw(state: State, fresh: boolean): void {
   if (!stays) pick = null
   if (stays) void drawFile(anchor)
   else if (place.ref !== null) void showRef(place.ref)
+  else if (place.at) void showLine(place.at)
   else void drawFile('step')
   noted()
   if (before)
@@ -1696,6 +1879,8 @@ lines.addEventListener('click', (e) => {
   if (item == null || !drawn) return
   const line = attr(e, 'open')
   const selecting = !getSelection()?.isCollapsed
+  const check = attr(e, 'check')
+  if (check) return here ? toggleRange(here, rangesOf(here)[Number(check)]) : undefined
   if ((e.target as Element).closest('[data-add]')) {
     // A press is handled as it is made; this is a click with no press, from assistive technology.
     const n = drawn.items.at[Number(item)]
@@ -1708,7 +1893,7 @@ lines.addEventListener('click', (e) => {
 })
 // A press on a row's button leaves the focus on the code, whose rows come and go.
 lines.addEventListener('mousedown', (e) => {
-  if (!(e.target as Element).closest('.row-open')) return
+  if (!(e.target as Element).closest('.row-open, .tick')) return
   e.preventDefault()
   code.focus({ preventScroll: true })
 })
@@ -1772,14 +1957,16 @@ code.addEventListener('keydown', (e) => {
   else if (e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) extend(by[e.key] as 1 | -1)
   else if (e.key in by) {
     pick = null
+    aimed = ''
     setActive(drawn.active + by[e.key], true)
     markPicked()
   } else if (e.key === 'c') commentHere()
   else if (e.key === 'Escape' && pick) {
     pick = null
     markPicked()
-  } else if (e.key === 'Enter' || e.key === ' ') act(drawn.active)
-  else if (e.key === 'o') openActive()
+  } else if (e.key === 'Enter' || e.key === ' ') {
+    if (!markHeading(drawn.active)) act(drawn.active)
+  } else if (e.key === 'o') openActive()
   else return
   e.preventDefault()
 })
@@ -1814,7 +2001,12 @@ function toggleFolder(path: string, open?: boolean): void {
   treeTab = path
   drawTree()
 }
+$('file-head').addEventListener('click', (e) => {
+  if (attr(e, 'action') === 'mark-file') toggleFile(place.file)
+})
 $('tree').addEventListener('click', (e) => {
+  const check = attr(e, 'check')
+  if (check) return toggleFile(check)
   const folder = attr(e, 'folder')
   const file = attr(e, 'file')
   if (folder) toggleFolder(folder)
@@ -1906,6 +2098,7 @@ document.addEventListener('keydown', (e) => {
   if (tabView !== 'code' || inField(e.target)) return
   if (walkKey(e, here)) e.preventDefault()
   else if (e.key === 'r') toggleMark(here)
+  else if (e.key === 'v') markRange()
   else if (e.key === 'c') commentHere()
   else if (e.key === 'f') $('focus').click()
   else if (e.key === ']') jumpBlock(1)
