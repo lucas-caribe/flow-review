@@ -4,9 +4,10 @@ The code changed after flow review {review} was written, and the user asked for 
 the repository {root}, which need not be your current folder. Read the code there. Do what
 "Update a review" below says, with this command as its save:
 
-    {cmd} save <file> --update {review} --request {id}
+    {cmd} save <file> --update {review} --part --request {id}
 
-Keep `--request {id}`: it tells Flow Review that this is the update it asked for. Update this review,
-and do not write a new one. When a command answers that there is no such review or request, the user deleted or
-dismissed it meanwhile: stop there and say so.
+Keep `--request {id}`: it tells Flow Review that this is the update it asked for. The first save ends the
+request, so leave it out of a later one. Update this review, and do not write a new one. When a command
+answers that there is no such review or request, the user deleted or dismissed it meanwhile: stop there and
+say so.
 

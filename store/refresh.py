@@ -2,7 +2,7 @@
 `save --update`. Git is read before the write starts; what the store holds is read again in it, and
 the work starts over when it changed meanwhile."""
 
-from core import coverage, gitdiff
+from core import coverage, gitdiff, spec
 from core.errors import Refused
 from core.placing import (
     Again,
@@ -14,7 +14,7 @@ from core.placing import (
     place_ranges,
 )
 
-from . import storage
+from . import storage, todo
 from .diffs import open_stored, opener
 
 TRIES = 5
@@ -141,16 +141,42 @@ def measured(now, files, flows):
     return coverage.measure(None, None, files, flows)[0]
 
 
-def update(review_id, review, files, beside):
-    """Replaces what the agent wrote in a review, and its diff. The reviewer's comments and marks are
-    placed in the new one. Malformed feedback is left as it is. An archived review comes back to the
-    list. `beside` takes the stored review, as a part of the same write."""
-    commit = review["base"]["commit"]
+def joined(review, part, commit, files):
+    """(the review with what `part` holds in the place of its own, problems). The flows that stay go
+    where their code is in `files`, and one whose code is not there is a problem."""
+    given = {f.get("id") for f in spec.listed(part, "flows") if isinstance(f.get("id"), str)}
+    stay = [f for f in review["flows"] if f["id"] not in given]
+    now = Fresh(review["root"], commit, {path: dict(f) for path, f in files.items()})
+    placed = place_flows(Finder(opener(review["id"]), now), stay, review["diff"])
+    problems = []
+    for flow in placed:
+        for step in flow["steps"]:
+            lost = dict.fromkeys(r["file"] for r in step["refs"] if "diff" in r)
+            step["refs"] = [r for r in step["refs"] if "diff" not in r]
+            problems += [
+                f"flow {flow['id']}, step {step['id']}: a ref to {path} is outdated; run `refresh`, and put"
+                " this flow in the file too, with its lines in the present code"
+                for path in lost
+            ]
+    moved = {f["id"]: f for f in placed}
+    whole = {**review, "flows": [moved.get(f["id"], f) for f in review["flows"]]}
+    return spec.merged(whole, part), problems
+
+
+def update(review_id, write, beside):
+    """Replaces what the agent wrote in a review, and its diff. `write` takes the stored review and answers
+    (the new one, the files of its diff); it runs again when the review changed meanwhile. The reviewer's
+    comments and marks are placed in the new one. Malformed feedback is left as it is. An archived review
+    comes back to the list. `beside` takes the stored review, as a part of the same write. Answers (the
+    review, what `todo.split` says of its lines in no flow)."""
 
     def prepare():
         with storage.reading():
             before, feedback = read_both(review_id)
-        now = Fresh(review["root"], commit, files)
+            was = open_stored(review_id, before["written"])
+        review, files = write(before)
+        now = Fresh(review["root"], review["base"]["commit"], files)
+        left_out = todo.split(was, now, review["coverage"]["leftOut"])
         finder = Finder(opener(review_id), now)
         if feedback:
             # What this reads from git is kept for the same work in the write.
@@ -159,7 +185,9 @@ def update(review_id, review, files, beside):
         taken = {r["file"] for f in review["flows"] for s in f["steps"] for r in s["refs"]}
 
         def work():
-            before, present = read_both(review_id)
+            found, present = read_both(review_id)
+            if found != before:
+                raise Again
             finder.used = set(taken)
             now.locked = True
             places = place_comments(finder, present["comments"]) if present else []
@@ -175,7 +203,7 @@ def update(review_id, review, files, beside):
             stored = storage.replace(before, after, packed, present, moved, always=True)[0]
             storage.bring_back(review_id)
             beside(stored)
-            return stored
+            return stored, left_out
 
         return work
 

@@ -32,34 +32,22 @@ review by its id, like `fr-12`: that is the `<id>` of the commands below.
 === reply
 6. **Write the page:** `{cmd} export <id>` prints its path. `--out <file>` picks another one; keep it out of the
    repository.
-7. **Show it.** In an Orca chat, put `::orca-visual{file="<file name>"}` on its own line. Elsewhere, with `--out`,
-   or when the command says the page is too large for that, give the path to open in a browser.
+7. {show}
 8. **Reply in a few lines:** the page, its coverage, the requirements that are partial or missing, and the 2 to 4
    `check` questions that matter most. Do not repeat the review.
 === update
-## Update a review
 
-The new version replaces the whole review and its copy of the code. The reviewer's comments, test results
-and marks stay, and follow their code. When the user pasted a prompt or their progress, read it with `paste`
-first: "Work through the comments" says how.
-
-1. `{cmd} refresh <id>` loads the code as it is now and moves the review's
-   ranges with it.
-2. `{cmd} show <id> --source` prints the review as `save` takes it. Put it in
-   a file in a temporary folder.
-3. Edit it. Keep the ids of the flows, steps, tests and requirements that are still there: the reviewer's
-   marks and results are tied to them.
-   - A ref with a `diff` is outdated: its code changed or is gone, and its lines are those of earlier code.
-     Give it the lines of the present code and take the `diff` out, or remove the ref.
-   - Correct the texts and requirement statuses that no longer hold.
-   - `{cmd} changes --repo <folder> --base <commit>` lists the present lines, with
-     the base commit and the `workspace` folder that `show <id>` prints. For a review of a range of commits,
-     add the `--head` it was saved with.
-4. `{cmd} save <file> --update <id>`. It compares with the review's own base,
-   also when the work was committed since. Then look at the lines it lists as in no flow, as for a new review.
-5. `{cmd} export <id>` writes the page again, as a new file. Show it as for a new review. The user goes on where
-   they were, in any browser: a step or range whose code is the same is still reviewed, one that changed is
-   marked, a passed test resets when the code of its flow changed, and their comments show with your replies.
+When the user pasted a prompt or their progress, store it first: put the whole paste in a file in a temporary
+folder, and run `{cmd} paste <file>`.
+=== updated
+6. `{cmd} export <id>` writes the page again, as a new file.
+7. {show}
+   The user goes on where they were, in any browser: a step or range whose code is the same is still
+   reviewed, one that changed is marked, a passed test resets when the code of its flow changed, and their
+   comments show with your replies.
+=== show
+**Show it.** In an Orca chat, put `::orca-visual{file="<file name>"}` on its own line. Elsewhere, with `--out`,
+   or when the command says the page is too large for that, give the path to open in a browser.
 === comments
 ## Work through the comments
 

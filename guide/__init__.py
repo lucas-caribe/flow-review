@@ -11,6 +11,9 @@ FOLDER = os.path.dirname(os.path.realpath(__file__))
 # Each has a file here. The first is the one `flow-review guide` prints when none is named.
 FRONTENDS = ("orca", "html")
 PART = re.compile(r"^=== ([a-z]+)\n", re.M)
+HEADING = re.compile(r"^##+ (.+)\n", re.M)
+# The sections that an update of a review takes.
+UPDATING = ("Update a review", "The text", "The format")
 
 
 def read(name):
@@ -47,9 +50,20 @@ def request_text(request, command):
     )
 
 
-def text(frontend, form, command):
-    """The guide for a frontend. `form` is the review's format, `command` the command as typed."""
+def sections(whole):
+    """The sections of a guide, by title, each up to the next heading of any level."""
+    starts = [(m[1], m.start()) for m in HEADING.finditer(whole)]
+    ends = [start for _, start in starts[1:]] + [len(whole)]
+    return {title: whole[start:end] for (title, start), end in zip(starts, ends)}
+
+
+def text(frontend, form, command, only=None):
+    """The guide for a frontend, or the sections `only` of it. `form` is the review's format, `command` the
+    command as typed."""
     whole = read("writing.txt")
     for name, part in {**parts(frontend), "format": form, "cmd": command}.items():
         whole = whole.replace("{%s}" % name, part)
+    if only:
+        found = sections(whole)
+        return "".join(found[title] for title in only)
     return whole

@@ -159,7 +159,7 @@ class Save(Case):
         review = review_of([ref("same.txt", 1)])
         out = self.ok(self.store, ["save", "-", "--repo", repo.dir], review)
         self.assertIn("changed lines in a flow: 0/4", out)
-        self.assertRegex(out, r"in no flow.*\n {2}a\.txt old 3\n {2}a\.txt 3\n {2}new\.txt 1-2\n")
+        self.assertRegex(out, r"in no flow.*\n {2}a\.txt: old 3, 3\n {2}new\.txt: 1-2\n")
         self.assertRegex(out, r"no lines to reference:\n {2}empty\.txt \[added\]")
         [review_id] = self.ids("--all")
         left_out = self.shown(review_id)["coverage"]["leftOut"]

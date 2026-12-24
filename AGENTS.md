@@ -18,8 +18,8 @@ linters leave `SKILL.md`, `README.md`, `example/`, `docs/` and `frontends/html/v
 |---|---|
 | `orca-plugin.json` | The manifest: the sidebar panel, the custom editor for files named `Flow Review`, the capabilities. |
 | `core/` | What a review is, whatever keeps or shows it: `gitdiff.py` reads the change, `repos.py` finds the repositories of a workspace, `spec.py` checks the review, `coverage.py` its references, `ranges.py` the ranges of a step and what tells them apart, `placing.py` finds comments, refs and marks in a later diff, `matching.py` finds lines in another version of a text, `classes.py` works out the classes and functions of a change and how they connect (no page shows it yet), `feedback.py` turns the reviewer's part into a prompt. It imports nothing of the other folders and names no frontend. |
-| `store/` | What is kept, and each change to it: `storage.py` the SQLite database and all that opens it, `diffs.py` its diffs as `placing.py` reads them, `refresh.py` brings a review to the present code, `answers.py` changes the reviewer's part, `marks.py` the marks on steps and ranges, `replies.py` the agent's replies, `sends.py` keeps what went to an agent, `rounds.py` stores what comes back from an HTML page, `requests.py` the requests for new reviews and updates, `todo.py` lists what an update has to look at, `launcher.py` names the command as an agent types it. It imports `core`. |
-| `guide/` | The guide agents follow: `writing.txt`, how to write a review and store replies, the same for every frontend; `orca.txt` and `html.txt`, the parts that depend on the frontend (intro, tests, Markdown, handing over, updating, comments, archive); `request.txt` and `update.txt`, what a request for a new review or an update asks. |
+| `store/` | What is kept, and each change to it: `storage.py` the SQLite database and all that opens it, `diffs.py` its diffs as `placing.py` reads them, `refresh.py` brings a review to the present code, `answers.py` changes the reviewer's part, `marks.py` the marks on steps and ranges, `replies.py` the agent's replies, `sends.py` keeps what went to an agent, `rounds.py` stores what comes back from an HTML page, `requests.py` the requests for new reviews and updates, `todo.py` lists what an update has to look at and tells which lines in no flow are new or edited, `launcher.py` names the command as an agent types it. It imports `core`. |
+| `guide/` | The guide agents follow: `writing.txt`, how to write a review and store replies, the same for every frontend; `orca.txt` and `html.txt`, the parts that depend on the frontend (intro, tests, Markdown, handing over, the end of an update, comments, archive); `request.txt` and `update.txt`, what a request for a new review or an update asks. |
 | `frontends/html/` | The standalone HTML page: `page.py` writes it from a stored review, `viewer.html` is the page, `pasted.py` checks the prompt that comes back. It imports `core` and `store`. |
 | `cli/` | The `flow-review` command over those: the entry point `flow-review`, `main.py` the commands, `session.py` the Orca session it runs in. All five are Python 3.9 or later, standard library only; `tests/layers.test.ts` checks who imports whom. |
 | `docs/store.md` | The review's JSON and the store's database: the contract between the command, the worker, the tab and the skill. A change to either goes in both. |
@@ -103,13 +103,14 @@ cli/flow-review changes [--base main]      # the changed lines, as ranges for re
 cli/flow-review guide                       # how an agent writes, updates and answers a review; --for html for the HTML page
 cli/flow-review export <id> --out page.html # the review as a standalone HTML page
 cli/flow-review paste <file>                # store what came back from that page
-cli/flow-review save review.json           # check and store a review; --update <id> replaces one
+cli/flow-review save review.json           # check and store a review; --update <id> replaces one, --part only what the file holds
 cli/flow-review list | show <id> | feedback <id>   # each takes --json
 cli/flow-review answer <id>                 # one change to the feedback, as JSON on stdin
 cli/flow-review reply <id> replies.json --send <send id>   # an agent's replies to the comments and failed tests
 cli/flow-review ranges <id>                # the ranges of each step and which are reviewed, as JSON
 cli/flow-review refresh <id> [--check]     # load the present code; --check only says whether it differs
-cli/flow-review todo <id>                  # what an update has to look at once the present code is loaded
+cli/flow-review todo <id>                  # what an update has to look at once the present code is loaded; --all lists every line in no flow
+cli/flow-review show <id> --source --flow <flow id>   # one flow as save --part takes it; --about for all but the flows
 cli/flow-review show <id> --rows           # what a page opens a review with: the review, then rows, as lines of JSON
 cli/flow-review rows <id> <diff> <name>    # the rows of one file of a stored diff
 cli/flow-review state                      # what tells that the store has changed
@@ -200,6 +201,10 @@ temporary folder when trying things out. The command keeps its compiled Python i
 - Only a send that Orca took counts as sent. One that may have arrived is recorded as that, and the next dialog warns.
 - A chat's state is asked for while the tab is in view (`AGENT_MS` in `frontends/orca/ui/send.ts`): Orca posts changes of terminal agents
   only.
+- `todo` and `save --update` list the same lines in no flow: `split` in `store/todo.py` alone tells the new and edited
+  ones from the others.
+- `guide --request` of an update prints only the sections in `UPDATING` (`guide/__init__.py`). They name no other
+  section.
 - What agents are told goes in the guide (`guide/`), which always fits the installed command. A
   change to the skill's own text (`skillText` in `frontends/orca/src/agents.ts`) raises `SKILL_VERSION`. After a change to either, ask
   a fresh agent for a flow review of a demo repository, with a temporary store.
