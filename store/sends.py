@@ -63,26 +63,30 @@ def chosen(review, answers, scope):
     return {"overall": note, "comments": comments, "failedTests": tests}, versions
 
 
-def view(review, answers, scope):
-    """One scope of a send as its preview shows it. `key` changes with what it holds."""
+def view(review, answers, scope, send_id=None):
+    """One scope of the send `send_id` as its preview shows it. `key` changes with what it holds, and not
+    with the id."""
     found, versions = chosen(review, answers, scope)
     if not (found["comments"] or found["failedTests"] or found["overall"]):
         return {"key": "", "text": "", "comments": 0, "tests": 0, "note": False}, versions
-    text = feedback.prompt(review, found, command())
-    digest = hashlib.sha256(storage.dumps([text, versions]).encode())
+    plain = feedback.prompt(review, found, command())
+    digest = hashlib.sha256(storage.dumps([plain, versions]).encode())
     return {
         "key": digest.hexdigest()[:32],
-        "text": text,
+        "text": feedback.prompt(review, found, command(), send_id) if send_id else plain,
         "comments": len(found["comments"]),
         "tests": len(found["failedTests"]),
         "note": bool(found["overall"]),
     }, versions
 
 
-def preview(review_id):
-    """{new, all}: what a send of each scope would hold now."""
+def preview(review_id, send_id=None):
+    """{new, all}: what a send of each scope would hold now. `send_id` is the id it will have, which its
+    text names."""
+    if send_id is not None:
+        send_id_of({"send": send_id})
     review, _, answers = storage.read_whole(review_id)
-    return {scope: view(review, answers, scope)[0] for scope in SCOPES}
+    return {scope: view(review, answers, scope, send_id)[0] for scope in SCOPES}
 
 
 def send_id_of(asked):
@@ -126,7 +130,7 @@ def start(review_id, asked):
         answers = storage.read_feedback(review_id)
         if any(s.get("id") == send_id for s in answers["sends"]):
             raise Refused(f"{send_id} was sent already")
-        now, versions = view(review, answers, scope)
+        now, versions = view(review, answers, scope, send_id)
         if not now["key"] or now["key"] != asked.get("key"):
             return False
         record(review_id, answers, now["text"], send_id, "sending", to, versions)

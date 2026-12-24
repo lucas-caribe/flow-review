@@ -35,6 +35,22 @@ export function requestId(value: unknown): string {
   return value
 }
 
+/** A branch or commit the reader typed at one end of a range. */
+export function refOf(end: 'From' | 'To', value: unknown): string {
+  if (typeof value !== 'string' || !value.trim())
+    throw refuse(`${end} is empty: name a branch or commit`)
+  if (value.startsWith('-'))
+    throw refuse(`${end} "${value}": the name of a branch or commit does not start with a dash`)
+  if (value.length > 1000 || /\p{Cc}/u.test(value))
+    throw refuse(`${end} is no name of a branch or commit`)
+  return value
+}
+/** What the command says of an end of a range, by the end's name on the page. */
+const endNamed = (said: string): string =>
+  said.replace(/^--(base|head) (.*?):(?= )/, (_, option: string, ref: string) => {
+    return `${option === 'base' ? 'From' : 'To'} "${ref}":`
+  })
+
 export function createRequests(
   reads: Reads,
   delivery: DeliveryApi,
@@ -70,6 +86,26 @@ export function createRequests(
     return value
   }
 
+  /** The files that differ between what the page asks to compare, with the fields that name it in a
+   * request. The refs of a range are as the reader typed them. */
+  async function compared(repo: string, input: unknown) {
+    const head = field(input, 'head')
+    if (head === undefined) {
+      const base = await baseOf(repo, field(input, 'base'))
+      return { about: { base }, files: (await reads.compare(repo, base)).files }
+    }
+    const about = { base: refOf('From', field(input, 'base')), head: refOf('To', head) }
+    if (about.base === 'HEAD')
+      throw refuse('From cannot be HEAD: name the branch or commit the range starts from')
+    try {
+      return { about, files: (await reads.compare(repo, about.base, about.head)).files }
+    } catch (e) {
+      const said = e instanceof Error ? e.message : String(e)
+      const named = endNamed(said)
+      throw named === said ? e : refuse(named)
+    }
+  }
+
   /** Where the agent of a request stands. */
   async function waited(r: ListedRequest): Promise<AgentState | 'ended'> {
     const state = await host.stateOf(r.to, Date.now() - (Date.parse(r.at) || 0))
@@ -99,10 +135,9 @@ export function createRequests(
       return { prompt: updatePrompt(command, id), about: { update }, update }
     }
     const repo = await repoOf(input, root)
-    const base = await baseOf(repo, field(input, 'base'))
-    if (!(await reads.compare(repo, base)).files)
-      throw new Error('There is nothing to review in that comparison. Nothing was sent.')
-    return { prompt: requestPrompt(command, id), about: { root: repo, base } }
+    const { about, files } = await compared(repo, input)
+    if (!files) throw new Error('There is nothing to review in that comparison. Nothing was sent.')
+    return { prompt: requestPrompt(command, id), about: { root: repo, ...about } }
   }
 
   return {
@@ -133,7 +168,7 @@ export function createRequests(
 
     async compare(input: unknown): Promise<CompareResult> {
       const repo = await repoOf(input, rootIn(input))
-      return reads.compare(repo, await baseOf(repo, field(input, 'base')))
+      return { files: (await compared(repo, input)).files }
     },
 
     async targets(input: unknown): Promise<TargetsResult> {
@@ -205,7 +240,9 @@ export function createRequests(
       const [sends, waiting] = await Promise.all([
         Promise.all(
           reviews.flatMap((r) =>
-            r.send ? [host.stateOf(r.send.to, at(r.send.at)).then((s) => [r.id, s] as const)] : [],
+            r.send && r.send.to.kind !== 'page'
+              ? [host.stateOf(r.send.to, at(r.send.at)).then((s) => [r.id, s] as const)]
+              : [],
           ),
         ),
         Promise.all(requests.map(async (r) => [r.id, await waited(r)] as const)),

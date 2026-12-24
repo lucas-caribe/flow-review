@@ -5,8 +5,10 @@ import { assert } from 'orca/testing'
 import { COOLDOWN } from '../src/deliver'
 import type { AgentInput, AgentPost, AgentResult, Feedback, Send } from '../src/protocol'
 import { chatOf } from '../../../tests/testorca'
+import { cli, rewrite, show } from '../../../tests/testreview'
 import { setup, WROTE } from '../../../tests/testsend'
 import { createFeedback } from './feedback'
+import { repliesHtml } from './replies'
 import {
   agentHtml,
   AGENT_MS,
@@ -71,7 +73,7 @@ test('the dialog opens on what is new for the chat that wrote the review, and se
   await opening
   const state = p.sender.state!
   assert.equal(state.picker!.choice, state.picker!.targets.find((t) => t.kind === 'chat')!.key)
-  assert.equal(viewOf(state)!.text, (await p.preview()).new.text)
+  assert.equal(viewOf(state)!.key, (await p.preview()).new.key)
   assert.equal(holds(viewOf(state)!), '1 comment and 1 failed test')
   assert.ok(!html(p).includes('scope-all'))
 
@@ -249,6 +251,60 @@ test("a terminal agent's state changes as the worker hears of it", async () => {
   p.clock.now += AGENT_MS
   await p.watch.look()
   assert.deepEqual(p.watch.state, { state: 'closed', show: false })
+  await p.stop()
+})
+
+test('a prompt pasted from an HTML page has no agent to follow, and shows as that', async () => {
+  const p = await page()
+  await p.sender.open()
+  assert.equal(await p.sender.send(), true)
+  const { feedback } = show(p.store, p.id)
+  const to = { kind: 'page', label: 'the agent of the pasted prompt' }
+  const sends = [{ ...feedback.sends[0], to }]
+  rewrite(p.store, 'feedback', p.id, { ...feedback, format: 1, sends })
+  await p.restart()
+  await p.feedback.reload()
+  const last = followed(p.feedback.data)!
+  assert.equal(last.to.kind, 'page')
+  assert.deepEqual(await p.ask('review.agent', { ...p.at, send: last.id }), {
+    state: 'unknown',
+    show: false,
+  })
+  assert.deepEqual((await p.ask('review.board', { root: p.at.root })).reviews, {})
+  const said = agentHtml(last, null)
+  assert.ok(said.includes('Sent from ') && said.includes('HTML page'))
+  assert.ok(!said.includes('State unknown') && !said.includes('agent-dot'))
+  // What it held counts as sent.
+  assert.equal(toSend(p.feedback.data!).fresh, 0)
+  await p.stop()
+})
+
+test('the text of a send asks for replies, which come back under the comment and the test', async () => {
+  const p = await page()
+  await p.sender.open()
+  const { doc } = p.sender.state!
+  assert.ok(doc!.new.text.includes(` reply ${p.id} <file> --send ${doc!.send}\``))
+  assert.equal(await p.sender.send(), true)
+  const answers = [
+    { n: 1, status: 'fixed', text: 'Lower case now.' },
+    { n: 'F1', status: 'question', text: 'Which shop?' },
+  ]
+  const done = cli(p.store, ['reply', p.id, '-', '--send', doc!.send], answers)
+  assert.equal(done.code, 0, done.err)
+  await p.feedback.reload()
+  const under = (kind: 'comment' | 'test', id: string) => {
+    const data = p.feedback.data!
+    const now = kind === 'test' ? data.tests[id] : data.comments.find((c) => c.id === id)!
+    return repliesHtml(data, kind, id, now.updated)
+  }
+  assert.ok(under('comment', 'c1').includes('Lower case now.'))
+  assert.ok(under('test', 't1').includes('Which shop?'))
+  assert.ok(!under('comment', 'c1').includes('To an earlier version'))
+  // The comment is another one now.
+  p.answer({ do: 'comment-edit', id: 'c1', text: 'And the third line?' })
+  await p.feedback.reload()
+  assert.ok(under('comment', 'c1').includes('To an earlier version'))
+  assert.ok(!under('test', 't1').includes('To an earlier result'))
   await p.stop()
 })
 

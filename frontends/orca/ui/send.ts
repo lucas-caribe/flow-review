@@ -299,8 +299,18 @@ export const STATES: Record<AgentState, string> = {
   unknown: 'State unknown',
 }
 
-/** The state of the agent, beside the button. It leads to the agent where Orca can show it. */
-export function agentHtml(send: Send, now: AgentResult): string {
+/** Whether a send is a prompt the reviewer copied from an HTML page: there is no agent to follow. */
+export const fromPage = (send: Pick<Send, 'to'> | null | undefined): boolean =>
+  send?.to.kind === 'page'
+/** Stands where the agent's state is, for such a send. */
+export const pageSendHtml = (): string =>
+  `<span class="agent-state is-page" title="Its prompt was copied from the HTML page, so Orca does not know which agent has it">${ICON.file}<span class="agent-name"><span class="page-from">Sent from </span>HTML page</span></span>`
+
+/** The state of the agent, beside the button, once it is known. It leads to the agent where Orca can
+ * show it. */
+export function agentHtml(send: Send, now: AgentResult | null): string {
+  if (fromPage(send)) return pageSendHtml()
+  if (!now) return ''
   const name = send.to.label || 'The agent'
   const inner = `<span class="agent-dot"></span><span class="agent-name">${STATES[now.state]}</span>`
   const what = `${name}: ${STATES[now.state].toLowerCase()}`

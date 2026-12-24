@@ -371,9 +371,10 @@ export type TestEntry = {
   updated: string
 }
 /** Who a send went to: a chat by its session, a terminal by its id, or a terminal Orca's command-line
- * tool named by a handle of its own. `started`: the send started it. */
+ * tool named by a handle of its own. `started`: the send started it. `page`: the reviewer pasted the
+ * prompt of an HTML page, so Orca does not know which agent took it. */
 export type SentTo = {
-  kind: 'chat' | 'terminal'
+  kind: 'chat' | 'terminal' | 'page'
   chat?: string
   terminal?: string
   handle?: string
@@ -423,6 +424,7 @@ export type Feedback = {
   reviewed: Record<string, Record<string, { diff: string; at: string }>>
   /** Stored for every frontend. No page of the plugin shows them. */
   ranges?: RangeMark[]
+  /** One for each version of a comment or failed test that was answered. */
   replies?: Reply[]
   /** Oldest first. */
   sends: Send[]
@@ -446,6 +448,8 @@ export type ListedRequest = {
   update?: string
   root: string
   base: string
+  /** What a range of commits ends at. */
+  head?: string
   at: string
   to: SentTo
   ended?: boolean
@@ -485,9 +489,10 @@ export type DraftResult = Branches & {
 }
 /** `review.branches` answers the branches of `repo`, a repository of the workspace at `root`.
  * `review.compare` counts the files of it that differ from `base`, `HEAD` for the uncommitted
- * changes. */
+ * changes. With `head`, both are a branch or commit as the reader typed it, and only the commits from
+ * one to the other count. */
 export type CompareResult = { files: number }
-/** `review.request` sends a request: for a new review of `repo` against `base`, or for an update of the
+/** `review.request` sends a request: for a new review of `repo`, compared as in `review.compare`, or for an update of the
  * review `update`, which takes one at a time. A failure means that nothing was sent. */
 export type RequestInput = {
   root: string
@@ -495,7 +500,7 @@ export type RequestInput = {
   target: SendInput['target']
   surface?: Surface
   extra?: string
-} & ({ repo: string; base: string; update?: undefined } | { update: string })
+} & ({ repo: string; base: string; head?: string; update?: undefined } | { update: string })
 /** `review.board` answers the agent's state for each row of the list: by review id, for the last send
  * of its comments, and by request id. `ended`: nothing will be saved unless the agent is asked again. */
 export type BoardResult = {

@@ -537,8 +537,10 @@ def cmd_paste(args):
 
 
 def cmd_send(args):
+    if args.send is not None and not args.preview:
+        args.wrong("--send needs --preview")
     if args.preview:
-        print_json(sends.preview(args.id))
+        print_json(sends.preview(args.id, args.send))
     else:
         print("saved" if sends.apply(args.id, read_input("-")) else "changed")
     return 0
@@ -643,7 +645,8 @@ def cmd_branches(args):
 
 
 def cmd_compare(args):
-    print_json({"files": gitdiff.count_changed(gitdiff.root_of(args.repo), args.base)})
+    files = gitdiff.count_changed(gitdiff.root_of(args.repo), args.base, args.head)
+    print_json({"files": files})
     return 0
 
 
@@ -946,6 +949,11 @@ def parser():
         action="store_true",
         help="store nothing and read nothing; print what a send would hold, as JSON",
     )
+    p.add_argument(
+        "--send",
+        metavar="SEND",
+        help="with --preview: the id the send will have, which its text names",
+    )
 
     p = command(
         "refresh",
@@ -1033,6 +1041,7 @@ def parser():
     p = command("compare", cmd_compare, "count the files that differ from a base")
     p.add_argument("--repo", default=".", help="a folder in the repository (default: this one)")
     p.add_argument("--base", default="HEAD", help=f"{base} (default: HEAD)")
+    p.add_argument("--head", metavar="REF", help="count the commits up to this branch or commit")
     p.add_argument("--json", action="store_true", help="print JSON")
     return top
 

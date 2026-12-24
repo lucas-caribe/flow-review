@@ -3,12 +3,39 @@
 import { reconcile, setHtml, setValue } from './cards'
 import type { createMenus } from './menu'
 import { backdropCloses } from './modal'
-import { canRequest, createRequester, requestParts, type Updated } from './newreview'
+import {
+  canRequest,
+  createRequester,
+  ENDS,
+  rangeCountHtml,
+  requestParts,
+  wrongEnd,
+  type Asking,
+  type End,
+  type Updated,
+} from './newreview'
 import { $, ask, attr, keepTab } from './page'
 import { footHtml, needsReading, pickerMenu, receiptFootHtml, receiptHtml } from './target'
 
 /** A receipt with no more to say than that it went closes by itself after this long. */
 export const RECEIPT_MS = 4000
+
+/** Puts the ends of a range in their fields, and what the range holds under them. */
+function patchRange(el: HTMLElement, s: Asking): void {
+  const said = el.querySelector('#ref-count')
+  if (!said) return
+  const wrong = wrongEnd(s)
+  for (const end of ENDS) {
+    const field = el.querySelector<HTMLInputElement>(`[data-ref="${end}"]`)!
+    setValue(field, s[end])
+    field.readOnly = s.busy
+    field.setAttribute('aria-invalid', String(wrong === end))
+    el.querySelector<HTMLButtonElement>(`[data-menu="${end}"]`)!.disabled =
+      s.busy || !s.branches?.branches.length
+  }
+  said.classList.toggle('is-wrong', !!s.wrong)
+  setHtml(said, rangeCountHtml(s))
+}
 
 export function createAskDialog(
   menus: ReturnType<typeof createMenus>,
@@ -49,7 +76,9 @@ export function createAskDialog(
                 setValue(field, s.extra)
                 field.readOnly = s.busy
               }
-            : undefined,
+            : key === 'what'
+              ? (el) => patchRange(el, s)
+              : undefined,
       })),
     )
     setHtml($('new-foot'), footHtml(mod, canRequest(s), s.busy))
@@ -103,12 +132,15 @@ export function createAskDialog(
     else if (on === 'send') void send()
     else if (on === 'against-uncommitted') void requester.against('uncommitted')
     else if (on === 'against-branch') void requester.against('branch')
+    else if (on === 'against-commits') void requester.against('commits')
     else if (action === 'dismiss') requester.dismiss()
     else if (action === 'retry') void requester.retry()
   })
   $('new').addEventListener('input', (e) => {
-    const field = e.target as HTMLTextAreaElement
+    const field = e.target as HTMLTextAreaElement | HTMLInputElement
+    const end = field.dataset.ref
     if (field.id === 'extra') requester.type(field.value)
+    else if (end) void requester.end(end as End, field.value, true)
   })
   // Before the page's own keys: under the dialog none of them act.
   document.addEventListener('keydown', (e) => {
@@ -120,7 +152,7 @@ export function createAskDialog(
       e.preventDefault()
       close()
     } else if (e.key === 'Tab')
-      keepTab(e, $('new-box'), 'button:not(:disabled), textarea, [tabindex="0"]')
+      keepTab(e, $('new-box'), 'button:not(:disabled), input, textarea, [tabindex="0"]')
   })
   menus.define('request-target', () => {
     const s = requester.state
@@ -144,13 +176,13 @@ export function createAskDialog(
       ],
     }
   })
-  menus.define('branch', () => {
+  const branchMenu = (label: string, of: (s: Asking) => string, pick: (name: string) => void) => {
     const s = requester.state
     if (!s?.branches?.branches.length || s.busy) return null
     return {
-      label: 'Base branch',
-      current: s.branch,
-      pick: (name) => void requester.branch(name),
+      label,
+      current: of(s),
+      pick,
       groups: [
         {
           items: s.branches.branches.map((name) => ({
@@ -161,7 +193,22 @@ export function createAskDialog(
         },
       ],
     }
-  })
+  }
+  menus.define('branch', () =>
+    branchMenu(
+      'Base branch',
+      (s) => s.branch,
+      (name) => void requester.branch(name),
+    ),
+  )
+  for (const end of ENDS)
+    menus.define(end, () =>
+      branchMenu(
+        end === 'from' ? 'From' : 'To',
+        (s) => s[end],
+        (name) => void requester.end(end, name),
+      ),
+    )
 
   return {
     get state() {

@@ -36,15 +36,23 @@ def request_text(request, command):
             cmd=command,
             id=request["id"],
         )
-    base = request["base"]
-    what = (
-        "the uncommitted changes" if base == "HEAD" else f"this branch against {shlex.quote(base)}"
-    )
+    root, base = shlex.quote(request["root"]), shlex.quote(request["base"])
+    head = request.get("head")
+    what = "the uncommitted changes" if base == "HEAD" else f"this branch against {base}"
+    only = ""
+    if head:
+        head = shlex.quote(head)
+        what = f"the commits from {base} up to {head}"
+        only = (
+            "\nOnly the commits are read, and the working tree can hold other code: read a file with\n"
+            f"`git -C {root} show {head}:<file>`.\n"
+        )
     return read("request.txt").format(
         what=what,
-        root=shlex.quote(request["root"]),
-        repo=shlex.quote(request["root"]),
-        base=shlex.quote(base),
+        root=root,
+        repo=root,
+        only=only,
+        range=f"--base {base}{f' --head {head}' if head else ''}",
         cmd=command,
         id=request["id"],
     )

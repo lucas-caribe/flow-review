@@ -56,6 +56,9 @@ export function reconcile(box: Element, cards: readonly Card[], tag = 'div'): HT
 }
 
 /** Sets a field's text when it differs: setting it moves the caret. */
-export function setValue(field: HTMLTextAreaElement | null, value: string): void {
+export function setValue(
+  field: HTMLTextAreaElement | HTMLInputElement | null,
+  value: string,
+): void {
   if (field && field.value !== value) field.value = value
 }

@@ -38,8 +38,8 @@ class Send(Case):
     def fail_test(self, note):
         self.answer(do="test", test="t1", diff=self.diff, result="fail", note=note)
 
-    def preview(self):
-        return self.data(self.store, ["send", self.review_id, "--preview"])
+    def preview(self, *options):
+        return self.data(self.store, ["send", self.review_id, "--preview", *options])
 
     def start(self, send, scope, key):
         to = {"kind": "chat", "chat": "one"}
@@ -57,11 +57,11 @@ class Send(Case):
         self.comment("c2", [4, 5], "And here?")
         self.fail_test("Nothing happened")
         self.answer(do="overall", text="Good start.")
-        seen = self.preview()
+        seen = self.preview("--send", A)
         self.assertEqual(held(seen["all"]), (2, 1, True))
         self.assertEqual(seen["new"], seen["all"])
         text = seen["all"]["text"]
-        self.assertEqual(text, self.on("feedback"))
+        self.assertIn(f"{CLI} reply {self.review_id} <file> --send {A}`", text)
         self.assertIn("Why $(touch /tmp/x) upper case?", text)
         self.assertIn(f"The repository of this review is {self.repo.dir},", text)
         self.assertIn(f"update review {self.review_id}: `{CLI} guide --update`", text)
@@ -75,6 +75,20 @@ class Send(Case):
         self.on("refresh")
         self.assertNotEqual(self.preview()["all"]["text"], text)
         self.assertEqual(self.on("feedback", "--send", A), text)
+
+    def test_a_text_asks_for_the_replies_by_its_send_or_by_id_and_its_key_is_the_same(self):
+        self.fail_test("Nothing happened")
+        plain, named = self.preview()["all"], self.preview("--send", A)["all"]
+        self.assertEqual(plain["text"], self.on("feedback"))
+        self.assertIn(f"{CLI} reply {self.review_id} <file>`", plain["text"])
+        self.assertNotIn("--send", plain["text"])
+        self.assertEqual(plain["key"], named["key"])
+        self.answer(do="test-remove", test="t1")
+        self.answer(do="overall", text="Good start.")
+        self.assertNotIn(f" reply {self.review_id}", self.preview("--send", A)["all"]["text"])
+        on = ["send", self.review_id, "--send"]
+        self.refused("--send needs --preview", self.store, [*on, A], code=2)
+        self.refused('"send" must be', self.store, [*on, "s-1; ls", "--preview"])
 
     def test_new_holds_what_no_send_that_went_has_as_it_is_now_and_all_holds_everything(self):
         self.comment("c1", [1, 2], "First")
