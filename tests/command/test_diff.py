@@ -41,19 +41,42 @@ class Diffs(Case):
         repo = Repo().write("a.txt", text(*numbered(9)))
         repo.commit()
         repo.write("a.txt", text("first", *numbered(9)))
+        cuts = {
+            "lines missing": lambda out: out[: out.index(b" line 5")],
+            "the last line missing": lambda out: out[: out.index(b" line 9")],
+            "the last line cut short": lambda out: out[:-1],
+        }
 
         def cut(folder, *args, **more):
             done = self.git(folder, *args, **more)
             if "diff" in args:
-                done.stdout = done.stdout[: done.stdout.index(b" line 5")]
+                done.stdout = cuts[where](done.stdout)
             return done
 
         self.patch(gitdiff, "run_git", cut)
         store = temp()
-        for args in (["changes"], ["save", "-"]):
-            given = review_of([ref("a.txt", 1)])
-            self.refused("it ends inside a hunk", store, [*args, "--repo", repo.dir], given)
+        for where in cuts:
+            for args in (["changes"], ["save", "-"]):
+                with self.subTest(where, command=args[0]):
+                    given = review_of([ref("a.txt", 1)])
+                    command = [*args, "--repo", repo.dir]
+                    self.refused("it ends inside a hunk", store, command, given)
         self.assertEqual(contents(store), {})
+
+    def test_a_blank_unchanged_line_is_read(self):
+        repo = Repo().write("a.txt", "one\n\ntwo\n\n")
+        repo.commit()
+        repo.write("a.txt", "first\none\n\ntwo\n\n")
+        store = temp()
+        review_id = self.save(store, repo.dir, review_of([ref("a.txt", 1)]))
+        expected = [
+            ["+", None, 1, "first"],
+            [" ", 1, 2, "one"],
+            [" ", 2, 3, ""],
+            [" ", 3, 4, "two"],
+            [" ", 4, 5, ""],
+        ]
+        self.assertEqual(self.rows_of(store, review_id, "a.txt"), expected)
 
     def test_a_file_of_any_length_is_stored_whole(self):
         long = text(*numbered(7000))

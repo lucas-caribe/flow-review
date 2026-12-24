@@ -317,7 +317,8 @@ def parse_hunk(lines, i, section):
     new_left = int(m.group(4) or 1)
     rows = section["rows"]
     i += 1
-    while i < len(lines) and (old_left or new_left or lines[i].startswith(b"\\")):
+    # git writes no empty line in a hunk: the empty item here is where the text stops.
+    while i < len(lines) and lines[i] and (old_left or new_left or lines[i].startswith(b"\\")):
         kind, text = lines[i][:1], lines[i][1:].decode("utf-8", "replace")
         i += 1
         if kind == b"\\":
@@ -331,7 +332,8 @@ def parse_hunk(lines, i, section):
         else:
             rows.append((" ", o, n, text))
             o, n, old_left, new_left = o + 1, n + 1, old_left - 1, new_left - 1
-    if old_left or new_left:
+    # A line read as the last item has no newline after it, so it may be cut short.
+    if old_left or new_left or i == len(lines):
         raise Refused("cannot read git's diff: it ends inside a hunk")
     return i
 
