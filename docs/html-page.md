@@ -22,81 +22,16 @@ git -C ~/.claude/skills/flow-review pull
 
 Then ask Claude Code for a flow review, inside a git repo with changes. With the Orca plugin installed too, the review shows in Orca unless you ask for an HTML page. `flow-review export <id> --out page.html` writes the page of any stored review ([the command](cli.md)).
 
-## What's on the page
-
-It is a [Claude Code](https://docs.claude.com/en/docs/claude-code) skill:
-
-```bash
-git clone https://github.com/lucas-caribe/flow-review ~/.claude/skills/flow-review
-```
-
-That's it. Claude Code picks up skills in `~/.claude/skills/`. To use it in one project only, clone it into `<project>/.claude/skills/flow-review` instead.
-
-To update it:
-
-```bash
-git -C ~/.claude/skills/flow-review pull
-```
-
-### The Orca plugin
-
-1. Turn on plugins in Orca, under **Settings → Plugins**.
-2. Ask Orca to install it:
-
-   ```bash
-   orca plugin install lucas-caribe/flow-review
-   ```
-
-   The plugin runs its own code, so this first run installs nothing. It lists the access the plugin asks for and prints the same command with `--approve <fingerprint>`. Run that one to agree.
-
-3. Open the **Flow Review** panel in the right sidebar:
-
-   ```bash
-   orca plugin open lucas-caribe.flow-review
-   ```
-
-4. Press **Turn on** in the card **Let agents write reviews**. It adds a small skill, `orca-flow-review`, for Claude Code and other agents that read skills. The switch at the bottom of the panel removes it.
-
-To update it, run `orca plugin update lucas-caribe.flow-review`.
-
-The plugin reviews workspaces on your own machine, not on a remote host.
-
-## Use
-
-Ask your agent, inside a git repo with changes:
-
-```text
-> flow review my changes
-> flow review this branch against main
-```
-
-The agent reads the diff and looks for the story or ACs (the ticket key in the branch name, specs, commits, your tracker). Then it writes the review and tells you where to read it. It never invents requirements. If it finds none, the review says so.
-
-By default it reviews **uncommitted changes**, including new files. Name a base branch to review a whole branch.
-
-In Orca you can also press **New review** in the sidebar. With both installed, the review shows in Orca unless you ask for an HTML page.
-
 ## Try it without an agent
 
-The repo ships a small demo: a checkout app where a soft card decline queues one retry. `make-demo.sh` deletes the folder you give it, so give it a new one.
-
-```bash
-cd ~/.claude/skills/flow-review
-bash example/make-demo.sh ~/checkout-demo                                      # a repo with uncommitted changes
-cli/flow-review save example/flows.example.json --repo ~/checkout-demo         # prints the review's id
-cli/flow-review export <id> --out ~/checkout-demo.html
-```
-
-Open `~/checkout-demo.html` in a browser. The demo has one real bug for you to find. The screenshots on this page show it.
-
-Leave a comment and press **Submit** in the Review tab. Save what it copied as `~/prompt.md`, and read it back the way an agent does:
+Make and save the demo review as in [the command's page](cli.md#try-it-without-an-agent), and open the HTML file that `export` writes. The pictures here show that review. Leave a comment and press **Submit** in the Review tab. Save what it copied as `~/prompt.md`, and read it back the way an agent does:
 
 ```bash
 cli/flow-review paste ~/prompt.md       # stores your comments, test results and marks
 cli/flow-review feedback <id>           # prints them
 ```
 
-## The HTML page
+## What's on the page
 
 | Tab | What you get |
 | --- | --- |
