@@ -8,11 +8,10 @@ import type {
   ChooseResult,
   FeedbackPost,
   FileEntry,
-  Picture,
   Selection,
   Shown,
   ShownPost,
-  SidebarView,
+  SidebarShows,
   StampInput,
   StampResult,
 } from '../src/protocol'
@@ -39,8 +38,7 @@ export type Hooks = {
   showing?(): boolean
   /** What the sidebar shows. With a list and no review on it, what it has loaded is no choice to tell
    * the other page. */
-  view?(): SidebarView
-  picture?(): Picture
+  shows?(): SidebarShows
   /** The sidebar was asked for from the tab. */
   opened?(): void
 }
@@ -136,7 +134,7 @@ export function createFollower(
 
   /** Sends the place to the worker. `quiet`: a review came in, and the reader chose nothing. */
   async function send(quiet = false): Promise<void> {
-    if (sending || !review || (quiet && hooks.view && hooks.view() !== 'review')) return
+    if (sending || !review || (quiet && hooks.shows && hooks.shows().view !== 'review')) return
     sending = true
     let refused: Shown | null = null
     try {
@@ -308,8 +306,7 @@ export function createFollower(
           root,
           mine,
           ...(hidden ? { hidden } : {}),
-          ...(hooks.view ? { view: hooks.view() } : {}),
-          ...(hooks.picture ? { picture: hooks.picture() } : {}),
+          ...hooks.shows?.(),
         }
         const got = (await ask('review.stamp', input)) as StampResult
         const known = sidebar

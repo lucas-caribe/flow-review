@@ -33,10 +33,6 @@ export const CONTRAST_BY_DESIGN: readonly { selector: string; why: string }[] = 
     why: 'the boxes it lies over count as behind it for axe; its text is --fg on its own --float fill, which axe measures in the hint of the chart',
   },
   {
-    selector: '.flow-more',
-    why: 'its fill fades out above its text, which axe reads as a gradient; the text is --fg-2 where the fill is solid --bg, a pair axe measures elsewhere',
-  },
-  {
     selector: '.show-files .diff',
     why: 'in a narrow window the file list opens over the code; the same code is measured with the list closed',
   },
@@ -66,8 +62,8 @@ export const COVERS: readonly { selector: string; why: string }[] = [
     why: 'the buttons float over the chart, whose parts under them other states measure in view',
   },
   {
-    selector: '.flow-more',
-    why: 'the end of the flow list fades under the button there; the same rows are measured above it and in the states whose list fits',
+    selector: '.divider, .step',
+    why: 'in a very short window the picture of a flow scrolls under the details of its step, and higher windows measure it in view',
   },
 ]
 
@@ -78,6 +74,7 @@ export const CLIPPED: readonly { selector: string; parts: string }[] = [
     selector: '.chart',
     parts: '.chart-in, .node, .edge-label, .edges, .class-node, .class-node *, .class-apart',
   },
+  { selector: '.menu', parts: '.menu-label, .menu-detail, .menu-detail code, .flow-done' },
   {
     selector: '.step-body',
     parts: '.step-title, p, .step-kind, .tag, .ref, .muted, .ranges-head, .ranges-head span',
@@ -98,7 +95,7 @@ export const GRAPHICS: readonly {
   { selector: '.shape, .shape-line, .edge', paint: 'stroke', on: 'behind' },
   { selector: '.class-node', paint: 'shadow', on: 'behind' },
   {
-    selector: '.flow-dot, .flow-num, .node-num, .ruler i, .bar-done i',
+    selector: '.flow-dot, .flow-num, .node-num, .ruler i, .bar-done i, .divider i',
     paint: 'background',
     on: 'behind',
   },

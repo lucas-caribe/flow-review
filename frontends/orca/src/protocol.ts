@@ -14,7 +14,8 @@ export type HereResult = { root: string | null; refused?: string } & Partial<Sid
 export type SidebarView = 'list' | 'archive' | 'review'
 /** The picture of a flow: its steps as a chart, or its classes as a diagram. */
 export type Picture = 'steps' | 'classes'
-export type SidebarShows = { view: SidebarView; picture?: Picture }
+/** `split` is the height of the step's details under the picture, in pixels, once the reader set it. */
+export type SidebarShows = { view: SidebarView; picture?: Picture; split?: number }
 /** `review.view` keeps these for the next sidebar that opens on `root`. */
 export type ViewInput = { root: string } & SidebarShows
 
@@ -104,8 +105,8 @@ export type ReadRequests = {
 export type PartInput = { part: number; version?: string }
 
 /** The regular question of a page in view. `mine` is what it shows, so a worker that started again
- * learns it. `view` and `picture` are the sidebar's, kept as `review.view` does. `hidden` says the page is
- * going out of view. */
+ * learns it. What the sidebar shows is kept as `review.view` does. `hidden` says the page is going out of
+ * view. */
 export type StampInput = {
   on: 'tab' | 'sidebar'
   root: string | null

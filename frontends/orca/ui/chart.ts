@@ -32,6 +32,8 @@ export function createChartBox(frame: HTMLElement, box: HTMLElement, tools: HTML
   let last: Frame | null = null
   /** The flow that is drawn. */
   let drawn = ''
+  /** It was fitted by its button, and is fitted again when its box changes size. */
+  let fitted = false
 
   const inner = () => box.querySelector<HTMLElement>('.chart-in')
   /** Null while the box or the chart has no size. */
@@ -68,10 +70,11 @@ export function createChartBox(frame: HTMLElement, box: HTMLElement, tools: HTML
     height: el.offsetHeight,
   })
 
-  function show(next: Place, glide = false): void {
+  function show(next: Place, glide = false, fits = false): void {
     const el = inner()
     if (!el || !last) return
     place = next
+    fitted = fits
     const dots = devicePixelRatio || 1
     // Whole pixels keep the text and the lines sharp.
     const whole = (n: number) => Math.round(n * dots) / dots
@@ -91,9 +94,9 @@ export function createChartBox(frame: HTMLElement, box: HTMLElement, tools: HTML
   function settle(): void {
     const now = measure()
     if (!now) return
-    const next = place && last ? carry(last, now, place) : home(now)
+    const next = !place || !last ? home(now) : fitted ? fit(now) : carry(last, now, place)
     last = now
-    show(next)
+    show(next, false, fitted)
   }
 
   /** The press that may become a drag. */
@@ -159,7 +162,7 @@ export function createChartBox(frame: HTMLElement, box: HTMLElement, tools: HTML
   tools.addEventListener('click', (e) => {
     const does = (e.target as Element).closest<HTMLElement>('[data-zoom]')?.dataset.zoom
     if (!does || !place || !last) return
-    if (does === 'fit') return show(fit(last), true)
+    if (does === 'fit') return show(fit(last), true, true)
     const next = stop(last, place.scale, does === 'in' ? 1 : -1)
     if (next === null) return
     show(zoomTo(last, place, next, { x: last.box.width / 2, y: last.box.height / 2 }), true)
@@ -173,6 +176,7 @@ export function createChartBox(frame: HTMLElement, box: HTMLElement, tools: HTML
       if (flow !== drawn) {
         place = null
         press = null
+        fitted = false
       }
       drawn = flow
       box.innerHTML = html

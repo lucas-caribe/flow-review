@@ -33,6 +33,7 @@ import {
   long,
   manyFlows,
   none,
+  pictureHeight,
   results,
   swap,
   withLeftOut,
@@ -51,9 +52,6 @@ export type Classes = Partial<Pick<Drawing, 'tests' | 'file' | 'at'>> & {
 
 const read = <T>(file: string): T =>
   JSON.parse(readFileSync(new URL(`./${file}`, import.meta.url), 'utf8')) as T
-
-/** About how high the diagram's frame is in a window as high as `tall`. */
-const frameHeight = (tall: number) => Math.max(112, tall - 660)
 
 /** The classes in the place of the chart, the way frontends/orca/ui/sidebar.ts puts them there. */
 export function classPicture(
@@ -116,7 +114,7 @@ export function classPicture(
   if (!chart) return fill(html, 'class-none', noClassesHtml(graph!, d!))
   const [, w, h] = /style="width:([\d.]+)px;height:([\d.]+)px"/.exec(chart)!
   const frame: Frame = {
-    box: { width, height: frameHeight(tall) },
+    box: { width, height: pictureHeight(tall, s) - 24 },
     chart: { width: Number(w), height: Number(h) },
     corner: { width: 114, height: 40 },
   }
@@ -317,6 +315,32 @@ function payments(more = ''): { stored: Stored; graph: ClassGraph } {
     graph: { diff: demo().review.diff, nodes, edges },
   }
 }
+
+/** The Flows tab as large as Orca's sidebar often is: eight flows, one with a long text, and code that has
+ * changed. */
+export function roomStates(state: SidebarState): TabState[] {
+  const { stored, graph } = real()
+  const { flows } = stored.review
+  const [first, second, third, last] = flows
+  const why = `${flows.map((f) => f.why).join(' ')} ${second.why}`
+  const again = [second, third, first, second].map((f, i) => ({ ...f, id: `${f.id}-${i}` }))
+  stored.review.flows = [{ ...first, why }, second, third, ...again, last]
+  const tab = 'flows' as const
+  const stale = { is: 'changed' as const }
+  const steps = { flow: first.id, tab, stale, place: whole(450) }
+  const classes = { now: { is: 'ready' as const, graph } }
+  const update = { flow: last.id, step: last.steps[6].id, tab, stale, classes }
+  const tall = (name: string, key: string, s: Shown) =>
+    state(`room-${name}-403`, key, stored, s, 403, 948)
+  return [
+    tall('steps', 'code has changed', steps),
+    tall('menu', 'class="menu is-wide"', { ...steps, flows: true }),
+    tall('classes', 'code has changed', { ...update, place: whole(340) }),
+    tall('split', 'is-split', { ...update, split: 93, place: whole(570) }),
+  ]
+}
+/** The whole picture in a box of this height. */
+const whole = (height: number) => (f: Frame) => fit({ ...f, box: { ...f.box, height } })
 
 /** The classes of a flow: each state of the diagram, at the widths the sidebar can have. */
 export function classStates(state: SidebarState): TabState[] {

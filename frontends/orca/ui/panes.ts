@@ -23,12 +23,19 @@ import {
 import { layout, layoutIn, NODE } from './layout'
 import type { TreeRow } from './tree'
 import { fileNotes } from './diff'
+import type { MenuItem, MenuSpec } from './menu'
 import { CHECK, checkedOf, checkHtml, esc, ICON, KIND, richHtml } from './view'
 import type { Place } from './zoom'
+
+/** The reviewed steps of each flow, once they are known. */
+type Done = ReadonlyMap<string, ReadonlySet<string>>
 
 const number = (n: number) => n.toLocaleString('en-US')
 /** The class that hands an element its flow's color as `--flow`. */
 export const flowClass = (v: View | undefined): string => (v?.color ? `flow-${v.color}` : 'flow-0')
+/** The number of a flow, on its color. */
+const numHtml = (views: readonly View[], v: View): string =>
+  `<span class="flow-num ${flowClass(v)}">${v.leftOut ? ICON.warn : views.indexOf(v) + 1}</span>`
 
 /** What the change is, in words. */
 export function changeText(review: Pick<Review, 'branch' | 'base' | 'head'>): string {
@@ -114,12 +121,11 @@ export function walkHtml(
 ): string {
   if (!v) return ''
   const i = step ? v.steps.indexOf(step) : -1
-  const at = v.leftOut ? ICON.warn : views.indexOf(v) + 1
   const named = step
     ? `<span class="walk-step" title="${esc(step.label)}">${v.leftOut ? '' : `${i + 1}. `}${esc(step.label)}</span>`
     : '<span class="walk-step muted">This flow has no steps</span>'
   const outdated = step && isOutdated(step) ? outdatedTag(STEP_OUTDATED) : ''
-  return `<button class="picker" type="button" data-menu="flows" aria-haspopup="listbox" aria-expanded="false" title="${esc(v.name)}"><span class="flow-num">${at}</span><span class="picker-label">${esc(v.name)}</span>${ICON.chevron}</button>${moveHtml('prev', v)}${moveHtml('next', v)}${named}${outdated}${step ? `<span class="walk-at">${v.leftOut ? 'File' : 'Step'} ${i + 1} of ${v.steps.length}</span>` : ''}${step && mark && !v.leftOut ? `<span class="walk-mark">${markHtml(mark, ranges)}</span>` : ''}${panel ? `<button class="btn outline walk-panel" type="button" data-action="panel" title="Show the overview and the flows in the sidebar">${ICON.panel}Show flows</button>` : ''}`
+  return `<button class="picker" type="button" data-menu="flows" aria-haspopup="listbox" aria-expanded="false" title="${esc(v.name)}">${numHtml(views, v)}<span class="picker-label">${esc(v.name)}</span>${ICON.chevron}</button>${moveHtml('prev', v)}${moveHtml('next', v)}${named}${outdated}${step ? `<span class="walk-at">${v.leftOut ? 'File' : 'Step'} ${i + 1} of ${v.steps.length}</span>` : ''}${step && mark && !v.leftOut ? `<span class="walk-mark">${markHtml(mark, ranges)}</span>` : ''}${panel ? `<button class="btn outline walk-panel" type="button" data-action="panel" title="Show the overview and the flows in the sidebar">${ICON.panel}Show flows</button>` : ''}`
 }
 const MOVES = {
   prev: ['Previous step', ICON.chevronLeft, 'left arrow or k'],
@@ -231,14 +237,10 @@ export function overviewHtml(
   }</section>`
 }
 
-/** A bar as full as `part` of `all`. The text beside it says the numbers. */
-const barHtml = (part: number, all: number): string =>
-  `<span class="bar-done" aria-hidden="true"><i style="width:${all ? (part / all) * 100 : 0}%"></i></span>`
-
 /** How much of the whole review is reviewed, once that is known: its steps, and their ranges. */
 export function progressHtml(
   views: readonly View[],
-  done?: ReadonlyMap<string, ReadonlySet<string>>,
+  done?: Done,
   ranges?: readonly [done: number, all: number],
 ): string {
   const all = views.reduce((n, v) => n + (v.leftOut ? 0 : v.steps.length), 0)
@@ -246,13 +248,11 @@ export function progressHtml(
   const read = [...done.values()].reduce((n, steps) => n + steps.size, 0)
   const steps = `<b>${read} of ${all}</b> ${all === 1 ? 'step' : 'steps'}`
   const parts = ranges?.[1]
-    ? `, <b>${ranges[0]} of ${ranges[1]}</b> ${ranges[1] === 1 ? 'range' : 'ranges'}`
+    ? `,</span> <span><b>${ranges[0]} of ${ranges[1]}</b> ${ranges[1] === 1 ? 'range' : 'ranges'}`
     : ''
-  return `${barHtml(read, all)}<span>${steps}${parts} reviewed</span>`
+  const bar = `<span class="bar-done" aria-hidden="true"><i style="width:${(read / all) * 100}%"></i></span>`
+  return `<div class="progress">${bar}<div><span>${steps}${parts} reviewed</span></div></div>`
 }
-
-/** What the end of the list says while flows lie past it. */
-export const moreHtml = (n: number): string => `${ICON.chevron}${count(n, 'more flow')}`
 
 /** The corner of the chart: how to open a step's code, or that it is opening. */
 export const chartHintHtml = (opening = false): string =>
@@ -260,32 +260,59 @@ export const chartHintHtml = (opening = false): string =>
     ? '<span class="spinner"></span>Opening the code'
     : '<span class="by-pointer">Double-click to see code</span><span class="by-key">Enter to see code</span>'
 
-/** `done`: the reviewed steps of each flow, once they are known. */
-export function flowListHtml(
-  views: readonly View[],
-  current: string | null,
-  done?: ReadonlyMap<string, ReadonlySet<string>>,
-): string {
-  return views
-    .map((v, i) => {
-      const read = done?.get(v.id)?.size
-      const n = v.leftOut
-        ? count(v.steps.length, 'file')
-        : read === undefined
-          ? count(v.steps.length, 'step')
-          : `${barHtml(read, v.steps.length)}<span class="flow-done">${read === v.steps.length ? ICON.check : ''}${read}/${v.steps.length}</span>`
-      const said =
-        !v.leftOut && read !== undefined
-          ? ` aria-label="${esc(`${v.name}, ${read} of ${count(v.steps.length, 'step')} reviewed`)}"`
-          : ''
-      const key = !v.leftOut && i < 9 ? ` aria-keyshortcuts="${i + 1}"` : ''
-      return `<button class="flow ${flowClass(v)}" type="button" data-flow="${esc(v.id)}" aria-current="${v.id === current}"${key}${said} title="${esc(v.name)}"><span class="flow-num">${v.leftOut ? ICON.warn : i + 1}</span><span class="flow-name">${esc(v.name)}</span><span class="flow-count">${n}</span></button>`
-    })
-    .join('')
+/** How much of a flow is reviewed, or how long it is while that is not known: in words, and as it shows. */
+function doneIn(v: View, done?: Done): { said: string; html: string } {
+  const all = v.steps.length
+  const read = done?.get(v.id)?.size
+  if (v.leftOut || read === undefined) {
+    const n = count(all, v.leftOut ? 'file' : 'step')
+    return { said: n, html: n }
+  }
+  const check = read && read === all ? ICON.checkCircle : ''
+  return { said: `${read} of ${count(all, 'step')} reviewed`, html: `${check}${read}/${all}` }
 }
 
-export const flowHeadHtml = (v: View): string =>
-  `<h2 class="flow-title">${esc(v.name)}</h2>${v.why ? `<p>${richHtml(v.why)}</p>` : ''}`
+/** The selected flow, on the button that opens the menu of them all. */
+export function flowPickHtml(views: readonly View[], v: View | undefined, done?: Done): string {
+  if (!v) return ''
+  const { said, html } = doneIn(v, done)
+  const n = views.indexOf(v) + 1
+  const keys = views.flatMap((x, i) => (x.leftOut || i > 8 ? [] : [i + 1])).join(' ')
+  return `<button class="flow-picker" type="button" data-menu="flows" aria-haspopup="listbox" aria-expanded="false"${keys ? ` aria-keyshortcuts="${keys}"` : ''} aria-label="${esc(`${v.leftOut ? '' : `Flow ${n}: `}${v.name}, ${said}`)}" title="${esc(v.name)}">${numHtml(views, v)}<span class="flow-name">${esc(v.name)}</span><span class="flow-done">${html}</span>${ICON.chevron}</button>`
+}
+
+/** The menu of the flows: how much of the whole review is reviewed, then what each flow does and how much
+ * of it is. */
+export function flowMenu(
+  views: readonly View[],
+  current: string | null,
+  pick: (id: string) => void,
+  done?: Done,
+  ranges?: readonly [done: number, all: number],
+): MenuSpec {
+  const item = (v: View): MenuItem => {
+    const { said, html } = doneIn(v, done)
+    return {
+      value: v.id,
+      label: v.name,
+      icon: numHtml(views, v),
+      ...(v.why ? { text: richHtml(v.why) } : {}),
+      tail: `<span class="flow-done">${html}</span>`,
+      describe: said,
+    }
+  }
+  const top = progressHtml(views, done, ranges)
+  return {
+    label: 'Flows of this review',
+    ...(top ? { top, describe: top.replace(/<[^>]*>/g, '') } : {}),
+    current,
+    pick,
+    wide: true,
+    groups: [false, true].map((leftOut) => ({
+      items: views.filter((v) => v.leftOut === leftOut).map(item),
+    })),
+  }
+}
 
 /** The line over the picture of a flow: which one it is and, with the classes, whether the tests show
  * among them. `tests` is null where the flow has none, or while that is not known. */

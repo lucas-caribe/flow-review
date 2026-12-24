@@ -13,6 +13,7 @@ import type {
   RevealResult,
   Ref,
   Row,
+  SidebarShows,
   SidebarView,
   ViewInput,
 } from '../src/protocol'
@@ -51,6 +52,7 @@ import {
 } from './classes'
 import { reconcile, setHtml, setValue, type Card } from './cards'
 import { testsDone } from './comments'
+import { createDivider } from './divider'
 import { feedbackByRoot } from './feedback'
 import { createFolds } from './folds'
 import { createFollower, type Cause, type Follower, type Where } from './follow'
@@ -96,11 +98,9 @@ let view: SidebarView = 'list'
 /** What shows a flow in the Flows tab. */
 let picture: Picture = 'steps'
 /** By workspace root, for as long as the page lives. */
-const kept = new Map<string, { follower: Follower; view: SidebarView; picture: Picture }>()
+const kept = new Map<string, { follower: Follower; shows: SidebarShows }>()
 /** The review is what the panel shows. */
 const reading = () => view === 'review' && !!here?.review
-
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Shows `text` as an error over the panel; empty removes it. `again` reads the reviews again. */
 function fail(text: string, again = false): void {
@@ -119,40 +119,15 @@ const markOf = () => {
   return data && review && view && step ? marking(data, review, view.id, step.id) : undefined
 }
 
-/** The progress of the review, and the list of its flows. */
-function drawPicker(flow: string | null, read: ReturnType<typeof done>): void {
-  const ranges = read && rangesDone(here!.feedback.data, here!.review!)
-  setHtml($('progress'), panes.progressHtml(here?.views ?? [], read, ranges))
-  $('flow-list').innerHTML = panes.flowListHtml(here?.views ?? [], flow, read)
-  tellMore()
-}
-/** The first flow of the list that is past its end or under the button there, or -1. */
-function firstHidden(): number {
-  const box = $('flow-pick')
-  const rows = [...$('flow-list').children]
-  if (!rows.length || box.scrollTop + box.clientHeight >= box.scrollHeight - 1) return -1
-  const { scrollMarginBottom } = getComputedStyle(rows[0])
-  const end = box.getBoundingClientRect().bottom - parseFloat(scrollMarginBottom)
-  return rows.findIndex((el) => el.getBoundingClientRect().bottom > end + 1)
-}
-/** Says how many flows lie past the end of the list. */
-function tellMore(): void {
-  const rows = $('flow-list').children
-  const more = $('flow-more')
-  const first = firstHidden()
-  const focused = document.activeElement === more
-  more.hidden = first < 0
-  if (first >= 0) setHtml(more, panes.moreHtml(rows.length - first))
-  else if (focused) (rows[rows.length - 1] as HTMLElement).focus({ preventScroll: true })
+/** The selected flow, and the menu of them all when that is open. */
+function drawPick(): void {
+  setHtml($('flow-pick'), panes.flowPickHtml(here?.views ?? [], here?.view, done()))
+  if (menus.openId === 'flows') menus.sync()
 }
 
 function drawFlows(): void {
-  const v = here?.view
-  const { flow = null } = here?.where ?? {}
-  $('panel').className = `panel ${panes.flowClass(v)}`
-  drawPicker(flow, done())
-  $('flow-list').querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' })
-  $('flow-head').innerHTML = v ? panes.flowHeadHtml(v) : ''
+  $('panel').className = `panel ${panes.flowClass(here?.view)}`
+  drawPick()
   drawPicture()
   drawStep()
 }
@@ -182,6 +157,7 @@ function drawStep(): void {
     v && s
       ? panes.stepHtml(v, s, here!.review!.files, here!.where.file, markOf(), rangesOf(here))
       : ''
+  divider.settle()
 }
 
 /** Moves the chart's marks to the selected step, without drawing it again. */
@@ -204,6 +180,14 @@ function revealStep(glide = true): void {
   const at = `${here?.review?.id} ${flow} ${step}`
   if (picture === 'steps' && at !== revealed && chart.reveal(glide)) revealed = at
 }
+
+const divider = createDivider(
+  $('flows'),
+  $('divider'),
+  [$('chart-frame'), $('classes')],
+  $('step'),
+  tellView,
+)
 
 /* The classes and files of the selected flow. */
 
@@ -498,9 +482,8 @@ function noted(): void {
     failure ? errorHtml(failure, 'dismiss') : error ? errorHtml(error, 'retry') : '',
   )
   drawTests()
-  const read = done()
   keepingFocus(() => {
-    drawPicker(here!.where.flow, read)
+    drawPick()
     const slot = document.getElementById('step-mark')
     const mark = markOf()
     const { step, review, where } = here!
@@ -508,7 +491,8 @@ function noted(): void {
     const code = document.getElementById('step-code')
     if (code && step) setHtml(code, panes.codeHtml(step, review!.files, where.file, rangesOf(here)))
   })
-  const marked = read?.get(here.where.flow ?? '')
+  divider.settle()
+  const marked = done()?.get(here.where.flow ?? '')
   for (const el of $('chart').querySelectorAll<HTMLElement>('.node')) {
     const on = !!marked?.has(el.dataset.step!)
     el.classList.toggle('is-done', on)
@@ -827,11 +811,6 @@ $('chart').addEventListener('dblclick', (e) => {
 $('chart').addEventListener('keyup', (e) => {
   if (e.key === 'Tab') chart.reveal()
 })
-$('flow-pick').addEventListener('scroll', tellMore)
-$('flow-more').addEventListener('click', () => {
-  const row = $('flow-list').children[firstHidden()]
-  row?.scrollIntoView({ block: 'start', behavior: calm() ? 'instant' : 'smooth' })
-})
 $('chart').addEventListener('keydown', (e) => {
   const by = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]
   if (!by || e.ctrlKey || e.metaKey || e.altKey) return
@@ -841,12 +820,9 @@ $('chart').addEventListener('keydown', (e) => {
     .querySelector<HTMLElement>('.node[aria-pressed="true"]')
     ?.focus({ preventScroll: true })
 })
-for (const id of ['flow-list', 'overview'])
-  $(id).addEventListener('click', (e) => {
-    const flow = attr(e, 'flow')
-    if (flow) here?.selectFlow(flow)
-  })
 $('overview').addEventListener('click', (e) => {
+  const flow = attr(e, 'flow')
+  if (flow) return here?.selectFlow(flow)
   const button = (e.target as Element).closest<HTMLElement>('[data-req]')
   const r = here?.review?.overview.requirements.find((x) => x.id === button?.dataset.req)
   if (!button || !r) return
@@ -904,7 +880,6 @@ new ResizeObserver(() => {
   width = clientWidth
   keepingFocus(drawChart)
 }).observe($('chart'))
-new ResizeObserver(tellMore).observe($('flow-pick'))
 let classWidth = 0
 new ResizeObserver(() => {
   const { clientWidth } = $('class-chart')
@@ -977,10 +952,16 @@ void skill.load()
 
 /* The list of reviews, and the way into one and back. */
 
+/** What shows of the workspace, for the next sidebar that opens on it. */
+const shows = (): SidebarShows => ({
+  view,
+  picture,
+  ...(divider.height === null ? {} : { split: divider.height }),
+})
 /** Has the worker keep what shows of the workspace. The next stamp tells it again, should this fail. */
 function tellView(): void {
   if (!here) return
-  void ask('review.view', { root: here.root, view, picture } satisfies ViewInput).catch(() => {})
+  void ask('review.view', { root: here.root, ...shows() } satisfies ViewInput).catch(() => {})
 }
 function show(next: SidebarView): void {
   view = next
@@ -1041,6 +1022,12 @@ setInterval(() => {
 /* Asking an agent for a new review, or for an update of the open one. */
 
 const menus = createMenus()
+menus.define('flows', () => {
+  if (!reading() || tab !== 'flows') return null
+  const read = done()
+  const ranges = read && rangesDone(here!.feedback.data, here!.review!)
+  return panes.flowMenu(here!.views, here!.where.flow, (id) => here?.selectFlow(id), read, ranges)
+})
 const asker = createAskDialog(menus, /mac/i.test(navigator.platform) ? 'Cmd' : 'Ctrl', {
   root: () => here?.root ?? null,
   covered: coverApp,
@@ -1235,7 +1222,7 @@ async function find(): Promise<void> {
   if (mine !== turn || (root && root === here?.root)) return
   // Saves what is being typed before the panel leaves its workspace.
   const feedback = stores.go(root ?? null)
-  if (here) kept.set(here.root, { follower: here, view, picture })
+  if (here) kept.set(here.root, { follower: here, shows: shows() })
   here = null
   view = 'list'
   drawn = null
@@ -1263,15 +1250,16 @@ async function find(): Promise<void> {
         draw: (state, fresh) => here === next && draw(state, fresh),
         move: (was, cause) => here === next && move(was, cause),
         showing: () => here === next && !hidden() && reading(),
-        view: () => view,
-        picture: () => picture,
+        shows,
         opened: () => here === next && show('review'),
       },
       feedback!,
     )
   here = next
-  view = was?.view ?? got.view ?? 'list'
-  picture = was?.picture ?? got.picture ?? 'steps'
+  const last: Partial<SidebarShows> = was?.shows ?? got
+  view = last.view ?? 'list'
+  picture = last.picture ?? 'steps'
+  divider.keep(last.split ?? null)
   draw(next.state, true)
   noted()
   void next.poll(hidden())

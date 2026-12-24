@@ -89,7 +89,7 @@ test('the progress counts a range that steps share once', () => {
   const done = doneSteps(data, REVIEW, views)
   assert.deepEqual([...done.get('f')!, ...done.get('g')!], ['t'])
   const html = progressHtml(views, done, rangesDone(data, REVIEW))
-  assert.match(html, /<b>1 of 3<\/b> steps, <b>1 of 3<\/b> ranges reviewed/)
+  assert.match(html, /<b>1 of 3<\/b> steps,<.*><b>1 of 3<\/b> ranges reviewed/)
 })
 
 test("a file's check stands for the selected step, else the flow, else the whole file", () => {

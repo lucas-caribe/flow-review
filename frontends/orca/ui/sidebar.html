@@ -108,12 +108,7 @@
         </div>
         <div class="overview" id="overview" role="tabpanel" aria-labelledby="tab-overview"></div>
         <div class="flows" id="flows" role="tabpanel" aria-labelledby="tab-flows" hidden>
-          <div class="progress" id="progress"></div>
-          <div class="flow-pick" id="flow-pick">
-            <div class="flow-list" id="flow-list" role="group" aria-label="Flows"></div>
-            <button class="flow-more" id="flow-more" type="button" hidden></button>
-          </div>
-          <div class="flow-head" id="flow-head"></div>
+          <div class="flow-pick" id="flow-pick"></div>
           <div class="picture-bar" id="picture-bar"></div>
           <div class="chart-frame" id="chart-frame">
             <div class="chart" id="chart"></div>
@@ -192,6 +187,21 @@
               </div>
             </div>
             <div class="class-keys" id="class-keys"></div>
+          </div>
+          <div
+            class="divider"
+            id="divider"
+            role="separator"
+            aria-orientation="horizontal"
+            aria-label="Height of the picture"
+            aria-controls="chart-frame classes"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+            tabindex="0"
+            title="Drag to resize, double-click to put it back"
+          >
+            <i></i>
           </div>
           <div class="step" id="step" role="region" aria-label="Selected step"></div>
         </div>

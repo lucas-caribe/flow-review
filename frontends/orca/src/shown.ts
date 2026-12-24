@@ -79,6 +79,8 @@ function shownOf(value: unknown): Shown | null {
   return { ...selectionOf(value), rev: value.rev }
 }
 
+const showsOf = ({ view, picture, split }: Partial<SidebarShows>) => ({ view, picture, split })
+
 const FIELDS = ['review', 'flow', 'step', 'file', 'ref'] as const
 const same = (a: Selection, b: Selection) =>
   FIELDS.every((k) => a[k] === b[k]) && sameAt(a.at, b.at)
@@ -119,12 +121,20 @@ export function createShown(
     return next
   }
 
-  function keepView(root: string, view: unknown, picture: unknown): void {
-    if (view !== 'list' && view !== 'archive' && view !== 'review') throw refuse('Invalid view')
-    if (picture !== undefined && picture !== 'steps' && picture !== 'classes')
+  function keepView(root: string, shows: Record<keyof SidebarShows, unknown>): void {
+    const { view, picture, split } = shows
+    if (
+      (view !== 'list' && view !== 'archive' && view !== 'review') ||
+      (picture !== undefined && picture !== 'steps' && picture !== 'classes') ||
+      (split !== undefined && !whole(split))
+    )
       throw refuse('Invalid view')
     views.delete(root)
-    views.set(root, { view, ...(picture ? { picture } : {}) })
+    views.set(root, {
+      view,
+      ...(picture ? { picture } : {}),
+      ...(split === undefined ? {} : { split }),
+    })
     for (const old of views.keys()) if (views.size > KEPT) views.delete(old)
   }
 
@@ -160,7 +170,7 @@ export function createShown(
     },
     view(input: unknown): null {
       const asking = (isRecord(input) ? input : {}) as Partial<ViewInput>
-      keepView(rootOf(asking.root), asking.view, asking.picture)
+      keepView(rootOf(asking.root), showsOf(asking))
       return null
     },
     /** What the sidebar showed of `root` last. */
@@ -209,7 +219,7 @@ export function createShown(
         }
         for (const old of tabAt.keys()) if (tabAt.size > KEPT) tabAt.delete(old)
       }
-      if (asking.view !== undefined) keepView(root, asking.view, asking.picture)
+      if (asking.view !== undefined) keepView(root, showsOf(asking))
       let have = shown.get(root)
       if (have && !exists(have.review)) {
         shown.delete(root)

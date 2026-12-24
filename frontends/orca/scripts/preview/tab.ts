@@ -58,7 +58,7 @@ import {
   type Drawn,
 } from '../../ui/diff'
 import { layoutIn } from '../../ui/layout'
-import { menuFooterHtml, menuListHtml, menuNoteHtml } from '../../ui/menu'
+import { menuFooterHtml, menuListHtml, menuNoteHtml, menuTopHtml } from '../../ui/menu'
 import * as newreview from '../../ui/newreview'
 import {
   baseName,
@@ -83,7 +83,7 @@ import { treeOf, treeRows } from '../../ui/tree'
 import { staleHtml } from '../../ui/update'
 import { errorHtml, esc, goneHtml, ICON, noReviewsHtml } from '../../ui/view'
 import { EDGE, fit, home, scrollBy, zoomTo, type Frame, type Place } from '../../ui/zoom'
-import { classPicture, classStates, type Classes } from './classes'
+import { classPicture, classStates, roomStates, type Classes } from './classes'
 import { askDialog, updateRows, updateStates, type Updating } from './updating'
 
 export type Stored = { review: Review; rows: Record<string, Row[]> }
@@ -198,8 +198,10 @@ export type Shown = {
   place?: (chart: Frame) => Place
   /** The classes show in the place of the chart. */
   classes?: Classes
-  /** How many flows the list says lie past its end. */
-  more?: number
+  /** The menu of the flows is open. */
+  flows?: boolean
+  /** The height the reader gave the step's details with the divider. */
+  split?: number
   /** The requirements the reader opened. */
   opened?: boolean
   mark?: Marking
@@ -596,8 +598,10 @@ function testList(shell: string, { review }: Stored, s: Shown): string {
   )
 }
 
-/** About what the panel leaves the chart in a shot: the page has no script to measure it. */
-const CHART_HEIGHT = 300
+/** About how high the picture of a flow is in a window as high as `tall`: a shot has no script to measure
+ * it. */
+export const pictureHeight = (tall: number, s: Shown): number =>
+  Math.max(112, tall - (s.stale ? 275 : 215) - (s.split ?? 330))
 
 /** The sidebar showing `stored`, the way frontends/orca/ui/sidebar.ts puts it together. `width`: the window's. */
 function sidebarPage(shell: string, stored: Stored, s: Shown, width: number, height = 920): string {
@@ -631,18 +635,29 @@ function sidebarPage(shell: string, stored: Stored, s: Shown, width: number, hei
   const fb = ranged(stored, s.feedback ?? none(), s.read)
   const own = stepMarks(fb, review, view.id, step.id)?.ranges
   const done = doneSteps(fb, review, views)
-  html = fill(html, 'flow-list', panes.flowListHtml(views, view.id, done))
-  html = fill(html, 'flow-head', panes.flowHeadHtml(view))
-  html = fill(html, 'progress', panes.progressHtml(views, done, rangesDone(fb, review)))
-  if (s.more)
+  html = fill(html, 'flow-pick', panes.flowPickHtml(views, view, done))
+  if (s.split) {
+    html = swap(html, 'class="flows"', 'class="flows is-split"')
     html = swap(
       html,
-      '<button class="flow-more" id="flow-more" type="button" hidden>',
-      `<button class="flow-more" id="flow-more" type="button">${panes.moreHtml(s.more)}`,
+      'class="step" id="step"',
+      `class="step" id="step" style="height:${s.split}px"`,
     )
+  }
+  if (s.flows) {
+    const menu = panes.flowMenu(views, view.id, () => {}, done, rangesDone(fb, review))
+    const top = s.stale ? 208 : 148
+    const pop = `<div class="menu-pop" style="left:12px;top:${top}px;width:${width - 24}px">${menuTopHtml(menu.top)}${swap(menuListHtml('flows', menu, views.indexOf(view)), '<div class="menu', `<div style="max-height:${height - top - 50}px" class="menu`)}</div>`
+    html = swap(
+      html,
+      'data-menu="flows" aria-haspopup="listbox" aria-expanded="false"',
+      'data-menu="flows" aria-haspopup="listbox" aria-expanded="true"',
+    )
+    html = swap(html, '<div class="menu-sr" id="said"', `${pop}<div class="menu-sr" id="said"`)
+  }
   const room = width - 2 * EDGE.x
   const frame: Frame = {
-    box: { width, height: CHART_HEIGHT },
+    box: { width, height: pictureHeight(height, s) },
     chart: layoutIn(view, room),
     corner: { width: 106, height: 40 },
   }
@@ -707,7 +722,7 @@ function withPlain(): Stored {
   return d
 }
 
-/** The demo with seven flows, some of them read in part. */
+/** The demo with seven flows, one of them with a long name and text. */
 export function manyFlows(): Stored {
   const d = demo()
   const { flows } = d.review
@@ -720,8 +735,22 @@ export function manyFlows(): Stored {
   ]
   const [first] = flows
   names.forEach((name, i) =>
-    flows.push({ ...first, id: `more-${i}`, name, steps: first.steps.slice(0, 3 + (i % 3)) }),
+    flows.push({
+      ...first,
+      id: `more-${i}`,
+      name,
+      why: name === LONG ? `${LONG} ${LONG}` : first.why,
+      steps: first.steps.slice(0, 3 + (i % 3)),
+    }),
   )
+  return d
+}
+/** The same with one more, whose text is the longest, and with changed lines in no flow. */
+function crowded(): Stored {
+  const d = manyFlows()
+  d.review.flows.push({ ...d.review.flows[0], id: 'last', name: 'An agent updates a review' })
+  d.review.flows[0].why = `${LONG} It runs \`charge.py --retry\` for each order. ${LONG}`
+  d.review.coverage = withLeftOut().review.coverage
   return d
 }
 
@@ -2389,6 +2418,34 @@ function skillStates(shell: string, state: SidebarState): TabState[] {
   )
 }
 
+/** The button and the menu of the flows, and the divider under the picture. */
+function pickStates(state: SidebarState): TabState[] {
+  const many = crowded()
+  const read = { flow: 'checkout', step: 'charge', tab: 'flows' as const, feedback: someRead(many) }
+  const cut = many.review.flows.find((f) => f.name === LONG)!
+  const menu = 'class="menu is-wide"'
+  /** The details at their least, and with the picture at its own. */
+  const [down, up] = [93, 560]
+  const flows = { ...read, flows: true }
+  const classes = {}
+  return [
+    ...[280, 440, 600].flatMap((w) => [
+      state(`flow-menu-${w}`, menu, many, flows, w),
+      state(`flow-menu-cut-${w}`, menu, many, { ...flows, flow: cut.id, step: cut.steps[0].id }, w),
+      state(`flow-menu-left-out-${w}`, menu, many, { ...flows, flow: LEFT_OUT }, w),
+      state(`split-down-${w}`, 'is-split', many, { ...read, split: down }, w),
+      state(`split-up-${w}`, 'is-split', many, { ...read, split: up }, w),
+      state(`split-down-classes-${w}`, 'is-split', many, { ...read, split: down, classes }, w),
+      state(`split-long-${w}`, 'is-split', long(), { tab: 'flows', step: 'step', split: down }, w),
+    ]),
+    ...[280, 440].flatMap((w) => [
+      state(`flow-pick-focus-${w}`, 'data-focus', many, { ...read, focus: '.flow-picker' }, w),
+      state(`divider-focus-${w}`, 'data-focus', many, { ...read, focus: '.divider' }, w),
+      state(`flow-menu-short-${w}`, menu, many, flows, w, 420),
+    ]),
+  ]
+}
+
 /** The sidebar's states with a review, at the widths it can have. */
 export function sidebarStates(shell: string): TabState[] {
   const one = { flow: 'checkout', step: 'charge', tab: 'flows' as const }
@@ -2524,19 +2581,11 @@ export function sidebarStates(shell: string): TabState[] {
       ),
       state(`outdated-long-${w}`, 'was ', longOutdated(), { tab: 'flows', step: 'step' }, w),
     ]),
+    ...pickStates(state),
+    ...roomStates(state),
     ...[280, 440].flatMap((w) => {
-      const many = manyFlows()
-      const read = { ...one, feedback: someRead(many) }
-      const last = many.review.flows[0].steps.at(-1)!.id
+      const last = demo().review.flows[0].steps.at(-1)!.id
       return [
-        state(`many-flows-${w}`, 'class="flow-more"', many, { ...read, more: 3 }, w),
-        state(
-          `many-flows-focus-${w}`,
-          'data-focus',
-          many,
-          { ...read, more: 3, focus: '#flow-more' },
-          w,
-        ),
         state(
           `zoomed-${w}`,
           'scale(2)',

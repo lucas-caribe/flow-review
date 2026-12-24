@@ -18,7 +18,8 @@ import {
 import { openLines, viewsOf, type View } from './model'
 import {
   chartHtml,
-  flowListHtml,
+  flowMenu,
+  flowPickHtml,
   overviewHtml,
   progressHtml,
   overviewTotals,
@@ -26,6 +27,7 @@ import {
   timeText,
 } from './panes'
 import { noteLostHtml, resultHtml } from './sheets'
+import { menuListHtml } from './menu'
 import { ICON } from './view'
 
 const same = (n: number, text = 'x'): Row => [' ', n, n, text]
@@ -318,11 +320,57 @@ test('the progress counts the steps of the flows, and not the files in none', ()
   assert.match(progressHtml(views, done), /width:75%.*<b>3 of 4<\/b> steps reviewed/)
   assert.equal(progressHtml(views), '')
   assert.equal(progressHtml([views[2]], new Map()), '')
-  const [a, b, rest] = flowListHtml(views, 'a', done).split('</button>')
-  assert.ok(a.includes('width:100%') && a.includes(`${ICON.check}2/2`))
-  assert.ok(b.includes('width:50%') && b.includes('>1/2<') && !b.includes(ICON.check))
-  assert.ok(rest.includes('1 file') && !rest.includes('bar-done'))
-  assert.ok(flowListHtml(views, 'a').includes('2 steps'))
+})
+
+test('the selected flow shows on one line, with how much of it is reviewed', () => {
+  const flow = (id: string, name: string, color: number): View => ({
+    id,
+    name,
+    steps: [step('1'), step('2')],
+    edges: [],
+    color,
+    leftOut: !color,
+  })
+  const views = [flow('a', 'Pay <now>', 1), flow('b', 'Refund', 2), flow('rest', 'In no flow', 0)]
+  const done = new Map([['b', new Set(['1'])]])
+  const pick = (i: number) => flowPickHtml(views, views[i], done)
+  assert.ok(pick(1).includes('flow-num flow-2">2<') && pick(1).includes('>1/2<'))
+  assert.ok(pick(1).includes('aria-label="Flow 2: Refund, 1 of 2 steps reviewed" title="Refund"'))
+  assert.ok(pick(0).includes('>2 steps<') && pick(0).includes('title="Pay &lt;now&gt;"'))
+  assert.ok(pick(2).includes(ICON.warn) && pick(2).includes('aria-label="In no flow, 2 files"'))
+  assert.equal(flowPickHtml([], undefined), '')
+})
+
+test('the menu of the flows holds the progress of the review, and what each flow does', () => {
+  const flow = (id: string, why?: string, leftOut = false): View => ({
+    id,
+    name: id,
+    why,
+    steps: [step('1'), step('2')],
+    edges: [],
+    color: 1,
+    leftOut,
+  })
+  const views = [flow('a', 'Runs `pay` <b>'), flow('b'), flow('rest', 'Lines in no flow.', true)]
+  const done = new Map([
+    ['a', new Set(['1', '2'])],
+    ['b', new Set(['1'])],
+  ])
+  const picked: string[] = []
+  const menu = flowMenu(views, 'b', (id) => picked.push(id), done, [3, 5])
+  assert.equal(menu.describe, '3 of 4 steps, 3 of 5 ranges reviewed')
+  assert.ok(menu.top!.includes('width:75%'))
+  const [[a, b], [rest]] = menu.groups.map((g) => g.items)
+  assert.equal(a.text, 'Runs <code>pay</code> &lt;b&gt;')
+  assert.ok(a.tail!.includes(`${ICON.checkCircle}2/2`) && a.describe === '2 of 2 steps reviewed')
+  assert.ok(b.tail!.includes('>1/2<') && b.text === undefined)
+  assert.ok(rest.icon!.includes(ICON.warn) && rest.tail!.includes('>2 files<'))
+  const html = menuListHtml('flows', menu, 1)
+  assert.equal(html.match(/aria-selected="true"/g)?.length, 1)
+  assert.match(html, /is-current" role="option" id="flows-opt-1"/)
+  menu.pick('a')
+  assert.deepEqual(picked, ['a'])
+  assert.equal(flowMenu(views, null, () => {}).top, undefined)
 })
 
 test('a time shows its day only when it is not today', () => {
