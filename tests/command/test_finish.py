@@ -4,6 +4,7 @@ finished review, and the worker's step that deletes one."""
 import json
 import re
 
+from store import refresh
 from tests.support.case import Case, Repo, cli, contents, ref, review_of, temp
 
 SMALL = review_of([ref("a.txt", 1)], tests=[{"id": "t1", "title": "T"}])
@@ -88,6 +89,21 @@ class Finish(Case):
         self.run_ok(["reopen", self.review_id])
         self.assertEqual(self.run_ok(["refresh", self.review_id, "--check"]), "changed\n")
         self.assertRegex(self.run_ok(["refresh", self.review_id]), "^refreshed review")
+
+    def test_a_review_finished_while_a_refresh_reads_the_code_keeps_what_it_had(self):
+        self.repo.write("b.txt", "new\n")
+        read, kept = refresh.read_code, []
+
+        def finishing(*args):
+            found = read(*args)
+            self.run_ok(["finish", self.review_id])
+            kept.append(contents(self.store, self.review_id))
+            return found
+
+        self.patch(refresh, "read_code", finishing)
+        self.refused("is finished", self.store, ["refresh", self.review_id])
+        self.assertEqual(len(kept), 1)
+        self.assertEqual(contents(self.store, self.review_id), kept[0])
 
     def test_an_update_opens_a_finished_review_again_as_new(self):
         self.run_ok(["seen", self.review_id])
