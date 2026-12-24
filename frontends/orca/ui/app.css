@@ -1532,7 +1532,7 @@ main#reviews {
 .sent.undo > svg.i,
 .sent.is-finished > svg.i {
   flex: none;
-  color: var(--fg-3);
+  color: var(--st-done);
 }
 
 .sent.undo > svg.i {
@@ -1689,6 +1689,10 @@ main#reviews {
   width: 14px;
   height: 14px;
   color: var(--fg-3);
+}
+
+.rv-finished svg.i:first-child {
+  color: var(--st-done);
 }
 
 .rv-open,
