@@ -2055,10 +2055,10 @@ function newStates(shell: string): TabState[] {
     )
     const menu = menuListHtml(
       'branch',
-      { label: 'Base branch', current: 'main', groups: [{ items }] },
+      { label: 'Compare the current branch with', current: 'main', groups: [{ items }] },
       1,
     )
-    const pop = `<div class="menu-pop" style="left:12px;top:210px;width:${w - 24}px">${menu}</div>`
+    const pop = `<div class="menu-pop" style="left:12px;top:${w === 280 ? 228 : 270}px;width:${w - 24}px">${menu}</div>`
     return {
       ...state,
       html: swap(
@@ -2116,10 +2116,10 @@ function newStates(shell: string): TabState[] {
       label: b,
       ...(b === 'main' ? { detail: 'Default branch' } : {}),
     }))
-    const label = end === 'from' ? 'From' : 'To'
+    const label = newreview.END_NAME[end]
     const current = base[end]
     const menu = menuListHtml(end, { label, current, groups: [{ items }] }, 1)
-    const pop = `<div class="menu-pop" style="left:60px;top:${end === 'from' ? 188 : 228}px;width:${w - 84}px">${menu}</div>`
+    const pop = `<div class="menu-pop" style="left:60px;top:${(end === 'to' ? 177 : 219) + (w === 280 ? 0 : w === 440 ? 40 : 49)}px;width:${w - 84}px">${menu}</div>`
     return {
       ...state,
       html: swap(
@@ -2131,8 +2131,8 @@ function newStates(shell: string): TabState[] {
   }
   const ranges = (w: number) => [
     page('commits', '4 files changed', { ...commits, files: 4 }, w),
-    page('commits-empty', 'Name the two ends', { ...commits, from: '', to: '', files: 0 }, w),
-    page('commits-no-end', 'the range ends at', { ...commits, to: '', files: 0 }, w),
+    page('commits-empty', 'Name what to review', { ...commits, from: '', to: '', files: 0 }, w),
+    page('commits-no-end', 'commit to review', { ...commits, to: '', files: 0 }, w),
     page('commits-counting', 'Counting the files', { ...commits, files: null }, w),
     page(
       'commits-nothing',
@@ -2147,7 +2147,7 @@ function newStates(shell: string): TabState[] {
         ...commits,
         to: 'shop-24',
         files: 0,
-        wrong: 'To "shop-24": no such branch, tag or commit in /home/sam/work/shop',
+        wrong: 'Review "shop-24": no such branch, tag or commit in /home/sam/work/shop',
       },
       w,
     ),
