@@ -1,9 +1,9 @@
-// Where the boxes and lines of the Classes tab go (frontends/orca/ui/diagram.ts): on graphs made for the test,
+// Where the boxes and lines of the classes of a flow go (frontends/orca/ui/diagram.ts): on graphs made for the test,
 // and on four flows of a real review, drawn as the sidebar draws them.
 import { readFileSync } from 'node:fs'
 import { assert, test } from 'orca/testing'
 import type { ClassGraph, FileEntry, Flow, Review } from '../src/protocol'
-import { classesHtml, nameOf, touchedBy, type Drawing } from './classes'
+import { classesHtml, touchedBy, type Drawing } from './classes'
 import { layDiagram, spread, type Tie } from './diagram'
 import { viewsOf } from './model'
 
@@ -90,13 +90,12 @@ test('in the flows of a real review no line runs through a box and no two boxes 
     readFileSync(new URL('../scripts/preview/flows.json', import.meta.url), 'utf8'),
   ) as { flows: Flow[]; files: FileEntry[]; graph: ClassGraph }
   const views = viewsOf({ flows, files, coverage: { leftOut: [] } } as unknown as Review)
-  const all = new Set(graph.nodes.map(nameOf))
   let drawn = 0
   for (const view of views)
     for (const tests of [false, true])
-      for (const room of [256, 416, 576])
-        // As each step opens its boxes, and with all of them opened by the reader.
-        for (const step of [...view.steps, undefined]) {
+      for (const room of [256, 416, 576]) {
+        const same = new Set<string>()
+        for (const step of view.steps) {
           const touched = (of: typeof view.steps) =>
             touchedBy(
               graph,
@@ -108,11 +107,9 @@ test('in the flows of a real review no line runs through a box and no two boxes 
             view,
             step,
             flow: touched(view.steps),
-            touched: touched(step ? [step] : []),
+            touched: touched([step]),
             tests,
             files,
-            open: step ? new Set() : all,
-            full: new Set(),
             file: null,
             at: null,
             marks: new Map(),
@@ -129,10 +126,13 @@ test('in the flows of a real review no line runs through a box and no two boxes 
             return { name: graph.nodes[Number(i)].name, x, y, width, height: tall }
           })
           const paths = [...html.matchAll(/<path class="edge[^>]*? d="([^"]+)"/g)].map((m) => m[1])
-          const where = `${view.name}, ${step?.label ?? 'all open'}, ${room}px, tests ${tests}`
+          const where = `${view.name}, ${step.label}, ${room}px, tests ${tests}`
           assertClear(boxes, paths, room, height, where)
+          same.add(JSON.stringify([boxes, paths.sort()]))
           drawn += boxes.length
         }
+        assert.equal(same.size, 1, `${view.name} differs from step to step at ${room}px`)
+      }
   assert.ok(drawn > 1000)
 })
 
@@ -178,15 +178,26 @@ test('boxes with no line come last, in rows as full as they can be, under a head
   assert.equal(alone.height, HEIGHT)
 })
 
-test('a box that opens moves others down and none aside', () => {
-  const ties = [tie(0, 1), tie(0, 2), tie(1, 3), tie(2, 3), tie(0, 3)]
-  const closed = lay(6, ties)
-  const open = layDiagram([0, 1, 2, 3, 4, 5], ties, 416, (id) => (id === 1 ? 200 : HEIGHT))
-  for (const [id, p] of open.at) {
-    assert.equal(p.x, closed.at.get(id)!.x)
-    assert.ok(p.y >= closed.at.get(id)!.y)
-  }
-  assert.equal(open.height, closed.height + 200 - HEIGHT)
+test('a box under a short one does not wait for the tall one beside that', () => {
+  const heights = [HEIGHT, 240, HEIGHT, HEIGHT, 100]
+  const c = layDiagram(
+    [0, 1, 2, 3, 4],
+    [tie(0, 1), tie(0, 2), tie(1, 3), tie(2, 4)],
+    416,
+    (id) => heights[id],
+  )
+  const p = (id: number) => c.at.get(id)!
+  const end = (id: number) => p(id).y + heights[id]
+  assert.equal(p(1).y, p(2).y)
+  assert.ok(p(4).y >= end(2) && p(4).y < end(1), 'the last box waits')
+  assert.ok(p(3).y > end(1))
+  assert.equal(c.height, end(3))
+  // With no line, each goes on under the shortest column.
+  const loose = layDiagram([0, 1, 2, 3, 4], [], 416, (id) => heights[id])
+  const at = (id: number) => loose.at.get(id)!
+  assert.equal(at(3).x, at(0).x)
+  assert.equal(at(4).x, at(2).x)
+  assert.ok(at(3).y < 240 && at(4).y < 240)
 })
 
 test('a panel too narrow for two boxes has them one under the other', () => {

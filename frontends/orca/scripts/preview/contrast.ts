@@ -25,8 +25,12 @@ export const CONTRAST_BY_DESIGN: readonly { selector: string; why: string }[] = 
     why: 'the box around a line that goes around steps reaches over them, which axe counts as another element behind their labels; a label has its step\u2019s fill under it, which axe measures where no such line runs',
   },
   {
-    selector: '.chart-in .class-node',
-    why: 'the box around a line that goes around classes can end within a text, and a large diagram fitted to the panel is so small that boxes round into each other; the same texts on the same fills are measured where neither happens',
+    selector: '.chart-in .class-node, .class-apart',
+    why: 'the box around a line that goes around classes can end within a text, and a large diagram fitted to the panel is so small that boxes and texts round into each other; the same texts on the same fills are measured where neither happens',
+  },
+  {
+    selector: '.class-unlit',
+    why: 'the boxes it lies over count as behind it for axe; its text is --fg on its own --float fill, which axe measures in the hint of the chart',
   },
   {
     selector: '.flow-more',
@@ -52,6 +56,10 @@ export const COVERS: readonly { selector: string; why: string }[] = [
   {
     selector: '.chart-hint',
     why: 'the hint lies over the corner of the chart, whose parts under it other states measure in view',
+  },
+  {
+    selector: '.class-unlit',
+    why: 'the notice lies over the corner of the diagram, whose parts under it other states measure in view',
   },
   {
     selector: '.zoom',

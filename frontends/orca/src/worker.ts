@@ -213,8 +213,7 @@ export default function activate(
     if (workspace && !isLocal(workspace)) return { root: null, refused: NOT_LOCAL }
     if (!workspace) return { root: null }
     const root = real(workspace.path)
-    const view = shown.viewOf(root)
-    return { root, ...(view ? { view } : {}) }
+    return { root, ...shown.viewOf(root) }
   })
   const reads = createReads(cli)
   const shown = createShown(

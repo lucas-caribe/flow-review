@@ -15,6 +15,14 @@ export const SIDEWAYS_SCROLLERS: readonly { selector: string; why: string }[] = 
   },
 ]
 
+/** Boxes that scroll down and hold parts that reach both edges, with insets of their own. */
+export const FULL_WIDTH: readonly { selector: string; why: string }[] = [
+  {
+    selector: '.flows',
+    why: 'in a very short window the whole tab scrolls, and its lines and cards reach from edge to edge',
+  },
+]
+
 /** One element's box and the computed styles the rules read. */
 export type Box = {
   /** A short selector: the tag, then the id or the classes. */
@@ -37,6 +45,8 @@ export type Box = {
   scroller: boolean
   /** It is inside one of SIDEWAYS_SCROLLERS. */
   inScroller: boolean
+  /** It matches one of FULL_WIDTH. */
+  fullWidth: boolean
 }
 
 export type Measurements = {
@@ -46,14 +56,17 @@ export type Measurements = {
 }
 
 /** Measures what the rules need. Runs in the page: it must not use anything outside its body. */
-export function collect(selectors: readonly string[]): Measurements {
+export function collect(by: {
+  sideways: readonly string[]
+  full: readonly string[]
+}): Measurements {
   const num = (s: string) => Number.parseFloat(s) || 0
   const nameOf = (el: Element) => {
     if (el.id) return `${el.localName}#${el.id}`
     const cls = [...el.classList].slice(0, 3)
     return cls.length ? `${el.localName}.${cls.join('.')}` : el.localName
   }
-  const any = selectors.join(',')
+  const any = by.sideways.join(',')
   const root = document.scrollingElement ?? document.documentElement
   const boxes: Box[] = []
   for (const el of document.body.querySelectorAll('*')) {
@@ -78,6 +91,7 @@ export function collect(selectors: readonly string[]): Measurements {
       paddingRight: num(cs.paddingRight),
       scroller: el.matches(any),
       inScroller: el.parentElement?.closest(any) != null,
+      fullWidth: el.matches(by.full.join(',')),
     })
   }
   return {
@@ -116,7 +130,7 @@ export function layoutProblems(m: Measurements): string[] {
         out.push(`${b.name}: reaches ${px(b.right - m.viewportWidth)} past the right edge`)
       }
     }
-    if (scrolls(b.overflowY) && !b.scroller) {
+    if (scrolls(b.overflowY) && !b.scroller && !b.fullWidth) {
       const gutter = b.offsetWidth - b.clientWidth - b.borderLeft - b.borderRight
       const right = b.paddingRight + gutter
       if (gutter > 0 && Math.abs(b.paddingLeft - right) > SLACK) {

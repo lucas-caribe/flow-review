@@ -21,7 +21,7 @@ import {
   MARKS_BY_DESIGN,
   runAxe,
 } from './contrast.ts'
-import { collect, layoutProblems, SIDEWAYS_SCROLLERS } from './layout.ts'
+import { collect, FULL_WIDTH, layoutProblems, SIDEWAYS_SCROLLERS } from './layout.ts'
 import { renderPages } from './pages.ts'
 
 const [out, executablePath, filter = ''] = process.argv.slice(2)
@@ -72,10 +72,10 @@ async function shoot(p) {
     }, p.scroll ?? 0)
     const file = join(out, `${p.name}.png`)
     await page.screenshot({ path: file, caret: 'initial' })
-    const measured = await page.evaluate(
-      collect,
-      SIDEWAYS_SCROLLERS.map((s) => s.selector),
-    )
+    const measured = await page.evaluate(collect, {
+      sideways: SIDEWAYS_SCROLLERS.map((s) => s.selector),
+      full: FULL_WIDTH.map((s) => s.selector),
+    })
     await page.addScriptTag({ path: axePath })
     const axe = await page.evaluate(runAxe, {
       byDesign: CONTRAST_BY_DESIGN.map((s) => s.selector),

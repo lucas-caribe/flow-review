@@ -1,4 +1,4 @@
-// The states of the sidebar's Classes tab. The demo's graph is `classes.json`, what `flow-review classes`
+// The states of the sidebar's Flows tab that show the classes of a flow. The demo's graph is `classes.json`, what `flow-review classes`
 // answers for it. `flows.json` holds four flows of a real review of this repository, with the part of its
 // graph their steps point at. The class based code is made up.
 import { readFileSync } from 'node:fs'
@@ -13,20 +13,19 @@ import type {
   Step,
 } from '../../src/protocol'
 import {
-  classBarHtml,
   classesHtml,
-  classStepHtml,
   legendHtml,
   noClassesHtml,
   touchedBy,
+  unlitText,
   type Drawing,
   type Reading,
 } from '../../ui/classes'
-import { menuListHtml } from '../../ui/menu'
-import { count, LEFT_OUT, viewsOf } from '../../ui/model'
+import { LEFT_OUT, viewsOf } from '../../ui/model'
+import { pictureHtml } from '../../ui/panes'
 import { fileMarks } from '../../ui/ranges'
 import { errorHtml } from '../../ui/view'
-import { bring, EDGE, fit, home, type Frame } from '../../ui/zoom'
+import { bringMost, EDGE, fit, home, type Frame } from '../../ui/zoom'
 import {
   demo,
   fill,
@@ -43,23 +42,21 @@ import {
   type TabState,
 } from './tab'
 
-/** What the Classes tab holds in a state: the graph, when it is not the demo's, and what the reader chose. */
-export type Classes = Partial<Pick<Drawing, 'tests' | 'open' | 'full' | 'file' | 'at'>> & {
+/** The classes in a state: the graph, when it is not the demo's, and what the reader chose. */
+export type Classes = Partial<Pick<Drawing, 'tests' | 'file' | 'at'>> & {
   now?: Reading
   /** The box under the pointer. */
   near?: number
-  /** The menu of the flows is open. */
-  menu?: boolean
 }
 
 const read = <T>(file: string): T =>
   JSON.parse(readFileSync(new URL(`./${file}`, import.meta.url), 'utf8')) as T
 
-/** About what the header, the tabs and the two bars leave the diagram of the window's height. */
-const AROUND = 200
+/** About how high the diagram's frame is in a window as high as `tall`. */
+const frameHeight = (tall: number) => Math.max(112, tall - 660)
 
-/** The Classes tab, the way frontends/orca/ui/sidebar.ts puts it together. */
-export function classTab(
+/** The classes in the place of the chart, the way frontends/orca/ui/sidebar.ts puts them there. */
+export function classPicture(
   shell: string,
   stored: Stored,
   s: Shown,
@@ -73,7 +70,6 @@ export function classTab(
   const step = view.steps.find((x) => x.id === s.step) ?? view.steps[0]
   const {
     now = { is: 'ready', graph: read<ClassGraph>('classes.json') },
-    menu,
     near,
     ...own
   } = s.classes ?? {}
@@ -91,8 +87,6 @@ export function classTab(
     touched: touchedBy(graph, step.refs, review.files, rows),
     tests: false,
     files: review.files,
-    open: new Set(),
-    full: new Set(),
     file: null,
     at: null,
     marks: fileMarks(fb, review, view.id, step.id),
@@ -100,30 +94,13 @@ export function classTab(
     ...own,
   }
   const some = !!d && [...d.flow.keys()].some((i) => graph!.nodes[i].test)
-  let html = fill(shell, 'class-bar', classBarHtml(views, view, some ? d!.tests : null))
-  html = fill(html, 'class-step', classStepHtml(graph, d, view, step))
-  if (menu) {
-    const items = views.map((v, i) => ({
-      value: v.id,
-      label: v.leftOut ? v.name : `${i + 1}. ${v.name}`,
-      detail: count(v.steps.length, 'step'),
-    }))
-    const list = menuListHtml(
-      'flows',
-      { label: 'Flows of this review', groups: [{ items }], current: view.id },
-      0,
-    )
-    html = swap(
-      html,
-      '</body>',
-      `<div class="menu-pop" style="left:12px;top:148px;width:${width - 24}px">${list}</div></body>`,
-    )
-    html = swap(
-      html,
-      'aria-haspopup="listbox" aria-expanded="false" aria-label="Flow:',
-      'aria-haspopup="listbox" aria-expanded="true" aria-label="Flow:',
-    )
-  }
+  let html = fill(shell, 'picture-bar', pictureHtml('classes', some ? d!.tests : null))
+  html = swap(
+    html,
+    'class="chart-frame" id="chart-frame"',
+    'class="chart-frame" id="chart-frame" hidden',
+  )
+  html = swap(html, 'class="classes" id="classes" hidden', 'class="classes" id="classes"')
   if (now.is === 'loading')
     return fill(
       html,
@@ -139,13 +116,14 @@ export function classTab(
   if (!chart) return fill(html, 'class-none', noClassesHtml(graph!, d!))
   const [, w, h] = /style="width:([\d.]+)px;height:([\d.]+)px"/.exec(chart)!
   const frame: Frame = {
-    box: { width, height: tall - AROUND },
+    box: { width, height: frameHeight(tall) },
     chart: { width: Number(w), height: Number(h) },
     corner: { width: 114, height: 40 },
   }
   const at = (s.place ?? inView(chart))(frame)
   const placed = `;transform:translate(${Math.round(at.x)}px, ${Math.round(at.y)}px) scale(${at.scale})"`
   html = fill(html, 'class-chart', chart.replace(/(?<=height:[\d.]+px)"/, placed))
+  html = fill(html, 'class-unlit', unlitText(graph!, d!))
   return fill(html, 'class-keys', legendHtml(graph!, d!))
 }
 /** Where the diagram goes with the boxes of the selected step in view. */
@@ -154,16 +132,11 @@ const inView = (chart: string) => (f: Frame) => {
     ...chart.matchAll(
       /is-touched" data-node="\d+" style="left:([\d.]+)px;top:([\d.]+)px;width:([\d.]+)px;height:([\d.]+)px/g,
     ),
-  ].map((m) => m.slice(1).map(Number))
-  if (!boxes.length) return home(f)
-  const x = Math.min(...boxes.map((b) => b[0]))
-  const y = Math.min(...boxes.map((b) => b[1]))
-  return bring(f, home(f), {
-    x,
-    y,
-    width: Math.max(...boxes.map((b) => b[0] + b[2])) - x,
-    height: Math.max(...boxes.map((b) => b[1] + b[3])) - y,
+  ].map(([, ...at]) => {
+    const [x, y, width, height] = at.map(Number)
+    return { x, y, width, height }
   })
+  return boxes.length ? bringMost(f, home(f), boxes) : home(f)
 }
 
 /** The demo with other flows and files. */
@@ -285,6 +258,7 @@ function payments(more = ''): { stored: Stored; graph: ClassGraph } {
   const step = (id: string, label: string, ...refs: Ref[]): Step => ({
     id,
     label,
+    ...(more ? { note: LONG, example: LONG, check: LONG } : {}),
     kind: 'step',
     change: 'changed',
     refs,
@@ -293,7 +267,7 @@ function payments(more = ''): { stored: Stored; graph: ClassGraph } {
     {
       id: 'pay',
       name: 'A shopper pays an order' + more,
-      why: '',
+      why: more && LONG,
       edges: [],
       steps: [
         step('post', 'The order is sent', ref(0)),
@@ -344,11 +318,11 @@ function payments(more = ''): { stored: Stored; graph: ClassGraph } {
   }
 }
 
-/** The sidebar's Classes tab: each state of the diagram, at the widths it can have. */
+/** The classes of a flow: each state of the diagram, at the widths the sidebar can have. */
 export function classStates(state: SidebarState): TabState[] {
   const node = 'class="class-node'
-  const tab = 'classes' as const
-  const one = { flow: 'checkout', step: 'charge', tab }
+  const tab = 'flows' as const
+  const one = { flow: 'checkout', step: 'charge', tab, classes: {} }
   const { stored: own, graph } = real()
   const now: Reading = { is: 'ready', graph }
   const update = { flow: 'update', step: own.review.flows[3].steps[6].id, tab }
@@ -401,17 +375,12 @@ export function classStates(state: SidebarState): TabState[] {
       w,
     ),
     state(
-      `classes-list-${w}`,
-      'Show fewer',
+      `classes-long-list-${w}`,
+      node,
       own,
-      {
-        flow: 'walk',
-        step: own.review.flows[1].steps[2].id,
-        tab,
-        classes: { now, full: new Set(['frontends/orca/ui/zoom.ts zoom.ts']) },
-        focus: '[data-more]',
-      },
+      { flow: 'walk', step: own.review.flows[1].steps[2].id, tab, classes: { now } },
       w,
+      1200,
     ),
     state(
       `classes-shared-${w}`,
@@ -428,7 +397,7 @@ export function classStates(state: SidebarState): TabState[] {
       w,
     ),
     state(
-      `classes-opened-${w}`,
+      `classes-went-${w}`,
       'aria-current="true"',
       code.stored,
       {
@@ -436,13 +405,23 @@ export function classStates(state: SidebarState): TabState[] {
         step: 'pick',
         classes: {
           now: oo,
-          open: new Set([
-            'app/Models/Order.php Order',
-            'app/Models/Order.php OrderStatus',
-            'app/Payments/ChargeOrder.php ChargeOrder',
-          ]),
           file: 'app/Payments/ChargeOrder.php',
           at: { diff: '', side: 'new', line: 20 },
+        },
+      },
+      w,
+    ),
+    state(
+      `classes-went-class-${w}`,
+      'aria-current="true"',
+      code.stored,
+      {
+        ...pay,
+        step: 'pick',
+        classes: {
+          now: oo,
+          file: 'app/Payments/ChargeOrder.php',
+          at: { diff: '', side: 'new', line: 1 },
         },
       },
       w,
@@ -470,14 +449,14 @@ export function classStates(state: SidebarState): TabState[] {
     ),
     state(
       `classes-no-box-${w}`,
-      'Nothing in the diagram',
+      'This step is not in the diagram',
       code.stored,
       { ...pay, step: 'styles', classes: { now: oo } },
       w,
     ),
     state(
       `classes-hidden-${w}`,
-      'Only in tests, not shown',
+      'This step is only in tests',
       code.stored,
       { ...pay, step: 'tests', classes: { now: oo } },
       w,
@@ -517,9 +496,8 @@ export function classStates(state: SidebarState): TabState[] {
       { ...one, classes: { now: { is: 'error', error } } },
       w,
     ),
-    state(`classes-left-out-${w}`, node, withLeftOut(), { flow: LEFT_OUT, tab }, w),
+    state(`classes-left-out-${w}`, node, withLeftOut(), { flow: LEFT_OUT, tab, classes: {} }, w),
     state(`classes-archived-${w}`, 'is-archived', demo(), { ...one, archived: true }, w),
-    state(`classes-menu-${w}`, 'menu-pop', own, { ...update, classes: { now, menu: true } }, w),
     state(`classes-long-review-${w}`, 'class-none', long(), { tab, classes: { now: empty } }, w),
     state(
       `classes-focus-${w}`,
@@ -535,7 +513,22 @@ export function classStates(state: SidebarState): TabState[] {
       { ...update, classes: { now }, focus: '[data-check="cli/main.py"]' },
       w,
     ),
-    state(`classes-field-${w}`, 'data-focus', demo(), { ...one, focus: '.flow-field' }, w),
-    state(`classes-short-${w}`, node, demo(), { ...one, focus: '[data-at="5:0"]' }, w, 420),
+    state(
+      `classes-switch-${w}`,
+      'data-focus',
+      demo(),
+      { ...one, focus: '[data-picture="classes"]' },
+      w,
+    ),
+    ...[560, 420].map((tall) =>
+      state(
+        `classes-short-${tall}-${w}`,
+        node,
+        wide.stored,
+        { ...pay, step: 'charge', classes: { now: { is: 'ready', graph: wide.graph } } },
+        w,
+        tall,
+      ),
+    ),
   ])
 }

@@ -146,8 +146,9 @@ test('review.here names the root of the focused workspace as its placeholder doe
     () => focus,
   )
   assert.deepEqual(await worker.request('review.here'), { root: dir })
-  await worker.request('review.view', { root: dir, view: 'review' })
-  assert.deepEqual(await worker.request('review.here'), { root: dir, view: 'review' })
+  const shows = { view: 'review', picture: 'classes' }
+  await worker.request('review.view', { root: dir, ...shows })
+  assert.deepEqual(await worker.request('review.here'), { root: dir, ...shows })
   await worker.request('review.openTab')
   assert.equal(rootIn(join(dir, '.flow-review', 'Flow Review')), dir)
   focus = 'far'

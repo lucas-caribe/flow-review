@@ -3128,11 +3128,13 @@ button.fold:hover {
 
 /* A flow: the list, its chart, and the selected step. */
 
+/* It scrolls in a window too short for the least height of all its parts. */
 .flows {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
+  overflow-y: auto;
 }
 
 /* How much of the review is reviewed. */
@@ -3316,11 +3318,25 @@ button.fold:hover {
   font-size: 12px;
 }
 
+/* Which picture of the flow shows, over it. */
+.picture-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 12px 0;
+}
+
+.picture-bar:empty {
+  display: none;
+}
+
 .chart-frame {
   position: relative;
   /* In a short window the texts around it give way first, down to their least height. */
-  flex: 1 1 112px;
-  min-height: 0;
+  flex: 1 1 200px;
+  min-height: 112px;
 }
 
 /* It is dragged, and clips what it does not show: with no scroll of its own, a focus never moves it. */
@@ -3676,64 +3692,29 @@ button.fold:hover {
   }
 }
 
-/* The classes and files of a flow, as a diagram, between the flow and the selected step. */
+/* The classes and files of a flow, as a diagram, in the place of its chart. */
 .classes {
   display: flex;
-  flex: 1;
+  flex: 1 1 auto;
   flex-direction: column;
-  min-height: 0;
+  min-height: 112px;
 }
 
-.class-bar {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px 0;
+.classes:has(.class-key) {
+  min-height: 136px;
 }
 
-.class-bar:empty,
 .class-none:empty,
 .class-none:not(:empty) + .chart-frame {
   display: none;
 }
 
-/* The flow on screen: a field that opens the menu of them all. */
-.flow-field {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  height: 32px;
-  padding: 0 8px;
-  border: 1px solid var(--field-border);
-  border-radius: var(--radius);
-  background: var(--field);
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-.flow-field:hover,
-.flow-field[aria-expanded='true'] {
-  background: color-mix(in srgb, var(--fg) 11%, var(--bg));
-}
-
-.flow-field .picker-label {
-  flex: 1;
-}
-
-.flow-field > svg.i {
-  width: 14px;
-  height: 14px;
-  color: var(--fg-2);
-}
-
 .class-none {
-  flex: 1;
+  flex: 1 1 200px;
   min-height: 0;
-  padding: 0 12px;
+  padding: 0 calc(12px - var(--scrollbar)) 0 12px;
   overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 
 .class-wait {
@@ -3888,7 +3869,6 @@ button.fold:hover {
 }
 
 .class-member,
-.class-more,
 .class-words {
   display: block;
   width: 100%;
@@ -3904,9 +3884,15 @@ button.fold:hover {
   letter-spacing: 0;
 }
 
-.class-more,
+.class-member,
 .class-words {
   color: var(--quiet);
+}
+
+/* A function of the selected step. */
+.class-member.is-touched {
+  color: var(--fg);
+  font-weight: 600;
 }
 
 /* The mark of a file with several boxes: on a line of its own, that names the file. */
@@ -3927,15 +3913,15 @@ button.fold:hover {
 
 .class-head:hover,
 .class-member:hover,
-.class-more:hover,
 .class-head[aria-current='true'],
 .class-member[aria-current='true'] {
+  --quiet: color-mix(in srgb, var(--fg-2) 50%, var(--fg));
+
   background: var(--active);
 }
 
 .class-head:focus-visible,
-.class-member:focus-visible,
-.class-more:focus-visible {
+.class-member:focus-visible {
   box-shadow: inset 0 0 0 2px var(--ring);
 }
 
@@ -3944,15 +3930,14 @@ button.fold:hover {
   display: flex;
   flex: none;
   flex-wrap: wrap;
-  gap: 4px 12px;
-  padding: 8px 12px;
+  gap: 0 12px;
+  padding: 4px 12px;
   color: var(--fg-2);
   font-size: 11px;
   line-height: 16px;
 }
 
-.class-keys:empty,
-.class-step:empty {
+.class-keys:empty {
   display: none;
 }
 
@@ -3962,62 +3947,25 @@ button.fold:hover {
   gap: 4px;
 }
 
-.class-step {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  height: 48px;
-  padding: 0 8px 0 12px;
-  border-top: 1px solid var(--card-border);
-  background: var(--card);
-}
-
-.class-step-text {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-}
-
-.class-step-name,
-.class-step-none {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.class-step-name {
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-.class-step-none,
-.class-step-at {
-  color: var(--fg-2);
+/* Says that no box is of the selected step, in the corner of the diagram. */
+.class-unlit {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  /* Clear of the buttons in the other corner. */
+  max-width: calc(100% - 124px);
+  padding: 4px 8px;
+  border: 1px solid var(--float-border);
+  border-radius: var(--radius);
+  background: var(--float);
+  color: var(--fg);
   font-size: 11px;
+  line-height: 16px;
+  pointer-events: none;
 }
 
-.class-step-at {
-  flex: none;
-}
-
-.class-step .icon-btn + .icon-btn {
-  margin-left: -8px;
-}
-
-/* Four tabs and their counts, in the narrowest sidebar. */
-@media (max-width: 340px) {
-  .surface-sidebar .pane-head {
-    padding: 0 8px;
-  }
-
-  .surface-sidebar .tabs {
-    gap: 0;
-  }
-
-  .surface-sidebar .tab {
-    padding: 0 4px;
-  }
+.class-unlit:empty {
+  display: none;
 }
 
 /* What the step is and its code. */

@@ -60,7 +60,6 @@ import {
   ask,
   attr,
   fillIcons,
-  flowMenu,
   follow,
   hidden,
   inField,
@@ -1845,7 +1844,24 @@ $('stale').addEventListener('click', async (e) => {
   leaveStrip('button')
 })
 
-menus.define('flows', () => flowMenu(here))
+menus.define('flows', () => {
+  const views = here?.views ?? []
+  if (!views.length) return null
+  return {
+    label: 'Flows of this review',
+    current: place.flow,
+    pick: (id) => here?.selectFlow(id),
+    groups: [
+      {
+        items: views.map((v, i) => ({
+          value: v.id,
+          label: v.leftOut ? v.name : `${i + 1}. ${v.name}`,
+          detail: count(v.steps.length, v.leftOut ? 'file' : 'step'),
+        })),
+      },
+    ],
+  }
+})
 
 /* Events. */
 

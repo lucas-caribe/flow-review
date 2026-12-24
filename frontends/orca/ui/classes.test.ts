@@ -1,23 +1,22 @@
-// The Classes tab of the sidebar (frontends/orca/ui/classes.ts): what a step touches, what its boxes hold, their
-// markup, and the reading of the graph.
+// The classes of a flow in the sidebar (frontends/orca/ui/classes.ts): what a step touches, what the boxes hold,
+// their markup, and the reading of the graph.
 import { assert, test } from 'orca/testing'
 import type { ClassGraph, ClassNode, FileEntry, Member, Ref, Row, Step } from '../src/protocol'
 import {
   boxesOf,
-  classBarHtml,
   classesHtml,
-  classStepHtml,
   createClasses,
   legendHtml,
   lineAt,
   nameLines,
-  nameOf,
   noClassesHtml,
   placeAt,
   touchedBy,
+  unlitText,
   type Drawing,
 } from './classes'
 import type { View } from './model'
+import { pictureHtml } from './panes'
 import type { FileMark } from './ranges'
 
 const DIFF = 'a'.repeat(16)
@@ -80,8 +79,6 @@ function drawing(graph: ClassGraph, steps: Step[], more: Partial<Drawing> = {}):
     touched: touchedBy(graph, step.refs, files, none),
     tests: false,
     files,
-    open: new Set(),
-    full: new Set(),
     file: null,
     at: null,
     marks: new Map(),
@@ -187,6 +184,7 @@ const shop = () =>
   )
 const PAY = stepOf('1', ref('src/Pay.py', 3, 3))
 const CARD = stepOf('2', ref('src/Card.py', 3, 3))
+const STOP = stepOf('5', ref('src/Pay.py', 5, 5))
 const TESTS = stepOf('3', ref('tests/PayTest.py', 3, 3))
 
 test('the diagram has what the steps of the flow point at, and the tests when they are asked for', () => {
@@ -197,52 +195,54 @@ test('the diagram has what the steps of the flow point at, and the tests when th
   assert.deepEqual(of(true), ['Pay', 'Card', 'PayTest'])
 })
 
-test('a box is closed, and the selected step opens those it touches on what it touches', () => {
+/** The names of the functions that stand out, as `<node>:<member>`. */
+const lit = (html: string) =>
+  [...html.matchAll(/class="class-member is-touched" type="button" data-at="([^"]+)"/g)].map(
+    (m) => m[1],
+  )
+
+test('a box lists what the steps of the flow touch, in the order of the file', () => {
   const graph = shop()
-  const html = classesHtml(graph, drawing(graph, [PAY, CARD]))
-  assert.equal(boxText(html, 0), 'Pay|class in src|Changed|go()')
-  assert.equal(boxText(html, 1), 'Card|class in src|New')
-  assert.equal(html.match(/is-touched/g)!.length, 1)
+  const html = classesHtml(graph, drawing(graph, [STOP, CARD, PAY]))
+  assert.equal(boxText(html, 0), 'Pay|class in src|Changed|go()|stop()')
+  assert.equal(boxText(html, 1), 'Card|class in src|New|extends Gateway|charge()')
+  // Only lines outside a function: the head is all there is.
+  const bare = classesHtml(graph, drawing(graph, [stepOf('1', ref('src/Pay.py', 1, 1))]))
+  assert.equal(boxText(bare, 0), 'Pay|class in src|Changed')
+  const many = graphOf([
+    node('A', { members: Array.from({ length: 30 }, (_, i) => member(`f${i}`, i + 1, i + 1)) }),
+  ])
+  const all = classesHtml(many, drawing(many, [stepOf('1', ref('src/A.py', 1, 30))]))
+  assert.equal(boxText(all, 0).split('|').length, 3 + 30)
+})
+
+test('the boxes and functions of the selected step stand out, and say so', () => {
+  const graph = shop()
+  const html = classesHtml(graph, drawing(graph, [PAY, CARD, STOP]))
+  assert.deepEqual(lit(html), ['0:0'])
+  assert.equal(html.match(/class="class-node is-touched"/g)!.length, 1)
   assert.ok(
     html.includes('aria-label="Pay. class in src. Changed. In the selected step. uses Card"'),
   )
   assert.ok(html.includes('aria-label="Card. class in src. New. used by Pay"'))
+  assert.ok(html.includes('aria-label="go(). New. In the selected step"'))
+  assert.ok(html.includes('aria-label="stop(). Changed"'))
   assert.equal(html.match(/tabindex="0"/g)!.length, 1)
-  assert.ok(html.includes('aria-label="go(), New"'))
 })
 
-test('a box the reader opens lists its changed functions', () => {
+test('the diagram is the same for every step of a flow, but for what stands out', () => {
   const graph = shop()
-  const open = new Set(graph.nodes.map(nameOf))
-  const boxes = (steps: Step[], i: number) =>
-    boxText(classesHtml(graph, drawing(graph, steps, { open })), i)
-  assert.equal(boxes([CARD, PAY], 0), 'Pay|class in src|Changed|go()|stop()')
-  // One the step touches keeps to what the step touches.
-  assert.equal(boxes([PAY, CARD], 0), 'Pay|class in src|Changed|go()')
-  const still = graphOf([
-    node('A'),
-    node('B', { change: 'same', members: [member('b', 2, 3, 'same')] }),
-  ])
-  const on = [stepOf('0'), stepOf('1', ref('src/A.py', 1, 1), ref('src/B.py', 1, 1))]
-  const html = classesHtml(still, drawing(still, on, { open: new Set(still.nodes.map(nameOf)) }))
-  assert.equal(boxText(html, 0), 'A|class in src|Changed|No functions')
-  assert.equal(boxText(html, 1), 'B|class in src|None changed')
+  const steps = [PAY, CARD, STOP, stepOf('6', ref('app.css', 1, 1))]
+  const plain = steps.map((step) =>
+    classesHtml(graph, drawing(graph, steps, { step }))
+      .replace(/ is-(touched|hot)/g, '')
+      .replace(/\. In the selected step/g, '')
+      .replace(/tabindex="-?\d"/g, ''),
+  )
+  assert.equal(new Set(plain).size, 1)
 })
 
-test('a long list ends in a button for the rest', () => {
-  const many = Array.from({ length: 9 }, (_, i) => member(`f${i}`, i + 1, i + 1))
-  const graph = graphOf([node('A', { members: many })])
-  const step = stepOf('1', ref('src/A.py', 1, 9))
-  const text = (full: string[]) =>
-    boxText(classesHtml(graph, drawing(graph, [step], { full: new Set(full) })), 0)
-  assert.ok(text([]).endsWith('|f5()|3 more'))
-  assert.ok(text([nameOf(graph.nodes[0])]).endsWith('|f8()|Show fewer'))
-  // One more would take the button's place.
-  const seven = graphOf([node('A', { members: many.slice(0, 7) })])
-  assert.ok(boxText(classesHtml(seven, drawing(seven, [step])), 0).endsWith('|f5()|f6()'))
-})
-
-test('an open class says in words what it extends and implements outside the flow', () => {
+test('a class says in words what it extends and implements outside the flow', () => {
   const graph = graphOf(
     [
       node('Card'),
@@ -263,7 +263,6 @@ test('an open class says in words what it extends and implements outside the flo
   const text = (...steps: Step[]) => boxText(classesHtml(graph, drawing(graph, steps)), 0)
   // `Base` is in the flow: a line says it.
   assert.equal(text(card, base), 'Card|class in src|Changed|extends Gateway|implements Refunds')
-  assert.equal(text(base, card), 'Card|class in src|Changed')
 })
 
 test('where a box says its code is, and what the change did to a file', () => {
@@ -427,33 +426,33 @@ test('files in no flow are listed without lines', () => {
   assert.ok(!html.includes('<path class="edge') && !html.includes('No links to the others'))
   assert.ok(html.includes('Has lines in no flow'))
   assert.equal(legendHtml(graph, d), '')
-  assert.ok(classStepHtml(graph, d, view, steps[1]).includes('File 2 of 2'))
+  assert.equal(unlitText(graph, { ...d, touched: new Map() }), 'This file is not in the diagram')
 })
 
-test('the line at the top names the flow, and turns off a switch with no tests to show', () => {
-  const views = [viewOf(PAY), { ...viewOf(CARD), id: 'g', name: 'The <second>' }]
-  const bar = classBarHtml(views, views[1], true)
-  assert.ok(bar.includes('data-menu="flows"') && bar.includes('>2</span>'))
-  assert.ok(bar.includes('The &lt;second&gt;') && bar.includes('data-tests checked'))
-  assert.ok(classBarHtml(views, views[0], null).includes('data-tests disabled'))
-  assert.equal(classBarHtml([], undefined, null), '')
+test('the switch says which picture shows, and the tests are asked for with the classes only', () => {
+  const classes = pictureHtml('classes', true)
+  assert.ok(classes.includes('data-picture="steps" aria-pressed="false">Steps<'))
+  assert.ok(classes.includes('data-picture="classes" aria-pressed="true">Classes<'))
+  assert.ok(classes.includes('data-tests checked'))
+  // A flow with no tests to show.
+  assert.ok(pictureHtml('classes', null).includes('data-tests disabled'))
+  const steps = pictureHtml('steps', null)
+  assert.ok(steps.includes('data-picture="steps" aria-pressed="true"'))
+  assert.ok(!steps.includes('data-tests'))
 })
 
-test('the line at the bottom has the step alone, and says when the diagram has nothing of it', () => {
+test('a step with no box in the diagram is told of', () => {
   const graph = shop()
   const styles = stepOf('4', ref('app.css', 1, 1))
   const steps = [PAY, CARD, TESTS, styles]
-  const said = (step: Step, tests = false) => {
-    const d = drawing(graph, steps, { step, tests })
-    return classStepHtml(graph, d, d.view, step)
-  }
-  assert.ok(said(CARD).includes('Step 2 of 4') && said(CARD).includes('>Step 2</span>'))
-  assert.ok(!said(CARD).includes('Flow') && !said(CARD).includes('class-step-none'))
-  assert.ok(said(TESTS).includes('Only in tests, not shown'))
-  assert.ok(!said(TESTS, true).includes('class-step-none'))
-  assert.ok(said(styles).includes('Nothing in the diagram'))
-  // While the graph is read, nothing is known.
-  assert.ok(!classStepHtml(null, null, viewOf(PAY), PAY).includes('class-step-none'))
+  const said = (step: Step, tests = false) =>
+    unlitText(graph, drawing(graph, steps, { step, tests }))
+  assert.equal(said(CARD), '')
+  assert.equal(said(TESTS), 'This step is only in tests')
+  assert.equal(said(TESTS, true), '')
+  assert.equal(said(styles), 'This step is not in the diagram')
+  // What takes the place of an empty diagram says it already.
+  assert.equal(unlitText(graph, drawing(graph, [styles])), '')
 })
 
 test('an empty diagram says why, and offers what would fill it', () => {

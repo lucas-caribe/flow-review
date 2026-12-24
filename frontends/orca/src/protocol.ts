@@ -6,14 +6,17 @@ export type OpenTabInput = { root?: string }
 export type OpenTabResult = { opened: true; workspaceId: string }
 
 /** What `review.here` answers: the focused workspace's folder, as the tab's placeholder names it.
- * Null when no workspace is focused, or when `refused` says why it can have no reviews. `view`: what
+ * Null when no workspace is focused, or when `refused` says why it can have no reviews. The rest is what
  * the sidebar showed there last, when the worker knows. */
-export type HereResult = { root: string | null; refused?: string; view?: SidebarView }
+export type HereResult = { root: string | null; refused?: string } & Partial<SidebarShows>
 
 /** What the sidebar shows of a workspace: its list of reviews, the archived ones, or a review. */
 export type SidebarView = 'list' | 'archive' | 'review'
-/** `review.view` keeps `view` for the next sidebar that opens on `root`. */
-export type ViewInput = { root: string; view: SidebarView }
+/** The picture of a flow: its steps as a chart, or its classes as a diagram. */
+export type Picture = 'steps' | 'classes'
+export type SidebarShows = { view: SidebarView; picture?: Picture }
+/** `review.view` keeps these for the next sidebar that opens on `root`. */
+export type ViewInput = { root: string } & SidebarShows
 
 /* The skill that teaches agents to write reviews (frontends/orca/src/agents.ts). */
 
@@ -101,15 +104,14 @@ export type ReadRequests = {
 export type PartInput = { part: number; version?: string }
 
 /** The regular question of a page in view. `mine` is what it shows, so a worker that started again
- * learns it, and `view` is the sidebar's, kept as `review.view` does. `hidden` says the page is going
- * out of view. */
+ * learns it. `view` and `picture` are the sidebar's, kept as `review.view` does. `hidden` says the page is
+ * going out of view. */
 export type StampInput = {
   on: 'tab' | 'sidebar'
   root: string | null
   mine?: Shown | null
   hidden?: boolean
-  view?: SidebarView
-}
+} & Partial<SidebarShows>
 /** `stamp` changes with any review of the store. `shown` is what the page should show. `sidebar`
  * tells whether the review panel is in view, null while the worker cannot know. */
 export type StampResult = {

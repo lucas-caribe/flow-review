@@ -2,6 +2,7 @@
 // selected step; the sidebar's overview, flows, chart and step. frontends/orca/ui/diff.ts draws the code.
 import type {
   FileEntry,
+  Picture,
   Requirement,
   RequirementStatus,
   Review,
@@ -51,11 +52,11 @@ export type TabView = 'code' | 'comments'
 export const TAB_VIEWS: readonly TabView[] = ['code', 'comments']
 export type ViewTabs = { on: TabView; comments: number }
 
-export type SideTab = 'overview' | 'flows' | 'classes' | 'tests'
-export const SIDE_TABS: readonly SideTab[] = ['overview', 'flows', 'classes', 'tests']
+export type SideTab = 'overview' | 'flows' | 'tests'
+export const SIDE_TABS: readonly SideTab[] = ['overview', 'flows', 'tests']
 /** The sidebar's tab once a step is picked or a review comes in: the flows, except for a reader on
- * the classes or the tests, who reads the code beside them. */
-export const tabAfterPick = (on: SideTab): SideTab => (on === 'overview' ? 'flows' : on)
+ * the tests, who reads the code beside them. */
+export const tabAfterPick = (on: SideTab): SideTab => (on === 'tests' ? on : 'flows')
 /** The count on the Tests tab: the tests done of all. */
 export const testCount = ([done, total]: [number, number]): string =>
   total ? `${done}/${total}` : '0'
@@ -124,7 +125,7 @@ const MOVES = {
   prev: ['Previous step', ICON.chevronLeft, 'left arrow or k'],
   next: ['Next step', ICON.chevronRight, 'right arrow or j'],
 } as const
-export function moveHtml(to: keyof typeof MOVES, v: View): string {
+function moveHtml(to: keyof typeof MOVES, v: View): string {
   const [name, icon, keys] = MOVES[to]
   return `<button class="icon-btn sm" type="button" data-move="${to}" aria-label="${name}" title="${name} (${keys})"${v.steps.length < 2 ? ' disabled' : ''}>${icon}</button>`
 }
@@ -285,6 +286,16 @@ export function flowListHtml(
 
 export const flowHeadHtml = (v: View): string =>
   `<h2 class="flow-title">${esc(v.name)}</h2>${v.why ? `<p>${richHtml(v.why)}</p>` : ''}`
+
+/** The line over the picture of a flow: which one it is and, with the classes, whether the tests show
+ * among them. `tests` is null where the flow has none, or while that is not known. */
+export function pictureHtml(on: Picture, tests: boolean | null): string {
+  const pick = (picture: Picture, name: string) =>
+    `<button class="menu-seg-opt" type="button" data-picture="${picture}" aria-pressed="${picture === on}">${name}</button>`
+  const none = tests === null
+  const toggle = `<label class="toggle"${none ? ' title="No tests in this flow"' : ''}><input type="checkbox" data-tests${tests ? ' checked' : ''}${none ? ' disabled' : ''} /><span class="toggle-track" aria-hidden="true"></span>Tests</label>`
+  return `<span class="menu-seg" role="group" aria-label="Show this flow as">${pick('steps', 'Steps')}${pick('classes', 'Classes')}</span>${on === 'classes' ? toggle : ''}`
+}
 
 const CHANGE = { new: 'New', changed: 'Changed', same: 'Not changed' } as const
 

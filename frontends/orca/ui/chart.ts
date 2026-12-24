@@ -2,7 +2,7 @@
 // worked out in frontends/orca/ui/zoom.ts. The markup is frontends/orca/ui/panes.ts's `chartHtml`.
 import type { Point } from './layout'
 import {
-  bring,
+  bringMost,
   carry,
   EDGE,
   fit,
@@ -13,6 +13,7 @@ import {
   zoomTo,
   type Frame,
   type Place,
+  type Rect,
 } from './zoom'
 
 /** How far the pointer goes before a press is a drag. */
@@ -60,6 +61,12 @@ export function createChartBox(frame: HTMLElement, box: HTMLElement, tools: HTML
     }
     return at
   }
+
+  const rectOf = (el: HTMLElement): Rect => ({
+    ...cornerOf(el),
+    width: el.offsetWidth,
+    height: el.offsetHeight,
+  })
 
   function show(next: Place, glide = false): void {
     const el = inner()
@@ -173,23 +180,14 @@ export function createChartBox(frame: HTMLElement, box: HTMLElement, tools: HTML
     },
     settle,
     /** Brings what `selector` finds, the selected step unless told otherwise, into view, clear of the
-     * buttons. False while nothing is in view. */
-    reveal(glide = true, selector = '.node[aria-pressed="true"]'): boolean {
+     * buttons. When that is too much, the first one comes, or what `part` finds in it. False while
+     * nothing is in view. */
+    reveal(glide = true, selector = '.node[aria-pressed="true"]', part = ''): boolean {
       settle()
-      const found = [...box.querySelectorAll<HTMLElement>(selector)].map((el) => {
-        const { x, y } = cornerOf(el)
-        return { x, y, right: x + el.offsetWidth, bottom: y + el.offsetHeight }
-      })
+      const found = [...box.querySelectorAll<HTMLElement>(selector)]
       if (!found.length || !place || !last) return false
-      const x = Math.min(...found.map((r) => r.x))
-      const y = Math.min(...found.map((r) => r.y))
-      const width = Math.max(...found.map((r) => r.right)) - x
-      const next = bring(last, place, {
-        x,
-        y,
-        width,
-        height: Math.max(...found.map((r) => r.bottom)) - y,
-      })
+      const inner = part && found[0].querySelector<HTMLElement>(part)
+      const next = bringMost(last, place, found.map(rectOf), inner ? rectOf(inner) : undefined)
       if (next.x !== place.x || next.y !== place.y) show(next, glide)
       return true
     },

@@ -8,6 +8,7 @@ import type {
   ChooseResult,
   FeedbackPost,
   FileEntry,
+  Picture,
   Selection,
   Shown,
   ShownPost,
@@ -39,6 +40,7 @@ export type Hooks = {
   /** What the sidebar shows. With a list and no review on it, what it has loaded is no choice to tell
    * the other page. */
   view?(): SidebarView
+  picture?(): Picture
   /** The sidebar was asked for from the tab. */
   opened?(): void
 }
@@ -307,6 +309,7 @@ export function createFollower(
           mine,
           ...(hidden ? { hidden } : {}),
           ...(hooks.view ? { view: hooks.view() } : {}),
+          ...(hooks.picture ? { picture: hooks.picture() } : {}),
         }
         const got = (await ask('review.stamp', input)) as StampResult
         const known = sidebar

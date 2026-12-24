@@ -1,5 +1,5 @@
-// The review panel in Orca's right sidebar: the overview, the flows, their classes and the manual tests of the
-// focused workspace's review. The code is in the review tab (frontends/orca/ui/review.ts), which frontends/orca/ui/follow.ts keeps
+// The review panel in Orca's right sidebar: the overview, the flows and the manual tests of the focused
+// workspace's review. The code is in the review tab (frontends/orca/ui/review.ts), which frontends/orca/ui/follow.ts keeps
 // on the same step.
 import type {
   AgentsState,
@@ -9,6 +9,7 @@ import type {
   OpenFileInput,
   FileEntry,
   OpenTabResult,
+  Picture,
   RevealResult,
   Ref,
   Row,
@@ -38,16 +39,14 @@ import {
 } from './board'
 import { createChartBox } from './chart'
 import {
-  classBarHtml,
   classesHtml,
-  classStepHtml,
   createClasses,
   legendHtml,
   lineAt,
-  nameOf,
   noClassesHtml,
   placeAt,
   touchedBy,
+  unlitText,
   type Drawing,
 } from './classes'
 import { reconcile, setHtml, setValue, type Card } from './cards'
@@ -64,7 +63,6 @@ import {
   attr,
   copy,
   fillIcons,
-  flowMenu,
   follow,
   hidden,
   inField,
@@ -95,8 +93,10 @@ const chart = createChartBox($('chart-frame'), $('chart'), $('zoom'))
 let here: Follower | null = null
 /** Whether the workspace shows its list, its archive or a review. */
 let view: SidebarView = 'list'
+/** What shows a flow in the Flows tab. */
+let picture: Picture = 'steps'
 /** By workspace root, for as long as the page lives. */
-const kept = new Map<string, { follower: Follower; view: SidebarView }>()
+const kept = new Map<string, { follower: Follower; view: SidebarView; picture: Picture }>()
 /** The review is what the panel shows. */
 const reading = () => view === 'review' && !!here?.review
 
@@ -153,9 +153,20 @@ function drawFlows(): void {
   drawPicker(flow, done())
   $('flow-list').querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' })
   $('flow-head').innerHTML = v ? panes.flowHeadHtml(v) : ''
-  drawChart()
+  drawPicture()
   drawStep()
+}
+/** Draws the picture of the flow that is in front: its chart, or its classes. */
+function drawPicture(): void {
+  $('chart-frame').hidden = picture !== 'steps'
+  $('classes').hidden = picture !== 'classes'
+  if (picture === 'classes') return redrawClasses()
+  drawPictureBar(null)
+  drawChart()
   revealStep(false)
+}
+function drawPictureBar(withTests: boolean | null): void {
+  setHtml($('picture-bar'), here?.view ? panes.pictureHtml(picture, withTests) : '')
 }
 function drawChart(): void {
   const v = here?.view
@@ -191,7 +202,7 @@ let revealed = ''
 function revealStep(glide = true): void {
   const { flow, step } = here?.where ?? {}
   const at = `${here?.review?.id} ${flow} ${step}`
-  if (at !== revealed && chart.reveal(glide)) revealed = at
+  if (picture === 'steps' && at !== revealed && chart.reveal(glide)) revealed = at
 }
 
 /* The classes and files of the selected flow. */
@@ -203,13 +214,9 @@ const classes = createClasses(ask, () => {
 })
 /** Whether the tests show among them. */
 let tests = false
-/** The boxes the reader opened, and those whose whole list shows, for as long as `openedAt` is the step. */
-const opened = new Set<string>()
-const full = new Set<string>()
-let openedAt = ''
 /** The box or function that had the keyboard last. */
 let classStop: string | null = null
-/** The diagram that last moved to the selected step, the step, and what is drawn. */
+/** The diagram on screen, the step whose boxes it last showed, and its markup. */
 let classRevealed = { diagram: '', step: '' }
 let classDrawn = ''
 
@@ -243,35 +250,27 @@ function classDrawing(graph: ClassGraph): Drawing {
     touched: touchedBy(graph, step?.refs ?? [], files, rowsFor),
     tests,
     files,
-    open: opened,
-    full,
     file: where.file,
     at: where.at,
     marks: fileMarks(feedback.data, review!, where.flow, where.step),
-    // The diagram's box has no width while something else is in its place.
+    // The frame of the diagram has no width while something else is in its place.
     room: $('classes').clientWidth - 2 * EDGE.x,
     stop: classStop,
   }
 }
-/** Draws the Classes tab while it is in front. The graph is read the first time. */
+/** Draws the classes while they are in front. The graph is read the first time. */
 function drawClasses(): void {
   const review = reading() ? here!.review : null
-  if (!review || tab !== 'classes') return
+  if (!review || tab !== 'flows' || picture !== 'classes') return
   const { view, step } = here!
   const at = `${review.id} ${view?.id} ${step?.id}`
-  if (at !== openedAt) {
-    openedAt = at
-    opened.clear()
-    full.clear()
-  }
   classes.show(review)
   const { now } = classes
   const graph = now.is === 'ready' ? now.graph : null
   const d = graph && classDrawing(graph)
   const html = d ? classesHtml(graph!, d) : ''
   const some = !!d && [...d.flow.keys()].some((i) => graph!.nodes[i].test)
-  setHtml($('class-bar'), classBarHtml(here!.views, view, some ? tests : null))
-  menus.sync()
+  drawPictureBar(some ? tests : null)
   setHtml(
     $('class-none'),
     now.is === 'loading'
@@ -283,15 +282,16 @@ function drawClasses(): void {
           : noClassesHtml(graph!, d!),
   )
   setHtml($('class-keys'), html ? legendHtml(graph!, d!) : '')
-  setHtml($('class-step'), classStepHtml(graph, d, view, step))
+  setHtml($('class-unlit'), html ? unlitText(graph!, d!) : '')
   const diagram = `${review.id} ${view?.id} ${tests}`
-  if (diagram !== classRevealed.diagram || html !== classDrawn) classChart.draw(diagram, html)
+  const same = diagram === classRevealed.diagram
+  if (!same || html !== classDrawn) classChart.draw(diagram, html)
   else classChart.settle()
   classDrawn = html
   markNear()
-  if (!html || (diagram === classRevealed.diagram && at === classRevealed.step)) return
-  classChart.reveal(diagram === classRevealed.diagram, '.class-node.is-touched')
-  classRevealed = { diagram, step: at }
+  if (!html || (same && at === classRevealed.step)) return
+  const found = classChart.reveal(same, '.class-node.is-touched', '.class-member.is-touched')
+  classRevealed = { diagram, step: found ? at : '' }
 }
 /** Draws it again with the focus where it was, or on the box that takes Tab when what had it is gone. */
 function redrawClasses(): void {
@@ -317,17 +317,15 @@ function markNear(): void {
 for (const event of ['pointerover', 'pointerleave', 'focusin', 'focusout'])
   $('class-chart').addEventListener(event, () => requestAnimationFrame(markNear))
 
-/** Shows the code of a box or of a function in the review tab. A closed box opens. */
+/** Shows the code of a box or of a function in the review tab. */
 function openClass(name: string): void {
   const graph = classes.now.is === 'ready' ? classes.now.graph : null
   const found = graph && lineAt(graph, name)
   if (!here || !found) return
   const [n, m] = found
   classStop = name
-  if (!m) opened.add(nameOf(n))
   const went = here.goToLine(n.file, placeAt(graph, n, m))
   redrawClasses()
-  classChart.reveal(true, `[data-node="${name.split(':')[0]}"]`)
   if (!went) return
   say(`Showing ${m ? m[0] : n.name} in the review tab`)
   void reveal()
@@ -341,12 +339,6 @@ $('class-chart').addEventListener('click', (e) => {
     const { flow, step } = here.where
     const mark = fileMarks(here.feedback.data, here.review, flow, step).get(path)
     return mark && toggleRanges(here, mark.ranges, fileMarkName(path, mark))
-  }
-  const more = attr(e, 'more')
-  if (more) {
-    const name = nameOf(graph.nodes[Number(more)])
-    if (!full.delete(name)) full.add(name)
-    return redrawClasses()
   }
   const name = attr(e, 'at')
   if (name) openClass(name)
@@ -363,9 +355,7 @@ $('class-chart').addEventListener('keyup', (e) => {
 })
 $('class-chart').addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return
-  const all = [
-    ...$('class-chart').querySelectorAll<HTMLElement>('[data-at], [data-check], [data-more]'),
-  ]
+  const all = [...$('class-chart').querySelectorAll<HTMLElement>('[data-at], [data-check]')]
   const at = all.indexOf(document.activeElement as HTMLElement)
   const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[e.key]
   if (to === undefined || at < 0) return
@@ -373,20 +363,23 @@ $('class-chart').addEventListener('keydown', (e) => {
   all[to]?.focus({ preventScroll: true })
   classChart.reveal(true, ':focus')
 })
-$('classes').addEventListener('click', (e) => {
-  const way = attr(e, 'move')
-  if (way) here?.moveStep(way === 'next' ? 1 : -1)
-  if (attr(e, 'action') === 'retry' && here?.review) classes.retry(here.review)
-})
 $('class-none').addEventListener('click', (e) => {
+  if (attr(e, 'action') === 'retry' && here?.review) return classes.retry(here.review)
   if (attr(e, 'tests') === undefined) return
   tests = true
   drawClasses()
-  $('class-bar').querySelector<HTMLElement>('[data-tests]')?.focus()
+  $('picture-bar').querySelector<HTMLElement>('[data-tests]')?.focus()
 })
-$('class-bar').addEventListener('change', (e) => {
+$('picture-bar').addEventListener('change', (e) => {
   tests = (e.target as HTMLInputElement).checked
-  redrawClasses()
+  keepingFocus(drawClasses)
+})
+$('picture-bar').addEventListener('click', (e) => {
+  const next = attr(e, 'picture') as Picture | undefined
+  if (!next || next === picture) return
+  picture = next
+  keepingFocus(drawPicture)
+  tellView()
 })
 
 /* What is folded, in the Overview and the Tests tab. */
@@ -490,7 +483,6 @@ function showTab(next: panes.SideTab): void {
     $(name).hidden = !on
   }
   if (tab === 'tests' && was !== 'tests') $('tests').scrollTop = testsTop
-  if (tab === 'classes' && was !== 'classes') redrawClasses()
   if (tab !== 'flows') return
   // A chart drawn while its tab was hidden had no width to fit.
   if (flowsWere) keepingFocus(drawFlows)
@@ -644,7 +636,6 @@ function draw(state: State, fresh: boolean): void {
     folds.show(review.id)
     $('overview').innerHTML = panes.overviewHtml(review, here!.views, folds.isOpen, repo)
     drawFlows()
-    drawClasses()
   })
   if (here!.picked) showTab(panes.tabAfterPick(tab))
 }
@@ -652,13 +643,15 @@ function draw(state: State, fresh: boolean): void {
 function move(was: Where, cause: Cause): void {
   const { flow, step, file } = here!.where
   if (flow !== was.flow) keepingFocus(drawFlows)
-  else if (step !== was.step) {
-    keepingFocus(drawStep)
-    markChart()
-  } else if (file !== was.file)
-    for (const el of $('step').querySelectorAll<HTMLElement>('[data-path]'))
-      el.setAttribute('aria-current', String(el.dataset.path === file))
-  redrawClasses()
+  else {
+    if (step !== was.step) {
+      keepingFocus(drawStep)
+      markChart()
+    } else if (file !== was.file)
+      for (const el of $('step').querySelectorAll<HTMLElement>('[data-path]'))
+        el.setAttribute('aria-current', String(el.dataset.path === file))
+    redrawClasses()
+  }
   if (cause === 'here' && (flow !== was.flow || step !== was.step)) sayStep(here!)
   if (here!.picked && ($('flows').hidden || flow !== was.flow || step !== was.step))
     showTab(panes.tabAfterPick(tab))
@@ -984,12 +977,16 @@ void skill.load()
 
 /* The list of reviews, and the way into one and back. */
 
+/** Has the worker keep what shows of the workspace. The next stamp tells it again, should this fail. */
+function tellView(): void {
+  if (!here) return
+  void ask('review.view', { root: here.root, view, picture } satisfies ViewInput).catch(() => {})
+}
 function show(next: SidebarView): void {
   view = next
   if (next !== 'list') undo = null
   if (!here) return
-  // The next stamp tells the worker again, should this fail.
-  void ask('review.view', { root: here.root, view } satisfies ViewInput).catch(() => {})
+  tellView()
   draw(here.state, false)
   here.see()
 }
@@ -1103,7 +1100,6 @@ function menuFor(id: string): MenuSpec | null {
 }
 menus.define('row', menuFor)
 menus.define('open', () => (reading() ? menuFor(here!.review!.id) : null))
-menus.define('flows', () => (reading() ? flowMenu(here) : null))
 $('reviews').addEventListener('contextmenu', (e) => {
   const id = (e.target as Element)
     .closest('.is-review')
@@ -1239,7 +1235,7 @@ async function find(): Promise<void> {
   if (mine !== turn || (root && root === here?.root)) return
   // Saves what is being typed before the panel leaves its workspace.
   const feedback = stores.go(root ?? null)
-  if (here) kept.set(here.root, { follower: here, view })
+  if (here) kept.set(here.root, { follower: here, view, picture })
   here = null
   view = 'list'
   drawn = null
@@ -1268,12 +1264,14 @@ async function find(): Promise<void> {
         move: (was, cause) => here === next && move(was, cause),
         showing: () => here === next && !hidden() && reading(),
         view: () => view,
+        picture: () => picture,
         opened: () => here === next && show('review'),
       },
       feedback!,
     )
   here = next
   view = was?.view ?? got.view ?? 'list'
+  picture = was?.picture ?? got.picture ?? 'steps'
   draw(next.state, true)
   noted()
   void next.poll(hidden())

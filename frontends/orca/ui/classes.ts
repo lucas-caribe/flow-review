@@ -1,5 +1,5 @@
-// The Classes tab: the classes and files that the steps of a flow point at, as a diagram, and the graph as the
-// sidebar reads it. The markup is strings and no DOM is used, so the tests run it in Node;
+// The classes and files that the steps of a flow point at, as a diagram, and the graph as the sidebar reads
+// it. The markup is strings and no DOM is used, so the tests run it in Node;
 // frontends/orca/ui/diagram.ts places the boxes, frontends/orca/ui/sidebar.ts puts them on the page and
 // frontends/orca/ui/chart.ts moves them there.
 import type {
@@ -18,7 +18,7 @@ import type {
 } from '../src/protocol'
 import { layDiagram, type Diagram, type Tie } from './diagram'
 import { baseName, refRanges, type Range, type View } from './model'
-import { fileCheck, flowClass, moveHtml } from './panes'
+import { fileCheck, flowClass } from './panes'
 import type { FileMark } from './ranges'
 import { messageOf, readDocument, type Ask } from './session'
 import { esc, ICON } from './view'
@@ -139,9 +139,6 @@ export type Drawing = {
   /** Whether the tests show too. */
   tests: boolean
   files: readonly FileEntry[]
-  /** The boxes the reader opened, and those whose whole list shows, by `nameOf`. */
-  open: ReadonlySet<string>
-  full: ReadonlySet<string>
   /** The file and line the reader went to. */
   file: string | null
   at: At | null
@@ -151,9 +148,6 @@ export type Drawing = {
   /** The control that takes Tab, as its button is named. */
   stop?: string | null
 }
-/** What tells a class apart in a graph read anew. */
-export const nameOf = (n: ClassNode): string => `${n.file} ${n.name}`
-
 /** The boxes of the diagram, in the order the steps lead to them. */
 export const boxesOf = (graph: ClassGraph, d: Pick<Drawing, 'flow' | 'tests'>): number[] =>
   [...d.flow.keys()].filter((i) => d.tests || !graph.nodes[i].test)
@@ -182,8 +176,6 @@ function tieOf({ a, b, ab, ba }: Pair): Tie {
 
 /* What a box holds, and how tall that makes it. */
 
-/** The functions a list holds before the reader asks for the rest. */
-const MOST = 6
 const SIZE = {
   /** Beside the texts of a box, over and under those of its head together, and the check. */
   side: 8,
@@ -277,14 +269,9 @@ type Content = {
   change: ClassChange
   /** The change has a line of its own. */
   apart: boolean
-  /** What an open box holds: what it extends outside the flow, its functions, and how many are left out. */
+  /** What it extends and implements outside the flow, and its functions. */
   words: string[]
   members: number[]
-  more: number
-  /** It lists functions and has none to list. */
-  none: boolean
-  full: boolean
-  open: boolean
 }
 
 const LINKS: Record<ClassLink, [does: string, done: string]> = {
@@ -316,33 +303,19 @@ function contentOf(
   const change = changeOf(n, d.files)
   const word = CHANGES[change] ? wide(CHANGES[change], SMALL) + SIZE.side : 0
   const place = placeOf(n, room - word)
-  const on = d.touched.get(i)
-  const asked = !on && d.open.has(nameOf(n))
-  const all = on
-    ? [...on].sort((a, b) => n.members[a][3] - n.members[b][3])
-    : asked
-      ? n.members.flatMap((m, k) => (m[5] === 'same' ? [] : [k]))
-      : []
-  const words = on || asked ? outsideWords(graph, i, here) : []
-  const cut = all.length > MOST + 1
-  const full = cut && d.full.has(nameOf(n))
   return {
     names: nameLines(n.name, room - SIZE.check),
     place,
     change,
     apart: !!word && wide(place, SMALL) + word > room,
-    words,
-    members: cut && !full ? all.slice(0, MOST) : all,
-    more: cut ? all.length - MOST : 0,
-    none: asked && !all.length,
-    full,
-    open: !!(words.length || all.length || asked),
+    words: outsideWords(graph, i, here),
+    members: [...(d.flow.get(i) ?? [])].sort((a, b) => n.members[a][3] - n.members[b][3]),
   }
 }
 const headOf = (c: Content): number =>
   SIZE.around + c.names.length * SIZE.name + (c.apart ? 2 : 1) * SIZE.line
 const heightOf = (c: Content, mark: boolean): number => {
-  const rows = c.members.length + c.words.length + (c.more ? 1 : 0) + (c.none ? 1 : 0)
+  const rows = c.members.length + c.words.length
   return headOf(c) + (rows ? SIZE.list + rows * SIZE.row : 0) + (mark ? SIZE.mark : 0)
 }
 
@@ -403,21 +376,20 @@ const lineHtml = (path: string, start?: ClassLink, end?: ClassLink, more = '', c
 
 /** The diagram, or an empty text when the flow has nothing to draw. */
 export function classesHtml(graph: ClassGraph, d: Drawing): string {
-  const ids = boxesOf(graph, d)
+  let ids = boxesOf(graph, d)
   if (!ids.length) return ''
   const here = new Set(ids)
   // Lines in no flow have nothing to do with each other: their files are listed.
   const pairs = d.view?.leftOut ? [] : pairsOf(graph, ids)
   const marked = markBoxes(graph, ids)
   const named = (i: number) => !!marked.get(i)?.named && d.marks.has(graph.nodes[i].file)
-  const contents = new Map<number, Content>()
-  const c = layDiagram(ids, pairs.map(tieOf), d.room, (i, width) => {
-    const content = contentOf(graph, d, i, here, width)
-    contents.set(i, content)
-    return heightOf(content, named(i))
-  })
-  // The keyboard goes through them as they read, row by row.
-  ids.sort((a, b) => c.at.get(a)!.y - c.at.get(b)!.y || c.at.get(a)!.x - c.at.get(b)!.x)
+  const contentAt = (i: number, width: number) => contentOf(graph, d, i, here, width)
+  const c = layDiagram(ids, pairs.map(tieOf), d.room, (i, width) =>
+    heightOf(contentAt(i, width), named(i)),
+  )
+  // The keyboard goes through them row by row.
+  ids = [...c.at.keys()]
+  const contents = new Map(ids.map((i) => [i, contentAt(i, c.box)]))
   const now = wentTo(graph, d, ids)
   const names = ids.flatMap((i) => [String(i), ...contents.get(i)!.members.map((k) => `${i}:${k}`)])
   const first = ids.find((i) => d.touched.has(i))
@@ -494,24 +466,17 @@ function boxHtml(
   const under = is.apart
     ? `<span class="class-line">${place}</span><span class="class-line">${change}</span>`
     : `<span class="class-line">${place}${change}</span>`
-  const head = `<button class="class-head" ${button(String(i))} aria-expanded="${is.open}" aria-label="${esc(label)}" title="${esc(`${n.name}\n${n.file}`)}" style="height:${headOf(is)}px">${is.names.map((x) => `<span class="class-name">${esc(x)}</span>`).join('')}${under}</button>`
+  const head = `<button class="class-head" ${button(String(i))} aria-label="${esc(label)}" title="${esc(`${n.name}\n${n.file}`)}" style="height:${headOf(is)}px">${is.names.map((x) => `<span class="class-name">${esc(x)}</span>`).join('')}${under}</button>`
   const mark = marked ? d.marks.get(n.file) : undefined
   const check = fileCheck(n.file, mark).html
   const list = [
     ...is.words.map((text) => `<p class="class-words" title="${esc(text)}">${esc(text)}</p>`),
     ...is.members.map((k) => {
       const m = n.members[k]
-      const news = CHANGES[m[5]]
-      return `<button class="class-member" ${button(`${i}:${k}`)} aria-label="${esc([called(m), news].filter(Boolean).join(', '))}" title="${esc(called(m))}">${esc(called(m))}</button>`
+      const lit = d.touched.get(i)?.has(k)
+      const label = [called(m), CHANGES[m[5]], lit && said].filter(Boolean).join('. ')
+      return `<button class="class-member${lit ? ' is-touched' : ''}" ${button(`${i}:${k}`)} aria-label="${esc(label)}" title="${esc(called(m))}">${esc(called(m))}</button>`
     }),
-    ...(is.none
-      ? [`<p class="class-words">${n.members.length ? 'None changed' : 'No functions'}</p>`]
-      : []),
-    ...(is.more
-      ? [
-          `<button class="class-more" type="button" data-more="${i}" tabindex="-1" aria-expanded="${is.full}" aria-label="${esc(is.full ? `Show fewer functions of ${n.name}` : `Show ${is.more} more functions of ${n.name}`)}">${is.full ? 'Show fewer' : `${is.more} more`}</button>`,
-        ]
-      : []),
   ]
   const foot =
     named && mark
@@ -534,33 +499,12 @@ export function legendHtml(graph: ClassGraph, d: Pick<Drawing, 'view' | 'flow' |
     .join('')
 }
 
-/** The line over the diagram: the selected flow, which is a menu of them all, and whether the tests show.
- * `tests` is null where the flow has none, or while that is not known. */
-export function classBarHtml(
-  views: readonly View[],
-  v: View | undefined,
-  tests: boolean | null,
-): string {
-  if (!v) return ''
-  const at = v.leftOut ? ICON.warn : views.indexOf(v) + 1
-  return `<button class="flow-field" type="button" data-menu="flows" aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(`Flow: ${v.name}`)}" title="${esc(v.name)}"><span class="flow-num">${at}</span><span class="picker-label">${esc(v.name)}</span>${ICON.chevron}</button><label class="toggle"${tests === null ? ' title="No tests in this flow"' : ''}><input type="checkbox" data-tests${tests ? ' checked' : ''}${tests === null ? ' disabled' : ''} /><span class="toggle-track" aria-hidden="true"></span>Tests</label>`
-}
-
-/** The selected step, under the diagram. It says when nothing in the diagram is of the step. */
-export function classStepHtml(
-  graph: ClassGraph | null,
-  d: Drawing | null,
-  v?: View,
-  s?: Step,
-): string {
-  if (!v || !s) return ''
-  const i = v.steps.indexOf(s)
-  const ids = graph && d && new Set(boxesOf(graph, d))
-  const lit = !ids?.size || [...d!.touched.keys()].some((k) => ids.has(k))
-  const none = lit
-    ? ''
-    : `<span class="class-step-none">${d!.touched.size ? 'Only in tests, not shown' : 'Nothing in the diagram'}</span>`
-  return `<span class="flow-num">${v.leftOut ? ICON.warn : i + 1}</span><span class="class-step-text"><span class="class-step-name" title="${esc(s.label)}">${esc(s.label)}</span>${none}</span><span class="class-step-at">${v.leftOut ? 'File' : 'Step'} ${i + 1} of ${v.steps.length}</span>${moveHtml('prev', v)}${moveHtml('next', v)}`
+/** Says that no box is of the selected step, which would leave the reader looking for it. */
+export function unlitText(graph: ClassGraph, d: Drawing): string {
+  const ids = new Set(boxesOf(graph, d))
+  if (!ids.size || [...d.touched.keys()].some((i) => ids.has(i))) return ''
+  const it = d.view?.leftOut ? 'file' : 'step'
+  return d.touched.size ? `This ${it} is only in tests` : `This ${it} is not in the diagram`
 }
 
 const emptyHtml = (title: string, sub: string, action = '') =>

@@ -83,7 +83,7 @@ import { treeOf, treeRows } from '../../ui/tree'
 import { staleHtml } from '../../ui/update'
 import { errorHtml, esc, goneHtml, ICON, noReviewsHtml } from '../../ui/view'
 import { EDGE, fit, home, scrollBy, zoomTo, type Frame, type Place } from '../../ui/zoom'
-import { classStates, classTab, type Classes } from './classes'
+import { classPicture, classStates, type Classes } from './classes'
 import { askDialog, updateRows, updateStates, type Updating } from './updating'
 
 export type Stored = { review: Review; rows: Record<string, Row[]> }
@@ -196,7 +196,7 @@ export type Shown = {
   open?: string | null
   /** Where the chart is, when it is not where a flow starts. */
   place?: (chart: Frame) => Place
-  /** The Classes tab, where it is not as it starts. */
+  /** The classes show in the place of the chart. */
   classes?: Classes
   /** How many flows the list says lie past its end. */
   more?: number
@@ -662,7 +662,9 @@ function sidebarPage(shell: string, stored: Stored, s: Shown, width: number, hei
   }
   html = fill(html, 'test-total', panes.testCount(testsDone(fb, review)))
   html = testList(html, stored, s)
-  if (s.tab === 'classes') html = classTab(html, stored, s, fb, width, height)
+  html = s.classes
+    ? classPicture(html, stored, s, fb, width, height)
+    : fill(html, 'picture-bar', panes.pictureHtml('steps', null))
   if (s.tab && s.tab !== 'overview') {
     html = swap(
       html,
@@ -2410,6 +2412,9 @@ export function sidebarStates(shell: string): TabState[] {
       ),
       state(`flows-${w}`, 'class="node', demo(), one, w),
       state(`long-${w}`, 'class="node', long(), { tab: 'flows', step: 'step' }, w),
+      ...[560, 420].map((tall) =>
+        state(`short-${tall}-${w}`, 'class="node', long(), { tab: 'flows', step: 'step' }, w, tall),
+      ),
       state(`long-overview-${w}`, 'is-later', long(), {}, w),
       state(`long-overview-open-${w}`, 'is-later', long(), { opened: true }, w, 1700),
     ]),

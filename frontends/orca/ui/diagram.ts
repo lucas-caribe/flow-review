@@ -1,8 +1,8 @@
 // Where the boxes of a diagram go, and the lines between them. Boxes that lines lead between stand in rows,
-// each under the ones that lead to it, and the others in a grid under them. A line that passes a row runs
-// down a gap between its boxes, so no line runs behind a box. The rows and the order in them do not depend
-// on how tall the boxes are: one that opens moves the others down, never aside. Pure arithmetic, so the
-// tests run it in Node; frontends/orca/ui/classes.ts says what the boxes hold.
+// each under the ones that lead to it, and the others in columns under them all. Each box stands as high as
+// what is over it allows, so one under a short box does not wait for the tall one beside it. A line bends
+// only where no box is, and passes a row down a gap between its boxes, so none runs behind a box. Pure
+// arithmetic, so the tests run it in Node; frontends/orca/ui/classes.ts says what the boxes hold.
 import type { Point } from './layout'
 
 /** `from` stands over `to`, unless lines lead in a circle. `either`: any of the two can be the upper one. */
@@ -21,38 +21,41 @@ export type Diagram = {
   apart: number | null
 }
 
-/** How wide a box is, the space between two in a row, and between two rows. */
-const BOX = { least: 116, most: 200, gap: 16, wide: 24, under: 40 }
+/** How wide a box is, the space between two in a row, what a line has to bend in, and the space over a box
+ * that no line leads to. */
+const BOX = { least: 116, most: 200, gap: 16, wide: 24, under: 40, over: 24 }
 /** Between a line and a box it passes, and between two lines that pass a row. */
 const CLEAR = 8
 const LANE = 8
 /** Between the ends of two lines on one side of a box, and from its corner to the first. */
 const PORT = 14
 const CORNER = 14
-/** In the grid of the boxes with no line: under each row, and what their heading takes. */
+/** Under each of the boxes with no line, and what their heading takes. */
 const LOOSE = { under: 12, head: 24 }
 
 /* The rows. */
 
 /** What makes one way to stand worse than another, in pixels of height. */
-const COST = { row: 84, cross: 90, pass: 14, upward: 100, slant: 0.06, over: 40 }
+const COST = { cross: 160, pass: 14, upward: 100, slant: 0.06, over: 40 }
 /** How many ways are tried, and how many boxes and lines all of them hold together. */
 const TRIES = 4000
 const WORK = 30_000
 
 /** A box by its number, or a line that passes a row, by a number after those of the boxes. */
 type Item = number
-/** `links[i]`: the lines between row `i` and the next, each with its item in both. */
-type Layers = { rows: Item[][]; links: [upper: Item, lower: Item][][]; cost: number }
+/** `links[i]`: the lines between row `i` and the next, each with its item in both. `cost` leaves out `high`,
+ * how high the rows are with each as high as its tallest box. */
+type Layers = { rows: Item[][]; links: [upper: Item, lower: Item][][]; cost: number; high: number }
 
 /** `rows` with a place for each line that passes one, in an order with few crossings; null when a line
  * would lead along a row. */
 function layered(
   rows: readonly (readonly number[])[],
   ties: readonly Tie[],
-  n: number,
+  tall: readonly number[],
   room: number,
 ): Layers | null {
+  const n = tall.length
   const rowOf = new Int32Array(n)
   rows.forEach((row, r) => {
     for (const i of row) rowOf[i] = r
@@ -90,14 +93,17 @@ function layered(
     })
   }
   for (const gap of links) for (const [a, b] of gap) slant += Math.abs(x[a] - x[b])
+  const high = rows.reduce(
+    (sum, row) => sum + BOX.under + row.reduce((most, i) => Math.max(most, tall[i]), 0),
+    0,
+  )
   const cost =
-    rows.length * COST.row +
     crossed * COST.cross +
     (next - n) * COST.pass +
     upward * COST.upward +
     slant * COST.slant +
     over * COST.over
-  return { rows: all, links, cost }
+  return { rows: all, links, cost, high }
 }
 
 /** The least space between two items side by side. */
@@ -214,25 +220,26 @@ function firstRows(n: number, ties: readonly Tie[], across: number, upside: bool
   return upside ? rows.reverse() : rows
 }
 
-/** The best rows found for `n` boxes: from a few first ones, a box moves to another row or changes places
- * with one of another, for as long as that helps. */
-function bestRows(n: number, ties: readonly Tie[], room: number): Layers {
+/** The best rows found for boxes as tall as `tall` says: from each of a few first ones, a box moves to another
+ * row or changes places with one of another, for as long as that helps. */
+function bestRows(tall: readonly number[], ties: readonly Tie[], room: number): Layers[] {
+  const n = tall.length
   const across = Math.max(1, Math.floor((room + BOX.gap) / (BOX.least + BOX.gap)))
   const turned = ties.map((t) => (t.either ? { ...t, from: t.to, to: t.from } : t))
   let left = Math.min(TRIES, WORK / (n + ties.length))
-  let best: Layers | null = null
   const boxesOf = (l: Layers) => l.rows.map((row) => row.filter((i) => i < n))
+  const total = (l: Layers) => l.cost + l.high
   const starts = [ties, turned].flatMap((t) =>
     [false, true].map((upside) => firstRows(n, t, across, upside)),
   )
   // One under the other: lines never lead along a row there.
   starts.push(Array.from({ length: n }, (_, i) => [i]))
   const found = starts
-    .flatMap((rows) => layered(rows, ties, n, room) ?? [])
-    .sort((a, b) => a.cost - b.cost)
-  for (let now of found.slice(0, 3)) {
+    .flatMap((rows) => layered(rows, ties, tall, room) ?? [])
+    .sort((a, b) => total(a) - total(b))
+  return found.slice(0, 5).map((start) => {
+    let now = start
     for (let better = true; better && left > 0;) {
-      better = false
       const rows = boxesOf(now)
       const rowOf = new Int32Array(n)
       rows.forEach((row, r) => {
@@ -244,10 +251,10 @@ function bestRows(n: number, ties: readonly Tie[], room: number): Layers {
         const l = layered(
           next.filter((row) => row.length),
           ties,
-          n,
+          tall,
           room,
         )
-        if (l && l.cost < top.cost - 0.01) top = l
+        if (l && total(l) < total(top) - 0.01) top = l
       }
       for (let i = 0; i < n && left > 0; i++) {
         const without = rows.map((row) => row.filter((x) => x !== i))
@@ -260,12 +267,11 @@ function bestRows(n: number, ties: readonly Tie[], room: number): Layers {
           if (rowOf[i] !== rowOf[j])
             attempt(rows.map((row) => row.map((x) => (x === i ? j : x === j ? i : x))))
       }
-      if (top !== now) better = true
+      better = top !== now
       now = top
     }
-    if (!best || now.cost < best.cost) best = now
-  }
-  return best!
+    return now
+  })
 }
 
 /* Where each stands in its row. */
@@ -379,132 +385,184 @@ function portsOf(l: Layers, x: Float64Array, box: number, n: number) {
   return at
 }
 
-/* The whole. */
+/* How far down each stands. */
 
-/** Where everything stands across, whatever the heights are. */
+/** The linked boxes and the lines between them, across: each row from the left. */
 type Plan = {
   width: number
   box: number
   rows: { id: number; x: number }[][]
   /** `xs`: where the line leaves its upper box, passes each row between, and ends on the lower one. */
   lines: { upper: number; lower: number; from: number; xs: number[] }[]
-  grid: { id: number; x: number }[][]
 }
+type Span = { left: number; right: number; bottom: number }
+
+/** The lowest end of what `spans` have over a part of the width, or 0. */
+const lowest = (spans: readonly Span[], left: number, right: number): number =>
+  spans.reduce((low, s) => (s.left < right && s.right > left ? Math.max(low, s.bottom) : low), 0)
+
+/** Stands the boxes of a plan under each other, and draws its lines. Lines that share a part of the width bend
+ * at the same height, so they cross no more often than the order of the rows has them cross. */
+function stand(plan: Plan, heightOf: (id: number) => number) {
+  const at = new Map<number, Placed>()
+  const boxes: Span[] = []
+  const bends: Span[] = []
+  const bent: [top: number, end: number][][] = plan.lines.map(() => [])
+  plan.rows.forEach((row, r) => {
+    const placed = row.map(({ id, x }): Span => {
+      const [left, right] = [x, x + plan.box]
+      const over = lowest(boxes, left - BOX.gap, right + BOX.gap)
+      const y = Math.max(over && over + BOX.over, lowest(bends, left - CLEAR, right + CLEAR))
+      const height = heightOf(id)
+      at.set(id, { x, y, height })
+      return { left, right, bottom: y + height }
+    })
+    boxes.push(...placed)
+    const parts = plan.lines
+      .flatMap(({ from, xs }, line) => {
+        const [a, b] = [xs[r - from], xs[r - from + 1]]
+        return a === undefined || b === undefined
+          ? []
+          : [{ line, left: Math.min(a, b), right: Math.max(a, b) }]
+      })
+      .sort((a, b) => a.left - b.left)
+    const groups: { left: number; right: number; lines: number[] }[] = []
+    for (const { line, left, right } of parts) {
+      const last = groups.at(-1)
+      if (last && left <= last.right + CLEAR) {
+        last.right = Math.max(last.right, right)
+        last.lines.push(line)
+      } else groups.push({ left, right, lines: [line] })
+    }
+    const ends = groups.map(({ left, right, lines }): Span => {
+      const [from, to] = [left - CLEAR, right + CLEAR]
+      const top = Math.max(lowest(boxes, from, to), lowest(bends, from, to))
+      for (const line of lines) bent[line].push([top, top + BOX.under])
+      return { left, right, bottom: top + BOX.under }
+    })
+    bends.push(...ends)
+  })
+  const lines = plan.lines.map(({ upper, lower, xs }, line): Line => {
+    const start = at.get(upper)!
+    let y = start.y + start.height
+    let path = `M${xs[0]},${y}`
+    /** Straight down. A part with no length would turn the tip at its end. */
+    const down = (x: number, to: number) => {
+      if (to > y) path += ` L${x},${to}`
+      y = to
+    }
+    bent[line].forEach(([top, end], i) => {
+      const middle = (top + end) / 2
+      down(xs[i], top)
+      path += ` C${xs[i]},${middle} ${xs[i + 1]},${middle} ${xs[i + 1]},${end}`
+      y = end
+    })
+    down(xs.at(-1)!, at.get(lower)!.y)
+    return { upper, lower, path }
+  })
+  return { at, lines, height: boxes.reduce((low, b) => Math.max(low, b.bottom), 0) }
+}
+
+/* The whole. */
 
 /** The rows found last: a change of the selected step asks for the same ones again, and dragging the
  * panel's edge for those of almost the same width. */
-const known = new Map<string, Layers>()
+const known = new Map<string, Layers[]>()
 const KNOWN = 24
 const NEARLY = 24
-function rowsFor(n: number, ties: readonly Tie[], room: number): Layers {
+function rowsFor(tall: readonly number[], ties: readonly Tie[], room: number): Layers[] {
   const pair = 2 * BOX.least + BOX.gap
   const least = Math.floor((room - pair) / NEARLY) * NEARLY + pair
-  const key = `${n} ${least} ${ties.map((t) => `${t.from}${t.either ? '=' : '>'}${t.to}`).join()}`
+  const key = `${tall.join()} ${least} ${ties.map((t) => `${t.from}${t.either ? '=' : '>'}${t.to}`).join()}`
   const have = known.get(key)
   if (have) return have
-  const found = bestRows(n, ties, least)
+  const found = bestRows(tall, ties, least)
   known.set(key, found)
   for (const old of known.keys()) if (known.size > KNOWN) known.delete(old)
   return found
 }
 
-function planOf(ids: readonly number[], ties: readonly Tie[], room: number): Plan {
-  const tied = new Set(ties.flatMap((t) => [t.from, t.to]))
-  const linked = ids.filter((id) => tied.has(id))
-  const loose = ids.filter((id) => !tied.has(id))
+function planOf(l: Layers, linked: readonly number[], room: number): Plan {
   const n = linked.length
-  const fit = (width: number) => Math.max(1, Math.floor((room + BOX.gap) / (width + BOX.gap)))
-  const plan: Plan = { width: 0, box: 0, rows: [], lines: [], grid: [] }
-  if (n) {
-    const number = new Map(linked.map((id, i) => [id, i]))
-    const l = rowsFor(
-      n,
-      ties.map((t) => ({ ...t, from: number.get(t.from)!, to: number.get(t.to)! })),
-      room,
-    )
-    const { x, box } = across(l, n, room)
-    const port = portsOf(l, x, box, n)
-    const all = l.rows.flatMap((row) => row.map((i) => [x[i], i < n ? box / 2 : 0]))
-    const left = Math.min(...all.map(([at, half]) => at - half))
-    plan.width = Math.max(...all.map(([at, half]) => at + half)) - left
-    plan.box = box
-    plan.rows = l.rows.map((row) =>
+  const { x, box } = across(l, n, room)
+  const port = portsOf(l, x, box, n)
+  const all = l.rows.flatMap((row) => row.map((i) => [x[i], i < n ? box / 2 : 0]))
+  const left = Math.min(...all.map(([at, half]) => at - half))
+  const plan: Plan = {
+    width: Math.max(...all.map(([at, half]) => at + half)) - left,
+    box,
+    rows: l.rows.map((row) =>
       row.filter((i) => i < n).map((i) => ({ id: linked[i], x: x[i] - box / 2 - left })),
-    )
-    /** The lines that pass a row, by the item they pass it as. */
-    const passing = new Map<Item, Plan['lines'][number]>()
-    l.links.forEach((links, r) => {
-      for (const [a, b] of links) {
-        const line = passing.get(a) ?? { upper: linked[a], lower: -1, from: r, xs: [] }
-        if (a < n) line.xs.push(port(a, b) - left)
-        line.xs.push((b < n ? port(b, a) : x[b]) - left)
-        if (b < n) {
-          line.lower = linked[b]
-          plan.lines.push(line)
-        } else passing.set(b, line)
-      }
-    })
-  } else {
-    const most = Math.min(loose.length, fit(BOX.least))
-    plan.box = Math.floor(Math.min(BOX.most, (room - (most - 1) * BOX.gap) / Math.max(1, most)))
+    ),
+    lines: [],
   }
-  const most = fit(plan.box)
-  const cols = Math.min(loose.length, most)
-  const wide = cols * plan.box + (cols - 1) * BOX.gap
-  for (let i = 0; i < loose.length; i += most)
-    plan.grid.push(loose.slice(i, i + most).map((id, k) => ({ id, x: k * (plan.box + BOX.gap) })))
-  if (!cols) return plan
-  // Rows narrower than the grid stand in the middle of it.
-  const width = Math.max(plan.width, wide)
-  const shift = (width - plan.width) / 2
-  for (const row of plan.rows) for (const p of row) p.x += shift
-  for (const line of plan.lines) line.xs = line.xs.map((at) => at + shift)
-  plan.width = width
+  /** The lines that pass a row, by the item they pass it as. */
+  const passing = new Map<Item, Plan['lines'][number]>()
+  l.links.forEach((links, r) => {
+    for (const [a, b] of links) {
+      const line = passing.get(a) ?? { upper: linked[a], lower: -1, from: r, xs: [] }
+      if (a < n) line.xs.push(port(a, b) - left)
+      line.xs.push((b < n ? port(b, a) : x[b]) - left)
+      if (b < n) {
+        line.lower = linked[b]
+        plan.lines.push(line)
+      } else passing.set(b, line)
+    }
+  })
   return plan
 }
 
 /** Places the boxes `ids`, in the order they come first. `room` is the width they have, and `heightOf` says
- * how tall a box is once its width is known. A diagram that cannot be narrower is wider than `room`. */
+ * how tall a box is at a width. A diagram that cannot be narrower is wider than `room`. */
 export function layDiagram(
   ids: readonly number[],
   ties: readonly Tie[],
   room: number,
   heightOf: (id: number, width: number) => number,
 ): Diagram {
-  const plan = planOf(ids, ties, room)
-  const at = new Map<number, Placed>()
-  let y = 0
-  const add = (row: Plan['rows'][number], gap: number): [top: number, bottom: number] => {
-    let tall = 0
-    for (const { id, x } of row) {
-      const height = heightOf(id, plan.box)
-      at.set(id, { x, y, height })
-      tall = Math.max(tall, height)
+  const tied = new Set(ties.flatMap((t) => [t.from, t.to]))
+  const linked = ids.filter((id) => tied.has(id))
+  const loose = ids.filter((id) => !tied.has(id))
+  const number = new Map(linked.map((id, i) => [id, i]))
+  const ways = linked.length
+    ? rowsFor(
+        linked.map((id) => heightOf(id, BOX.least)),
+        ties.map((t) => ({ ...t, from: number.get(t.from)!, to: number.get(t.to)! })),
+        room,
+      )
+    : []
+  const fit = (width: number) => Math.max(1, Math.floor((room + BOX.gap) / (width + BOX.gap)))
+  const colsOf = (box: number) => Math.min(loose.length, fit(box))
+  const wideOf = (box: number) => Math.max(0, colsOf(box) * (box + BOX.gap) - BOX.gap)
+  const best = ways
+    .map((l) => {
+      const plan = planOf(l, linked, room)
+      // Rows narrower than the boxes under them stand in the middle.
+      const shift = Math.max(0, wideOf(plan.box) - plan.width) / 2
+      for (const row of plan.rows) for (const p of row) p.x += shift
+      for (const line of plan.lines) line.xs = line.xs.map((x) => x + shift)
+      const stood = stand(plan, (id) => heightOf(id, plan.box))
+      return { ...stood, box: plan.box, width: plan.width, cost: l.cost + stood.height }
+    })
+    .sort((a, b) => a.cost - b.cost)[0]
+  const few = Math.max(1, Math.min(loose.length, fit(BOX.least)))
+  const box = best?.box ?? Math.floor(Math.min(BOX.most, (room - (few - 1) * BOX.gap) / few))
+  const cols = colsOf(box)
+  const width = Math.max(best?.width ?? 0, wideOf(box))
+  const at = best?.at ?? new Map<number, Placed>()
+  const lines = best?.lines ?? []
+  let height = best?.height ?? 0
+  const apart = best && cols ? height + LOOSE.head : null
+  if (cols) {
+    // Each goes on in the column that is the shortest so far.
+    const ends = Array<number>(cols).fill(apart === null ? 0 : apart + LOOSE.head)
+    for (const id of loose) {
+      const col = ends.indexOf(Math.min(...ends))
+      const tall = heightOf(id, box)
+      at.set(id, { x: col * (box + BOX.gap), y: ends[col], height: tall })
+      height = Math.max(height, ends[col] + tall)
+      ends[col] += tall + LOOSE.under
     }
-    const top = y
-    y += tall + gap
-    return [top, top + tall]
   }
-  const rows = plan.rows.map((row) => add(row, BOX.under))
-  const lines = plan.lines.map(({ upper, lower, from, xs }): Line => {
-    const start = at.get(upper)!
-    let path = `M${xs[0]},${start.y + start.height}`
-    for (let i = 1; i < xs.length; i++) {
-      const [y1, y2] = [rows[from + i - 1][1], rows[from + i][0]]
-      const middle = (y1 + y2) / 2
-      // A tip points along the first part of a path, which has to have a length.
-      if (i > 1 || y1 > start.y + start.height) path += ` L${xs[i - 1]},${y1}`
-      path += ` C${xs[i - 1]},${middle} ${xs[i]},${middle} ${xs[i]},${y2}`
-    }
-    return { upper, lower, path }
-  })
-  let apart: number | null = null
-  if (plan.grid.length && rows.length) {
-    y -= BOX.under - LOOSE.head
-    apart = y
-    y += LOOSE.head
-  }
-  let height = rows.at(-1)?.[1] ?? 0
-  for (const row of plan.grid) height = add(row, LOOSE.under)[1]
-  return { width: plan.width, height, box: plan.box, at, lines, apart }
+  return { width, height, box, at, lines, apart }
 }

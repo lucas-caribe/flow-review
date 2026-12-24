@@ -296,7 +296,7 @@ A node:
 
 An edge is `[from, to, link]`: two places in `nodes`, and `ext` (extends), `impl` (implements), `uses` or `tests`.
 
-A page shows the graph only while its `diff` is the diff of the review on screen, so a line always belongs to the rows beside it. The Classes tab draws the nodes that the steps of a flow point at, which are never the ones with `ctx`: it names those in words, where a class extends or implements one.
+A page shows the graph only while its `diff` is the diff of the review on screen, so a line always belongs to the rows beside it. The sidebar draws the nodes that the steps of a flow point at, which are never the ones with `ctx`: it names those in words, where a class extends or implements one.
 
 ## The HTML page
 

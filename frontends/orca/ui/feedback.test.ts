@@ -355,8 +355,8 @@ test('leaving a workspace saves the note being typed, and one that failed is the
   await all.close()
 })
 
-test('a step picked or a review coming in brings the flows, unless the reader is on the classes or the tests', () => {
-  assert.deepEqual(SIDE_TABS.map(tabAfterPick), ['flows', 'flows', 'classes', 'tests'])
+test('a step picked or a review coming in brings the flows, unless the reader is on the tests', () => {
+  assert.deepEqual(SIDE_TABS.map(tabAfterPick), ['flows', 'flows', 'tests'])
 })
 
 test('a field reads as typed at every change while it saves', async () => {

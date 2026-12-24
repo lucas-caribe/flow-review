@@ -12,7 +12,7 @@ import type {
   Selection,
   Shown,
   ShownPost,
-  SidebarView,
+  SidebarShows,
   StampInput,
   ViewInput,
   WhoPost,
@@ -100,7 +100,7 @@ export function createShown(
   /** When the sidebar last asked; null before it ever did. */
   let panelAt: number | null = null
   /** What the sidebar shows of each workspace, or showed last: Orca loads its page anew. */
-  const views = new Map<string, SidebarView>()
+  const views = new Map<string, SidebarShows>()
   /** When the tab of each workspace last asked while in view. */
   const tabAt = new Map<string, number>()
   /** When the tab of each workspace was last opened from here, and who waits for it to load. */
@@ -119,10 +119,12 @@ export function createShown(
     return next
   }
 
-  function keepView(root: string, view: unknown): void {
+  function keepView(root: string, view: unknown, picture: unknown): void {
     if (view !== 'list' && view !== 'archive' && view !== 'review') throw refuse('Invalid view')
+    if (picture !== undefined && picture !== 'steps' && picture !== 'classes')
+      throw refuse('Invalid view')
     views.delete(root)
-    views.set(root, view)
+    views.set(root, { view, ...(picture ? { picture } : {}) })
     for (const old of views.keys()) if (views.size > KEPT) views.delete(old)
   }
 
@@ -158,11 +160,11 @@ export function createShown(
     },
     view(input: unknown): null {
       const asking = (isRecord(input) ? input : {}) as Partial<ViewInput>
-      keepView(rootOf(asking.root), asking.view)
+      keepView(rootOf(asking.root), asking.view, asking.picture)
       return null
     },
     /** What the sidebar showed of `root` last. */
-    viewOf: (root: string): SidebarView | undefined => views.get(root),
+    viewOf: (root: string): SidebarShows | undefined => views.get(root),
 
     /** The reader asked for the sidebar from the tab of `root`. */
     want(root: string): void {
@@ -207,7 +209,7 @@ export function createShown(
         }
         for (const old of tabAt.keys()) if (tabAt.size > KEPT) tabAt.delete(old)
       }
-      if (asking.view !== undefined) keepView(root, asking.view)
+      if (asking.view !== undefined) keepView(root, asking.view, asking.picture)
       let have = shown.get(root)
       if (have && !exists(have.review)) {
         shown.delete(root)
