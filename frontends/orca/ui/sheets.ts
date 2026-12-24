@@ -6,7 +6,7 @@ import { linesLabel } from './comments'
 import type { Field, FieldStatus } from './feedback'
 import { count, type View } from './model'
 import { flowClass, foldHtml, outdatedTag, statusTag } from './panes'
-import { esc, ICON, richHtml } from './view'
+import { blocksHtml, esc, ICON, richHtml } from './view'
 
 /** The rows of code a comment shows in the Comments view, and an outdated one in its dialog, which is
  * the only place its code is still in. */
@@ -14,10 +14,10 @@ export const SNIPPET = 3
 export const OUTDATED_ROWS = 20
 
 /** The box a comment is written or edited in. `draft` names it: `new`, or the comment's id. The
- * text, the error and whether it can be saved are set on the page. A box already on the page takes
+ * text, the error, whether it can be saved and the replies are set on the page. A box already on the page takes
  * its `where` there too, so that its text field stays when the lines move. */
 export function editorHtml(draft: string, save: string, where = ''): string {
-  return `<div class="note is-editing"><div class="note-head"><span class="note-where">${esc(where)}</span></div><div class="field"><textarea class="input note-input" data-draft="${esc(draft)}" rows="2" aria-label="${esc(`Comment, ${where}`)}" placeholder="Leave a comment"></textarea></div><p class="note-problem" role="alert" hidden></p><div class="note-foot"><span class="hint"><span class="nw"><kbd>Ctrl</kbd><kbd>Enter</kbd> to save<span class="sep" aria-hidden="true">·</span></span><span class="nw"><kbd>Esc</kbd> to cancel</span></span><span class="note-buttons"><button class="btn ghost" type="button" data-act="cancel">Cancel</button><button class="btn primary" type="button" data-act="save">${save}</button></span></div></div>`
+  return `<div class="note is-editing"><div class="note-head"><span class="note-where">${esc(where)}</span></div><div class="field"><textarea class="input note-input" data-draft="${esc(draft)}" rows="2" aria-label="${esc(`Comment, ${where}`)}" placeholder="Leave a comment"></textarea></div><p class="note-problem" role="alert" hidden></p><div class="note-foot"><span class="hint"><span class="nw"><kbd>Ctrl</kbd><kbd>Enter</kbd> to save<span class="sep" aria-hidden="true">·</span></span><span class="nw"><kbd>Esc</kbd> to cancel</span></span><span class="note-buttons"><button class="btn ghost" type="button" data-act="cancel">Cancel</button><button class="btn primary" type="button" data-act="save">${save}</button></span></div><div class="note-replies"></div></div>`
 }
 
 export type CommentMarks = {
@@ -44,9 +44,9 @@ const contextHtml = (c: Comment) =>
     ? `<span class="note-context" title="${esc(c.context)}">${esc(c.context)}</span>`
     : '<span class="note-context"></span>'
 
-/** A saved comment under its lines. */
-export function commentHtml(c: Comment, m: CommentMarks): string {
-  return `<div class="note"><div class="note-head"><span class="note-where">${esc(linesLabel(c.code))}</span>${m.sent ? sentTag() : ''}${contextHtml(c)}${actionsHtml(c, m)}</div><p class="note-body">${esc(c.text)}</p></div>`
+/** A saved comment under its lines. `replies`: the markup of what agents answered. */
+export function commentHtml(c: Comment, m: CommentMarks, replies = ''): string {
+  return `<div class="note"><div class="note-head"><span class="note-where">${esc(linesLabel(c.code))}</span>${m.sent ? sentTag() : ''}${contextHtml(c)}${actionsHtml(c, m)}</div><p class="note-body">${esc(c.text)}</p>${replies}</div>`
 }
 
 function snippetHtml(code: readonly Row[], most: number): string {
@@ -67,14 +67,14 @@ export type ListMarks = CommentMarks & {
   /** The most rows of its code to show. */
   rows?: number
 }
-/** A comment in the Comments view: where it is and its code, which lead there, then its text. With
- * `editor` that takes the text's place. */
-export function entryHtml(c: Comment, m: ListMarks, editor = ''): string {
+/** A comment in the Comments view: where it is and its code, which lead there, then its text and
+ * `replies`. With `editor` that takes the place of both. */
+export function entryHtml(c: Comment, m: ListMarks, editor = '', replies = ''): string {
   const inner = `<span class="note-where">${m.current ? '' : 'was '}${esc(linesLabel(c.code))}</span>${m.current ? '' : outdatedTag('This code changed since the comment was made')}${m.sent ? sentTag() : ''}${contextHtml(c)}`
   const where = m.current
     ? `<button class="note-goto" type="button" data-act="goto" title="Go to these lines">${inner}</button>`
     : `<span class="note-goto">${inner}</span>`
-  return `<div class="note"><div class="note-head">${where}${editor ? '' : actionsHtml(c, m)}</div>${snippetHtml(c.code, m.rows ?? SNIPPET)}${editor || `<p class="note-body">${esc(c.text)}</p>`}</div>`
+  return `<div class="note"><div class="note-head">${where}${editor ? '' : actionsHtml(c, m)}</div>${snippetHtml(c.code, m.rows ?? SNIPPET)}${editor || `<p class="note-body">${esc(c.text)}</p>${replies}`}</div>`
 }
 
 export const fileGroupHtml = (file: string): string =>
@@ -87,9 +87,9 @@ export const noTestsHtml = (): string =>
   `<div class="empty">${ICON.test}<p class="empty-title">This review has no manual tests</p></div>`
 
 const testId = (id: string) => `note-${id}`
-/** What happened in a failed test: its field and whether it is saved. */
+/** What happened in a failed test: its field and whether it is saved, then the slot for the replies. */
 const noteHtml = (id: string) =>
-  `<div class="test-note" hidden><label class="label" for="${esc(testId(id))}">What happened</label><div class="field"><textarea class="input" id="${esc(testId(id))}" data-note="${esc(id)}" rows="2" placeholder="What did you see instead?"></textarea></div><p class="save-state" role="status"></p></div>`
+  `<div class="test-note" hidden><label class="label" for="${esc(testId(id))}">What happened</label><div class="field"><textarea class="input" id="${esc(testId(id))}" data-note="${esc(id)}" rows="2" placeholder="What did you see instead?"></textarea></div><p class="save-state" role="status"></p></div><div class="test-replies"></div>`
 
 /** A test's line, with the slots for its result and for a note that is not saved. */
 const testLine = (n: string, title: string) =>
@@ -124,7 +124,15 @@ export function resultHtml(
 export const noteLostHtml = (field: FieldStatus): string =>
   field === 'failed' ? `${ICON.warn}<span>Note not saved</span>` : ''
 
-/** One test. Whether it is open, its result, the note and its state are set on the page. */
+/** A text of a test: a paragraph, or paragraphs and blocks of code. */
+function textHtml(text: string, cls = ''): string {
+  const blocks = blocksHtml(text)
+  return blocks === null
+    ? `<p${cls && ` class="${cls}"`}>${richHtml(text)}</p>`
+    : `<div class="${`test-text ${cls}`.trim()}">${blocks}</div>`
+}
+
+/** One test. Whether it is open, its result, the note, its state and the replies are set on the page. */
 export function testHtml(
   t: TestCase,
   n: number,
@@ -143,7 +151,7 @@ export function testHtml(
     : ''
   const part = (label: string, html: string) =>
     html ? `<div class="test-part"><h4>${label}</h4>${html}</div>` : ''
-  return `<div class="test">${testLine(String(n), t.title)}<div class="fold-body" hidden>${part('Setup', t.setup ? `<p>${richHtml(t.setup)}</p>` : '')}${part('Steps', t.steps.length ? `<ol>${t.steps.map((s) => `<li>${richHtml(s)}</li>`).join('')}</ol>` : '')}${part('Expect', t.expect ? `<p>${richHtml(t.expect)}</p>` : '')}${part('Example', t.example ? `<p class="example">${richHtml(t.example)}</p>` : '')}${part('Covers', covers ? `<ul class="test-covers">${covers}</ul>` : '')}<div class="test-act"><button class="btn outline result is-pass" type="button" data-act="pass" aria-pressed="false">${ICON.check}Pass</button><button class="btn outline result is-fail" type="button" data-act="fail" aria-pressed="false">${ICON.close}Fail</button><span class="earlier" hidden>${ICON.later}<span>Set on an earlier version</span></span>${link}</div>${noteHtml(t.id)}</div></div>`
+  return `<div class="test">${testLine(String(n), t.title)}<div class="fold-body" hidden>${part('Setup', t.setup ? textHtml(t.setup) : '')}${part('Steps', t.steps.length ? `<ol>${t.steps.map((s) => `<li>${blocksHtml(s) ?? richHtml(s)}</li>`).join('')}</ol>` : '')}${part('Expect', t.expect ? textHtml(t.expect) : '')}${part('Example', t.example ? textHtml(t.example, 'example') : '')}${part('Covers', covers ? `<ul class="test-covers">${covers}</ul>` : '')}<div class="test-act"><button class="btn outline result is-pass" type="button" data-act="pass" aria-pressed="false">${ICON.check}Pass</button><button class="btn outline result is-fail" type="button" data-act="fail" aria-pressed="false">${ICON.close}Fail</button><span class="earlier" hidden>${ICON.later}<span>Set on an earlier version</span></span>${link}</div>${noteHtml(t.id)}</div></div>`
 }
 
 /** A result of a test the review no longer has. */

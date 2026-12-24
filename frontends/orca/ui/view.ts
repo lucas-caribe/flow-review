@@ -136,6 +136,40 @@ export const KIND: Record<StepKind, { icon: string; name: string }> = {
   test: { icon: ICON.test, name: 'Test' },
 }
 
+/** A fenced code block, with the indentation of its opening fence. */
+const FENCED = /([ \t]*)(`{3,})([^\n`]*\n)?([\s\S]*?)\n?[ \t]*\2(?!`)/g
+
+/** A block of code to paste somewhere, with its Copy button. */
+export function commandHtml(code: string): string {
+  const name = esc(`Copy: ${code.trim().split('\n')[0].slice(0, 80)}`)
+  return `<div class="cmd"><pre><code>${esc(code)}</code></pre><button class="icon-btn sm" type="button" data-act="copy" aria-label="${name}" title="Copy">${ICON.copy}</button></div>`
+}
+
+/** Review text with its fenced code as blocks between paragraphs. Null when it has none. */
+export function blocksHtml(text: string): string | null {
+  const out: string[] = []
+  const say = (piece: string) => {
+    if (piece.trim()) out.push(`<p>${richHtml(piece.trim())}</p>`)
+  }
+  let from = 0
+  let found = false
+  for (const m of text.matchAll(FENCED)) {
+    const [all, indent, , first, inner] = m
+    if (!inner.trim()) continue
+    found = true
+    say(text.slice(from, m.index))
+    from = m.index + all.length
+    out.push(
+      commandHtml(
+        first ? inner.replace(new RegExp(`^[ \\t]{0,${indent.length}}`, 'gm'), '') : inner,
+      ),
+    )
+  }
+  if (!found) return null
+  say(text.slice(from))
+  return out.join('')
+}
+
 /** Review text: `code` and **bold**, the rest escaped. */
 export const richHtml = (text: string): string =>
   text

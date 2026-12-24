@@ -84,6 +84,7 @@ import {
   sendButtonHtml,
   sendParts,
   wasSent,
+  fromPage,
 } from './send'
 import { messageOf, STALE, type State } from './session'
 import {
@@ -96,6 +97,7 @@ import {
   sentTag,
   statusHtml,
 } from './sheets'
+import { repliesHtml } from './replies'
 import { createWatch } from './stale'
 import { staleHtml, updateOf } from './update'
 import { footHtml, needsReading, pickerMenu, receiptFootHtml, receiptHtml } from './target'
@@ -378,8 +380,10 @@ function patchEditor(
   draft: { text: string; saving: boolean; error: string | null },
   where: string,
   blocked = '',
+  replies = '',
 ): void {
   const input = el.querySelector('textarea')!
+  setHtml(el.querySelector('.note-replies')!, replies)
   const label = el.querySelector('.is-editing .note-where')!
   if (label.textContent !== where) label.textContent = where
   input.setAttribute('aria-label', `Comment, ${where}`)
@@ -391,6 +395,11 @@ function patchEditor(
   const said = blocked || (draft.error ? `Not saved: ${draft.error}` : '')
   problem.hidden = !said
   if (problem.textContent !== said) problem.textContent = said
+}
+/** What agents answered to a comment. An edit that is not saved is still the version it was. */
+const repliesTo = (c: Comment): string => {
+  const data = here?.feedback.data
+  return data ? repliesHtml(data, 'comment', c.id, commentById(c.id)?.updated ?? c.updated) : ''
 }
 const whereOf = (c: Comment) => `${c.file} ${linesLabel(c.code)}`
 const editCard = (key: string, edit: EditDraft, blocked = ''): Card => ({
@@ -405,6 +414,7 @@ const editCard = (key: string, edit: EditDraft, blocked = ''): Card => ({
         ? `Edit comment on ${linesLabel((commentById(edit.comment.id) ?? edit.comment).code)}`
         : whereOf(edit.comment),
       blocked,
+      repliesTo(edit.comment),
     ),
 })
 function draftCard(blocked = ''): Card {
@@ -429,7 +439,7 @@ function noteCard(key: string): Card {
   }
   return {
     key,
-    html: `<div class="note-in" role="gridcell">${commentHtml(comment, marks)}</div>`,
+    html: `<div class="note-in" role="gridcell">${commentHtml(comment, marks, repliesTo(comment))}</div>`,
   }
 }
 
@@ -745,8 +755,7 @@ function drawHead(): void {
   const time = panes.timeText(state.review.updated)
   const repo = state.list.find((r) => r.id === state.review!.id)?.repo
   const last = followed(data)
-  const agent = last && agentWatch.state
-  const toAgent = `${last && agent ? agentHtml(last, agent) : ''}${sendButtonHtml(data)}`
+  const toAgent = `${last ? agentHtml(last, agentWatch.state) : ''}${sendButtonHtml(data)}`
   keepingFocus(() => setHtml($('head'), panes.headHtml(state.review!, time, tabs, toAgent, repo)))
   menus.sync()
 }
@@ -818,8 +827,8 @@ function entryCard(c: Comment, rows?: number): Card {
   }
   return {
     key: `c:${c.id}`,
-    html: entryHtml(c, marks, edit ? editorHtml(c.id, 'Save') : ''),
-    patch: edit && ((el) => patchEditor(el, edit, whereOf(c))),
+    html: entryHtml(c, marks, edit ? editorHtml(c.id, 'Save') : '', repliesTo(c)),
+    patch: edit && ((el) => patchEditor(el, edit, whereOf(c), '', repliesTo(c))),
   }
 }
 
@@ -918,9 +927,9 @@ document.addEventListener(
     const at = document.activeElement as HTMLElement | null
     const does = modalKey(e.key, e.ctrlKey || e.metaKey || e.altKey, $(open).contains(at))
     if (does === 'tab') {
-      const all = [...box.querySelectorAll<HTMLElement>('button, textarea, [tabindex="0"]')].filter(
-        (el) => el.offsetParent && !(el as HTMLButtonElement).disabled,
-      )
+      const all = [
+        ...box.querySelectorAll<HTMLElement>('button, input, textarea, [tabindex="0"]'),
+      ].filter((el) => el.offsetParent && !(el as HTMLButtonElement).disabled)
       const next = trapTab(all.length, all.indexOf(at!), e.shiftKey)
       if (next === null) return
       ;(all[next] ?? box).focus()
@@ -1459,7 +1468,9 @@ const shown = () => here && { root: here.root, review: here.review, feedback: he
 const sender = createSender(ask, shown, () => drawSend())
 const following = (): AgentInput | null => {
   const last = followed(here?.feedback.data ?? null)
-  return here?.review && last ? { root: here.root, id: here.review.id, send: last.id } : null
+  return here?.review && last && !fromPage(last)
+    ? { root: here.root, id: here.review.id, send: last.id }
+    : null
 }
 const agentWatch = createAgentWatch(ask, following, () => drawHead())
 const lookAtAgent = (soon = false) => {

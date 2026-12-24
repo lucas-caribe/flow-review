@@ -3,7 +3,7 @@
 // changed. No DOM, so the tests drive it.
 import type { BoardResult, ListedRequest, ListedReview, SidebarView } from '../src/protocol'
 import { moreHtml } from './archive'
-import { AGENT_MS, STATES } from './send'
+import { AGENT_MS, fromPage, pageSendHtml, STATES } from './send'
 import { rowOf, type Ask, type State } from './session'
 import { LOOK_MS } from './stale'
 import { esc, ICON } from './view'
@@ -64,8 +64,8 @@ export function ageText(iso: string, now = new Date(), locale?: string): string 
   return at.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-export const baseText = (base: string): string =>
-  base === 'HEAD' ? 'Uncommitted changes' : `Against ${base}`
+export const baseText = (base: string, head?: string): string =>
+  head ? `From ${base} to ${head}` : base === 'HEAD' ? 'Uncommitted changes' : `Against ${base}`
 
 export const agentState = (state: keyof typeof STATES) =>
   `<span class="agent-state" data-state="${state}"><span class="agent-dot"></span><span class="agent-name">${STATES[state]}</span></span>`
@@ -89,15 +89,17 @@ function requestHtml(
       ? `<button class="link-btn" type="button" data-dismiss="${esc(r.id)}">Dismiss</button>`
       : ''
   const right = ended || !state ? '' : agentState(state)
-  const what = r.update ? (of?.title ?? '') : baseText(r.base)
+  const what = r.update ? (of?.title ?? '') : baseText(r.base, r.head)
   const id = r.update ? `<span class="rv-part rv-id">${esc(r.update)}</span>` : ''
   const repo = part(r.repo ?? '', ICON.folder)
   return `<div class="rv is-request"><span class="rv-line"><span class="rv-name">${name}</span>${right}</span>${meta([id, repo, `<span class="rv-part" title="${esc(what)}"><span>${esc(what)}</span></span>`, part(r.to.label ?? ''), dismiss])}</div>`
 }
 
-function reviewHtml(r: ListedReview, board: BoardResult, changed: boolean, now: Date) {
-  const state = r.send && board.reviews[r.id]
-  const right = r.new ? '<span class="rv-new">New</span>' : state ? agentState(state) : ''
+/** `board` is null in the archive, which says nothing of agents. */
+function reviewHtml(r: ListedReview, board: BoardResult | null, changed: boolean, now: Date) {
+  const state = r.send && board?.reviews[r.id]
+  const sent = state ? agentState(state) : board && fromPage(r.send) ? pageSendHtml() : ''
+  const right = r.new ? '<span class="rv-new">New</span>' : sent
   return `<div class="rv is-review"><button class="rv-open" type="button" data-review="${esc(r.id)}"><span class="rv-line"><span class="rv-name" title="${esc(r.title)}">${esc(r.title)}</span>${right}</span>${meta(
     [
       `<span class="rv-part rv-id">${esc(r.id)}</span>`,
@@ -132,9 +134,7 @@ export function listHtml(
 
 /** The archived reviews. */
 export const archiveHtml = (state: Pick<State, 'archived'>, now = new Date()): string =>
-  `<div class="rows">${state.archived
-    .map((r) => reviewHtml(r, { reviews: {}, requests: {} }, false, now))
-    .join('')}</div>`
+  `<div class="rows">${state.archived.map((r) => reviewHtml(r, null, false, now)).join('')}</div>`
 
 /** What stands in for the reviews of a list that has none. */
 export const noneHtml = (archived = 0): string =>
@@ -167,12 +167,13 @@ export function createBoard(
       list.map((r) => r.send?.id),
       requests.map((r) => [r.id, r.ended]),
     ])
+    const agents = list.filter((r) => r.send && !fromPage(r.send))
     // Rows with no agent, or one that is gone, have nothing to ask about.
     const live =
       requests.some((r) => board.requests[r.id] !== 'ended') ||
-      list.some((r) => r.send && board.reviews[r.id] !== 'closed')
+      agents.some((r) => board.reviews[r.id] !== 'closed')
     if (asking || (followed === rows && (!live || now() < boardAt))) return
-    if (!requests.length && !list.some((r) => r.send)) return
+    if (!requests.length && !agents.length) return
     asking = true
     rows = followed
     boardAt = now() + AGENT_MS

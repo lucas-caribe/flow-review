@@ -87,6 +87,53 @@ class Request(Case):
         self.assertEqual(self.listed("requests"), [])
         self.refused("has its review already", self.store, ["guide", "--request", ID])
 
+    def ranged(self):
+        """Both branches have a commit of their own, and the working tree has an edit of none."""
+        repo = Repo().write("a.txt", "one\n")
+        repo.commit()
+        repo.switch("it's", new=True).write("a.txt", "two\n").commit()
+        repo.switch("main").write("b.txt", "main only\n").commit()
+        return repo.write("a.txt", "edited\n").write("c.txt", "new\n")
+
+    def test_a_request_of_a_range_quotes_its_end_on_both_commands_and_so_does_its_update(self):
+        repo = self.ranged()
+        about = {"root": repo.dir, "base": "main", "head": "it's", "to": {"kind": "chat"}}
+        self.step(do="start", **about)
+        self.assertEqual(self.listed("requests", repo)[0]["head"], "it's")
+        guide = self.ok(self.store, ["guide", "--request", ID])
+        end = r"""--base main --head 'it'"'"'s'"""
+        self.assertRegex(guide, rf"changes --repo \S+ {end}\n")
+        self.assertRegex(guide, rf"save review\.json --repo \S+ {end} --request {ID}\n")
+        self.assertRegex(guide, r"git -C \S+ show 'it'")
+        spec = review_of([ref("a.txt", 1)])
+        given = ("--base", "main", "--head", "it's", "--request", ID)
+        review_id = self.save(self.store, repo.dir, spec, *given)
+        self.ok(
+            self.store,
+            ["request"],
+            {"id": LATER, "do": "start", "update": review_id, "to": {"kind": "chat"}},
+        )
+        [asked] = self.listed("requests", repo)
+        self.assertEqual((asked["base"], asked["head"]), ("main", "it's"))
+
+    def test_the_files_of_a_range_are_counted_from_its_commits_alone(self):
+        at = ("compare", "--repo", self.ranged().dir, "--base")
+        self.assertEqual(self.data(self.store, [*at, "main", "--head", "it's"]), {"files": 1})
+        self.assertEqual(self.data(self.store, [*at, "it's", "--head", "it's"]), {"files": 0})
+        self.refused("--head gone: no such", self.store, [*at, "main", "--head", "gone"])
+
+    def test_a_request_of_a_ref_that_git_would_read_as_an_option_is_refused(self):
+        for said, refs in (
+            ('"base" must be HEAD, a branch or', {"base": "--all"}),
+            ('"head" must be a branch or', {"base": "main", "head": "-x"}),
+            ('"head" must be a branch or', {"base": "main", "head": ""}),
+            ('"head" must be a branch or', {"base": "main", "head": "a\nb"}),
+            ('"base" must be a branch or', {"base": "HEAD", "head": "main"}),
+        ):
+            about = {"id": ID, "do": "start", "root": self.repo.dir, "to": {"kind": "chat"}}
+            self.refused(said, self.store, ["request"], {**about, **refs})
+        self.assertEqual(self.listed("requests"), [])
+
     def test_a_wrong_or_used_request_keeps_the_review_and_warns(self):
         other = changed()
         self.start(other)

@@ -17,7 +17,13 @@ import { messageOf, type Ask } from './session'
 import { choiceOf, extraHtml, picked, pickerHtml, pickerOf, type Picker } from './target'
 import { errorHtml, esc, ICON } from './view'
 
-export type Compare = 'uncommitted' | 'branch'
+export type Compare = 'uncommitted' | 'branch' | 'commits'
+/** The ends of a range of commits. */
+export type End = 'from' | 'to'
+export const ENDS: readonly End[] = ['from', 'to']
+const END_NAME: Record<End, string> = { from: 'From', to: 'To' }
+/** How long the reader has stopped typing a ref before the files are counted. */
+export const TYPING = { ms: 350 }
 
 /** The review an update is asked for. */
 export type Updated = { id: string; title: string }
@@ -36,6 +42,11 @@ export type Asking = {
   compare: Compare
   /** The base branch picked. */
   branch: string
+  /** The ends of the range, as typed or picked: a branch or a commit each. */
+  from: string
+  to: string
+  /** Why the files of the range could not be counted. */
+  wrong: string
   /** How many files the comparison holds; null while they are counted. */
   files: number | null
   picker: Picker | null
@@ -43,7 +54,12 @@ export type Asking = {
   error: string
   sent: Sent | null
 }
-export const baseOfAsking = (s: Asking): string => (s.compare === 'branch' ? s.branch : 'HEAD')
+/** What the review is to compare: `base` is empty while there is nothing to compare with, and so is
+ * `head` while a range has no end. */
+export function comparedOf(s: Asking): { base: string; head?: string } {
+  if (s.compare === 'commits') return { base: s.from.trim(), head: s.to.trim() }
+  return { base: s.compare === 'branch' ? s.branch : 'HEAD' }
+}
 export const canRequest = (s: Asking): boolean =>
   !s.loading &&
   !s.busy &&
@@ -63,29 +79,35 @@ export function createRequester(ask: Ask, on: () => string | null, changed: () =
 
   async function compare(s: Asking): Promise<void> {
     const mine = ++counting
-    const base = baseOfAsking(s)
-    s.files = null
-    if (!base) s.files = 0
+    const what = comparedOf(s)
+    const none = !what.base || what.head === ''
+    s.wrong = ''
+    s.files = none ? 0 : null
     show(s)
-    if (!base) return
+    if (none) return
     try {
-      const at = { root: s.root, repo: s.repo, base }
+      const at = { root: s.root, repo: s.repo, ...what }
       const got = (await ask('review.compare', at)) as CompareResult
       if (mine !== counting) return
       s.files = got.files
     } catch (e) {
       if (mine !== counting) return
-      s.error ||= messageOf(e)
+      if (s.compare === 'commits') s.wrong = messageOf(e)
+      else s.error ||= messageOf(e)
       s.files = 0
     }
     show(s)
   }
 
   /** Takes the branches of the picked repository, and counts. The branch picked stays while the
-   * repository has it. */
+   * repository has it, and so does a range that is not empty. */
   async function useBranches(s: Asking, got: Branches): Promise<void> {
     s.branches = got
     if (!got.branches.includes(s.branch)) s.branch = got.default ?? ''
+    if (!s.from && !s.to) {
+      s.from = got.default ?? ''
+      s.to = got.current && got.current !== got.default ? got.current : ''
+    }
     await compare(s)
   }
 
@@ -159,6 +181,9 @@ export function createRequester(ask: Ask, on: () => string | null, changed: () =
         branches: null,
         compare: 'uncommitted',
         branch: '',
+        from: '',
+        to: '',
+        wrong: '',
         files: null,
         picker: null,
         extra: '',
@@ -192,14 +217,31 @@ export function createRequester(ask: Ask, on: () => string | null, changed: () =
     async repository(path: string): Promise<void> {
       if (!state || state.busy || state.repo === path) return
       state.repo = path
-      state.branch = ''
-      state.error = ''
+      Object.assign(state, { branch: '', from: '', to: '', wrong: '', error: '' })
       await branchesOf(state)
     },
     async branch(name: string): Promise<void> {
       if (!state || state.busy) return
       state.branch = name
       await compare(state)
+    },
+    /** An end of the range. The files are counted at once for a picked one, and once the reader
+     * stopped typing for a `typed` one. */
+    async end(end: End, name: string, typed = false): Promise<void> {
+      const s = state
+      if (!s || s.busy) return
+      const was = s[end].trim()
+      s[end] = name
+      if (typed && name.trim() === was) return
+      if (typed) {
+        const mine = ++counting
+        s.wrong = ''
+        s.files = null
+        changed()
+        await new Promise((done) => setTimeout(done, TYPING.ms))
+        if (mine !== counting || state !== s) return
+      }
+      await compare(s)
     },
     pick(key: string): void {
       if (state?.picker && !state.busy) state.picker.choice = key
@@ -227,7 +269,7 @@ export function createRequester(ask: Ask, on: () => string | null, changed: () =
       const input: RequestInput = {
         root: s.root,
         request: s.draft!.request,
-        ...(s.update ? { update: s.update.id } : { repo: s.repo, base: baseOfAsking(s) }),
+        ...(s.update ? { update: s.update.id } : { repo: s.repo, ...comparedOf(s) }),
         ...choiceOf(s.picker!, target),
         ...(s.extra.trim() ? { extra: s.extra } : {}),
       }
@@ -254,8 +296,9 @@ export type Requester = ReturnType<typeof createRequester>
 
 /* The markup. */
 
-/** What the comparison holds, under the branch or the switch. */
+/** What the comparison holds, under the branch, the range or the switch. */
 export function countText(s: Asking): string {
+  if (s.compare === 'commits') return rangeText(s)
   if (s.files === null) return 'Counting the files'
   const branch = s.compare === 'branch'
   if (!s.files)
@@ -269,6 +312,30 @@ export function countText(s: Asking): string {
   return `${files} changed since ${s.branches?.current ?? 'HEAD'} left it`
 }
 
+function rangeText(s: Asking): string {
+  if (s.wrong) return s.wrong
+  const { base, head } = comparedOf(s)
+  if (!base && !head) return 'Name the two ends: a branch or a commit each'
+  if (!base) return 'Name the branch or commit the range starts from'
+  if (!head) return 'Name the branch or commit the range ends at'
+  if (s.files === null) return 'Counting the files'
+  if (!s.files) return `Nothing to review: ${head} has no changes since it left ${base}`
+  return `${count(s.files, 'file')} changed in ${head} since it left ${base}`
+}
+/** The end of the range that `wrong` is about. */
+export const wrongEnd = (s: Asking): End | null =>
+  (s.wrong && ENDS.find((e) => s.wrong.startsWith(`${END_NAME[e]} `))) || null
+
+/** The two ends of a range. Their texts, and what the range holds, are set on the page, so that a field
+ * being typed in stays. */
+function rangeHtml(): string {
+  const field = (end: End) =>
+    `<label class="label" for="ref-${end}">${END_NAME[end]}</label><div class="field ref-field" data-menu-box><input class="input" id="ref-${end}" data-ref="${end}" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Branch or commit" aria-describedby="ref-count"><button class="icon-btn sm" type="button" data-menu="${end}" aria-haspopup="listbox" aria-expanded="false" aria-label="${END_NAME[end]}: pick a branch" title="Pick a branch">${ICON.chevron}</button></div>`
+  return `<div class="range">${ENDS.map(field).join('')}<p class="new-count" id="ref-count" role="status"></p></div>`
+}
+export const rangeCountHtml = (s: Asking): string =>
+  `${s.wrong ? ICON.warn : ''}<span>${esc(countText(s))}</span>`
+
 /** The field that picks the repository, when the workspace has more than one. */
 function repoHtml(s: Asking): string {
   const repos = s.draft?.repos ?? []
@@ -280,9 +347,10 @@ function repoHtml(s: Asking): string {
 function whatHtml(s: Asking): string {
   const option = (to: Compare, name: string) =>
     `<button class="menu-seg-opt" type="button" data-act="against-${to}" aria-pressed="${s.compare === to}"${s.busy ? ' disabled' : ''}>${name}</button>`
-  const seg = `<div class="label">What to review</div><span class="menu-seg is-wide-seg" role="group" aria-label="What to review">${option('uncommitted', 'Uncommitted changes')}${option('branch', 'Against a branch')}</span>`
+  const seg = `<div class="label">What to review</div><span class="menu-seg is-wide-seg" role="group" aria-label="What to review">${option('uncommitted', 'Uncommitted changes')}${option('branch', 'Against a branch')}${option('commits', 'Commits')}</span>`
   if (!s.draft || (!s.branches && s.files === null))
     return `${seg}<div class="target is-still" aria-busy="true"><span class="sk sk-line"></span></div>`
+  if (s.compare === 'commits') return `${seg}${rangeHtml()}`
   const said = countText(s)
   if (s.compare === 'uncommitted')
     return `${seg}<p class="new-count" role="status">${esc(said)}</p>`

@@ -91,6 +91,16 @@ test('an update names its review, and ends like a new one', () => {
   assert.match(html('ended'), /The review was not updated[^]*data-dismiss="r-1"/)
 })
 
+test('a prompt pasted from an HTML page shows as that, and a range of commits by its ends', () => {
+  const none = { reviews: {}, requests: {} }
+  const list = [row('a', { send: { id: 's', at: '', to: { kind: 'page' } } })]
+  const requests = [{ ...request, base: 'v1', head: 'v<2' }]
+  const html = listHtml({ list, archived: [], requests }, none, new Set())
+  assert.ok(html.includes('HTML page') && !html.includes('State unknown'))
+  assert.ok(html.includes('From v1 to v&lt;2'))
+  assert.ok(!archiveHtml({ archived: list }).includes('HTML page'))
+})
+
 test('the archive has a row of its own, last, and each review a menu beside its row', () => {
   const none = { reviews: {}, requests: {} }
   const state = { list: [row('a')], archived: [row('b'), row('c')], requests: [] }
@@ -121,6 +131,10 @@ test('the code is asked for one review at a time, and Orca only when a row has a
   await board.look()
   assert.deepEqual(asked, ['review.changed a', 'review.changed b'])
   asked.length = 0
+  // Nobody knows the agent of a prompt that was pasted.
+  list[0].send = { id: 's', at: '', to: { kind: 'page' } }
+  await board.look()
+  assert.deepEqual(asked, [])
   state.requests = [request]
   await board.look()
   await board.look()

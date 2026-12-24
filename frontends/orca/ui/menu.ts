@@ -219,14 +219,14 @@ export function createMenus(doc: Document = document) {
   /** What the open menu hangs from: its button, or the element its selector finds now. */
   const anchorOf = (o: NonNullable<typeof open>) =>
     o.anchor ? doc.querySelector<HTMLElement>(o.anchor.selector) : trigger(o.id)
-  /** Where the popover is placed from: the button's box; for an element, a point with no width, so
+  /** Where the popover is placed from: the button's box, or that of the field it is in; for an element, a point with no width, so
    * the popover takes its own width, at the pointer or at the element's left edge. */
   function anchorRect(o: NonNullable<typeof open>, el: HTMLElement) {
     const r = el.getBoundingClientRect()
     const at = o.anchor?.at
     if (at) return { left: at.x, top: at.y, bottom: at.y, width: 0 }
     if (o.anchor) return { left: r.left, top: r.top, bottom: r.bottom, width: 0 }
-    return r
+    return el.closest('[data-menu-box]')?.getBoundingClientRect() ?? r
   }
   const list = () => open?.pop.querySelector<HTMLElement>('[role="listbox"]') ?? null
 

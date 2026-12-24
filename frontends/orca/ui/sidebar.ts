@@ -60,6 +60,7 @@ import {
 import * as panes from './panes'
 import { messageOf, rowOf, STALE, type State } from './session'
 import { goneTestHtml, noteLostHtml, noTestsHtml, resultHtml, statusHtml, testHtml } from './sheets'
+import { repliesHtml } from './replies'
 import { createWatch } from './stale'
 import { staleHtml, updateOf } from './update'
 import { errorHtml, esc, ICON } from './view'
@@ -188,6 +189,9 @@ function drawTests(): void {
   const open = folds.openTest(review.tests, data.tests)
   const patchTest = (id: string, el: HTMLElement, gone = false) => {
     const entry = data.tests[id]
+    const failed = entry?.result === 'fail'
+    const replies = failed ? repliesHtml(data, 'test', id, entry.updated) : ''
+    setHtml(el.querySelector('.test-replies')!, replies)
     const field = feedback.field({ kind: 'note', test: id })
     const box = el.querySelector<HTMLElement>('.test-note')!
     const input = box.querySelector('textarea')!
@@ -532,6 +536,24 @@ function landOnTest(id: string): void {
   card?.scrollIntoView({ block: 'nearest' })
   card?.querySelector<HTMLElement>('.fold')?.focus()
 }
+/** Copies the code beside `button`, which says so for a while. */
+function copyCommand(button: HTMLElement): void {
+  const code = button.parentElement!.querySelector('pre')!.textContent
+  if (!copy(code)) return fail('The code could not be copied')
+  say('')
+  setTimeout(() => say('Copied'), 50)
+  const at = String(Date.now())
+  button.dataset.copied = at
+  button.innerHTML = ICON.check
+  button.title = 'Copied'
+  setTimeout(() => {
+    // Copied again since.
+    if (button.dataset.copied !== at) return
+    delete button.dataset.copied
+    button.innerHTML = ICON.copy
+    button.title = 'Copy'
+  }, COPIED_MS)
+}
 testBox.addEventListener('click', (e) => {
   const button = (e.target as Element).closest<HTMLElement>('[data-act]')
   const review = here?.review
@@ -548,6 +570,7 @@ testBox.addEventListener('click', (e) => {
     $('tab-flows').focus()
   } else if (act === 'retry-save') void feedback.flush({ kind: 'note', test: id })
   else if (act === 'remove') void feedback.removeTest(id)
+  else if (act === 'copy') copyCommand(button)
   else if (act === 'pass' || act === 'fail') {
     void feedback.flush({ kind: 'note', test: id })
     const results = feedback.data?.tests ?? {}

@@ -14,6 +14,7 @@ import type {
   ListedReview,
   Review,
   Step,
+  Reply,
   Row,
   Send,
   SendDocument,
@@ -54,13 +55,14 @@ import {
 } from '../../ui/model'
 import { createFolds } from '../../ui/folds'
 import * as panes from '../../ui/panes'
+import { repliesHtml } from '../../ui/replies'
 import * as send from '../../ui/send'
 import * as sheets from '../../ui/sheets'
 import type { Stale } from '../../ui/stale'
 import * as target from '../../ui/target'
 import { treeOf, treeRows } from '../../ui/tree'
 import { staleHtml } from '../../ui/update'
-import { errorHtml, esc, goneHtml, noReviewsHtml } from '../../ui/view'
+import { errorHtml, esc, goneHtml, ICON, noReviewsHtml } from '../../ui/view'
 import { EDGE, fit, home, scrollBy, zoomTo, type Frame, type Place } from '../../ui/zoom'
 import { askDialog, updateRows, updateStates, type Updating } from './updating'
 
@@ -200,6 +202,12 @@ const none = (): Feedback => ({
   sends: [],
 })
 
+/** What agents answered to a comment. */
+const repliesTo = (fb: Feedback, c: Comment) =>
+  repliesHtml(fb, 'comment', c.id, c.updated, new Date(NOW))
+const fillSlot = (html: string, name: string, inner: string) =>
+  swap(html, `<div class="${name}"></div>`, `<div class="${name}">${inner}</div>`)
+
 /** A comment's box to write in, with its text and state, which the page sets on the real one. */
 function editor(
   draft: string,
@@ -208,8 +216,10 @@ function editor(
   text: string,
   problem = '',
   blocked = false,
+  replies = '',
 ): string {
   let html = sheets.editorHtml(draft, save, where)
+  html = fillSlot(html, 'note-replies', replies)
   html = swap(html, '></textarea>', `>${esc(text)}</textarea>`)
   if (!text || blocked) html = swap(html, 'data-act="save">', 'data-act="save" disabled>')
   if (problem)
@@ -280,7 +290,7 @@ export function tabPage(shell: string, stored: Stored, s: Shown): string {
       review,
       '09:30',
       { on: s.view ?? 'code', comments: fb.comments.length },
-      `${last && s.agent ? send.agentHtml(last, s.agent) : ''}${send.sendButtonHtml(fb)}`,
+      `${last ? send.agentHtml(last, s.agent ?? null) : ''}${send.sendButtonHtml(fb)}`,
       s.repo,
     ),
   )
@@ -340,12 +350,18 @@ export function tabPage(shell: string, stored: Stored, s: Shown): string {
             `Edit comment on ${linesLabel(c.code)}`,
             s.editing.text,
             s.editing.problem,
+            false,
+            repliesTo(fb, c),
           )
-        : sheets.commentHtml(c, {
-            open: true,
-            confirming: s.confirming === c.id,
-            sent: send.wasSent(fb, 'comments', c.id, c),
-          }),
+        : sheets.commentHtml(
+            c,
+            {
+              open: true,
+              confirming: s.confirming === c.id,
+              sent: send.wasSent(fb, 'comments', c.id, c),
+            },
+            repliesTo(fb, c),
+          ),
     )
   }
   if (notes.length && !instead) {
@@ -391,6 +407,7 @@ export function tabPage(shell: string, stored: Stored, s: Shown): string {
 function entry(c: Comment, { review }: Stored, s: Shown, rows?: number): string {
   const current = isCurrent(c, review)
   const there = review.files.some((f) => f.path === c.file && f.status !== 'deleted')
+  const replies = repliesTo(s.feedback ?? none(), c)
   const marks = {
     open: current && there,
     confirming: s.confirming === c.id,
@@ -400,9 +417,9 @@ function entry(c: Comment, { review }: Stored, s: Shown, rows?: number): string 
   }
   const box =
     s.editing?.id === c.id
-      ? editor(c.id, 'Save', whereOf(c), s.editing.text, s.editing.problem)
+      ? editor(c.id, 'Save', whereOf(c), s.editing.text, s.editing.problem, false, replies)
       : ''
-  return `<div data-card="c:${c.id}">${sheets.entryHtml(c, marks, box)}</div>`
+  return `<div data-card="c:${c.id}">${sheets.entryHtml(c, marks, box, replies)}</div>`
 }
 
 /** The Comments view, the way frontends/orca/ui/review.ts puts it together. */
@@ -454,6 +471,8 @@ function testList(shell: string, { review }: Stored, s: Shown): string {
     if (entry.result !== 'fail' && !(entry.note && !review.tests.some((t) => t.id === id)))
       return html
     let out = swap(html, '<div class="test-note" hidden>', '<div class="test-note">')
+    if (entry.result === 'fail')
+      out = fillSlot(out, 'test-replies', repliesHtml(fb, 'test', id, entry.updated, new Date(NOW)))
     out = swap(out, '></textarea>', `>${esc(entry.note)}</textarea>`)
     return swap(
       out,
@@ -1090,6 +1109,25 @@ function sendStates(shell: string): TabState[] {
     ...states.map(([name, agent]) =>
       tab(`agent-${name}`, `data-state="${name}"`, { feedback: after, agent }),
     ),
+    ...[wide, narrow, small].map((size) =>
+      tab(
+        `agent-page-${size.width}`,
+        'is-page',
+        {
+          feedback: {
+            ...after,
+            sends: [
+              {
+                ...sentAs('delivered'),
+                to: { kind: 'page', label: 'the agent of the pasted prompt' },
+              },
+            ],
+          },
+          panel: size !== wide,
+        },
+        size,
+      ),
+    ),
     tab('agent-focus', 'data-focus', {
       feedback: done,
       agent: states[1][1],
@@ -1157,6 +1195,82 @@ function sendStates(shell: string): TabState[] {
   ]
 }
 
+const CHAT = { kind: 'chat' as const, chat: 'one', label: 'Retry soft declines at checkout' }
+/** A send of the demo's comments, and what the agents answered: each kind of reply, one to an earlier
+ * version, one with no send, and one that an agent of a pasted prompt gave. */
+function replied(fb: Feedback, long = false): Feedback {
+  const sent = (id: string, to: Send['to']): Send => ({
+    id,
+    at: MADE,
+    outcome: 'delivered',
+    to,
+    comments: {},
+    tests: {},
+  })
+  const reply = (
+    to: { comment: string } | { test: string },
+    status: Reply['status'],
+    text: string,
+    more: Partial<Pick<Reply, 'of' | 'send' | 'at'>> = {},
+  ): Reply => ({
+    ...to,
+    status,
+    text,
+    of: MADE,
+    at: '2026-01-31T10:12:00.000Z',
+    send: 's-1',
+    ...more,
+  })
+  const first = { of: '2026-01-30T16:00:00.000Z', at: '2026-01-30T16:20:00.000Z' }
+  return {
+    ...fb,
+    sends: [
+      sent('s-2', { kind: 'page', label: 'the agent of the pasted prompt' }),
+      sent('s-1', long ? { ...CHAT, label: LONG } : CHAT),
+    ],
+    replies: [
+      reply(
+        { comment: 'a' },
+        'question',
+        'Should a second click on Pay count as a new attempt?',
+        first,
+      ),
+      reply(
+        { comment: 'a' },
+        'fixed',
+        long
+          ? `${LONG} ${'The key is made per attempt now, so that a retry never reuses it. '.repeat(8)}`
+          : 'The key now holds the attempt: `order.id` and `attempt.number`.',
+      ),
+      reply(
+        { comment: 'b' },
+        'replied',
+        'The job stays in the queue, and the worker takes it later.',
+        {
+          send: 's-2',
+        },
+      ),
+      reply({ comment: 'earlier' }, 'replied', 'No: the gateway refused a second charge.', {
+        send: undefined,
+      }),
+      reply(
+        { test: 'soft' },
+        'question',
+        'Which card did you use? `4000 0341` queues a retry here.',
+        first,
+      ),
+      reply(
+        { test: 'soft' },
+        'fixed',
+        long
+          ? `${LONG} ${'The worker read another queue. '.repeat(12)}`
+          : 'The worker read another queue. It takes `payments` now.',
+      ),
+      reply({ test: 'gone' }, 'replied', 'The test it belonged to is gone.'),
+    ],
+  }
+}
+
 /** The tab's states of what the reviewer adds. */
 function reviewerStates(shell: string): TabState[] {
   const wide = { width: 1130, height: 880 }
@@ -1185,6 +1299,32 @@ function reviewerStates(shell: string): TabState[] {
       feedback: fb,
       focus: '.code-note [data-act="edit"]',
     }),
+    tab('replies', 'tag is-question', { ...one, feedback: replied(fb) }),
+    tab(
+      'replies-small',
+      'To an earlier version',
+      { ...one, feedback: replied(fb), panel: true },
+      { width: 440, height: 1180 },
+    ),
+    tab(
+      'replies-long',
+      'tag is-fixed',
+      { ...one, feedback: replied(fb, true) },
+      { width: 680, height: 1180 },
+    ),
+    tab('replies-editing', 'data-draft="a"', {
+      ...one,
+      feedback: replied(fb),
+      editing: { id: 'a', text: 'Why is the key fixed?' },
+    }),
+    tab('replies-comments', 'tag is-replied', { ...comments, feedback: replied(fb) }),
+    tab(
+      'replies-comments-small',
+      'tag is-replied',
+      { ...comments, feedback: replied(fb, true) },
+      small,
+    ),
+    tab('replies-outdated', 'An agent', { ...one, feedback: replied(fb), outdated: true }),
     tab('composer', 'data-draft="new"', { ...one, draft, focus: '[data-draft="new"]' }),
     tab('composer-empty', 'data-act="save" disabled', {
       ...one,
@@ -1513,6 +1653,17 @@ function listStates(shell: string): TabState[] {
     ),
     updating(w),
     page(
+      `page-and-range-${w}`,
+      'is-page',
+      [
+        listed(1, { send: { ...sent, to: { kind: 'page' } } }),
+        listed(2, { send: { ...sent, to: { kind: 'page' } }, title: long, comments: 3 }),
+      ],
+      [{ ...waiting(1, 'v2026.1'), head: 'release/2026-01-a-branch-with-a-very-long-name' }],
+      { requests: { [waiting(1).id]: 'working' } },
+      w,
+    ),
+    page(
       `ended-${w}`,
       'No review was saved',
       [],
@@ -1701,6 +1852,9 @@ function newStates(shell: string): TabState[] {
     branches: { current: 'shop-42', default: 'main', branches: ['main', 'shop-42'] },
     compare: 'uncommitted',
     branch: 'main',
+    from: 'main',
+    to: 'shop-42',
+    wrong: '',
     files: 6,
     picker,
     extra: '',
@@ -1776,54 +1930,112 @@ function newStates(shell: string): TabState[] {
       ),
     }
   }
-  return [280, 440].flatMap((w) => [
-    page('repo', 'data-act="repo"', { ...many, repo: repos[0].path }, w),
-    page('repo-long', 'data-act="repo"', { ...many, repo: repos[2].path, compare: 'branch' }, w),
-    page('repo-nothing', 'Nothing to review', { ...many, repo: repos[1].path, files: 0 }, w),
+  const commits = { compare: 'commits' as const }
+  const LONG_REF = 'release/2026-01-a-branch-with-a-very-long-name-that-goes-on'
+  const endMenu = (end: newreview.End, w: number): TabState => {
+    const state = page(`commits-menu-${end}`, 'class="menu-pop"', { ...commits, files: 4 }, w)
+    const items = ['main', 'shop-42', LONG_REF].map((b) => ({
+      value: b,
+      label: b,
+      ...(b === 'main' ? { detail: 'Default branch' } : {}),
+    }))
+    const label = end === 'from' ? 'From' : 'To'
+    const current = base[end]
+    const menu = menuListHtml(end, { label, current, groups: [{ items }] }, 1)
+    const pop = `<div class="menu-pop" style="left:60px;top:${end === 'from' ? 188 : 228}px;width:${w - 84}px">${menu}</div>`
+    return {
+      ...state,
+      html: swap(
+        state.html,
+        '<div class="menu-sr" id="said"',
+        `${pop}<div class="menu-sr" id="said"`,
+      ),
+    }
+  }
+  const ranges = (w: number) => [
+    page('commits', '4 files changed', { ...commits, files: 4 }, w),
+    page('commits-empty', 'Name the two ends', { ...commits, from: '', to: '', files: 0 }, w),
+    page('commits-no-end', 'the range ends at', { ...commits, to: '', files: 0 }, w),
+    page('commits-counting', 'Counting the files', { ...commits, files: null }, w),
     page(
-      'repo-reading',
-      'aria-busy="true"',
-      { ...many, repo: repos[1].path, branches: null, files: null },
-      w,
-    ),
-    repoMenu(w),
-    branchMenu(w),
-    page(
-      'loading',
-      'aria-busy="true"',
-      { loading: true, draft: null, picker: null, files: null },
-      w,
-    ),
-    page('uncommitted', '6 files changed', {}, w),
-    page('branch', 'since shop-42 left it', { compare: 'branch', files: 12 }, w),
-    page('nothing', 'Nothing to review', { files: 0 }, w),
-    page('nothing-branch', 'nothing differs', { compare: 'branch', files: 0 }, w),
-    page(
-      'error',
-      'Nothing was sent',
-      { error: 'Orca did not take it: the chat is gone. Nothing was sent.' },
-      w,
-    ),
-    page('busy', 'Sending', { busy: true, extra: 'Look at the retries first.' }, w),
-    page(
-      'receipt',
-      'Sent to',
-      { sent: { target: agent, delivery: 'delivered', surface: 'chat' } },
-      w,
-    ),
-    page(
-      'receipt-unknown',
-      'This may have reached',
-      { sent: { target: agent, delivery: 'unknown', note: 'Orca did not answer in time.' } },
+      'commits-nothing',
+      'has no changes',
+      { ...commits, from: 'shop-42', to: 'main', files: 0 },
       w,
     ),
     page(
-      'receipt-lost',
-      'without the prompt',
-      { sent: { target: agent, delivery: 'not-delivered', surface: 'chat' } },
+      'commits-wrong',
+      'aria-invalid="true"',
+      {
+        ...commits,
+        to: 'shop-24',
+        files: 0,
+        wrong: 'To "shop-24": no such branch, tag or commit in /home/sam/work/shop',
+      },
       w,
     ),
-  ])
+    page('commits-long', LONG_REF, { ...commits, from: 'a94f21c7', to: LONG_REF, files: 128 }, w),
+    page('commits-busy', 'readonly', { ...commits, files: 4, busy: true }, w),
+    endMenu('from', w),
+    endMenu('to', w),
+  ]
+  return [280, 440, 600]
+    .flatMap(ranges)
+    .concat(
+      [280, 440].flatMap((w) => [
+        page('repo', 'data-act="repo"', { ...many, repo: repos[0].path }, w),
+        page(
+          'repo-long',
+          'data-act="repo"',
+          { ...many, repo: repos[2].path, compare: 'branch' },
+          w,
+        ),
+        page('repo-nothing', 'Nothing to review', { ...many, repo: repos[1].path, files: 0 }, w),
+        page(
+          'repo-reading',
+          'aria-busy="true"',
+          { ...many, repo: repos[1].path, branches: null, files: null },
+          w,
+        ),
+        repoMenu(w),
+        branchMenu(w),
+        page(
+          'loading',
+          'aria-busy="true"',
+          { loading: true, draft: null, picker: null, files: null },
+          w,
+        ),
+        page('uncommitted', '6 files changed', {}, w),
+        page('branch', 'since shop-42 left it', { compare: 'branch', files: 12 }, w),
+        page('nothing', 'Nothing to review', { files: 0 }, w),
+        page('nothing-branch', 'nothing differs', { compare: 'branch', files: 0 }, w),
+        page(
+          'error',
+          'Nothing was sent',
+          { error: 'Orca did not take it: the chat is gone. Nothing was sent.' },
+          w,
+        ),
+        page('busy', 'Sending', { busy: true, extra: 'Look at the retries first.' }, w),
+        page(
+          'receipt',
+          'Sent to',
+          { sent: { target: agent, delivery: 'delivered', surface: 'chat' } },
+          w,
+        ),
+        page(
+          'receipt-unknown',
+          'This may have reached',
+          { sent: { target: agent, delivery: 'unknown', note: 'Orca did not answer in time.' } },
+          w,
+        ),
+        page(
+          'receipt-lost',
+          'without the prompt',
+          { sent: { target: agent, delivery: 'not-delivered', surface: 'chat' } },
+          w,
+        ),
+      ]),
+    )
 }
 
 export type TabState = {
@@ -1871,7 +2083,47 @@ function testStates(state: SidebarState): TabState[] {
       gone: { ...some.tests.gone, title: LONG },
     },
   }
+  const RUN = 'python3 -m shop.jobs.retry --order 4171 --now'
+  const commands = demo()
+  Object.assign(commands.review.tests[0], {
+    setup: `A paid order in the demo shop. Make one:\n\`\`\`bash\n${RUN}\n\`\`\``,
+    steps: [
+      'Open `/orders/4171`.',
+      `Run the job:\n\`\`\`bash\n${RUN} --verbose --queue payments --worker-name ${'retry-'.repeat(14)}end\n\`\`\`\nIt ends within a second.`,
+      'Read the attempts:\n```sql\nSELECT id, status, charged_at\n  FROM payment_attempts\n WHERE order_id = 4171\n ORDER BY id;\n```',
+    ],
+    expect:
+      'Two attempts, and this line in the log:\n```\nretry order=4171 attempt=2 status=paid\n```',
+  })
+  const opened = { ...tests, open: commands.review.tests[0].id }
+  const copied = (s: TabState): TabState => ({
+    ...s,
+    html: swap(s.html, `title="Copy">${ICON.copy}`, `title="Copied" data-copied="1">${ICON.check}`),
+  })
   return [280, 440, 600].flatMap((w) => [
+    state(`tests-commands-${w}`, 'class="cmd"', commands, opened, w, 1000),
+    copied(state(`tests-copied-${w}`, 'data-copied', commands, opened, w)),
+    state(
+      `tests-replies-${w}`,
+      'To an earlier result',
+      demo(),
+      { ...tests, feedback: replied(failed), open: 'soft' },
+      w,
+    ),
+    state(
+      `tests-replies-long-${w}`,
+      'tag is-fixed',
+      demo(),
+      { ...tests, feedback: replied(failed, true), open: 'soft' },
+      w,
+    ),
+    state(
+      `tests-replies-gone-${w}`,
+      'tag is-replied',
+      demo(),
+      { ...tests, feedback: replied(some), open: 'gone' },
+      w,
+    ),
     state(`tests-open-${w}`, 'data-act="pass"', demo(), tests, w),
     state(`tests-none-${w}`, 'no manual tests', noTests, tests, w),
     state(

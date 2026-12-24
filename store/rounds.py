@@ -187,8 +187,8 @@ def split(key):
     return flow, step
 
 
-def text_of(review, feedback, versions, command):
-    """The prompt of a send that came without its text."""
+def text_of(review, feedback, versions, command, send_id):
+    """The prompt of the send `send_id` that came without its text."""
     found = prompts.gather(review, feedback)
     kinds = {"comments": found["comments"], "failedTests": found["failedTests"]}
     by_id = {(kind, e.get("id")): e for kind, items in kinds.items() for e in items}
@@ -199,7 +199,7 @@ def text_of(review, feedback, versions, command):
     for number, key in versions["numbers"].items():
         kind = "failedTests" if number.startswith("F") else "comments"
         chosen[kind].append(by_id[kind, key])
-    return prompts.prompt(review, chosen, command)
+    return prompts.prompt(review, chosen, command, send_id)
 
 
 def take(state, text, command):
@@ -235,7 +235,7 @@ def take(state, text, command):
         if state["sent"]:
             versions = taking.versions()
             record["send"] = f"s-{state['id']}"
-            text = text or text_of(review, feedback, versions, command)
+            text = text or text_of(review, feedback, versions, command, record["send"])
             sends.record(review_id, feedback, text, record["send"], "delivered", TO, versions)
         brief = ("id", "at", "round", "send")
         feedback["rounds"] = [{k: r[k] for k in brief if k in r} for r in feedback["rounds"]] + [

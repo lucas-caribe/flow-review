@@ -44,7 +44,7 @@ The store is `~/.local/share/flow-review`, or the absolute path in `FLOW_REVIEW_
 | ref | `file`, `lines` | See [References](#references). |
 | edge | from, to | Two step ids of the same flow, and an optional label. |
 | requirement | `id`, `title`, `status` | `status`: `covered`, `partial`, `missing`, `later`. `flows` holds flow ids. |
-| test | `id`, `title` | `flow` is a flow id, `covers` holds requirement ids. |
+| test | `id`, `title` | `flow` is a flow id, `covers` holds requirement ids. `setup`, `steps`, `expect` and `example` can hold fenced code blocks, which a page shows as blocks with a Copy button. |
 
 Flow, step and test ids are 1 to 64 letters, digits, dots, dashes or underscores, starting with a letter or digit. A requirement's id is any text. Ids are unique: flows, tests and requirements in the review, steps in their flow. An unknown field is refused.
 
@@ -219,6 +219,8 @@ An agent answers each comment and failed test with one line: `flow-review reply 
 
 A stored reply names its `comment` or `test` by id. `of` is the `updated` of the text it answers: the one the send held, which can be earlier than the present one. A comment has one reply for each `of`: another one takes its place, and an edited comment that is sent again gets a reply beside the earlier one.
 
+The tab shows every reply under its comment, and the sidebar under a failed test, oldest first. One whose `of` is not the present `updated` says that it answers an earlier version. Who answered is the `to` of its send.
+
 A reply goes with its comment through every refresh and update. It is removed with it, and by `test-remove` for a test. A result that is cleared keeps its replies, for when the test fails again.
 
 A reply is refused, with the reason, when its number or id is not there, when its comment was removed, and when a test named without a send has not failed. With `--send` the command also prints the numbers that have no reply yet.
@@ -249,20 +251,20 @@ One copy left is no proof: it can be another blank line or brace, or the same ca
 
 A send hands the reviewer's comments, failed tests and overall note to an agent. The prompt the agent gets holds none of them: it names the send, and the agent reads its text with `flow-review feedback <id> --send <send id>`.
 
-The text is stored when the send starts, and never changes. The command prints it byte for byte, so the agent reads what the preview showed, whatever was edited, removed or refreshed since. A send id is `s-` and 8 to 32 hex digits, made by the plugin's worker. That of a pasted prompt is `s-` and the id of its round.
+The text is stored when the send starts, and never changes. The command prints it byte for byte, so the agent reads what the preview showed, whatever was edited, removed or refreshed since. It names the `reply` command with the send id, so that the answers come back to the comments. A send id is `s-` and 8 to 32 hex digits, made by the plugin's worker. That of a pasted prompt is `s-` and the id of its round.
 
 | Field of a send | Holds |
 | --- | --- |
 | `id`, `at` | The send's id, and when it started. |
 | `outcome` | `sending`: on its way, or cut short. `delivered`: Orca took the prompt. `pending`: Orca hands it over as the new agent starts. `unconfirmed` and `unknown`: it may have arrived. |
-| `to` | Who it went to: `kind` (`chat`, `terminal`, or `page` for a prompt the reviewer pasted from an HTML page), `chat` (a chat's session id), `terminal` or `handle` (a terminal's, as the host and as the command-line tool name it), `workspace`, `agent`, `label` (its name for the reader), and `started`: true for an agent the send started. |
+| `to` | Who it went to: `kind` (`chat`, `terminal`, or `page` for a prompt the reviewer pasted from an HTML page, whose agent is not known), `chat` (a chat's session id), `terminal` or `handle` (a terminal's, as the host and as the command-line tool name it), `workspace`, `agent`, `label` (its name for the reader), and `started`: true for an agent the send started. |
 | `comments`, `tests` | By id, the `updated` of each comment and failed test it holds. |
 | `numbers` | By the number in the text (`1`, `2`, `F1`), the id of the comment or test. |
 | `overall` | The `overallUpdated` of the note, when it holds the note. |
 
 **What counts as sent.** An entry is sent when a send whose outcome is `delivered` or `pending` holds it with its present `updated`. An edit gives an entry another `updated`, so it is new again; a refresh that moves a comment does not. The command (`store/sends.py`) and the tab (`frontends/orca/ui/send.ts`) both work it out from the sends: nothing on an entry says that it was sent.
 
-**The two scopes.** `new` holds what is not sent, `all` everything there is. `flow-review send <id> --preview` prints both as `{"new": view, "all": view}`. A view has the `text`, the numbers `comments` and `tests`, whether it has the `note`, and a `key` made from the text and the versions in it. A view that holds nothing has an empty `key`.
+**The two scopes.** `new` holds what is not sent, `all` everything there is. `flow-review send <id> --preview --send <send id>` prints both as `{"new": view, "all": view}`, with the id the send will have in their texts. Without the id, the texts say how to reply without a send. A view has the `text`, the numbers `comments` and `tests`, whether it has the `note`, and a `key` made from the text, without the send id, and the versions in it. A view that holds nothing has an empty `key`.
 
 **The two steps.** `flow-review send <id>` reads one JSON object from standard input:
 
@@ -353,8 +355,9 @@ A request is what Flow Review sends an agent to get a new review, or an update o
 | --- | --- |
 | `format`, `id` | The id is `r-` and 16 hex digits. |
 | `root` | The working tree's top folder, symlinks resolved. |
-| `base` | `HEAD` for the uncommitted changes, else a branch. |
-| `update` | The id of the review to update. Absent for a new review. `root` and `base` are then the review's. |
+| `base` | `HEAD` for the uncommitted changes, else a branch or a commit. |
+| `head` | For a range of commits only: the branch or commit it ends at, as `--head` takes it. `base` is then not `HEAD`. |
+| `update` | The id of the review to update. Absent for a new review. `root`, `base` and `head` are then the review's. |
 | `at` | When it started. |
 | `to` | Who it went to, with the fields of a send's `to`. |
 | `ended` | True once the agent finished its turn and no review was saved. |
@@ -364,7 +367,7 @@ A request is what Flow Review sends an agent to get a new review, or an update o
 
 | `do` | Fields | What it does |
 | --- | --- | --- |
-| `start` | `root`, `base`, `to` | Stores the request before its prompt goes. |
+| `start` | `root`, `base`, `head`?, `to` | Stores the request before its prompt goes. A `base` or `head` that starts with a dash is refused. |
 | `start` | `update`, `to` | The same for an update. A review has one at a time: it is refused while another waits, and takes the place of one that `ended`. |
 | `finish` | `to`, or `failed` | Records who took it. With `failed` nothing went, and the request is removed. |
 | `end` | none | Sets `ended`. |
@@ -384,7 +387,7 @@ Every reader goes through the command:
 | `flow-review list --repo <folder> --json` | The reviews of a workspace's repositories, last updated first: `id`, `title`, `root`, `branch`, `base`, `head`, `created`, `updated`, `diff`, `changed`, `inFlows`, the numbers `comments` and `failedTests`, `new`, `archived` (true, absent when it is not), and `send` (`id`, `at`, `to` of the last send, absent without one). `--all` for every workspace, `--archived` for the archived ones too. `--root <repository>`, repeated, names the repositories without a search. |
 | `flow-review requests --repo <folder> --json` | The requests of a workspace's repositories that have nothing saved yet, newest first. Takes `--root` as `list` does. |
 | `flow-review branches --repo <folder>` | As JSON: `current` (null on a detached HEAD), `default` (what `origin/HEAD` names, else `main` or `master`) and `branches`, the default first, then by last commit: the local ones, and each remote one unless the local branch of its name is at the same commit, 500 at most. For the default, `origin/<name>` is picked over the local branch when that one is behind it, has diverged from it or does not exist. |
-| `flow-review compare --repo <folder> --base <base>` | As JSON: `files`, how many files a review against that base would hold. |
+| `flow-review compare --repo <folder> --base <base>` | As JSON: `files`, how many files a review against that base would hold. With `--head <ref>`, a review of the commits up to it. |
 | `flow-review show <id> --source` | The agent's fields alone, as `save` takes them, to edit and save with `--update`. Each step, requirement and test is on a line of its own. |
 | `flow-review show <id> --source --flow <flow id>` | Only that flow, in the same form, to save with `--update` and `--part`. `--flow` can be repeated. `--about` prints the title, summary, overview and tests, without the flows that no `--flow` names. |
 | `flow-review show <id> --json` | The review, with `files` (its diff's file list) and `feedback`. |

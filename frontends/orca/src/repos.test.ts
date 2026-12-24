@@ -2,7 +2,7 @@
 import { CLI, Repo, temp, test } from '../../../tests/testenv'
 import { join } from 'node:path'
 import { assert, mountWorker } from 'orca/testing'
-import { createRequester } from '../ui/newreview'
+import { canRequest, countText, createRequester, TYPING, wrongEnd } from '../ui/newreview'
 import { readDocument } from '../ui/session'
 import type { DraftResult, Listing, OpenFileResult, SendDocument } from './protocol'
 import { chatOf, standInHost, standInOrca } from '../../../tests/testorca'
@@ -12,6 +12,7 @@ import activate from './worker'
 import { COOLDOWN } from './deliver'
 
 COOLDOWN.ms = 0
+TYPING.ms = 0
 
 const EPIC = 'origin/epic/mapping-v2'
 const small = reviewOf([{ file: 'a.py', lines: [2, 2] }])
@@ -136,6 +137,95 @@ test('a review of a linked repository, asked for from the workspace and followed
   assert.notEqual(show(store, review).diff, diff)
   const { place } = await t.ask('review.place', { id: review, diff, file: 'a.py', rows: [1, 2] })
   assert.ok(place)
+  await t.worker.deactivate()
+})
+
+/** A repository with a commit on `feature`, which is checked out, and an edit of another file. */
+function ranged() {
+  const store = temp()
+  process.env.FLOW_REVIEW_HOME = store
+  const repo = repoAt(temp()).branch('feature')
+  const end = repo.write('a.py', 'one\nTWO\nthree\n').commit()
+  repo.write('b.py', 'not committed\n')
+  return { store, repo, end }
+}
+
+test('a review of a range of commits, whose ends are typed or picked', async () => {
+  const { store, repo, end } = ranged()
+  const t = await mount(repo.dir)
+  const requester = createRequester(
+    t.ask,
+    () => repo.dir,
+    () => {},
+  )
+  await requester.open()
+  requester.pick('chat:c1')
+  await requester.against('commits')
+  const s = requester.state!
+  // From the default branch to the one checked out, without the file that is not committed.
+  assert.deepEqual([s.from, s.to, s.files], ['main', 'feature', 1])
+  await requester.end('to', '')
+  assert.match(countText(s), /Name the branch or commit the range ends at/)
+  assert.equal(canRequest(s), false)
+
+  // Only the last of what was typed is counted.
+  const typed = ['f', 'fea', ` ${end} `].map((name) => requester.end('to', name, true))
+  assert.equal(s.files, null)
+  await Promise.all(typed)
+  assert.deepEqual([s.files, s.wrong], [1, ''])
+  assert.equal(countText(s), `1 file changed in ${end} since it left main`)
+
+  await requester.end('from', 'feature')
+  await requester.end('to', 'main')
+  assert.equal(s.files, 0)
+  assert.match(countText(s), /^Nothing to review: .* since it left feature$/)
+  for (const [at, name, said] of [
+    ['to', 'gone', /^To "gone": no such branch, tag or commit in /],
+    ['to', '--all', /^To "--all": .* does not start with a dash$/],
+    ['from', 'HEAD', /^From cannot be HEAD: /],
+  ] as const) {
+    await requester.end('from', 'main')
+    await requester.end('to', 'feature')
+    assert.ok(canRequest(s))
+    await requester.end(at, name)
+    assert.match(countText(s), said)
+    assert.deepEqual([wrongEnd(s), canRequest(s), s.error], [at, false, ''])
+  }
+
+  await requester.end('from', 'main')
+  await requester.end('to', 'feature')
+  assert.equal(await requester.send(), true, s.error)
+  const { request } = s.draft!
+  const [asked] = (await t.list(repo.dir)).requests
+  assert.deepEqual([asked.base, asked.head], ['main', 'feature'])
+  const guide = cli(store, ['guide', '--request', request]).out
+  const both = guide.split('\n').filter((l) => / (changes|save review\.json) --repo /.test(l))
+  assert.equal(both.length, 2)
+  assert.ok(both.every((l) => l.includes(' --base main --head feature')))
+
+  const range = ['--base', 'main', '--head', 'feature', '--request', request]
+  const id = save(store, repo.dir, small, ...range)
+  assert.equal(show(store, id).headRef, 'feature')
+  await t.worker.deactivate()
+})
+
+test('a range the worker is asked for with an end that is no ref is refused, and nothing is sent', async () => {
+  const { repo } = ranged()
+  const t = await mount(repo.dir)
+  const { request } = (await t.ask('review.draft', { root: repo.dir })) as DraftResult
+  const at = { root: repo.dir, repo: repo.dir, request, target: toChat('c1') }
+  for (const [base, head, said] of [
+    ['main', '-x', /To "-x": /],
+    ['main', '', /To is empty/],
+    ['main', 'a\nb', /To is no name/],
+    ['main', 7, /To is empty/],
+    ['HEAD', 'feature', /From cannot be HEAD/],
+    ['gone', 'feature', /From "gone": no such/],
+    ['feature', 'feature', /nothing to review/],
+  ] as const)
+    await assert.rejects(t.ask('review.request', { ...at, base, head }), said)
+  assert.deepEqual(t.orca.prompts(), [])
+  assert.deepEqual((await t.list(repo.dir)).requests, [])
   await t.worker.deactivate()
 })
 

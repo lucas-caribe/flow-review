@@ -105,9 +105,33 @@ def update_note(review, cmd):
     )
 
 
-def prompt(review, found, cmd):
+def reply_note(review, found, cmd, send):
+    """How the answers are stored, for the reviewer to read them beside the comments. The numbers of the
+    text are those of a send, so without one the replies name ids."""
+    if not (found["comments"] or found["failedTests"]):
+        return ""
+    if send:
+        by, option = '"n": 1', f" --send {send}"
+        how = '`n` is the number below: 1, 2, or `"F1"` for a failed check.'
+    else:
+        by, option = '"comment": "<comment id>"', ""
+        how = (
+            f"`{cmd} feedback {review['id']} --json` prints the ids; a failed check takes "
+            '`"test": "<test id>"`.'
+        )
+    return (
+        "\nWhen you are done, store one reply to each, so that I can read it beside what I wrote. Put them "
+        "in a JSON file in a temporary folder:\n\n"
+        f'    [{{{by}, "status": "fixed", "text": "The key is made per attempt."}}]\n\n'
+        f"and run `{cmd} reply {review['id']} <file>{option}`. {how} `status` is `fixed` when you changed "
+        "the code, `replied` when it stays as it is or the text answers me, and `question` when you need "
+        "something from me. `text` is one line.\n"
+    )
+
+
+def prompt(review, found, cmd, send=None):
     """The comments and failed tests as Markdown: the text an agent is sent. `cmd` is the command as
-    the agent types it."""
+    the agent types it, and `send` the id of the send the text is of."""
     base = review["base"]["ref"]
     scope = "the uncommitted changes" if base == "HEAD" else f"the changes against `{base}`"
     if review.get("headRef"):
@@ -127,6 +151,7 @@ def prompt(review, found, cmd):
             "\nThen look into each failed manual check (F1, F2, ...): find the cause and fix it, "
             "or say why the result is expected.\n"
         )
+    out.append(reply_note(review, found, cmd, send))
     out.append(update_note(review, cmd))
     out.append(total(found))
     if found["overall"].strip():

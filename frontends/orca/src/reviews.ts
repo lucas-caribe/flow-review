@@ -354,8 +354,9 @@ export function createReads(cli: string) {
     async branches(root: string): Promise<Branches> {
       return JSON.parse((await command(['branches', `--repo=${root}`, '--json'])).stdout)
     },
-    async compare(root: string, base: string): Promise<CompareResult> {
+    async compare(root: string, base: string, head?: string): Promise<CompareResult> {
       const args = ['compare', `--repo=${root}`, `--base=${base}`, '--json']
+      if (head !== undefined) args.push(`--head=${head}`)
       return JSON.parse((await command(args)).stdout)
     },
     /** One step of a request (`flow-review request`). */
@@ -378,15 +379,16 @@ export function createReads(cli: string) {
     },
 
     sending,
-    /** What a send would hold now, with what `frame` adds: the command to name in the prompt. */
+    /** What a send would hold now, with what `frame` adds: the id the send will have, and its prompt. */
     async sendPreview(
       id: string,
       input: unknown,
       frame: () => Pick<SendDocument, 'send' | 'prompt'>,
     ): Promise<Part> {
       return cut(`send ${id}`, input, async (): Promise<SendDocument> => {
-        const { stdout } = await command(['send', id, '--preview'])
-        return { ...JSON.parse(stdout), ...frame() }
+        const framed = frame()
+        const { stdout } = await command(['send', id, '--preview', `--send=${framed.send}`])
+        return { ...JSON.parse(stdout), ...framed }
       })
     },
     /** Records a step of a send (`flow-review send`). False when what it names is not what the review

@@ -186,12 +186,16 @@ def newest(root, name, local, remote):
     return name if mine == remote[theirs] or is_behind(root, remote[theirs], mine) else theirs
 
 
-def count_changed(root, base):
-    """How many files a review against `base` would hold."""
-    _, head, commit = resolve(root, base)
+def count_changed(root, base, end=None):
+    """How many files a review against `base` would hold: of the working tree, or of the commits up to
+    `end`."""
+    _, head, commit = resolve(root, base, end)
     against = commit or line_of(git(root, "hash-object", "-t", "tree", "--stdin"))
     config = [a for c in DIFF_CONFIG for a in ("-c", c)]
-    tracked = git(root, *config, "diff", "--name-only", "-z", "-M", "--no-relative", against, "--")
+    names = ("diff", "--name-only", "-z", "-M", "--no-relative", against)
+    if end is not None:
+        return sum(1 for n in git(root, *config, *names, head, "--").split(b"\0") if n)
+    tracked = git(root, *config, *names, "--")
     untracked = git(root, "ls-files", "--others", "--exclude-standard", "-z")
     names = {n for n in tracked.split(b"\0") if n}
     names |= {n for n in untracked.split(b"\0") if n and not n.endswith(b"/")}

@@ -16,6 +16,22 @@ export type Updating = { stale?: Stale; strip?: Omit<Strip, 'review'> }
 /** Builds a page of a review whose code moved on. */
 type Page = (review: Partial<Review>, s: Updating, size: Size) => string
 
+/** Sets the ends of a range and what it holds, which the page puts in their fields. */
+function withRange(html: string, s: newreview.Asking): string {
+  if (s.compare !== 'commits' || !html.includes('ref-count')) return html
+  for (const end of newreview.ENDS)
+    html = swap(
+      html,
+      `data-ref="${end}"`,
+      `data-ref="${end}" value="${esc(s[end])}" aria-invalid="${newreview.wrongEnd(s) === end}"${s.busy ? ' readonly' : ''}`,
+    )
+  return swap(
+    html,
+    /class="new-count" id="ref-count" role="status">/,
+    `class="new-count${s.wrong ? ' is-wrong' : ''}" id="ref-count" role="status">${newreview.rangeCountHtml(s)}`,
+  )
+}
+
 /** Fills and opens the dialog that asks for a review or an update, as frontends/orca/ui/asking.ts does. */
 export function askDialog(html: string, s: newreview.Asking, menu = false): string {
   html = swap(html, /id="new" hidden(="")?/, 'id="new"')
@@ -24,7 +40,9 @@ export function askDialog(html: string, s: newreview.Asking, menu = false): stri
     'id="new-title">New review<',
     `id="new-title">${s.update ? 'Update review' : 'New review'}<`,
   )
-  const parts = s.sent ? [target.receiptHtml(s.sent)] : newreview.requestParts(s).map((p) => p.html)
+  const parts = s.sent
+    ? [target.receiptHtml(s.sent)]
+    : newreview.requestParts(s).map((p) => (p.key === 'what' ? withRange(p.html, s) : p.html))
   html = fill(html, 'new-body', parts.map((p) => `<div>${p}</div>`).join(''))
   const foot = s.sent
     ? target.receiptFootHtml()
@@ -123,6 +141,9 @@ function states(
     branches: null,
     compare: 'uncommitted',
     branch: '',
+    from: '',
+    to: '',
+    wrong: '',
     files: null,
     picker: target.pickerOf(got),
     extra: '',

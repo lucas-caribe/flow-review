@@ -135,6 +135,7 @@ export function createSends(
 
   /** The state of the agent something went to, `age` milliseconds ago. */
   async function stateNow(to: SentTo, age: number): Promise<AgentState> {
+    if (to.kind === 'page') return 'unknown'
     try {
       return to.kind === 'chat'
         ? chatState(to, await delivery.listed(), age)

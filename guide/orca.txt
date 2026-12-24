@@ -15,11 +15,15 @@ The user can name a review by its id, like `fr-12`: that is the `<id>` of the co
 - A review the user is done with, or wants back: "Archive a review".
 === tests
    - **tests:** 5 to 10 checks a person can run by hand in the running app or a shell: the data to have
-     first, short steps, and what to see. Use real values, and commands of one line they can paste. A check
-     that needs a script or stand-ins belongs in the automated tests: leave it out, even if few remain.
+     first, short steps, and what to see. Use real values. A check that needs a script or stand-ins belongs
+     in the automated tests: leave it out, even if few remain.
+   - **commands in tests:** write each command, query or text to paste in full, in a fenced block inside
+     `setup`, a step, `expect` or `example`, one block for each thing to paste:
+     `"Run it:\n```bash\nphp cron/sync.php --id 42\n```"`. It shows with a Copy button. Keep a command to
+     one line, and run the read-only ones once yourself, to be sure they work as written.
 === markdown
-- Put code, values and commands in single backticks. `**bold**` works too; other Markdown, such as code
-  blocks and lists, shows as plain text.
+- Put code, values and commands in single backticks. `**bold**` works too. Fenced code blocks work in a test's
+  `setup`, `steps`, `expect` and `example` only, and other Markdown, such as lists, shows as plain text.
 === reply
 6. **Reply in a few lines:** the review's id, that it is in Orca's Flow Review sidebar, its coverage, the
    requirements that are partial or missing, and the 2 to 4 things most worth checking. Do not repeat the
@@ -42,9 +46,10 @@ The user can name a review by its id, like `fr-12`: that is the `<id>` of the co
 3. Check your changes the way that repository does: its tests, linters and types.
 4. When you changed code, do "Update a review", so that it shows the code as it is now. Leave the reviewer's
    comments and results in place: they are theirs to remove, and `answer` is not for you.
-5. Reply to each by its number in the text you read (1, 2, F1): what you changed, or your answer. Each send
-   counts from 1 again. Say it in your answer to the user, since the sidebar and the tab do not show stored
-   replies, and store it too, as "Store your replies" says.
+5. Store one reply to each, as "Store your replies" says. The user reads it under the comment, or under the
+   failed test.
+6. Answer the user by the numbers in the text you read (1, 2, F1): what you changed, or your answer. Each
+   send counts from 1 again.
 === archive
 ## Archive a review
 

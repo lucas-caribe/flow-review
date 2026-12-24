@@ -1735,6 +1735,7 @@ main#reviews {
   justify-content: center;
   height: auto;
   min-height: 24px;
+  padding: 0 4px;
   text-align: center;
 }
 
@@ -1742,6 +1743,61 @@ main#reviews {
   margin: -8px 0 0;
   color: var(--fg-2);
   font-size: 12px;
+}
+
+/* The two ends of a range of commits: a field each, with a button that lists the branches. */
+.range {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.range .label {
+  margin: 0;
+}
+
+.ref-field {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding-right: 4px;
+}
+
+.range .ref-field .input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  min-height: 0;
+  padding: 0 8px;
+  text-overflow: ellipsis;
+}
+
+.ref-field:has([aria-invalid='true']) {
+  border-color: var(--danger);
+}
+
+.range .new-count {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 4px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.range .new-count span {
+  min-width: 0;
+}
+
+.new-count.is-wrong {
+  color: color-mix(in srgb, var(--danger) 70%, var(--fg));
+}
+
+.new-count svg.i {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  translate: 0 2px;
 }
 
 /* The card that offers the skill for agents, until the user chooses. */
@@ -3800,6 +3856,72 @@ button.fold:hover {
   white-space: pre-wrap;
 }
 
+/* What agents answered, under the comment or the failed test. */
+.replies {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reply {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  min-width: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--card-border);
+}
+
+.reply-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.reply-head .tag {
+  flex: none;
+}
+
+.reply-who {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.reply-time {
+  flex: none;
+  color: var(--fg-2);
+  font-size: 11px;
+}
+
+.reply-text {
+  overflow-wrap: anywhere;
+}
+
+.reply-text code {
+  font-family: var(--mono);
+  font-size: 0.92em;
+}
+
+.tag.is-fixed {
+  background: color-mix(in srgb, var(--st-done) 14%, var(--bg));
+}
+
+.tag.is-question {
+  background: color-mix(in srgb, var(--st-progress) 16%, var(--bg));
+}
+
+:is(.note-replies, .test-replies):empty {
+  display: none;
+}
+
 .note-foot .sep {
   margin: 0 4px;
 }
@@ -4082,6 +4204,43 @@ button.note-goto:hover .note-where {
   font-size: 0.92em;
 }
 
+:is(.test-text, .test-part li) > * + * {
+  margin-top: 8px;
+}
+
+/* A block to paste somewhere, with its Copy button. */
+.cmd {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px 4px 4px 8px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.cmd pre {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.cmd pre code {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.cmd .icon-btn[data-copied] {
+  color: var(--fg);
+}
+
 .test-act {
   display: flex;
   flex-wrap: wrap;
@@ -4272,6 +4431,23 @@ button.agent-state:hover {
 .agent-state[data-state='unknown'] .agent-dot {
   background: none;
   box-shadow: inset 0 0 0 2px var(--agent);
+}
+
+/* A prompt from an HTML page has no agent to follow, and so no dot. */
+.agent-state.is-page svg.i {
+  width: 12px;
+  height: 12px;
+}
+
+/* In a narrow window the icon and "HTML page" say it, and leave the title its room. */
+@media (max-width: 480px) {
+  .page-from {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 
 .agent-state[data-state='working'] .agent-dot,

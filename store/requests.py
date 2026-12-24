@@ -109,20 +109,33 @@ def write(request):
     storage.changed(storage.REVIEWS)
 
 
+def is_ref(value):
+    """Whether `value` can name a branch or commit: git would read one that starts with a dash as an option,
+    and the guide prints it on one line."""
+    if not isinstance(value, str) or not value or value.startswith("-") or len(value) > 1000:
+        return False
+    return not any(ord(c) < 32 or ord(c) == 127 for c in value)
+
+
 def start(request_id, asked):
     if "update" in asked:
         return start_update(request_id, asked)
-    root, base = asked.get("root"), asked.get("base")
+    root, base, head = asked.get("root"), asked.get("base"), asked.get("head")
     if not isinstance(root, str) or not os.path.isabs(root):
         raise Refused('"root" must be an absolute path')
-    if not isinstance(base, str) or not base or base.startswith("-") or len(base) > 1000:
-        raise Refused('"base" must be HEAD or a branch')
+    if not is_ref(base):
+        raise Refused('"base" must be HEAD, a branch or a commit')
+    if "head" in asked:
+        if not is_ref(head):
+            raise Refused('"head" must be a branch or a commit')
+        if base == "HEAD":
+            raise Refused('"base" must be a branch or a commit when there is a "head"')
     to = target_of(asked)
     try:
         root = gitdiff.root_of(root)
     except Refused:
         root = os.path.realpath(root)
-    add(request_id, {"root": root, "base": base}, to)
+    add(request_id, {"root": root, "base": base, **({"head": head} if head else {})}, to)
 
 
 def add(request_id, about, to):
@@ -136,8 +149,8 @@ def add(request_id, about, to):
 def start_update(request_id, asked):
     """An update of a review, one at a time. It takes the place of one that ended with nothing saved."""
     review_id, to = asked["update"], target_of(asked)
-    if "root" in asked or "base" in asked:
-        raise Refused('an update has the "root" and "base" of its review')
+    if any(k in asked for k in ("root", "base", "head")):
+        raise Refused('an update has the "root", "base" and "head" of its review')
     if not isinstance(review_id, str):
         raise Refused('"update" must be the id of a review')
     review = storage.read_review(review_id)
@@ -147,11 +160,9 @@ def start_update(request_id, asked):
         if not other.get("ended"):
             raise Refused(f"an agent is already updating review {review_id}")
         storage.execute("DELETE FROM requests WHERE id = ?", other["id"])
-    add(
-        request_id,
-        {"root": review["root"], "base": review["base"]["ref"], "update": review_id},
-        to,
-    )
+    head = {"head": review["headRef"]} if review.get("headRef") else {}
+    about = {"root": review["root"], "base": review["base"]["ref"], **head, "update": review_id}
+    add(request_id, about, to)
 
 
 def change(request_id, asked, fields):
@@ -180,7 +191,7 @@ def dismiss(request_id, _asked):
 
 
 STEPS = {
-    "start": (start, ("root", "base", "update", "to")),
+    "start": (start, ("root", "base", "head", "update", "to")),
     "finish": (finish, ("to", "failed")),
     "end": (end, ()),
     "dismiss": (dismiss, ()),
