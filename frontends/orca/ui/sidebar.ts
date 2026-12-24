@@ -793,20 +793,15 @@ for (const event of ['visibilitychange', 'pagehide', 'resize'])
   (event === 'visibilitychange' ? document : window).addEventListener(event, () => {
     if (document.hidden || !innerWidth || event === 'pagehide') void here?.feedback.flush()
   })
-/** Opens the selected step's code. A reader who did it once needs no hint any more. */
-function openStep(): void {
-  $('chart-frame').classList.add('is-known')
-  void reveal()
-}
 $('chart').addEventListener('click', (e) => {
   const id = attr(e, 'step')
   if (!id || !here) return
   // Enter on the selected step is the keyboard's double-click. A click from the keyboard has no count.
-  if (!e.detail && id === here.step?.id) return openStep()
+  if (!e.detail && id === here.step?.id) return void reveal()
   here.selectStep(id)
 })
 $('chart').addEventListener('dblclick', (e) => {
-  if (attr(e, 'step')) openStep()
+  if (attr(e, 'step')) void reveal()
 })
 $('chart').addEventListener('keyup', (e) => {
   if (e.key === 'Tab') chart.reveal()
