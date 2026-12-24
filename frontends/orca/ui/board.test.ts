@@ -97,7 +97,7 @@ test('a prompt pasted from an HTML page shows as that, and a range of commits by
   const requests = [{ ...request, base: 'v1', head: 'v<2' }]
   const html = listHtml({ list, finished: [], requests }, none, new Set())
   assert.ok(html.includes('HTML page') && !html.includes('State unknown'))
-  assert.ok(html.includes('From v1 to v&lt;2'))
+  assert.ok(html.includes('v&lt;2 against v1'))
   assert.ok(!finishedHtml({ finished: list }).includes('HTML page'))
 })
 

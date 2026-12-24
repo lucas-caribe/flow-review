@@ -65,7 +65,7 @@ export function ageText(iso: string, now = new Date(), locale?: string): string 
 }
 
 export const baseText = (base: string, head?: string): string =>
-  head ? `From ${base} to ${head}` : base === 'HEAD' ? 'Uncommitted changes' : `Against ${base}`
+  head ? `${head} against ${base}` : base === 'HEAD' ? 'Uncommitted changes' : `Against ${base}`
 
 export const agentState = (state: keyof typeof STATES) =>
   `<span class="agent-state" data-state="${state}"><span class="agent-dot"></span><span class="agent-name">${STATES[state]}</span></span>`

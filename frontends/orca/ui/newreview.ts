@@ -20,8 +20,9 @@ import { errorHtml, esc, ICON } from './view'
 export type Compare = 'uncommitted' | 'branch' | 'commits'
 /** The ends of a range of commits. */
 export type End = 'from' | 'to'
-export const ENDS: readonly End[] = ['from', 'to']
-const END_NAME: Record<End, string> = { from: 'From', to: 'To' }
+/** In the order the dialog asks for them: what to review, then what it is compared with. */
+export const ENDS: readonly End[] = ['to', 'from']
+export const END_NAME: Record<End, string> = { from: 'Against', to: 'Review' }
 /** How long the reader has stopped typing a ref before the files are counted. */
 export const TYPING = { ms: 350 }
 
@@ -315,9 +316,10 @@ export function countText(s: Asking): string {
 function rangeText(s: Asking): string {
   if (s.wrong) return s.wrong
   const { base, head } = comparedOf(s)
-  if (!base && !head) return 'Name the two ends: a branch or a commit each'
-  if (!base) return 'Name the branch or commit the range starts from'
-  if (!head) return 'Name the branch or commit the range ends at'
+  if (!base && !head)
+    return 'Name what to review and what to compare it with: a branch or a commit each'
+  if (!base) return 'Name the branch or commit to compare with'
+  if (!head) return 'Name the branch or commit to review'
   if (s.files === null) return 'Counting the files'
   if (!s.files) return `Nothing to review: ${head} has no changes since it left ${base}`
   return `${count(s.files, 'file')} changed in ${head} since it left ${base}`
@@ -347,14 +349,14 @@ function repoHtml(s: Asking): string {
 function whatHtml(s: Asking): string {
   const option = (to: Compare, name: string) =>
     `<button class="menu-seg-opt" type="button" data-act="against-${to}" aria-pressed="${s.compare === to}"${s.busy ? ' disabled' : ''}>${name}</button>`
-  const seg = `<div class="label">What to review</div><span class="menu-seg is-wide-seg" role="group" aria-label="What to review">${option('uncommitted', 'Uncommitted changes')}${option('branch', 'Against a branch')}${option('commits', 'Commits')}</span>`
+  const seg = `<div class="label">What to review</div><span class="menu-seg is-wide-seg" role="group" aria-label="What to review">${option('uncommitted', 'Uncommitted')}${option('branch', 'Branch')}${option('commits', 'Commits')}</span>`
   if (!s.draft || (!s.branches && s.files === null))
     return `${seg}<div class="target is-still" aria-busy="true"><span class="sk sk-line"></span></div>`
   if (s.compare === 'commits') return `${seg}${rangeHtml()}`
   const said = countText(s)
   if (s.compare === 'uncommitted')
     return `${seg}<p class="new-count" role="status">${esc(said)}</p>`
-  return `${seg}<div class="label">Base branch</div><button class="target" type="button" data-act="branch" data-menu="branch" aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(`Base branch: ${s.branch || 'none'}. ${said}`)}"${s.busy || !s.branch ? ' disabled' : ''}>${ICON.branch}<span class="target-text"><span class="target-name" title="${esc(s.branch)}">${esc(s.branch || 'No branch')}</span><span class="target-place">${esc(said)}</span></span>${ICON.chevron}</button>`
+  return `${seg}<div class="label">Compare the current branch with</div><button class="target" type="button" data-act="branch" data-menu="branch" aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(`Compare the current branch with: ${s.branch || 'none'}. ${said}`)}"${s.busy || !s.branch ? ' disabled' : ''}>${ICON.branch}<span class="target-text"><span class="target-name" title="${esc(s.branch)}">${esc(s.branch || 'No branch')}</span><span class="target-place">${esc(said)}</span></span>${ICON.chevron}</button>`
 }
 
 const promptHtml = (s: Asking): string =>

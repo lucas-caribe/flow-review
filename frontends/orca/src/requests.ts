@@ -36,7 +36,7 @@ export function requestId(value: unknown): string {
 }
 
 /** A branch or commit the reader typed at one end of a range. */
-export function refOf(end: 'From' | 'To', value: unknown): string {
+export function refOf(end: 'Review' | 'Against', value: unknown): string {
   if (typeof value !== 'string' || !value.trim())
     throw refuse(`${end} is empty: name a branch or commit`)
   if (value.startsWith('-'))
@@ -48,7 +48,7 @@ export function refOf(end: 'From' | 'To', value: unknown): string {
 /** What the command says of an end of a range, by the end's name on the page. */
 const endNamed = (said: string): string =>
   said.replace(/^--(base|head) (.*?):(?= )/, (_, option: string, ref: string) => {
-    return `${option === 'base' ? 'From' : 'To'} "${ref}":`
+    return `${option === 'base' ? 'Against' : 'Review'} "${ref}":`
   })
 
 export function createRequests(
@@ -94,9 +94,9 @@ export function createRequests(
       const base = await baseOf(repo, field(input, 'base'))
       return { about: { base }, files: (await reads.compare(repo, base)).files }
     }
-    const about = { base: refOf('From', field(input, 'base')), head: refOf('To', head) }
+    const about = { base: refOf('Against', field(input, 'base')), head: refOf('Review', head) }
     if (about.base === 'HEAD')
-      throw refuse('From cannot be HEAD: name the branch or commit the range starts from')
+      throw refuse('Against cannot be HEAD: name the branch or commit to compare with')
     try {
       return { about, files: (await reads.compare(repo, about.base, about.head)).files }
     } catch (e) {

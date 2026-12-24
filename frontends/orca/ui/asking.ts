@@ -6,6 +6,7 @@ import { backdropCloses } from './modal'
 import {
   canRequest,
   createRequester,
+  END_NAME,
   ENDS,
   rangeCountHtml,
   requestParts,
@@ -196,7 +197,7 @@ export function createAskDialog(
   }
   menus.define('branch', () =>
     branchMenu(
-      'Base branch',
+      'Compare the current branch with',
       (s) => s.branch,
       (name) => void requester.branch(name),
     ),
@@ -204,7 +205,7 @@ export function createAskDialog(
   for (const end of ENDS)
     menus.define(end, () =>
       branchMenu(
-        end === 'from' ? 'From' : 'To',
+        END_NAME[end],
         (s) => s[end],
         (name) => void requester.end(end, name),
       ),

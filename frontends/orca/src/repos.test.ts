@@ -2,7 +2,14 @@
 import { CLI, Repo, temp, test } from '../../../tests/testenv'
 import { join } from 'node:path'
 import { assert, mountWorker } from 'orca/testing'
-import { canRequest, countText, createRequester, TYPING, wrongEnd } from '../ui/newreview'
+import {
+  canRequest,
+  countText,
+  createRequester,
+  requestParts,
+  TYPING,
+  wrongEnd,
+} from '../ui/newreview'
 import { readDocument } from '../ui/session'
 import type { DraftResult, Listing, OpenFileResult, SendDocument } from './protocol'
 import { chatOf, standInHost, standInOrca } from '../../../tests/testorca'
@@ -162,10 +169,13 @@ test('a review of a range of commits, whose ends are typed or picked', async () 
   requester.pick('chat:c1')
   await requester.against('commits')
   const s = requester.state!
-  // From the default branch to the one checked out, without the file that is not committed.
+  const what = (state: typeof s) => requestParts(state).find((p) => p.key === 'what')!.html
+  assert.match(what(s), />Review<\/label>[^]*>Against<\/label>/)
+  assert.match(what({ ...s, compare: 'branch' }), />Compare the current branch with</)
+  // The branch checked out against the default one, without the file that is not committed.
   assert.deepEqual([s.from, s.to, s.files], ['main', 'feature', 1])
   await requester.end('to', '')
-  assert.match(countText(s), /Name the branch or commit the range ends at/)
+  assert.match(countText(s), /Name the branch or commit to review/)
   assert.equal(canRequest(s), false)
 
   // Only the last of what was typed is counted.
@@ -180,9 +190,9 @@ test('a review of a range of commits, whose ends are typed or picked', async () 
   assert.equal(s.files, 0)
   assert.match(countText(s), /^Nothing to review: .* since it left feature$/)
   for (const [at, name, said] of [
-    ['to', 'gone', /^To "gone": no such branch, tag or commit in /],
-    ['to', '--all', /^To "--all": .* does not start with a dash$/],
-    ['from', 'HEAD', /^From cannot be HEAD: /],
+    ['to', 'gone', /^Review "gone": no such branch, tag or commit in /],
+    ['to', '--all', /^Review "--all": .* does not start with a dash$/],
+    ['from', 'HEAD', /^Against cannot be HEAD: /],
   ] as const) {
     await requester.end('from', 'main')
     await requester.end('to', 'feature')
@@ -215,12 +225,12 @@ test('a range the worker is asked for with an end that is no ref is refused, and
   const { request } = (await t.ask('review.draft', { root: repo.dir })) as DraftResult
   const at = { root: repo.dir, repo: repo.dir, request, target: toChat('c1') }
   for (const [base, head, said] of [
-    ['main', '-x', /To "-x": /],
-    ['main', '', /To is empty/],
-    ['main', 'a\nb', /To is no name/],
-    ['main', 7, /To is empty/],
-    ['HEAD', 'feature', /From cannot be HEAD/],
-    ['gone', 'feature', /From "gone": no such/],
+    ['main', '-x', /Review "-x": /],
+    ['main', '', /Review is empty/],
+    ['main', 'a\nb', /Review is no name/],
+    ['main', 7, /Review is empty/],
+    ['HEAD', 'feature', /Against cannot be HEAD/],
+    ['gone', 'feature', /Against "gone": no such/],
     ['feature', 'feature', /nothing to review/],
   ] as const)
     await assert.rejects(t.ask('review.request', { ...at, base, head }), said)
