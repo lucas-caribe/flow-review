@@ -1,16 +1,17 @@
-"""`flow-review archive` and `restore`, the archive in `list`, what an update and a refresh do to an
-archived review, and the worker's step that deletes one."""
+"""`flow-review finish` and `reopen`, finished reviews in `list`, what an update and a refresh do to a
+finished review, and the worker's step that deletes one."""
 
 import json
 import re
 
+from store import refresh
 from tests.support.case import Case, Repo, cli, contents, ref, review_of, temp
 
 SMALL = review_of([ref("a.txt", 1)], tests=[{"id": "t1", "title": "T"}])
 DELETE = "user-delete"
 
 
-class Archive(Case):
+class Finish(Case):
     def setUp(self):
         """Two reviews of one repository; the first has a comment, a test result and a mark."""
         super().setUp()
@@ -39,58 +40,86 @@ class Archive(Case):
         return [r["id"] for r in self.rows(*args)]
 
     def marks(self):
-        """(whether the review is new, whether it is archived)."""
-        row = next(r for r in self.rows("--archived") if r["id"] == self.review_id)
-        return row["new"], row.get("archived", False)
+        """(whether the review is new, whether it is finished)."""
+        row = next(r for r in self.rows("--finished") if r["id"] == self.review_id)
+        return row["new"], row.get("finished", False)
 
-    def test_an_archived_review_leaves_the_list_keeps_every_part_and_comes_back_as_it_was(self):
+    def test_a_finished_review_leaves_the_list_keeps_every_part_and_comes_back_as_it_was(self):
         self.run_ok(["seen", self.review_id])
         before = contents(self.store, self.review_id)
         self.assertEqual(
-            self.run_ok(["archive", self.review_id]), f"archived review {self.review_id}\n"
+            self.run_ok(["finish", self.review_id]), f"finished review {self.review_id}\n"
         )
-        self.assertRegex(self.run_ok(["archive", self.review_id]), "archived already")
+        self.assertRegex(self.run_ok(["finish", self.review_id]), "finished already")
         self.assertEqual(self.marks(), (False, True))
         now = contents(self.store, self.review_id)
         self.assertEqual({**now, "reviews": []}, {**before, "reviews": []})
         self.assertEqual(self.listed(), [self.other])
         self.assertEqual(
-            {r["id"]: r.get("archived") for r in self.rows("--archived")},
+            {r["id"]: r.get("finished") for r in self.rows("--finished")},
             {
                 self.review_id: True,
                 self.other: None,
             },
         )
         self.assertTrue(
-            self.run_ok(["list"]).endswith("\n1 archived, not listed (--archived lists them too)\n")
+            self.run_ok(["list"]).endswith("\n1 finished, not listed (--finished lists them too)\n")
         )
-        self.assertRegex(self.run_ok(["list", "--archived"]), r"1 failed test, archived\)")
+        self.assertRegex(self.run_ok(["list", "--finished"]), r"1 failed test, finished\)")
         self.assertEqual(
-            self.run_ok(["restore", self.review_id]), f"restored review {self.review_id}\n"
+            self.run_ok(["reopen", self.review_id]), f"reopened review {self.review_id}\n"
         )
-        self.assertRegex(self.run_ok(["restore", self.review_id]), "is not archived")
+        self.assertRegex(self.run_ok(["reopen", self.review_id]), "is not finished")
         self.assertEqual(contents(self.store, self.review_id), before)
         self.assertEqual(len(self.listed()), 2)
-        self.refused("no review", self.store, ["archive", "fr-404"])
-        self.refused("no review", self.store, ["archive", "../x"])
+        self.refused("no review", self.store, ["finish", "fr-404"])
+        self.refused("no review", self.store, ["finish", "../x"])
 
-    def test_an_update_brings_an_archived_review_back_as_new_and_a_refresh_does_not(self):
-        self.run_ok(["seen", self.review_id])
-        self.run_ok(["archive", self.review_id])
+    def test_a_finished_review_keeps_its_code_until_it_is_reopened(self):
+        self.run_ok(["finish", self.review_id])
+        before = contents(self.store, self.review_id)
         self.repo.write("b.txt", "new\n")
+        self.assertEqual(self.run_ok(["refresh", self.review_id, "--check"]), "same\n")
+        self.refused(
+            f"is finished.*flow-review reopen {self.review_id}",
+            self.store,
+            ["refresh", self.review_id],
+        )
+        self.assertEqual(contents(self.store, self.review_id), before)
+        self.run_ok(["reopen", self.review_id])
+        self.assertEqual(self.run_ok(["refresh", self.review_id, "--check"]), "changed\n")
         self.assertRegex(self.run_ok(["refresh", self.review_id]), "^refreshed review")
-        self.assertEqual(self.marks(), (False, True))
+
+    def test_a_review_finished_while_a_refresh_reads_the_code_keeps_what_it_had(self):
+        self.repo.write("b.txt", "new\n")
+        read, kept = refresh.read_code, []
+
+        def finishing(*args):
+            found = read(*args)
+            self.run_ok(["finish", self.review_id])
+            kept.append(contents(self.store, self.review_id))
+            return found
+
+        self.patch(refresh, "read_code", finishing)
+        self.refused("is finished", self.store, ["refresh", self.review_id])
+        self.assertEqual(len(kept), 1)
+        self.assertEqual(contents(self.store, self.review_id), kept[0])
+
+    def test_an_update_opens_a_finished_review_again_as_new(self):
+        self.run_ok(["seen", self.review_id])
+        self.run_ok(["finish", self.review_id])
+        self.repo.write("b.txt", "new\n")
         done = self.run_ok(["save", "-", "--update", self.review_id], {**SMALL, "title": "Again"})
-        self.assertRegex(done, "it was archived, and is back in the list")
+        self.assertRegex(done, "it was finished, and is open again")
         self.assertEqual(self.marks(), (True, False))
         now = self.show(self.store, self.review_id)
         self.assertEqual(now["title"], "Again")
         self.assertEqual(now["feedback"]["comments"][0]["text"], "Why?")
         self.assertEqual(now["feedback"]["tests"]["t1"]["result"], "fail")
         self.assertEqual(now["feedback"]["reviewed"]["f"]["s"]["diff"], now["diff"])
-        # An update of one that is not archived does not make it new.
+        # An update of one that is not finished does not make it new.
         self.run_ok(["seen", self.review_id])
-        self.assertNotIn("archived", self.run_ok(["save", "-", "--update", self.review_id], SMALL))
+        self.assertNotIn("finished", self.run_ok(["save", "-", "--update", self.review_id], SMALL))
         self.assertEqual(self.marks(), (False, False))
 
     def test_deleting_removes_only_that_review_and_leaves_nothing_of_it_in_the_store(self):
@@ -117,7 +146,7 @@ class Archive(Case):
         self.assertNotIn(self.review_id, left)
         self.assertEqual(contents(self.store, self.other), kept)
         self.assertEqual(self.listed(), [self.other])
-        for command in (DELETE, "show", "archive", "feedback"):
+        for command in (DELETE, "show", "finish", "feedback"):
             self.refused("no review", self.store, [command, self.review_id])
         self.refused("no review", self.store, ["save", "-", "--update", self.review_id], SMALL)
         for name in ("..", ".", "", f"{self.other}/", f"{self.other}\n", "%", "--all"):
@@ -130,7 +159,7 @@ class Archive(Case):
         self.assertEqual(self.show(self.store, self.review_id)["id"], self.review_id)
         for args in (
             ["-h"],
-            ["archive", "-h"],
+            ["finish", "-h"],
             ["guide"],
             ["delete", self.review_id],
             [DELETE],

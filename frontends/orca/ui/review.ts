@@ -98,7 +98,7 @@ import {
   wasSent,
   fromPage,
 } from './send'
-import { messageOf, STALE, type State } from './session'
+import { isFinished, messageOf, STALE, type State } from './session'
 import {
   commentHtml,
   editorHtml,
@@ -1597,7 +1597,7 @@ function draw(state: State, fresh: boolean): void {
     $('reviews').innerHTML =
       state.phase === 'loading'
         ? panes.tabSkeletonHtml()
-        : `${state.phase === 'empty' ? noReviewsHtml(state.archived.length) : ''}${state.phase === 'gone' ? goneHtml(state.gone ?? '') : ''}${state.error ? errorHtml(state.error, 'retry') : ''}`
+        : `${state.phase === 'empty' ? noReviewsHtml(state.finished.length) : ''}${state.phase === 'gone' ? goneHtml(state.gone ?? '') : ''}${state.error ? errorHtml(state.error, 'retry') : ''}`
     menus.sync()
     return
   }
@@ -1792,7 +1792,10 @@ function drawStrip(): void {
   const review = here?.review ?? null
   const request = here ? updateOf(here.state, review?.id) : undefined
   const agent = request && board.board.requests[request.id]
-  keepingFocus(() => setHtml($('stale'), staleHtml(watch.state, { review, request, agent })))
+  const finished = !!here && isFinished(here.state, review?.id)
+  keepingFocus(() =>
+    setHtml($('stale'), staleHtml(watch.state, { review, request, agent, finished })),
+  )
 }
 /** Gives the focus to a control of the strip, or to the view when it is gone. */
 function leaveStrip(selector: string): void {
@@ -1802,7 +1805,13 @@ function leaveStrip(selector: string): void {
 
 const watch = createWatch(
   ask,
-  () => here && { root: here.root, review: here.review, load: () => here!.load() },
+  // A finished review no longer follows the code.
+  () =>
+    here && {
+      root: here.root,
+      review: isFinished(here.state, here.review?.id) ? null : here.review,
+      load: () => here!.load(),
+    },
   () => drawStrip(),
 )
 const look = (soon = false) => {
@@ -2127,7 +2136,7 @@ function bind(root: string | null): void {
       {
         phase: 'error',
         list: [],
-        archived: [],
+        finished: [],
         requests: [],
         review: null,
         error:

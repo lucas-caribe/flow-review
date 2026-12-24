@@ -521,7 +521,7 @@ export function classStates(state: SidebarState): TabState[] {
       w,
     ),
     state(`classes-left-out-${w}`, node, withLeftOut(), { flow: LEFT_OUT, tab, classes: {} }, w),
-    state(`classes-archived-${w}`, 'is-archived', demo(), { ...one, archived: true }, w),
+    state(`classes-finished-${w}`, 'is-finished', demo(), { ...one, finished: true }, w),
     state(`classes-long-review-${w}`, 'class-none', long(), { tab, classes: { now: empty } }, w),
     state(
       `classes-focus-${w}`,

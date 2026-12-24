@@ -13,7 +13,7 @@ review by its id, like `fr-12`: that is the `<id>` of the commands below.
   comments".
 - A page that no longer fits the code, or that the user wants corrected, extended or written again: "Update a
   review".
-- A review the user is done with, or wants back: "Archive a review".
+- A review the user is done with, or wants back: "Finish a review".
 === tests
    - **tests:** 3 to 8 functional checks for a person to run by hand, the ones you did not run yourself: a
      scenario in the app (open this, enter that, see this), or a command and what to look at (a log line, a
@@ -65,12 +65,13 @@ folder, and run `{cmd} paste <file>`.
    shows it under the comment.
 5. When you changed code, or the user asks for the page again, do "Update a review". It writes the page.
 6. Answer the user by the same numbers (1, 2, F1): what you changed, or your answer.
-=== archive
-## Archive a review
+=== finish
+## Finish a review
 
-Only when the user asks. `{cmd} archive <id>` takes a review out of the list and
-keeps all of it, and `{cmd} restore <id>` brings it back. So does `save --update`,
-but not `refresh`. `{cmd} list --archived` lists the archived ones too. Leave the
+Only when the user asks. `{cmd} finish <id>` takes a review out of the list. It
+keeps all of it, with the code it has now: `refresh` refuses it. `{cmd} reopen <id>`
+brings it back, and so does `save --update`. `{cmd} list --finished` lists the
+finished ones too. Leave the
 store's files alone. A page that was written is a file of its own, and stays as it is.
 
 ## What the page can do

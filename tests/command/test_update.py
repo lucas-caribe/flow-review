@@ -171,16 +171,16 @@ class Update(Reviewed):
         self.assertRegex(self.start(update=3).err, "must be the id")
         self.assertEqual(self.waiting(), [])
 
-    def test_an_archived_review_comes_back_with_the_update_and_a_deleted_one_takes_it_along(self):
+    def test_a_finished_review_comes_back_with_the_update_and_a_deleted_one_takes_it_along(self):
         self.start()
-        self.ok(self.store, ["archive", self.review_id])
+        self.ok(self.store, ["finish", self.review_id])
         self.assertEqual(len(self.waiting()), 1)
         out = self.ok(
             self.store,
             ["save", "-", "--update", self.review_id, "--request", ID],
             steps(F, G),
         )
-        self.assertIn("is back in the list", out)
+        self.assertIn("is open again", out)
         self.start(LATER)
         self.ok(self.store, ["user-delete", self.review_id])
         self.assertEqual(self.waiting(), [])

@@ -12,7 +12,7 @@ The user can name a review by its id, like `fr-12`: that is the `<id>` of the co
 - A change to review: "Write a review".
 - A review that no longer fits the code, or that the user wants corrected or extended: "Update a review".
 - Comments or failed tests to act on: "Work through the comments".
-- A review the user is done with, or wants back: "Archive a review".
+- A review the user is done with, or wants back: "Finish a review".
 === tests
    - **tests:** 5 to 10 checks a person can run by hand in the running app or a shell: the data to have
      first, short steps, and what to see. Use real values. A check that needs a script or stand-ins belongs
@@ -50,12 +50,13 @@ The user can name a review by its id, like `fr-12`: that is the `<id>` of the co
    failed test.
 6. Answer the user by the numbers in the text you read (1, 2, F1): what you changed, or your answer. Each
    send counts from 1 again.
-=== archive
-## Archive a review
+=== finish
+## Finish a review
 
-Only when the user asks. `{cmd} archive <id>` takes a review out of the list and
-keeps all of it, and `{cmd} restore <id>` brings it back. So does `save --update`,
-but not `refresh`. `{cmd} list --archived` lists the archived ones too. Removing
+Only when the user asks. `{cmd} finish <id>` takes a review out of the list. It
+keeps all of it, with the code it has now: `refresh` refuses it. `{cmd} reopen <id>`
+brings it back, and so does `save --update`. `{cmd} list --finished` lists the
+finished ones too. Removing
 a review for good is the user's alone, with Delete in the review's menu in Flow
 Review's sidebar: leave the store's files alone.
 === more

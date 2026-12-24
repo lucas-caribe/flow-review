@@ -10,8 +10,8 @@ export type OpenTabResult = { opened: true; workspaceId: string }
  * the sidebar showed there last, when the worker knows. */
 export type HereResult = { root: string | null; refused?: string } & Partial<SidebarShows>
 
-/** What the sidebar shows of a workspace: its list of reviews, the archived ones, or a review. */
-export type SidebarView = 'list' | 'archive' | 'review'
+/** What the sidebar shows of a workspace: its list of reviews, the finished ones, or a review. */
+export type SidebarView = 'list' | 'finished' | 'review'
 /** The picture of a flow: its steps as a chart, or its classes as a diagram. */
 export type Picture = 'steps' | 'classes'
 /** `split` is the height of the step's details under the picture, in pixels, once the reader set it. */
@@ -174,9 +174,9 @@ export type PlaceResult = {
   place: { diff: string; file: string; rows: [number, number]; code: Row[] } | null
 }
 
-/** `review.archive` puts review `id`, of the workspace at `root`, in the archive or takes it out. The
+/** `review.finish` finishes review `id`, of the workspace at `root`, or reopens it. The
  * pages learn of this and of a deletion by the stamps. */
-export type ArchiveInput = { root: string; id: string; archived: boolean }
+export type FinishInput = { root: string; id: string; finished: boolean }
 /** `review.deletion` answers what goes with review `id` when it is deleted: its comments, whether it
  * has an overall note, and the tests with a result or a note. `working`: an agent still works through
  * its comments, or updates it when `updating` says so. `agent` is that one's name for the reader. */
@@ -517,12 +517,12 @@ export type ListedRequest = {
   /** The name of its repository, when that is not the workspace's own. */
   repo?: string
 }
-/** `archived`: the reviews in the archive, which `reviews` leaves out. `problems`: a line for each
+/** `finished`: the finished reviews, which `reviews` leaves out. `problems`: a line for each
  * stored review of the workspace that could not be read. `gone`: the review that was asked about as
  * `shown` is not in the store any more. */
 export type Listing = {
   reviews: ListedReview[]
-  archived: ListedReview[]
+  finished: ListedReview[]
   requests: ListedRequest[]
   problems: string[]
   gone?: true

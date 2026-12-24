@@ -114,7 +114,7 @@ export function createFollower(
   }
 
   /** The reviews the worker was told a page has shown, until the list says so too: an update of an
-   * archived review makes it new again. */
+   * finished review makes it new again. */
   const seen = new Set<string>()
   function see(): void {
     const { state } = session

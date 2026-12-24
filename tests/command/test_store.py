@@ -265,8 +265,8 @@ class Store(Case):
                 (["send", name_of, "--preview"], ""),
                 (["place", name_of], place),
                 (["seen", name_of], ""),
-                (["archive", name_of], ""),
-                (["restore", name_of], ""),
+                (["finish", name_of], ""),
+                (["reopen", name_of], ""),
                 (["reply", name_of, "-"], [{"comment": "c1", "status": "replied", "text": "So."}]),
                 (["answer", name_of], {"do": "overall", "text": name_of}),
                 (["export", name_of, "--out", os.path.join(temp(), "page.html")], ""),
@@ -291,12 +291,12 @@ class Store(Case):
 
         later = threading.Timer(0.15, release)
         later.start()
-        self.ok(self.store, ["archive", self.review_id])
+        self.ok(self.store, ["finish", self.review_id])
         self.assertTrue(released)
         later.join()
         other.close()
-        [listed] = self.data(self.store, ["list", "--all", "--archived", "--json"])
-        self.assertTrue(listed["archived"])
+        [listed] = self.data(self.store, ["list", "--all", "--finished", "--json"])
+        self.assertTrue(listed["finished"])
 
     def test_a_write_that_waited_too_long_says_so_and_changes_nothing(self):
         before = contents(self.store)
@@ -304,7 +304,7 @@ class Store(Case):
         other = sqlite3.connect(os.path.join(self.store, "reviews.db"), isolation_level=None)
         other.execute("BEGIN IMMEDIATE")
         said = r"another command held the store for 0\.1s; nothing was changed, try again"
-        self.refused(said, self.store, ["archive", self.review_id])
+        self.refused(said, self.store, ["finish", self.review_id])
         other.close()
         self.assertEqual(contents(self.store), before)
 
@@ -349,8 +349,8 @@ class Store(Case):
             (["save", "-"], spec("Second"), "stamp"),
             (["seen", self.review_id], "", "stamp"),
             (["seen", self.review_id], "", ""),
-            (["archive", self.review_id], "", "stamp"),
-            (["restore", self.review_id], "", "stamp"),
+            (["finish", self.review_id], "", "stamp"),
+            (["reopen", self.review_id], "", "stamp"),
             # The comments move to the new diff.
             (["refresh", self.review_id], "", "stamp notes"),
             (["refresh", self.review_id], "", ""),
@@ -381,7 +381,7 @@ class Store(Case):
             ["ranges", self.review_id],
             ["feedback", self.review_id],
             ["send", self.review_id, "--preview"],
-            ["list", "--archived"],
+            ["list", "--finished"],
             ["requests"],
             ["state"],
             ["seen", self.review_id],

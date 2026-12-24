@@ -140,21 +140,21 @@ test('a deletion says that an agent updates the review, and takes the request wi
   await t.stop()
 })
 
-test('a saved update leaves another review on screen, and an archived one comes back to the list', async () => {
+test('a saved update leaves another review on screen, and a finished one comes back to the list', async () => {
   const t = await open()
   const other = save(t.store, t.root, { ...small, title: 'Other' })
   const page = createFollower(t.ask, 'tab', t.root, { draw() {}, move() {} })
   await page.poll()
   await page.pick(other)
   await t.requester.send()
-  cli(t.store, ['archive', t.id])
+  cli(t.store, ['finish', t.id])
   await page.poll()
   const request = updateOf(page.state, t.id)!
-  assert.equal(page.state.archived.length, 1)
+  assert.equal(page.state.finished.length, 1)
   t.update(request.id)
   await page.poll()
   assert.equal(page.review!.id, other)
-  assert.deepEqual(page.state.archived, [])
+  assert.deepEqual(page.state.finished, [])
   assert.equal(page.state.list.find((r) => r.id === t.id)!.new, true)
   await t.stop()
 })

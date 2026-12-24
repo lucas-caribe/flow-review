@@ -57,7 +57,9 @@ Read and save only what the update needs. All you do not save stays word for wor
 comments, test results and marks, which follow their code.{update}
 
 1. `{cmd} refresh <id>` loads the code as it is now and moves the review's
-   ranges with it.
+   ranges with it. It refuses a finished review, which keeps its code. Then skip the update, also when you
+   changed code for its comments, and say so in your answer. Only when the user asks you to update or reopen
+   that finished review, run `{cmd} reopen <id>` first.
 2. `{cmd} todo <id>` lists what the changed code needs: the outdated steps, the
    new and edited lines in no flow, and the files that changed since the review was written, with the steps
    in them. Read that code, and work from this list and what the user asked for: do not go through the whole
@@ -106,7 +108,7 @@ page can show it beside what the reviewer wrote. Put the replies in a JSON file 
 - When one reply names nothing, none is stored, and the reason says which. A new reply to the same text
   takes the place of the one before, and `{"n": 1, "remove": true}` takes one back.
 
-{archive}
+{finish}
 
 ## The format
 

@@ -8,41 +8,41 @@
   "{\n  \"format\": 1,\n  \"overall\": \"\",\n  \"overallUpdated\": \"\",\n  \"comments\": [],\n  \"tests\": {},\n  \"reviewed\": {},\n  \"sends\": [],\n  \"steps\": {\n    \"diff\": \"b6daa4f61a8e14bd\",\n    \"flows\": [\n      {\n        \"id\": \"f\",\n        \"steps\": [\n          {\n            \"id\": \"s\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"a.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  1,\n                  1\n                ],\n                \"reviewed\": false\n              }\n            ]\n          },\n          {\n            \"id\": \"t\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"b.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  0,\n                  1\n                ],\n                \"reviewed\": false\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  }\n}\n",
   "{\n  \"format\": 1,\n  \"id\": \"fr-1\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.001Z\",\n  \"diff\": \"b6daa4f61a8e14bd\",\n  \"written\": \"b6daa4f61a8e14bd\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\"\n  },\n  \"head\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\",\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 3,\n    \"leftOut\": [\n      {\n        \"file\": \"a.txt\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"First\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        },\n        {\n          \"id\": \"t\",\n          \"label\": \"Second\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"Works\",\n      \"expect\": \"It does\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"files\": [\n    {\n      \"path\": \"a.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 3,\n      \"rows\": \"files/00001.json\"\n    },\n    {\n      \"path\": \"b.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 2,\n      \"rows\": \"files/00002.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [],\n    \"tests\": {},\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
   "{\"version\":\"5feceb66ffc86f38\",\"review\":{\"format\":1,\"id\":\"fr-1\",\"created\":\"2026-01-01T00:00:00.001Z\",\"updated\":\"2026-01-01T00:00:00.001Z\",\"diff\":\"b6daa4f61a8e14bd\",\"written\":\"b6daa4f61a8e14bd\",\"root\":\"{tmp}/t2\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\"},\"head\":\"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\",\"coverage\":{\"changed\":4,\"inFlows\":3,\"leftOut\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[2,2]}]},\"title\":\"A change\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"First\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"Second\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]}],\"edges\":[]}],\"tests\":[{\"id\":\"t1\",\"title\":\"Works\",\"expect\":\"It does\",\"covers\":[],\"steps\":[]}],\"files\":[{\"path\":\"a.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":3,\"rows\":\"files/00001.json\"},{\"path\":\"b.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":2,\"rows\":\"files/00002.json\"}]},\"rows\":[\"files/00001.json\",\"files/00002.json\"]}\n[[\" \",1,1,\"one\"],[\"-\",2,null,\"two\"],[\"+\",null,2,\"TWO\"]]\n[[\"-\",1,null,\"one\"],[\"+\",null,1,\"two\"]]\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "saved\n",
   "[\n  {\n    \"id\": \"fr-1\",\n    \"title\": \"A change\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\"\n    },\n    \"head\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.001Z\",\n    \"diff\": \"b6daa4f61a8e14bd\",\n    \"changed\": 4,\n    \"inFlows\": 3,\n    \"comments\": 1,\n    \"failedTests\": 0,\n    \"new\": true\n  }\n]\n",
   "{\n  \"format\": 1,\n  \"overall\": \"\",\n  \"overallUpdated\": \"\",\n  \"comments\": [\n    {\n      \"id\": \"c-6b86b273ff34fce1\",\n      \"diff\": \"b6daa4f61a8e14bd\",\n      \"file\": \"a.txt\",\n      \"side\": \"new\",\n      \"lines\": [\n        1,\n        2\n      ],\n      \"code\": [\n        [\n          \" \",\n          1,\n          1,\n          \"one\"\n        ],\n        [\n          \"-\",\n          2,\n          null,\n          \"two\"\n        ],\n        [\n          \"+\",\n          null,\n          2,\n          \"TWO\"\n        ]\n      ],\n      \"context\": \"Flow › First\",\n      \"text\": \"Why upper case?\",\n      \"created\": \"2026-01-01T00:00:00.002Z\",\n      \"updated\": \"2026-01-01T00:00:00.002Z\"\n    }\n  ],\n  \"tests\": {},\n  \"reviewed\": {},\n  \"sends\": [],\n  \"steps\": {\n    \"diff\": \"b6daa4f61a8e14bd\",\n    \"flows\": [\n      {\n        \"id\": \"f\",\n        \"steps\": [\n          {\n            \"id\": \"s\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"a.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  1,\n                  1\n                ],\n                \"reviewed\": false\n              }\n            ]\n          },\n          {\n            \"id\": \"t\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"b.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  0,\n                  1\n                ],\n                \"reviewed\": false\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  }\n}\n",
   "{\n  \"format\": 1,\n  \"id\": \"fr-1\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.001Z\",\n  \"diff\": \"b6daa4f61a8e14bd\",\n  \"written\": \"b6daa4f61a8e14bd\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\"\n  },\n  \"head\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\",\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 3,\n    \"leftOut\": [\n      {\n        \"file\": \"a.txt\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"First\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        },\n        {\n          \"id\": \"t\",\n          \"label\": \"Second\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"Works\",\n      \"expect\": \"It does\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"files\": [\n    {\n      \"path\": \"a.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 3,\n      \"rows\": \"files/00001.json\"\n    },\n    {\n      \"path\": \"b.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 2,\n      \"rows\": \"files/00002.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [\n      {\n        \"id\": \"c-6b86b273ff34fce1\",\n        \"diff\": \"b6daa4f61a8e14bd\",\n        \"file\": \"a.txt\",\n        \"side\": \"new\",\n        \"lines\": [\n          1,\n          2\n        ],\n        \"code\": [\n          [\n            \" \",\n            1,\n            1,\n            \"one\"\n          ],\n          [\n            \"-\",\n            2,\n            null,\n            \"two\"\n          ],\n          [\n            \"+\",\n            null,\n            2,\n            \"TWO\"\n          ]\n        ],\n        \"context\": \"Flow › First\",\n        \"text\": \"Why upper case?\",\n        \"created\": \"2026-01-01T00:00:00.002Z\",\n        \"updated\": \"2026-01-01T00:00:00.002Z\"\n      }\n    ],\n    \"tests\": {},\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"d4735e3a265e16ee\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"d4735e3a265e16ee\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "{\n  \"format\": 1,\n  \"overall\": \"\",\n  \"overallUpdated\": \"\",\n  \"comments\": [\n    {\n      \"id\": \"c-6b86b273ff34fce1\",\n      \"diff\": \"b6daa4f61a8e14bd\",\n      \"file\": \"a.txt\",\n      \"side\": \"new\",\n      \"lines\": [\n        1,\n        2\n      ],\n      \"code\": [\n        [\n          \" \",\n          1,\n          1,\n          \"one\"\n        ],\n        [\n          \"-\",\n          2,\n          null,\n          \"two\"\n        ],\n        [\n          \"+\",\n          null,\n          2,\n          \"TWO\"\n        ]\n      ],\n      \"context\": \"Flow › First\",\n      \"text\": \"Why?\\nReally.\",\n      \"created\": \"2026-01-01T00:00:00.002Z\",\n      \"updated\": \"2026-01-01T00:00:00.003Z\"\n    }\n  ],\n  \"tests\": {},\n  \"reviewed\": {},\n  \"sends\": [],\n  \"steps\": {\n    \"diff\": \"b6daa4f61a8e14bd\",\n    \"flows\": [\n      {\n        \"id\": \"f\",\n        \"steps\": [\n          {\n            \"id\": \"s\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"a.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  1,\n                  1\n                ],\n                \"reviewed\": false\n              }\n            ]\n          },\n          {\n            \"id\": \"t\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"b.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  0,\n                  1\n                ],\n                \"reviewed\": false\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  }\n}\n",
   "{\n  \"format\": 1,\n  \"id\": \"fr-1\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.001Z\",\n  \"diff\": \"b6daa4f61a8e14bd\",\n  \"written\": \"b6daa4f61a8e14bd\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\"\n  },\n  \"head\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\",\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 3,\n    \"leftOut\": [\n      {\n        \"file\": \"a.txt\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"First\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        },\n        {\n          \"id\": \"t\",\n          \"label\": \"Second\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"Works\",\n      \"expect\": \"It does\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"files\": [\n    {\n      \"path\": \"a.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 3,\n      \"rows\": \"files/00001.json\"\n    },\n    {\n      \"path\": \"b.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 2,\n      \"rows\": \"files/00002.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [\n      {\n        \"id\": \"c-6b86b273ff34fce1\",\n        \"diff\": \"b6daa4f61a8e14bd\",\n        \"file\": \"a.txt\",\n        \"side\": \"new\",\n        \"lines\": [\n          1,\n          2\n        ],\n        \"code\": [\n          [\n            \" \",\n            1,\n            1,\n            \"one\"\n          ],\n          [\n            \"-\",\n            2,\n            null,\n            \"two\"\n          ],\n          [\n            \"+\",\n            null,\n            2,\n            \"TWO\"\n          ]\n        ],\n        \"context\": \"Flow › First\",\n        \"text\": \"Why?\\nReally.\",\n        \"created\": \"2026-01-01T00:00:00.002Z\",\n        \"updated\": \"2026-01-01T00:00:00.003Z\"\n      }\n    ],\n    \"tests\": {},\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "{\n  \"format\": 1,\n  \"overall\": \"Good\",\n  \"overallUpdated\": \"2026-01-01T00:00:00.004Z\",\n  \"comments\": [\n    {\n      \"id\": \"c-6b86b273ff34fce1\",\n      \"diff\": \"b6daa4f61a8e14bd\",\n      \"file\": \"a.txt\",\n      \"side\": \"new\",\n      \"lines\": [\n        1,\n        2\n      ],\n      \"code\": [\n        [\n          \" \",\n          1,\n          1,\n          \"one\"\n        ],\n        [\n          \"-\",\n          2,\n          null,\n          \"two\"\n        ],\n        [\n          \"+\",\n          null,\n          2,\n          \"TWO\"\n        ]\n      ],\n      \"context\": \"Flow › First\",\n      \"text\": \"Why?\\nReally.\",\n      \"created\": \"2026-01-01T00:00:00.002Z\",\n      \"updated\": \"2026-01-01T00:00:00.003Z\"\n    }\n  ],\n  \"tests\": {},\n  \"reviewed\": {},\n  \"sends\": [],\n  \"steps\": {\n    \"diff\": \"b6daa4f61a8e14bd\",\n    \"flows\": [\n      {\n        \"id\": \"f\",\n        \"steps\": [\n          {\n            \"id\": \"s\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"a.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  1,\n                  1\n                ],\n                \"reviewed\": false\n              }\n            ]\n          },\n          {\n            \"id\": \"t\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"b.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  0,\n                  1\n                ],\n                \"reviewed\": false\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  }\n}\n",
   "{\n  \"format\": 1,\n  \"id\": \"fr-1\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.001Z\",\n  \"diff\": \"b6daa4f61a8e14bd\",\n  \"written\": \"b6daa4f61a8e14bd\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\"\n  },\n  \"head\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\",\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 3,\n    \"leftOut\": [\n      {\n        \"file\": \"a.txt\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"First\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        },\n        {\n          \"id\": \"t\",\n          \"label\": \"Second\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"Works\",\n      \"expect\": \"It does\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"files\": [\n    {\n      \"path\": \"a.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 3,\n      \"rows\": \"files/00001.json\"\n    },\n    {\n      \"path\": \"b.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 2,\n      \"rows\": \"files/00002.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"Good\",\n    \"overallUpdated\": \"2026-01-01T00:00:00.004Z\",\n    \"comments\": [\n      {\n        \"id\": \"c-6b86b273ff34fce1\",\n        \"diff\": \"b6daa4f61a8e14bd\",\n        \"file\": \"a.txt\",\n        \"side\": \"new\",\n        \"lines\": [\n          1,\n          2\n        ],\n        \"code\": [\n          [\n            \" \",\n            1,\n            1,\n            \"one\"\n          ],\n          [\n            \"-\",\n            2,\n            null,\n            \"two\"\n          ],\n          [\n            \"+\",\n            null,\n            2,\n            \"TWO\"\n          ]\n        ],\n        \"context\": \"Flow › First\",\n        \"text\": \"Why?\\nReally.\",\n        \"created\": \"2026-01-01T00:00:00.002Z\",\n        \"updated\": \"2026-01-01T00:00:00.003Z\"\n      }\n    ],\n    \"tests\": {},\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"4b227777d4dd1fc6\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"4b227777d4dd1fc6\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "[\n  {\n    \"id\": \"fr-1\",\n    \"title\": \"A change\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\"\n    },\n    \"head\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.001Z\",\n    \"diff\": \"b6daa4f61a8e14bd\",\n    \"changed\": 4,\n    \"inFlows\": 3,\n    \"comments\": 1,\n    \"failedTests\": 1,\n    \"new\": true\n  }\n]\n",
   "{\n  \"format\": 1,\n  \"overall\": \"Good\",\n  \"overallUpdated\": \"2026-01-01T00:00:00.004Z\",\n  \"comments\": [\n    {\n      \"id\": \"c-6b86b273ff34fce1\",\n      \"diff\": \"b6daa4f61a8e14bd\",\n      \"file\": \"a.txt\",\n      \"side\": \"new\",\n      \"lines\": [\n        1,\n        2\n      ],\n      \"code\": [\n        [\n          \" \",\n          1,\n          1,\n          \"one\"\n        ],\n        [\n          \"-\",\n          2,\n          null,\n          \"two\"\n        ],\n        [\n          \"+\",\n          null,\n          2,\n          \"TWO\"\n        ]\n      ],\n      \"context\": \"Flow › First\",\n      \"text\": \"Why?\\nReally.\",\n      \"created\": \"2026-01-01T00:00:00.002Z\",\n      \"updated\": \"2026-01-01T00:00:00.003Z\"\n    }\n  ],\n  \"tests\": {\n    \"t1\": {\n      \"result\": \"fail\",\n      \"note\": \"\",\n      \"diff\": \"b6daa4f61a8e14bd\",\n      \"title\": \"Works\",\n      \"updated\": \"2026-01-01T00:00:00.005Z\"\n    }\n  },\n  \"reviewed\": {},\n  \"sends\": [],\n  \"steps\": {\n    \"diff\": \"b6daa4f61a8e14bd\",\n    \"flows\": [\n      {\n        \"id\": \"f\",\n        \"steps\": [\n          {\n            \"id\": \"s\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"a.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  1,\n                  1\n                ],\n                \"reviewed\": false\n              }\n            ]\n          },\n          {\n            \"id\": \"t\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"b.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  0,\n                  1\n                ],\n                \"reviewed\": false\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  }\n}\n",
   "{\n  \"format\": 1,\n  \"id\": \"fr-1\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.001Z\",\n  \"diff\": \"b6daa4f61a8e14bd\",\n  \"written\": \"b6daa4f61a8e14bd\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\"\n  },\n  \"head\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\",\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 3,\n    \"leftOut\": [\n      {\n        \"file\": \"a.txt\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"First\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        },\n        {\n          \"id\": \"t\",\n          \"label\": \"Second\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"Works\",\n      \"expect\": \"It does\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"files\": [\n    {\n      \"path\": \"a.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 3,\n      \"rows\": \"files/00001.json\"\n    },\n    {\n      \"path\": \"b.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 2,\n      \"rows\": \"files/00002.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"Good\",\n    \"overallUpdated\": \"2026-01-01T00:00:00.004Z\",\n    \"comments\": [\n      {\n        \"id\": \"c-6b86b273ff34fce1\",\n        \"diff\": \"b6daa4f61a8e14bd\",\n        \"file\": \"a.txt\",\n        \"side\": \"new\",\n        \"lines\": [\n          1,\n          2\n        ],\n        \"code\": [\n          [\n            \" \",\n            1,\n            1,\n            \"one\"\n          ],\n          [\n            \"-\",\n            2,\n            null,\n            \"two\"\n          ],\n          [\n            \"+\",\n            null,\n            2,\n            \"TWO\"\n          ]\n        ],\n        \"context\": \"Flow › First\",\n        \"text\": \"Why?\\nReally.\",\n        \"created\": \"2026-01-01T00:00:00.002Z\",\n        \"updated\": \"2026-01-01T00:00:00.003Z\"\n      }\n    ],\n    \"tests\": {\n      \"t1\": {\n        \"result\": \"fail\",\n        \"note\": \"\",\n        \"diff\": \"b6daa4f61a8e14bd\",\n        \"title\": \"Works\",\n        \"updated\": \"2026-01-01T00:00:00.005Z\"\n      }\n    },\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"ef2d127de37b942b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"ef2d127de37b942b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "{\n  \"format\": 1,\n  \"overall\": \"Good\",\n  \"overallUpdated\": \"2026-01-01T00:00:00.004Z\",\n  \"comments\": [\n    {\n      \"id\": \"c-6b86b273ff34fce1\",\n      \"diff\": \"b6daa4f61a8e14bd\",\n      \"file\": \"a.txt\",\n      \"side\": \"new\",\n      \"lines\": [\n        1,\n        2\n      ],\n      \"code\": [\n        [\n          \" \",\n          1,\n          1,\n          \"one\"\n        ],\n        [\n          \"-\",\n          2,\n          null,\n          \"two\"\n        ],\n        [\n          \"+\",\n          null,\n          2,\n          \"TWO\"\n        ]\n      ],\n      \"context\": \"Flow › First\",\n      \"text\": \"Why?\\nReally.\",\n      \"created\": \"2026-01-01T00:00:00.002Z\",\n      \"updated\": \"2026-01-01T00:00:00.003Z\"\n    }\n  ],\n  \"tests\": {\n    \"t1\": {\n      \"result\": \"fail\",\n      \"note\": \"Broke\",\n      \"diff\": \"b6daa4f61a8e14bd\",\n      \"title\": \"Works\",\n      \"updated\": \"2026-01-01T00:00:00.006Z\"\n    }\n  },\n  \"reviewed\": {},\n  \"sends\": [],\n  \"steps\": {\n    \"diff\": \"b6daa4f61a8e14bd\",\n    \"flows\": [\n      {\n        \"id\": \"f\",\n        \"steps\": [\n          {\n            \"id\": \"s\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"a.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  1,\n                  1\n                ],\n                \"reviewed\": false\n              }\n            ]\n          },\n          {\n            \"id\": \"t\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"b.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  0,\n                  1\n                ],\n                \"reviewed\": false\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  }\n}\n",
   "{\n  \"format\": 1,\n  \"id\": \"fr-1\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.001Z\",\n  \"diff\": \"b6daa4f61a8e14bd\",\n  \"written\": \"b6daa4f61a8e14bd\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\"\n  },\n  \"head\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\",\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 3,\n    \"leftOut\": [\n      {\n        \"file\": \"a.txt\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"First\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        },\n        {\n          \"id\": \"t\",\n          \"label\": \"Second\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"Works\",\n      \"expect\": \"It does\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"files\": [\n    {\n      \"path\": \"a.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 3,\n      \"rows\": \"files/00001.json\"\n    },\n    {\n      \"path\": \"b.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 2,\n      \"rows\": \"files/00002.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"Good\",\n    \"overallUpdated\": \"2026-01-01T00:00:00.004Z\",\n    \"comments\": [\n      {\n        \"id\": \"c-6b86b273ff34fce1\",\n        \"diff\": \"b6daa4f61a8e14bd\",\n        \"file\": \"a.txt\",\n        \"side\": \"new\",\n        \"lines\": [\n          1,\n          2\n        ],\n        \"code\": [\n          [\n            \" \",\n            1,\n            1,\n            \"one\"\n          ],\n          [\n            \"-\",\n            2,\n            null,\n            \"two\"\n          ],\n          [\n            \"+\",\n            null,\n            2,\n            \"TWO\"\n          ]\n        ],\n        \"context\": \"Flow › First\",\n        \"text\": \"Why?\\nReally.\",\n        \"created\": \"2026-01-01T00:00:00.002Z\",\n        \"updated\": \"2026-01-01T00:00:00.003Z\"\n      }\n    ],\n    \"tests\": {\n      \"t1\": {\n        \"result\": \"fail\",\n        \"note\": \"Broke\",\n        \"diff\": \"b6daa4f61a8e14bd\",\n        \"title\": \"Works\",\n        \"updated\": \"2026-01-01T00:00:00.006Z\"\n      }\n    },\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"e7f6c011776e8db7\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"e7f6c011776e8db7\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "{\n  \"format\": 1,\n  \"overall\": \"Good\",\n  \"overallUpdated\": \"2026-01-01T00:00:00.004Z\",\n  \"comments\": [\n    {\n      \"id\": \"c-6b86b273ff34fce1\",\n      \"diff\": \"b6daa4f61a8e14bd\",\n      \"file\": \"a.txt\",\n      \"side\": \"new\",\n      \"lines\": [\n        1,\n        2\n      ],\n      \"code\": [\n        [\n          \" \",\n          1,\n          1,\n          \"one\"\n        ],\n        [\n          \"-\",\n          2,\n          null,\n          \"two\"\n        ],\n        [\n          \"+\",\n          null,\n          2,\n          \"TWO\"\n        ]\n      ],\n      \"context\": \"Flow › First\",\n      \"text\": \"Why?\\nReally.\",\n      \"created\": \"2026-01-01T00:00:00.002Z\",\n      \"updated\": \"2026-01-01T00:00:00.003Z\"\n    }\n  ],\n  \"tests\": {\n    \"t1\": {\n      \"result\": \"fail\",\n      \"note\": \"Broke\",\n      \"diff\": \"b6daa4f61a8e14bd\",\n      \"title\": \"Works\",\n      \"updated\": \"2026-01-01T00:00:00.006Z\"\n    }\n  },\n  \"reviewed\": {\n    \"f\": {\n      \"s\": {\n        \"diff\": \"b6daa4f61a8e14bd\",\n        \"at\": \"2026-01-01T00:00:00.007Z\"\n      }\n    }\n  },\n  \"ranges\": [\n    {\n      \"diff\": \"b6daa4f61a8e14bd\",\n      \"file\": \"a.txt\",\n      \"rows\": [\n        1,\n        1\n      ],\n      \"at\": \"2026-01-01T00:00:00.008Z\"\n    }\n  ],\n  \"sends\": [],\n  \"steps\": {\n    \"diff\": \"b6daa4f61a8e14bd\",\n    \"flows\": [\n      {\n        \"id\": \"f\",\n        \"steps\": [\n          {\n            \"id\": \"s\",\n            \"reviewed\": true,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"a.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  1,\n                  1\n                ],\n                \"reviewed\": true\n              }\n            ]\n          },\n          {\n            \"id\": \"t\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"b.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  0,\n                  1\n                ],\n                \"reviewed\": false\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  }\n}\n",
   "{\n  \"format\": 1,\n  \"id\": \"fr-1\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.001Z\",\n  \"diff\": \"b6daa4f61a8e14bd\",\n  \"written\": \"b6daa4f61a8e14bd\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\"\n  },\n  \"head\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\",\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 3,\n    \"leftOut\": [\n      {\n        \"file\": \"a.txt\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"First\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        },\n        {\n          \"id\": \"t\",\n          \"label\": \"Second\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"Works\",\n      \"expect\": \"It does\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"files\": [\n    {\n      \"path\": \"a.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 3,\n      \"rows\": \"files/00001.json\"\n    },\n    {\n      \"path\": \"b.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 2,\n      \"rows\": \"files/00002.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"Good\",\n    \"overallUpdated\": \"2026-01-01T00:00:00.004Z\",\n    \"comments\": [\n      {\n        \"id\": \"c-6b86b273ff34fce1\",\n        \"diff\": \"b6daa4f61a8e14bd\",\n        \"file\": \"a.txt\",\n        \"side\": \"new\",\n        \"lines\": [\n          1,\n          2\n        ],\n        \"code\": [\n          [\n            \" \",\n            1,\n            1,\n            \"one\"\n          ],\n          [\n            \"-\",\n            2,\n            null,\n            \"two\"\n          ],\n          [\n            \"+\",\n            null,\n            2,\n            \"TWO\"\n          ]\n        ],\n        \"context\": \"Flow › First\",\n        \"text\": \"Why?\\nReally.\",\n        \"created\": \"2026-01-01T00:00:00.002Z\",\n        \"updated\": \"2026-01-01T00:00:00.003Z\"\n      }\n    ],\n    \"tests\": {\n      \"t1\": {\n        \"result\": \"fail\",\n        \"note\": \"Broke\",\n        \"diff\": \"b6daa4f61a8e14bd\",\n        \"title\": \"Works\",\n        \"updated\": \"2026-01-01T00:00:00.006Z\"\n      }\n    },\n    \"reviewed\": {\n      \"f\": {\n        \"s\": {\n          \"diff\": \"b6daa4f61a8e14bd\",\n          \"at\": \"2026-01-01T00:00:00.007Z\"\n        }\n      }\n    },\n    \"ranges\": [\n      {\n        \"diff\": \"b6daa4f61a8e14bd\",\n        \"file\": \"a.txt\",\n        \"rows\": [\n          1,\n          1\n        ],\n        \"at\": \"2026-01-01T00:00:00.008Z\"\n      }\n    ],\n    \"sends\": []\n  }\n}\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"7902699be42c8a8e\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"7902699be42c8a8e\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "[\n  {\n    \"id\": \"fr-1\",\n    \"title\": \"A change\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\"\n    },\n    \"head\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.001Z\",\n    \"diff\": \"b6daa4f61a8e14bd\",\n    \"changed\": 4,\n    \"inFlows\": 3,\n    \"comments\": 0,\n    \"failedTests\": 1,\n    \"new\": true\n  }\n]\n",
   "{\n  \"format\": 1,\n  \"overall\": \"Good\",\n  \"overallUpdated\": \"2026-01-01T00:00:00.004Z\",\n  \"comments\": [],\n  \"tests\": {\n    \"t1\": {\n      \"result\": \"fail\",\n      \"note\": \"Broke\",\n      \"diff\": \"b6daa4f61a8e14bd\",\n      \"title\": \"Works\",\n      \"updated\": \"2026-01-01T00:00:00.006Z\"\n    }\n  },\n  \"reviewed\": {\n    \"f\": {\n      \"s\": {\n        \"diff\": \"b6daa4f61a8e14bd\",\n        \"at\": \"2026-01-01T00:00:00.007Z\"\n      }\n    }\n  },\n  \"ranges\": [\n    {\n      \"diff\": \"b6daa4f61a8e14bd\",\n      \"file\": \"a.txt\",\n      \"rows\": [\n        1,\n        1\n      ],\n      \"at\": \"2026-01-01T00:00:00.008Z\"\n    }\n  ],\n  \"sends\": [],\n  \"steps\": {\n    \"diff\": \"b6daa4f61a8e14bd\",\n    \"flows\": [\n      {\n        \"id\": \"f\",\n        \"steps\": [\n          {\n            \"id\": \"s\",\n            \"reviewed\": true,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"a.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  1,\n                  1\n                ],\n                \"reviewed\": true\n              }\n            ]\n          },\n          {\n            \"id\": \"t\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"b.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  0,\n                  1\n                ],\n                \"reviewed\": false\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  }\n}\n",
   "{\n  \"format\": 1,\n  \"id\": \"fr-1\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.001Z\",\n  \"diff\": \"b6daa4f61a8e14bd\",\n  \"written\": \"b6daa4f61a8e14bd\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\"\n  },\n  \"head\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\",\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 3,\n    \"leftOut\": [\n      {\n        \"file\": \"a.txt\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"First\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        },\n        {\n          \"id\": \"t\",\n          \"label\": \"Second\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"Works\",\n      \"expect\": \"It does\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"files\": [\n    {\n      \"path\": \"a.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 3,\n      \"rows\": \"files/00001.json\"\n    },\n    {\n      \"path\": \"b.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 2,\n      \"rows\": \"files/00002.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"Good\",\n    \"overallUpdated\": \"2026-01-01T00:00:00.004Z\",\n    \"comments\": [],\n    \"tests\": {\n      \"t1\": {\n        \"result\": \"fail\",\n        \"note\": \"Broke\",\n        \"diff\": \"b6daa4f61a8e14bd\",\n        \"title\": \"Works\",\n        \"updated\": \"2026-01-01T00:00:00.006Z\"\n      }\n    },\n    \"reviewed\": {\n      \"f\": {\n        \"s\": {\n          \"diff\": \"b6daa4f61a8e14bd\",\n          \"at\": \"2026-01-01T00:00:00.007Z\"\n        }\n      }\n    },\n    \"ranges\": [\n      {\n        \"diff\": \"b6daa4f61a8e14bd\",\n        \"file\": \"a.txt\",\n        \"rows\": [\n          1,\n          1\n        ],\n        \"at\": \"2026-01-01T00:00:00.008Z\"\n      }\n    ],\n    \"sends\": []\n  }\n}\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"2c624232cdd22177\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"2c624232cdd22177\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "{\n  \"format\": 1,\n  \"overall\": \"\",\n  \"overallUpdated\": \"2026-01-01T00:00:00.009Z\",\n  \"comments\": [],\n  \"tests\": {\n    \"t1\": {\n      \"result\": \"fail\",\n      \"note\": \"Broke\",\n      \"diff\": \"b6daa4f61a8e14bd\",\n      \"title\": \"Works\",\n      \"updated\": \"2026-01-01T00:00:00.006Z\"\n    }\n  },\n  \"reviewed\": {\n    \"f\": {\n      \"s\": {\n        \"diff\": \"b6daa4f61a8e14bd\",\n        \"at\": \"2026-01-01T00:00:00.007Z\"\n      }\n    }\n  },\n  \"ranges\": [\n    {\n      \"diff\": \"b6daa4f61a8e14bd\",\n      \"file\": \"a.txt\",\n      \"rows\": [\n        1,\n        1\n      ],\n      \"at\": \"2026-01-01T00:00:00.008Z\"\n    }\n  ],\n  \"sends\": [],\n  \"steps\": {\n    \"diff\": \"b6daa4f61a8e14bd\",\n    \"flows\": [\n      {\n        \"id\": \"f\",\n        \"steps\": [\n          {\n            \"id\": \"s\",\n            \"reviewed\": true,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"a.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  1,\n                  1\n                ],\n                \"reviewed\": true\n              }\n            ]\n          },\n          {\n            \"id\": \"t\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"b.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  0,\n                  1\n                ],\n                \"reviewed\": false\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  }\n}\n",
   "{\n  \"format\": 1,\n  \"id\": \"fr-1\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.001Z\",\n  \"diff\": \"b6daa4f61a8e14bd\",\n  \"written\": \"b6daa4f61a8e14bd\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\"\n  },\n  \"head\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\",\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 3,\n    \"leftOut\": [\n      {\n        \"file\": \"a.txt\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"First\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        },\n        {\n          \"id\": \"t\",\n          \"label\": \"Second\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"Works\",\n      \"expect\": \"It does\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"files\": [\n    {\n      \"path\": \"a.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 3,\n      \"rows\": \"files/00001.json\"\n    },\n    {\n      \"path\": \"b.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 2,\n      \"rows\": \"files/00002.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"2026-01-01T00:00:00.009Z\",\n    \"comments\": [],\n    \"tests\": {\n      \"t1\": {\n        \"result\": \"fail\",\n        \"note\": \"Broke\",\n        \"diff\": \"b6daa4f61a8e14bd\",\n        \"title\": \"Works\",\n        \"updated\": \"2026-01-01T00:00:00.006Z\"\n      }\n    },\n    \"reviewed\": {\n      \"f\": {\n        \"s\": {\n          \"diff\": \"b6daa4f61a8e14bd\",\n          \"at\": \"2026-01-01T00:00:00.007Z\"\n        }\n      }\n    },\n    \"ranges\": [\n      {\n        \"diff\": \"b6daa4f61a8e14bd\",\n        \"file\": \"a.txt\",\n        \"rows\": [\n          1,\n          1\n        ],\n        \"at\": \"2026-01-01T00:00:00.008Z\"\n      }\n    ],\n    \"sends\": []\n  }\n}\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"19581e27de7ced00\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"19581e27de7ced00\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "{\n  \"format\": 1,\n  \"overall\": \"\",\n  \"overallUpdated\": \"2026-01-01T00:00:00.009Z\",\n  \"comments\": [],\n  \"tests\": {\n    \"t1\": {\n      \"result\": null,\n      \"note\": \"Broke\",\n      \"diff\": \"b6daa4f61a8e14bd\",\n      \"title\": \"Works\",\n      \"updated\": \"2026-01-01T00:00:00.010Z\"\n    }\n  },\n  \"reviewed\": {\n    \"f\": {\n      \"s\": {\n        \"diff\": \"b6daa4f61a8e14bd\",\n        \"at\": \"2026-01-01T00:00:00.007Z\"\n      }\n    }\n  },\n  \"ranges\": [\n    {\n      \"diff\": \"b6daa4f61a8e14bd\",\n      \"file\": \"a.txt\",\n      \"rows\": [\n        1,\n        1\n      ],\n      \"at\": \"2026-01-01T00:00:00.008Z\"\n    }\n  ],\n  \"sends\": [],\n  \"steps\": {\n    \"diff\": \"b6daa4f61a8e14bd\",\n    \"flows\": [\n      {\n        \"id\": \"f\",\n        \"steps\": [\n          {\n            \"id\": \"s\",\n            \"reviewed\": true,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"a.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  1,\n                  1\n                ],\n                \"reviewed\": true\n              }\n            ]\n          },\n          {\n            \"id\": \"t\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"b.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  0,\n                  1\n                ],\n                \"reviewed\": false\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  }\n}\n",
   "{\n  \"format\": 1,\n  \"id\": \"fr-1\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.001Z\",\n  \"diff\": \"b6daa4f61a8e14bd\",\n  \"written\": \"b6daa4f61a8e14bd\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\"\n  },\n  \"head\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\",\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 3,\n    \"leftOut\": [\n      {\n        \"file\": \"a.txt\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"First\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        },\n        {\n          \"id\": \"t\",\n          \"label\": \"Second\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"Works\",\n      \"expect\": \"It does\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"files\": [\n    {\n      \"path\": \"a.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 3,\n      \"rows\": \"files/00001.json\"\n    },\n    {\n      \"path\": \"b.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 2,\n      \"rows\": \"files/00002.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"2026-01-01T00:00:00.009Z\",\n    \"comments\": [],\n    \"tests\": {\n      \"t1\": {\n        \"result\": null,\n        \"note\": \"Broke\",\n        \"diff\": \"b6daa4f61a8e14bd\",\n        \"title\": \"Works\",\n        \"updated\": \"2026-01-01T00:00:00.010Z\"\n      }\n    },\n    \"reviewed\": {\n      \"f\": {\n        \"s\": {\n          \"diff\": \"b6daa4f61a8e14bd\",\n          \"at\": \"2026-01-01T00:00:00.007Z\"\n        }\n      }\n    },\n    \"ranges\": [\n      {\n        \"diff\": \"b6daa4f61a8e14bd\",\n        \"file\": \"a.txt\",\n        \"rows\": [\n          1,\n          1\n        ],\n        \"at\": \"2026-01-01T00:00:00.008Z\"\n      }\n    ],\n    \"sends\": []\n  }\n}\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"4a44dc15364204a8\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"4a44dc15364204a8\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "{\n  \"format\": 1,\n  \"overall\": \"\",\n  \"overallUpdated\": \"2026-01-01T00:00:00.009Z\",\n  \"comments\": [],\n  \"tests\": {},\n  \"reviewed\": {\n    \"f\": {\n      \"s\": {\n        \"diff\": \"b6daa4f61a8e14bd\",\n        \"at\": \"2026-01-01T00:00:00.007Z\"\n      }\n    }\n  },\n  \"ranges\": [\n    {\n      \"diff\": \"b6daa4f61a8e14bd\",\n      \"file\": \"a.txt\",\n      \"rows\": [\n        1,\n        1\n      ],\n      \"at\": \"2026-01-01T00:00:00.008Z\"\n    }\n  ],\n  \"sends\": [],\n  \"steps\": {\n    \"diff\": \"b6daa4f61a8e14bd\",\n    \"flows\": [\n      {\n        \"id\": \"f\",\n        \"steps\": [\n          {\n            \"id\": \"s\",\n            \"reviewed\": true,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"a.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  1,\n                  1\n                ],\n                \"reviewed\": true\n              }\n            ]\n          },\n          {\n            \"id\": \"t\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"b.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  0,\n                  1\n                ],\n                \"reviewed\": false\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  }\n}\n",
   "{\n  \"format\": 1,\n  \"id\": \"fr-1\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.001Z\",\n  \"diff\": \"b6daa4f61a8e14bd\",\n  \"written\": \"b6daa4f61a8e14bd\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\"\n  },\n  \"head\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\",\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 3,\n    \"leftOut\": [\n      {\n        \"file\": \"a.txt\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"First\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        },\n        {\n          \"id\": \"t\",\n          \"label\": \"Second\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"Works\",\n      \"expect\": \"It does\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"files\": [\n    {\n      \"path\": \"a.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 3,\n      \"rows\": \"files/00001.json\"\n    },\n    {\n      \"path\": \"b.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 2,\n      \"rows\": \"files/00002.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"2026-01-01T00:00:00.009Z\",\n    \"comments\": [],\n    \"tests\": {},\n    \"reviewed\": {\n      \"f\": {\n        \"s\": {\n          \"diff\": \"b6daa4f61a8e14bd\",\n          \"at\": \"2026-01-01T00:00:00.007Z\"\n        }\n      }\n    },\n    \"ranges\": [\n      {\n        \"diff\": \"b6daa4f61a8e14bd\",\n        \"file\": \"a.txt\",\n        \"rows\": [\n          1,\n          1\n        ],\n        \"at\": \"2026-01-01T00:00:00.008Z\"\n      }\n    ],\n    \"sends\": []\n  }\n}\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"4fc82b26aecb47d2\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"4fc82b26aecb47d2\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "{\n  \"format\": 1,\n  \"overall\": \"\",\n  \"overallUpdated\": \"2026-01-01T00:00:00.009Z\",\n  \"comments\": [],\n  \"tests\": {},\n  \"reviewed\": {},\n  \"sends\": [],\n  \"steps\": {\n    \"diff\": \"b6daa4f61a8e14bd\",\n    \"flows\": [\n      {\n        \"id\": \"f\",\n        \"steps\": [\n          {\n            \"id\": \"s\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"a.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  1,\n                  1\n                ],\n                \"reviewed\": false\n              }\n            ]\n          },\n          {\n            \"id\": \"t\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"b.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  0,\n                  1\n                ],\n                \"reviewed\": false\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  }\n}\n",
   "{\n  \"format\": 1,\n  \"id\": \"fr-1\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.001Z\",\n  \"diff\": \"b6daa4f61a8e14bd\",\n  \"written\": \"b6daa4f61a8e14bd\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\"\n  },\n  \"head\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\",\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 3,\n    \"leftOut\": [\n      {\n        \"file\": \"a.txt\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"First\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        },\n        {\n          \"id\": \"t\",\n          \"label\": \"Second\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"Works\",\n      \"expect\": \"It does\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"files\": [\n    {\n      \"path\": \"a.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 3,\n      \"rows\": \"files/00001.json\"\n    },\n    {\n      \"path\": \"b.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 2,\n      \"rows\": \"files/00002.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"2026-01-01T00:00:00.009Z\",\n    \"comments\": [],\n    \"tests\": {},\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
   "{\n  \"format\": 1,\n  \"overall\": \"\",\n  \"overallUpdated\": \"\",\n  \"comments\": [],\n  \"tests\": {},\n  \"reviewed\": {\n    \"f\": {\n      \"s\": {\n        \"diff\": \"b6daa4f61a8e14bd\",\n        \"at\": \"2026-01-01T00:00:00.002Z\"\n      }\n    }\n  },\n  \"ranges\": [\n    {\n      \"diff\": \"b6daa4f61a8e14bd\",\n      \"file\": \"a.txt\",\n      \"rows\": [\n        1,\n        1\n      ],\n      \"at\": \"2026-01-01T00:00:00.003Z\"\n    }\n  ],\n  \"sends\": [],\n  \"steps\": {\n    \"diff\": \"b6daa4f61a8e14bd\",\n    \"flows\": [\n      {\n        \"id\": \"f\",\n        \"steps\": [\n          {\n            \"id\": \"s\",\n            \"reviewed\": true,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"a.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  1,\n                  1\n                ],\n                \"reviewed\": true\n              }\n            ]\n          },\n          {\n            \"id\": \"t\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"b.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  0,\n                  1\n                ],\n                \"reviewed\": false\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  }\n}\n",
@@ -72,7 +72,7 @@
   "{\n  \"diff\": \"512bf9ed0d584abe\",\n  \"file\": \"a.txt\",\n  \"rows\": [\n    1,\n    3\n  ],\n  \"code\": [\n    [\n      \" \",\n      1,\n      2,\n      \"one\"\n    ],\n    [\n      \"-\",\n      2,\n      null,\n      \"two\"\n    ],\n    [\n      \"+\",\n      null,\n      3,\n      \"TWO\"\n    ]\n  ]\n}\n",
   "{\n  \"format\": 1,\n  \"overall\": \"\",\n  \"overallUpdated\": \"\",\n  \"comments\": [],\n  \"tests\": {},\n  \"reviewed\": {\n    \"f\": {\n      \"s\": {\n        \"diff\": \"b6daa4f61a8e14bd\",\n        \"at\": \"2026-01-01T00:00:00.002Z\"\n      }\n    }\n  },\n  \"ranges\": [\n    {\n      \"diff\": \"512bf9ed0d584abe\",\n      \"file\": \"a.txt\",\n      \"rows\": [\n        2,\n        2\n      ],\n      \"at\": \"2026-01-01T00:00:00.003Z\"\n    }\n  ],\n  \"sends\": [],\n  \"steps\": {\n    \"diff\": \"512bf9ed0d584abe\",\n    \"flows\": [\n      {\n        \"id\": \"f\",\n        \"steps\": [\n          {\n            \"id\": \"s\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"a.txt\",\n                \"rows\": [\n                  0,\n                  0\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  0,\n                  0\n                ],\n                \"reviewed\": false\n              }\n            ]\n          },\n          {\n            \"id\": \"t\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"b.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  0,\n                  1\n                ],\n                \"reviewed\": false\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  }\n}\n",
   "{\"version\":\"4b227777d4dd1fc6\",\"review\":{\"format\":1,\"id\":\"fr-1\",\"created\":\"2026-01-01T00:00:00.001Z\",\"updated\":\"2026-01-01T00:00:00.004Z\",\"diff\":\"512bf9ed0d584abe\",\"written\":\"512bf9ed0d584abe\",\"root\":\"{tmp}/t2\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\"},\"head\":\"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\",\"coverage\":{\"changed\":5,\"inFlows\":3,\"leftOut\":[{\"file\":\"a.txt\",\"side\":\"old\",\"lines\":[2,2]},{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[3,3]}]},\"title\":\"Updated\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"First\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"Second\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]}],\"edges\":[]}],\"tests\":[{\"id\":\"t1\",\"title\":\"Works\",\"expect\":\"It does\",\"covers\":[],\"steps\":[]}],\"previous\":\"b6daa4f61a8e14bd\",\"files\":[{\"path\":\"a.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":2,\"removed\":1,\"rowCount\":4,\"rows\":\"files/00001.json\"},{\"path\":\"b.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":2,\"rows\":\"files/00002.json\"}]},\"rows\":[\"files/00001.json\",\"files/00002.json\"]}\n[[\"+\",null,1,\"zero\"],[\" \",1,2,\"one\"],[\"-\",2,null,\"two\"],[\"+\",null,3,\"TWO\"]]\n[[\"-\",1,null,\"one\"],[\"+\",null,1,\"two\"]]\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"ef2d127de37b942b\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"4b227777d4dd1fc6\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"ef2d127de37b942b\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"4b227777d4dd1fc6\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "{\n  \"format\": 1,\n  \"overall\": \"\",\n  \"overallUpdated\": \"\",\n  \"comments\": [],\n  \"tests\": {\n    \"t1\": {\n      \"result\": \"fail\",\n      \"note\": \"\",\n      \"diff\": \"b6daa4f61a8e14bd\",\n      \"title\": \"Works\",\n      \"updated\": \"2026-01-01T00:00:00.002Z\"\n    }\n  },\n  \"reviewed\": {},\n  \"sends\": [],\n  \"steps\": {\n    \"diff\": \"b6daa4f61a8e14bd\",\n    \"flows\": [\n      {\n        \"id\": \"f\",\n        \"steps\": [\n          {\n            \"id\": \"s\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"a.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  1,\n                  1\n                ],\n                \"reviewed\": false\n              }\n            ]\n          },\n          {\n            \"id\": \"t\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"b.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  0,\n                  1\n                ],\n                \"reviewed\": false\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  }\n}\n",
   "{\n  \"format\": 1,\n  \"id\": \"fr-1\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.001Z\",\n  \"diff\": \"b6daa4f61a8e14bd\",\n  \"written\": \"b6daa4f61a8e14bd\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\"\n  },\n  \"head\": \"477a3c9a1484e904d03a95c17c7a04bbc05acbcb\",\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 3,\n    \"leftOut\": [\n      {\n        \"file\": \"a.txt\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"First\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        },\n        {\n          \"id\": \"t\",\n          \"label\": \"Second\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"b.txt\",\n              \"side\": \"new\",\n              \"lines\": [\n                1,\n                1\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"Works\",\n      \"expect\": \"It does\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"files\": [\n    {\n      \"path\": \"a.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 3,\n      \"rows\": \"files/00001.json\"\n    },\n    {\n      \"path\": \"b.txt\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 1,\n      \"removed\": 1,\n      \"rowCount\": 2,\n      \"rows\": \"files/00002.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [],\n    \"tests\": {\n      \"t1\": {\n        \"result\": \"fail\",\n        \"note\": \"\",\n        \"diff\": \"b6daa4f61a8e14bd\",\n        \"title\": \"Works\",\n        \"updated\": \"2026-01-01T00:00:00.002Z\"\n      }\n    },\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
   "{\n  \"format\": 1,\n  \"overall\": \"\",\n  \"overallUpdated\": \"\",\n  \"comments\": [],\n  \"tests\": {\n    \"t1\": {\n      \"result\": \"fail\",\n      \"note\": \"Nothing happened\",\n      \"diff\": \"b6daa4f61a8e14bd\",\n      \"title\": \"Works\",\n      \"updated\": \"2026-01-01T00:00:00.003Z\"\n    }\n  },\n  \"reviewed\": {},\n  \"sends\": [],\n  \"steps\": {\n    \"diff\": \"b6daa4f61a8e14bd\",\n    \"flows\": [\n      {\n        \"id\": \"f\",\n        \"steps\": [\n          {\n            \"id\": \"s\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"a.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  1,\n                  1\n                ],\n                \"reviewed\": false\n              }\n            ]\n          },\n          {\n            \"id\": \"t\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"b.txt\",\n                \"rows\": [\n                  0,\n                  1\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  1,\n                  1\n                ],\n                \"core\": [\n                  0,\n                  1\n                ],\n                \"reviewed\": false\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  }\n}\n",
@@ -215,7 +215,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -355,7 +355,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -495,7 +495,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -635,7 +635,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -775,7 +775,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -915,7 +915,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -1055,7 +1055,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -1195,7 +1195,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -1335,7 +1335,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -1475,7 +1475,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -1615,7 +1615,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -1885,7 +1885,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -2025,7 +2025,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -2293,7 +2293,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -2417,7 +2417,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -2562,7 +2562,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -2702,7 +2702,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -2842,7 +2842,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -2982,7 +2982,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -3249,7 +3249,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -3389,7 +3389,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -3529,7 +3529,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -3799,7 +3799,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -3939,7 +3939,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -4080,7 +4080,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -4217,7 +4217,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -4354,7 +4354,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -4489,7 +4489,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -4626,7 +4626,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -4763,7 +4763,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -5033,7 +5033,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -5173,7 +5173,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -5305,7 +5305,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -5450,7 +5450,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -5777,7 +5777,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -5917,7 +5917,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -6057,7 +6057,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -6510,7 +6510,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -6650,7 +6650,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -6790,7 +6790,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -6930,7 +6930,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -7070,7 +7070,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -7322,7 +7322,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -7462,7 +7462,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -7602,7 +7602,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -7742,7 +7742,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -7882,7 +7882,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -8022,7 +8022,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -8162,7 +8162,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -8302,7 +8302,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -8442,7 +8442,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -8582,7 +8582,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -8722,7 +8722,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -8974,7 +8974,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -9114,7 +9114,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -9366,7 +9366,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -9506,7 +9506,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -9638,7 +9638,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -9779,7 +9779,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",

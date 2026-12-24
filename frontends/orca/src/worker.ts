@@ -25,7 +25,7 @@ import { findOrcaCli } from './orca'
 import type {
   AnswerInput,
   AnswerResult,
-  ArchiveInput,
+  FinishInput,
   ChangedInput,
   ChangedResult,
   ChooseInput,
@@ -301,11 +301,11 @@ export default function activate(
     await reads.markSeen(reviewId((input as { id?: unknown } | null)?.id))
     return null
   })
-  orca.panels.handle('review.archive', async (input) => {
+  orca.panels.handle('review.finish', async (input) => {
     const { id } = await sends.reviewAt(input)
-    const { archived } = (input ?? {}) as Partial<ArchiveInput>
-    if (typeof archived !== 'boolean') throw refuse('Invalid request')
-    await reads.archive(id, archived)
+    const { finished } = (input ?? {}) as Partial<FinishInput>
+    if (typeof finished !== 'boolean') throw refuse('Invalid request')
+    await reads.finish(id, finished)
     return null
   })
   orca.panels.handle('review.deletion', async (input): Promise<DeletionResult> => {

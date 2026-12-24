@@ -234,13 +234,13 @@ def cmd_save(args):
             answer(review)
         left_out, others = review["coverage"]["leftOut"], 0
     else:
-        archived = storage.is_archived(args.update)
+        finished = storage.is_finished(args.update)
         review, (left_out, others) = refresh.update(args.update, write, answer)
     print(
         f"{'saved' if args.update is None else 'updated'} review {review['id']}: {review['title']}"
     )
-    if args.update is not None and archived:
-        print("it was archived, and is back in the list")
+    if args.update is not None and finished:
+        print("it was finished, and is open again")
     if problem:
         print(f"warning: the review is saved, but not linked to the request: {problem}")
     print_change(review)
@@ -346,8 +346,8 @@ def cmd_list(args):
     keys = ("id", "title", "root", "branch", "base", "head", "created", "updated", "diff")
     hidden = 0
     out = []
-    for review, answers, new, archived in found:
-        if archived and not args.archived:
+    for review, answers, new, finished in found:
+        if finished and not args.finished:
             hidden += 1
             continue
         got = feedback.gather(review, answers)
@@ -357,8 +357,8 @@ def cmd_list(args):
         entry["comments"] = len(got["comments"])
         entry["failedTests"] = len(got["failedTests"])
         entry["new"] = new
-        if archived:
-            entry["archived"] = True
+        if finished:
+            entry["finished"] = True
         went = [s for s in answers["sends"] if s.get("outcome") != "sending"]
         if went:
             entry["send"] = {k: went[-1][k] for k in ("id", "at", "to")}
@@ -375,10 +375,10 @@ def cmd_list(args):
         print(
             f"{e['id']}  {e['updated'][:16].replace('T', ' ')}  {e['title']}"
             f"  ({count(e['comments'], 'comment')}, {count(e['failedTests'], 'failed test')}"
-            f"{', archived' if e.get('archived') else ''}){where}"
+            f"{', finished' if e.get('finished') else ''}){where}"
         )
     if hidden:
-        print(f"{hidden} archived, not listed (--archived lists them too)")
+        print(f"{hidden} finished, not listed (--finished lists them too)")
     return 0
 
 
@@ -636,15 +636,15 @@ def cmd_seen(args):
     return 0
 
 
-def cmd_archive(args):
-    changed = storage.set_archived(args.id, True)
-    print(f"archived review {args.id}" if changed else f"review {args.id} is archived already")
+def cmd_finish(args):
+    changed = storage.set_finished(args.id, True)
+    print(f"finished review {args.id}" if changed else f"review {args.id} is finished already")
     return 0
 
 
-def cmd_restore(args):
-    changed = storage.set_archived(args.id, False)
-    print(f"restored review {args.id}" if changed else f"review {args.id} is not archived")
+def cmd_reopen(args):
+    changed = storage.set_finished(args.id, False)
+    print(f"reopened review {args.id}" if changed else f"review {args.id} is not finished")
     return 0
 
 
@@ -813,7 +813,7 @@ def parser():
         metavar="ID",
         type=str.lower,
         help="replace this review's content and diff; comments, test results and marks stay, and an"
-        " archived review comes back to the list",
+        " finished review is open again",
     )
     p.add_argument(
         "--part",
@@ -842,7 +842,7 @@ def parser():
     p.add_argument("--repo", default=".", help="the workspace's folder (default: this one)")
     p.add_argument("--root", action="append", metavar="REPOSITORY", help=root_help)
     p.add_argument("--all", action="store_true", help="the reviews of every workspace")
-    p.add_argument("--archived", action="store_true", help="list the archived reviews too")
+    p.add_argument("--finished", action="store_true", help="list the finished reviews too")
     p.add_argument("--json", action="store_true", help="print a JSON list")
 
     p = command("show", cmd_show, "print a review")
@@ -1003,7 +1003,7 @@ def parser():
     p.add_argument(
         "--check",
         action="store_true",
-        help='change nothing; print "changed" when a refresh would load other code, else "same"',
+        help='change nothing; print "changed" when a refresh would load other code, else "same", as for a finished review',
     )
 
     p = command(
@@ -1036,14 +1036,18 @@ def parser():
     p.add_argument("id", **review)
 
     p = command(
-        "archive",
-        cmd_archive,
-        "take a review out of the list",
+        "finish",
+        cmd_finish,
+        "finish a review: out of the list, with the code it has",
         "It keeps its diff, comments, test\n"
-        "results and marks. `list --archived` lists it, and `restore` or an update brings it back.",
+        "results and marks. `list --finished` lists it, and `reopen` or an update brings it back.",
     )
     p.add_argument("id", **review)
-    p = command("restore", cmd_restore, "bring an archived review back to the list")
+    p = command(
+        "reopen",
+        cmd_reopen,
+        "open a finished review again: back in the list, and following the code",
+    )
     p.add_argument("id", **review)
 
     command(

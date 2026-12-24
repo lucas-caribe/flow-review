@@ -77,8 +77,8 @@ test("an agent's change reaches the stamp or the notes, each only for its own ki
     [['save', '-'], spec('Second'), 'stamp'],
     [['seen', t.id], undefined, 'stamp'],
     [['seen', t.id], undefined, ''],
-    [['archive', t.id], undefined, 'stamp'],
-    [['restore', t.id], undefined, 'stamp'],
+    [['finish', t.id], undefined, 'stamp'],
+    [['reopen', t.id], undefined, 'stamp'],
     // The comments move to the new diff.
     [['refresh', t.id], undefined, 'stamp,notes'],
     [['refresh', t.id], undefined, ''],

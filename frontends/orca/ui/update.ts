@@ -33,18 +33,20 @@ export type Strip = {
   /** The update asked for, and where its agent stands; no state while that is not known. */
   request?: ListedRequest
   agent?: AgentState | 'ended'
+  /** The review is finished: its code stays, so only an update under way is told. */
+  finished?: boolean
   /** The page has Refresh. */
   refresh?: boolean
 }
 
 /** The strip: one line, and what can be done about it. */
 export function staleHtml(stale: Stale, on: Strip = {}): string {
-  const { review, request, refresh = true } = on
+  const { review, request, finished = false, refresh = true } = on
   const agent = request?.ended ? 'ended' : on.agent
   const ended = !!request && agent === 'ended'
   const running = !!request && !ended
-  const changed = stale.is !== 'same'
-  const behind = review ? behindText(review) : ''
+  const changed = !finished && stale.is !== 'same'
+  const behind = review && !finished ? behindText(review) : ''
   if (!changed && !behind && !request) return ''
   const busy = stale.is === 'refreshing'
   const said = running

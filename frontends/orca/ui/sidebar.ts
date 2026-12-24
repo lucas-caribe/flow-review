@@ -3,7 +3,7 @@
 // on the same step.
 import type {
   AgentsState,
-  ArchiveInput,
+  FinishInput,
   ClassGraph,
   HereResult,
   OpenFileInput,
@@ -20,16 +20,16 @@ import type {
 import * as agents from './agents'
 import { createAskDialog } from './asking'
 import {
-  archivedHtml,
+  finishedNoteHtml,
   createRemover,
   deletingHtml,
   neighbor,
   reviewMenu,
   undoHtml,
   type Act,
-} from './archive'
+} from './finish'
 import {
-  archiveHtml,
+  finishedHtml,
   backTo,
   createBoard,
   headOf,
@@ -80,7 +80,7 @@ import {
 } from './page'
 import * as panes from './panes'
 import { atRange, doneSteps, fileMarkName, fileMarks, marking, rangesDone } from './ranges'
-import { messageOf, rowOf, STALE, type State } from './session'
+import { isFinished, messageOf, rowOf, STALE, type State } from './session'
 import { goneTestHtml, noteLostHtml, noTestsHtml, resultHtml, statusHtml, testHtml } from './sheets'
 import { repliesHtml } from './replies'
 import { createWatch } from './stale'
@@ -93,7 +93,7 @@ fillIcons()
 const chart = createChartBox($('chart-frame'), $('chart'), $('zoom'))
 
 let here: Follower | null = null
-/** Whether the workspace shows its list, its archive or a review. */
+/** Whether the workspace shows its list, its finished ones or a review. */
 let view: SidebarView = 'list'
 /** What shows a flow in the Flows tab. */
 let picture: Picture = 'steps'
@@ -521,23 +521,23 @@ function drawList(): void {
   if (!here || reading()) return
   const { state } = here
   const some = state.list.length || state.requests.length
-  const none = some || state.phase === 'error' ? '' : noneHtml(state.archived.length)
+  const none = some || state.phase === 'error' ? '' : noneHtml(state.finished.length)
   keepingFocus(() =>
     setHtml(
       $('reviews'),
       state.phase === 'loading'
         ? panes.panelSkeletonHtml()
-        : view === 'archive'
-          ? archiveHtml(state)
+        : view === 'finished'
+          ? finishedHtml(state)
           : `${none}${listHtml(state, board.board, board.changed)}`,
     ),
   )
 }
 
-/** The review archived last, for as long as the list shows its notice. */
+/** The review finished last, for as long as the list shows its notice. */
 let undo: { id: string; title: string } | null = null
 function drawUndo(): void {
-  if (undo && !here?.state.archived.some((r) => r.id === undo!.id)) undo = null
+  if (undo && !here?.state.finished.some((r) => r.id === undo!.id)) undo = null
   setHtml($('undo'), undo && view === 'list' ? undoHtml(undo.title) : '')
 }
 
@@ -582,8 +582,8 @@ function drawHead(state: State): void {
   $('open-name').hidden = !head.review
   $('review-more').hidden = !head.review
   $('new-review').hidden = !head.newButton
-  const kept = head.review && state.archived.some((r) => r.id === state.review!.id)
-  setHtml($('archived'), kept ? archivedHtml() : '')
+  const finished = head.review && isFinished(state, state.review?.id)
+  setHtml($('finished'), finished ? finishedNoteHtml() : '')
 }
 
 let drawnId = ''
@@ -988,7 +988,7 @@ $('back').addEventListener('click', () => {
   void here?.feedback.flush()
   show(id ? backTo(here!.state, id) : 'list')
   $('reviews')
-    .querySelector<HTMLElement>(id ? rowNamed(id) : '[data-action="archive"]')
+    .querySelector<HTMLElement>(id ? rowNamed(id) : '[data-action="finished"]')
     ?.focus({ preventScroll: true })
 })
 $('reviews').addEventListener('click', (e) => {
@@ -996,8 +996,8 @@ $('reviews').addEventListener('click', (e) => {
   if (id) return void pick(id)
   const action = attr(e, 'action')
   if (action === 'new') return openNew()
-  if (action === 'archive') {
-    show('archive')
+  if (action === 'finished') {
+    show('finished')
     scrollTo(0, 0)
     return $('back').focus({ preventScroll: true })
   }
@@ -1046,9 +1046,12 @@ function openNew(): void {
   void asker.open()
 }
 
+/** The review on screen, unless it is finished: that one no longer follows the code. */
+const followedReview = () => (isFinished(here!.state, here!.review?.id) ? null : here!.review)
 const watch = createWatch(
   ask,
-  () => (reading() ? { root: here!.root, review: here!.review, load: () => here!.load() } : null),
+  () =>
+    reading() ? { root: here!.root, review: followedReview(), load: () => here!.load() } : null,
   drawStrip,
 )
 /** What the open review says of its code and of the agent that updates it. */
@@ -1056,7 +1059,8 @@ function drawStrip(): void {
   const review = reading() ? here!.review : null
   const request = here && review ? updateOf(here.state, review.id) : undefined
   const agent = request && board.board.requests[request.id]
-  const strip = { review, request, agent, refresh: false }
+  const finished = !!here && isFinished(here.state, review?.id)
+  const strip = { review, request, agent, finished, refresh: false }
   keepingFocus(() => setHtml($('stale'), review ? staleHtml(watch.state, strip) : ''))
 }
 $('stale').addEventListener('click', (e) => {
@@ -1071,18 +1075,18 @@ setInterval(() => {
   if (!hidden()) void watch.look()
 }, 1000)
 
-/* Archiving, restoring and deleting. */
+/* Finishing, reopening and deleting. */
 
 const remover = createRemover(ask, drawDelete)
-/** An archive or a restore is under way. */
+/** A finish or a reopen is under way. */
 let filing = false
 
 function menuFor(id: string): MenuSpec | null {
   const row = here && rowOf(here.state, id)
   if (!row || filing) return null
-  const archived = here!.state.archived.includes(row)
-  return reviewMenu(row.title, archived, (act: Act) =>
-    act === 'delete' ? askDelete(id) : void file(id, act === 'archive'),
+  const finished = here!.state.finished.includes(row)
+  return reviewMenu(row.title, finished, (act: Act) =>
+    act === 'delete' ? askDelete(id) : void file(id, act === 'finish'),
   )
 }
 menus.define('row', menuFor)
@@ -1108,12 +1112,12 @@ function land(...to: (string | null)[]): void {
   }
 }
 const nextRow = (at: Follower, id: string): string | null => {
-  const next = neighbor(view === 'archive' ? at.state.archived : at.state.list, id)
+  const next = neighbor(view === 'finished' ? at.state.finished : at.state.list, id)
   return next && rowNamed(next)
 }
 
-/** Puts a review in the archive, or takes it out. The open one gives way to the list. */
-async function file(id: string, archived: boolean): Promise<void> {
+/** Finishes a review, or reopens it. The open one gives way to the list. */
+async function file(id: string, finished: boolean): Promise<void> {
   const at = here
   const row = at && rowOf(at.state, id)
   if (!at || !row || filing) return
@@ -1122,9 +1126,9 @@ async function file(id: string, archived: boolean): Promise<void> {
   const next = nextRow(at, id)
   void at.feedback.flush()
   try {
-    await ask('review.archive', { root: at.root, id, archived } satisfies ArchiveInput)
-    // The next drawing shows it in the archive: by then the list is what shows.
-    if (here === at && archived && view === 'review') view = 'list'
+    await ask('review.finish', { root: at.root, id, finished } satisfies FinishInput)
+    // The next drawing shows it as finished: by then the list is what shows.
+    if (here === at && finished && view === 'review') view = 'list'
     await at.reread()
   } catch (e) {
     if (here === at) fail(messageOf(e))
@@ -1133,11 +1137,11 @@ async function file(id: string, archived: boolean): Promise<void> {
     filing = false
   }
   if (here !== at) return
-  if (archived) undo = { id, title: row.title }
+  if (finished) undo = { id, title: row.title }
   show(view)
-  say(`${archived ? 'Archived' : 'Restored'}: ${row.title}`)
-  if (archived) land('[data-action="undo"]')
-  else land(view === 'archive' ? next : null, rowNamed(id))
+  say(`${finished ? 'Finished' : 'Reopened'}: ${row.title}`)
+  if (finished) land('[data-action="undo"]')
+  else land(view === 'finished' ? next : null, rowNamed(id))
 }
 $('undo').addEventListener('click', (e) => {
   const action = attr(e, 'action')
@@ -1236,7 +1240,7 @@ async function find(): Promise<void> {
   setHtml($('reviews'), '')
   if (tab !== 'tests') showTab('overview')
   if (!root) {
-    draw({ phase: 'error', list: [], archived: [], requests: [], review: null, error: null }, true)
+    draw({ phase: 'error', list: [], finished: [], requests: [], review: null, error: null }, true)
     return
   }
   const was = kept.get(root)

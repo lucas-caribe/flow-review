@@ -6,7 +6,7 @@ A review shows in two places that share one selection: the **Flow Review** panel
 
 Ask your agent for a flow review, or press **New review** in the sidebar and pick what to review: your uncommitted changes, the workspace against a branch, or a range of commits. The agent can be an open chat or a new one. It never invents requirements: when it finds no story or ticket, the review says so.
 
-The sidebar lists the workspace's reviews and shows which ones an agent is working on. Orca notifies you when a review is ready. A review's menu archives or deletes it.
+The sidebar lists the workspace's reviews and shows which ones an agent is working on. Orca notifies you when a review is ready. A review's menu finishes or deletes it. A finished review leaves the list and keeps the code it was finished with, until you reopen it.
 
 ## The sidebar
 
