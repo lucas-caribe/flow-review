@@ -355,9 +355,6 @@ GitHub release. The version is never edited by hand. It comes from the commit su
 raises the minor version, `fix:` the patch, and a breaking change (`feat!:`) the minor. A subject without a type is in
 neither the version nor the changelog.
 
-`release-as` in `release-please-config.json` sets the first release to 0.1.0. Remove it once 0.1.0 is out: while it is
-there, every release PR proposes that version.
-
 The workflow needs the `RELEASE_PLEASE_TOKEN` secret: a fine-grained token for this repository only, with read and write
 access to Contents and Pull requests. Without it, or once the token expires, the workflow fails.
 
