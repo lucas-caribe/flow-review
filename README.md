@@ -8,7 +8,7 @@ An agent reads your diff and writes a short review as JSON: what was built, whic
 | --- | --- | --- |
 | **What it is** | One self-contained file that looks like VS Code | A sidebar and a review tab inside [Orca](#the-orca-plugin) |
 | **Comments go back** | **Submit** copies them as a prompt you paste to the agent | **Send to agent** hands them to a chat |
-| **Only here** | Class diagram, a ✓ per range, the agent's replies beside your comments | Opens the real file in the editor, shows what the agent is doing, notifies you when it is done |
+| **Only here** | Works without Orca, and draws the classes of the whole change | Opens the real file in the editor, shows what the agent is doing, notifies you when it is done |
 | **Needs** | Claude Code and a browser | Orca 1.4.291 or later |
 
 Click a step in a flow chart and the editor jumps to the exact lines behind it. Leave comments the way you would on a PR.
@@ -166,8 +166,8 @@ Send the review, let the agent fix things, ask for the page again. **What you al
 
 ## The Orca plugin's pages
 
-- The **sidebar** lists the reviews of the workspace. An open one has the requirements, the flow charts and the manual tests.
-- The **review tab** has the files, the diff with the selected step's lines highlighted, and your comments. Both pages share one selection.
+- The **sidebar** lists the reviews of the workspace. An open one has the requirements, each flow as a chart of its steps or a diagram of its classes, and the manual tests.
+- The **review tab** has the files, the diff with the selected step's lines highlighted, a ✓ for each range, and your comments with the agent's replies. Both pages share one selection.
 - **Send to agent** shows what the agent will read, then sends it to an open chat or a new agent.
 - When the code changes, **Refresh** loads the present code. Your comments and marks follow their code. **Update review** asks an agent to bring the flows and texts along.
 
