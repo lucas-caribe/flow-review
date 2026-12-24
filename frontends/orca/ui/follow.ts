@@ -3,6 +3,7 @@
 // the other page; what comes from there is shown and never sent back. No DOM, so the tests drive two
 // pages against the real worker.
 import type {
+  At,
   ChooseInput,
   ChooseResult,
   FeedbackPost,
@@ -21,8 +22,8 @@ import { createSession, rowOf, type Ask, type State } from './session'
 /** Between two choices sent: a held arrow key would pass Orca's limit of 120 requests in 10 s. */
 const SEND_MS = 150
 
-/** `ref`: the reference of the step the reader went to. */
-export type Where = Place & { ref: number | null }
+/** `ref`: the reference of the step the reader went to. `at`: the line of the file they went to. */
+export type Where = Place & { ref: number | null; at: At | null }
 /** Why the place changed: the reader chose it here, the other page did, or a review came in. */
 export type Cause = 'here' | 'there' | 'review'
 
@@ -42,7 +43,7 @@ export type Hooks = {
   opened?(): void
 }
 
-const NOWHERE: Where = { flow: null, step: null, file: null, ref: null }
+const NOWHERE: Where = { flow: null, step: null, file: null, ref: null, at: null }
 
 export function createFollower(
   ask: Ask,
@@ -84,7 +85,7 @@ export function createFollower(
         const from = coming?.review === review.id ? coming : before ? where : NOWHERE
         const place = keepPlace(from, views, review.files)
         const kept = place.flow === from.flow && place.step === from.step
-        where = { ...place, ref: kept ? from.ref : null }
+        where = { ...place, ref: kept ? from.ref : null, at: lineIn(place.file, from) }
         if (coming?.review === review.id) picked = coming.picked
       }
       if (state.phase === 'gone' && before) leave(before.id)
@@ -97,6 +98,10 @@ export function createFollower(
     on === 'tab',
   )
   let review = session.state.review
+
+  /** The line `from` names in `file`. A line of another diff is not one of this review. */
+  const lineIn = (file: string | null, from: Where): At | null =>
+    from.at && from.file === file && from.at.diff === review?.diff ? from.at : null
 
   /** The review on screen was deleted: nothing of the reader's place in it, or on its way, is left. */
   function leave(id: string): void {
@@ -164,7 +169,8 @@ export function createFollower(
   }
 
   const same = (a: Selection, b: Selection) =>
-    (['review', 'flow', 'step', 'file', 'ref'] as const).every((k) => a[k] === b[k])
+    (['review', 'flow', 'step', 'file', 'ref'] as const).every((k) => a[k] === b[k]) &&
+    (['diff', 'side', 'line'] as const).every((k) => a.at?.[k] === b.at?.[k])
 
   /** Shows what another page chose, when it is later than what this one shows. */
   async function take(next: Shown): Promise<void> {
@@ -189,7 +195,7 @@ export function createFollower(
     const was = where
     const place = keepPlace(next, views, review.files)
     const kept = place.flow === next.flow && place.step === next.step
-    where = { ...place, ref: kept ? next.ref : null }
+    where = { ...place, ref: kept ? next.ref : null, at: lineIn(place.file, next) }
     picked = next.picked
     hooks.move(was, drawn === review ? 'there' : 'review')
   }
@@ -199,7 +205,7 @@ export function createFollower(
     if (!review) return
     const was = where
     coming = null
-    where = { ...where, ref: null, ...next }
+    where = { ...where, ref: null, at: null, ...next }
     picked ||= 'flow' in next || 'step' in next
     unsent = true
     hooks.move(was, 'here')
@@ -251,6 +257,12 @@ export function createFollower(
       choose(placeOf(v, v.steps[(at + by + v.steps.length) % v.steps.length].id))
     },
     openFile: (file: string) => choose({ file }),
+    /** Goes to a line of a file, when the review on screen has the diff the line is of. */
+    goToLine(file: string, at: At): boolean {
+      if (!has(file) || at.diff !== review?.diff) return false
+      choose({ file, at })
+      return true
+    },
     /** Goes to the code of one reference of the selected step. */
     goToRef(n: number): void {
       const ref = this.step?.refs[n]

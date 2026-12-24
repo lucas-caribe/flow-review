@@ -42,6 +42,10 @@ export function refRanges(rows: readonly Row[], ref: Pick<Ref, 'lines' | 'side'>
   })
 }
 
+/** The row that shows a line, or -1. */
+export const rowOfLine = (rows: readonly Row[], at: { side: Side; line: number }): number =>
+  rows.findIndex((r) => r[at.side === 'old' ? 1 : 2] === at.line)
+
 /** Whether a step points at code that was not found when the present code was loaded. */
 export const isOutdated = (step: Step): boolean => step.refs.some((r) => r.diff)
 

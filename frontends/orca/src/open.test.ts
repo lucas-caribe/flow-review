@@ -81,6 +81,66 @@ test('a path that leaves the review, or is not one of its files, is refused and 
   await worker.deactivate()
 })
 
+/** A saved change of `job.py`, whose class extends one of `base.py`. */
+async function openingClasses() {
+  const store = temp()
+  process.env.FLOW_REVIEW_HOME = store
+  const bin = join(temp(), 'orca')
+  const ran: string[][] = []
+  answerFor(bin, async (args) => {
+    ran.push(args)
+    return { stdout: '', stderr: '' }
+  })
+  const base = '# the base\nclass Base:\n    def run(self):\n        pass\n'
+  const job = (body: string) =>
+    `from app.base import Base\n\n\nclass Job(Base):\n    def go(self):\n        ${body}\n`
+  const repo = new Repo()
+    .write('app/base.py', base)
+    .write('app/secret.py', 'class Secret:\n    pass\n')
+    .write('app/job.py', job('pass'))
+  repo.commit()
+  repo.write('app/job.py', job('return 1'))
+  const id = save(store, repo.dir, reviewOf([{ file: 'app/job.py', lines: [6, 6] }]))
+  const cli = new URL('../../../cli/flow-review', import.meta.url).pathname
+  const worker = await mountWorker(
+    { default: (orca) => activate(orca, cli, () => bin) },
+    { host: mockHost() },
+  )
+  const open = (file: string, name: string, member?: string) =>
+    worker.request('review.openClass', { root: repo.dir, id, file, name, member } as never)
+  return { repo, worker, open, ran, base }
+}
+
+test('a class the change does not touch opens at its line, and so does a member of it', async () => {
+  const { repo, worker, open, ran, base } = await openingClasses()
+  const line = () => [ran.at(-1)![2], ran.at(-1)![4]]
+  await open('app/base.py', 'Base')
+  assert.deepEqual(line(), [join(repo.dir, 'app/base.py'), '2'])
+  await open('app/base.py', 'Base', 'run')
+  assert.deepEqual(line(), [join(repo.dir, 'app/base.py'), '3'])
+  // The working tree went on: the place is looked up again.
+  repo.write('app/base.py', `# more\n${base}`)
+  await open('app/base.py', 'Base')
+  assert.deepEqual(line(), [join(repo.dir, 'app/base.py'), '3'])
+  await worker.deactivate()
+})
+
+test('a class opens only from the diagram, and never on a line that has other code', async () => {
+  const { repo, worker, open, ran } = await openingClasses()
+  const refused = (...place: [string, string, string?]) =>
+    assert.rejects(() => open(...place), /is not where the diagram has it/)
+  await refused('app/secret.py', 'Secret')
+  await refused('../outside.py', 'Base')
+  await refused('app/base.py', 'Other')
+  await refused('app/base.py', 'Base', 'other')
+  // A class of the change is in the review tab.
+  await refused('app/job.py', 'Job')
+  repo.write('app/base.py', 'x = 1\n')
+  await refused('app/base.py', 'Base')
+  assert.deepEqual(ran, [])
+  await worker.deactivate()
+})
+
 test("a failure shows the command's own message, and a missing command says so", async () => {
   const { worker, open } = await opening('No Orca workspace contains it')
   await assert.rejects(

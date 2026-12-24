@@ -47,6 +47,20 @@ export function createChartBox(frame: HTMLElement, box: HTMLElement, tools: HTML
     }
   }
 
+  /** Where an element of the chart is in it, at scale 1. */
+  function cornerOf(el: HTMLElement): Point {
+    const at = { x: 0, y: 0 }
+    for (
+      let e: Element | null = el;
+      e instanceof HTMLElement && e !== inner();
+      e = e.offsetParent
+    ) {
+      at.x += e.offsetLeft
+      at.y += e.offsetTop
+    }
+    return at
+  }
+
   function show(next: Place, glide = false): void {
     const el = inner()
     if (!el || !last) return
@@ -158,14 +172,14 @@ export function createChartBox(frame: HTMLElement, box: HTMLElement, tools: HTML
       settle()
     },
     settle,
-    /** Brings the selected step into view, clear of the buttons. False while nothing is in view. */
-    reveal(glide = true): boolean {
+    /** Brings `selector`, the selected step unless told otherwise, into view, clear of the buttons. False
+     * while nothing is in view. */
+    reveal(glide = true, selector = '.node[aria-pressed="true"]'): boolean {
       settle()
-      const node = box.querySelector<HTMLElement>('.node[aria-pressed="true"]')
+      const node = box.querySelector<HTMLElement>(selector)
       if (!node || !place || !last) return false
       const next = bring(last, place, {
-        x: node.offsetLeft,
-        y: node.offsetTop,
+        ...cornerOf(node),
         width: node.offsetWidth,
         height: node.offsetHeight,
       })

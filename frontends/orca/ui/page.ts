@@ -74,6 +74,9 @@ const NAMED = [
   'review',
   'dismiss',
   'view',
+  'at',
+  'more',
+  'scope',
 ] as const
 /** Runs `draw`, which replaces markup. The control that had the focus gives it to the one that took
  * its place. */

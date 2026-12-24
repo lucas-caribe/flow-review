@@ -1,13 +1,17 @@
-// The review panel in Orca's right sidebar: the overview, the flows and the manual tests of the
+// The review panel in Orca's right sidebar: the overview, the flows, the classes and the manual tests of the
 // focused workspace's review. The code is in the review tab (frontends/orca/ui/review.ts), which frontends/orca/ui/follow.ts keeps
 // on the same step.
 import type {
   AgentsState,
   ArchiveInput,
+  ClassGraph,
   HereResult,
+  OpenClassInput,
   OpenFileInput,
+  FileEntry,
   OpenTabResult,
   RevealResult,
+  Row,
   SidebarView,
   ViewInput,
 } from '../src/protocol'
@@ -33,6 +37,21 @@ import {
   viewOf,
 } from './board'
 import { createChartBox } from './chart'
+import {
+  classesHtml,
+  classStepHtml,
+  createClasses,
+  legendHtml,
+  lineAt,
+  linesOf,
+  nameOf,
+  noClassesHtml,
+  placeAt,
+  scopeHtml,
+  touchedBy,
+  type Drawing,
+  type Scope,
+} from './classes'
 import { reconcile, setHtml, setValue, type Card } from './cards'
 import { doneSteps, marking, testsDone } from './comments'
 import { feedbackByRoot } from './feedback'
@@ -63,6 +82,7 @@ import { goneTestHtml, noteLostHtml, noTestsHtml, resultHtml, statusHtml, testHt
 import { createWatch } from './stale'
 import { staleHtml, updateOf } from './update'
 import { errorHtml, esc, ICON } from './view'
+import { EDGE } from './zoom'
 
 fillIcons()
 
@@ -167,6 +187,167 @@ function revealStep(glide = true): void {
   if (at !== revealed && chart.reveal(glide)) revealed = at
 }
 
+/* The classes of the change. */
+
+const classChart = createChartBox($('class-frame'), $('class-chart'), $('class-zoom'))
+const classes = createClasses(ask, () => {
+  classStop = null
+  keepingFocus(drawClasses)
+})
+let scope: Scope = { all: false, tests: true }
+/** The classes whose members all show. */
+const openClasses = new Set<string>()
+/** The class or member that had the keyboard last. */
+let classStop: string | null = null
+/** The class diagram that last moved to the selected step. */
+let classRevealed = ''
+
+/** The rows of the files whose removed lines a step points at. An empty list where they are not there. */
+const oldRows = new Map<string, readonly Row[]>()
+function rowsFor(file: FileEntry): readonly Row[] | undefined {
+  const at = here!
+  const key = `${at.root} ${at.review!.id} ${at.review!.diff} ${file.path}`
+  const has = oldRows.get(key)
+  if (has) return has
+  oldRows.set(key, [])
+  void at.rows(file).then(
+    (rows) => {
+      oldRows.set(key, rows)
+      if (here === at) keepingFocus(drawClasses)
+    },
+    // Read again with the next drawing: until then the step takes none of them.
+    () => oldRows.delete(key),
+  )
+  return undefined
+}
+
+function classDrawing(graph: ClassGraph): Drawing {
+  const { view, step, where, review } = here!
+  return {
+    view,
+    step,
+    touched: step ? touchedBy(graph, linesOf(step, review!.files, rowsFor)) : new Map(),
+    scope,
+    open: openClasses,
+    file: where.file,
+    at: where.at,
+    // The diagram's box has no width while something else is in its place.
+    room: $('classes').clientWidth - 2 * EDGE.x,
+    stop: classStop,
+  }
+}
+/** Draws the Classes tab while it is in front. The graph is read the first time. */
+function drawClasses(): void {
+  const review = reading() ? here!.review : null
+  if (!review || tab !== 'classes') return
+  classes.show(review)
+  const { now } = classes
+  const graph = now.is === 'ready' ? now.graph : null
+  const d = graph && classDrawing(graph)
+  const html = d ? classesHtml(graph!, d) : ''
+  setHtml($('class-bar'), graph?.nodes.length ? scopeHtml(graph, scope) : '')
+  setHtml(
+    $('class-none'),
+    now.is === 'loading'
+      ? '<p class="class-wait"><span class="spinner"></span>Reading the classes</p>'
+      : now.is === 'error'
+        ? errorHtml(now.error, 'retry')
+        : html
+          ? ''
+          : noClassesHtml(graph!, d!),
+  )
+  setHtml($('class-keys'), html ? legendHtml(graph!, d!) : '')
+  setHtml($('class-step'), graph?.nodes.length ? classStepHtml(graph, d!) : '')
+  const shows = `${review.id} ${scope.all || d?.view?.id} ${scope.tests}`
+  classChart.draw(shows, html)
+  const at = `${shows} ${d?.view?.id} ${d?.step?.id}`
+  if (html && at !== classRevealed) {
+    classRevealed = at
+    classChart.reveal(false, '.class-node.is-touched')
+  }
+}
+
+/** Shows the code of a class or a member: in the review tab, or in Orca when the review does not hold it. */
+async function openClass(name: string): Promise<void> {
+  const at = here
+  const review = at?.review
+  const graph = classes.now.is === 'ready' ? classes.now.graph : null
+  const found = graph && lineAt(graph, name)
+  if (!at || !review || !found || asking) return
+  const [n, m] = found
+  classStop = name
+  if (!n.ctx) {
+    if (!at.goToLine(n.file, placeAt(graph, n, m))) return
+    say(`Showing ${m ? m[0] : n.name} in the review tab`)
+    return reveal()
+  }
+  asking = true
+  fail('')
+  say(`Opening ${m ? m[0] : n.name} in Orca`)
+  try {
+    await ask('review.openClass', {
+      root: at.root,
+      id: review.id,
+      file: n.file,
+      name: n.name,
+      ...(m ? { member: m[0] } : {}),
+    } satisfies OpenClassInput)
+  } catch (e) {
+    if (here === at) fail(messageOf(e))
+  }
+  asking = false
+}
+
+$('class-chart').addEventListener('click', (e) => {
+  const graph = classes.now.is === 'ready' ? classes.now.graph : null
+  const more = attr(e, 'more')
+  const n = more && graph?.nodes[Number(more)]
+  if (n) {
+    if (!openClasses.delete(nameOf(n))) openClasses.add(nameOf(n))
+    return keepingFocus(drawClasses)
+  }
+  const name = attr(e, 'at')
+  if (name) void openClass(name)
+})
+$('class-chart').addEventListener('focusin', (e) => {
+  const name = (e.target as HTMLElement).dataset.at
+  if (!name) return
+  classStop = name
+  for (const el of $('class-chart').querySelectorAll<HTMLElement>('[data-at]'))
+    el.tabIndex = el.dataset.at === name ? 0 : -1
+})
+$('class-chart').addEventListener('keyup', (e) => {
+  if (e.key === 'Tab') classChart.reveal(true, ':focus')
+})
+$('class-chart').addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return
+  const all = [...$('class-chart').querySelectorAll<HTMLElement>('[data-at], [data-more]')]
+  const at = all.indexOf(document.activeElement as HTMLElement)
+  const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[e.key]
+  if (to === undefined || at < 0) return
+  e.preventDefault()
+  all[to]?.focus({ preventScroll: true })
+  classChart.reveal(true, ':focus')
+})
+$('classes').addEventListener('click', (e) => {
+  const pick = attr(e, 'scope')
+  if (pick === 'tests') scope = { ...scope, tests: true }
+  else if (pick) scope = { ...scope, all: pick === 'all' }
+  if (pick) {
+    keepingFocus(drawClasses)
+    // The button of an empty diagram goes away with it.
+    if (document.activeElement === document.body)
+      $('class-bar').querySelector<HTMLElement>('[aria-pressed="true"]')?.focus()
+  }
+  const way = attr(e, 'move')
+  if (way) here?.moveStep(way === 'next' ? 1 : -1)
+  if (attr(e, 'action') === 'retry' && here?.review) classes.retry(here.review)
+})
+$('class-bar').addEventListener('change', (e) => {
+  scope = { ...scope, tests: (e.target as HTMLInputElement).checked }
+  keepingFocus(drawClasses)
+})
+
 /* What is folded, in the Overview and the Tests tab. */
 
 const folds = createFolds()
@@ -265,6 +446,7 @@ function showTab(next: panes.SideTab): void {
     $(name).hidden = !on
   }
   if (tab === 'tests' && was !== 'tests') $('tests').scrollTop = testsTop
+  if (tab === 'classes' && was !== 'classes') keepingFocus(drawClasses)
   if (tab !== 'flows') return
   // A chart drawn while its tab was hidden had no width to fit.
   if (flowsWere) keepingFocus(drawFlows)
@@ -414,6 +596,7 @@ function draw(state: State, fresh: boolean): void {
     folds.show(review.id)
     $('overview').innerHTML = panes.overviewHtml(review, here!.views, folds.isOpen, repo)
     drawFlows()
+    drawClasses()
   })
   if (here!.picked) showTab(panes.tabAfterPick(tab))
 }
@@ -427,6 +610,7 @@ function move(was: Where, cause: Cause): void {
   } else if (file !== was.file)
     for (const el of $('step').querySelectorAll<HTMLElement>('[data-path]'))
       el.setAttribute('aria-current', String(el.dataset.path === file))
+  keepingFocus(drawClasses)
   if (cause === 'here' && (flow !== was.flow || step !== was.step)) sayStep(here!)
   if (here!.picked && ($('flows').hidden || flow !== was.flow || step !== was.step))
     showTab(panes.tabAfterPick(tab))
@@ -648,6 +832,14 @@ new ResizeObserver(() => {
   keepingFocus(drawChart)
 }).observe($('chart'))
 new ResizeObserver(tellMore).observe($('flow-pick'))
+let classWidth = 0
+new ResizeObserver(() => {
+  const { clientWidth } = $('class-chart')
+  if (!clientWidth) return
+  if (clientWidth === classWidth) return classChart.settle()
+  classWidth = clientWidth
+  keepingFocus(drawClasses)
+}).observe($('class-chart'))
 
 /* The skill that lets agents write reviews. */
 

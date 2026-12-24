@@ -12,6 +12,7 @@ import {
   openLines,
   placeAgain,
   refRanges,
+  rowOfLine,
   sameRow,
   stepRanges,
   viewsOf,
@@ -189,4 +190,11 @@ test('the reader stays at the same code when lines come and go around it', () =>
   assert.equal(placeAgain(before, 2, after), 4)
   assert.equal(placeAgain(before, 6, after), 8)
   assert.equal(placeAgain(before, 5, rowsOf('+1', '+2')), 1)
+})
+
+test('a line is found on its own side, or not at all', () => {
+  const rows = rowsOf(' a', '-b', '+c', ' d')
+  assert.equal(rowOfLine(rows, { side: 'new', line: 2 }), 2)
+  assert.equal(rowOfLine(rows, { side: 'old', line: 2 }), 1)
+  assert.equal(rowOfLine(rows, { side: 'new', line: 9 }), -1)
 })

@@ -5,6 +5,7 @@
 import type {
   AgentInput,
   AgentPost,
+  At,
   Comment,
   FileEntry,
   OpenFileInput,
@@ -56,6 +57,7 @@ import {
   placeAgain,
   rangesIn,
   refRanges,
+  rowOfLine,
   type Range,
 } from './model'
 import {
@@ -121,7 +123,7 @@ const menus = createMenus()
 let here: Follower | null = null
 let review: Review | null = null
 let tree: Folder | null = null
-let place: Readonly<Where> = { flow: null, step: null, file: null, ref: null }
+let place: Readonly<Where> = { flow: null, step: null, file: null, ref: null, at: null }
 let only = false
 const closed = new Set<string>()
 let treeTab: string | null = null
@@ -241,6 +243,7 @@ const scrollToItem = (at: number) =>
 
 function setActive(at: number, reveal = false): void {
   if (!drawn) return
+  code.classList.remove('is-led')
   const { items } = drawn
   $(`item-${drawn.active}`)?.classList.remove('is-active')
   const by = at < drawn.active ? -1 : 1
@@ -1278,11 +1281,12 @@ function selectHere(id: string): void {
 /** The place changed, here or in the sidebar. */
 function move(was: Where, cause: Cause): void {
   place = here!.where
+  code.classList.remove('is-led')
   const flow = was.flow !== place.flow
   const step = flow || was.step !== place.step
   if (step || was.file !== place.file) pick = null
   // A step or file chosen in the sidebar is shown: the code comes forward.
-  if (cause === 'there' && (step || was.file !== place.file || place.ref !== null))
+  if (cause === 'there' && (step || was.file !== place.file || place.ref !== null || place.at))
     setView('code', false)
   if (was.file !== place.file) closeOutdated()
   if (step) drawWalk()
@@ -1291,6 +1295,7 @@ function move(was: Where, cause: Cause): void {
   if (cause === 'review') return
   if (step && cause === 'here') sayStep(here!)
   if (place.ref !== null) return void showRef(place.ref)
+  if (place.at) return void showLine(place.at)
   if (!step && was.file !== place.file) return void drawFile('flow')
   const l = drawn && loaded.get(drawn.file.path)
   const anchor = anchorNow()
@@ -1308,6 +1313,28 @@ async function showRef(n: number): Promise<void> {
     row = refRanges(await here!.rows(file), ref)[0]?.[0] ?? 0
   } catch {}
   if (place.ref === n && place.file === file.path) await drawFile(row)
+}
+
+/** The rows opened where a line the reader went to is folded, from that line on. */
+const UNFOLDED = 20
+/** Shows a line of the file, and opens the fold it is in. */
+async function showLine(at: At): Promise<void> {
+  const file = fileAt(place.file)
+  if (!file) return
+  let row = -1
+  try {
+    const rows = await here!.rows(file)
+    row = rowOfLine(rows, at)
+  } catch {}
+  if (place.at !== at || place.file !== file.path) return
+  if (row < 0) return drawFile('flow')
+  await drawFile(row)
+  if (place.at !== at || tabView !== 'code' || drawn?.file.path !== file.path) return
+  if (drawn.items.at[itemOfRow(drawn.items, row)] < 0) {
+    openFold([row, Math.min(row + UNFOLDED, drawn.rows.length - 1)])
+    scrollToItem(drawn.active)
+  }
+  code.classList.add('is-led')
 }
 
 function openFile(path: string): void {
@@ -1443,6 +1470,7 @@ function draw(state: State, fresh: boolean): void {
   if (!stays) pick = null
   if (stays) void drawFile(anchor)
   else if (place.ref !== null) void showRef(place.ref)
+  else if (place.at) void showLine(place.at)
   else void drawFile('step')
   noted()
   if (before)

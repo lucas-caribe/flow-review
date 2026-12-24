@@ -7,11 +7,12 @@ import os
 import sys
 
 import guide
-from core import coverage, feedback, gitdiff, repos, spec
+from core import classes, coverage, feedback, gitdiff, repos, spec
 from core.errors import Refused
 from frontends.html import page, pasted
 from store import marks, refresh, replies, requests, rounds, sends, storage, todo
 from store.answers import apply as apply_change, place as place_rows
+from store.diffs import open_stored
 from store.launcher import command, own_command
 
 from .session import caller_session
@@ -476,6 +477,22 @@ def cmd_ranges(args):
     return 0
 
 
+def cmd_classes(args):
+    with storage.reading():
+        review = storage.read_review(args.id)
+        files = open_stored(args.id, review["diff"]).whole()
+    # Outside the transaction: it reads the repository, which can take long.
+    end = review["head"] if review.get("headRef") else None
+    try:
+        graph, _, _ = classes.build(review["root"], files, end)
+    except (Refused, OSError):
+        raise
+    except Exception as e:  # code that its parser cannot take
+        raise Refused(f"the classes were not worked out ({type(e).__name__}: {e})") from e
+    print(storage.dumps({"diff": review["diff"], **graph}))
+    return 0
+
+
 def cmd_reply(args):
     changed, waiting = replies.apply(args.id, read_input(args.file), args.send)
     print("saved" if changed else "nothing to change")
@@ -928,6 +945,14 @@ def parser():
         "ranges",
         cmd_ranges,
         "print the ranges of each step and which are reviewed, as JSON",
+    )
+    p.add_argument("id", **review)
+
+    p = command(
+        "classes",
+        cmd_classes,
+        "print the classes and functions of a review's change and how they connect, as JSON",
+        "It reads the\ncode the review holds, and from the repository the untouched classes that code refers to.",
     )
     p.add_argument("id", **review)
 

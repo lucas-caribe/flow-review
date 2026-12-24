@@ -97,6 +97,17 @@
               class="tab"
               type="button"
               role="tab"
+              id="tab-classes"
+              aria-controls="classes"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              Classes
+            </button>
+            <button
+              class="tab"
+              type="button"
+              role="tab"
               id="tab-tests"
               aria-controls="tests"
               aria-selected="false"
@@ -152,6 +163,48 @@
             </div>
           </div>
           <div class="step" id="step" role="region" aria-label="Selected step"></div>
+        </div>
+        <div class="classes" id="classes" role="tabpanel" aria-labelledby="tab-classes" hidden>
+          <div class="class-bar" id="class-bar"></div>
+          <div class="class-none" id="class-none" aria-live="polite"></div>
+          <div class="chart-frame" id="class-frame">
+            <div class="chart" id="class-chart"></div>
+            <div class="zoom" id="class-zoom" role="group" aria-label="Diagram size">
+              <span class="float">
+                <button
+                  class="icon-btn"
+                  type="button"
+                  data-zoom="fit"
+                  aria-label="Fit the diagram"
+                  title="Fit the diagram"
+                >
+                  <span data-icon="fit"></span>
+                </button>
+              </span>
+              <span class="float">
+                <button
+                  class="icon-btn"
+                  type="button"
+                  data-zoom="out"
+                  aria-label="Zoom out"
+                  title="Zoom out (Ctrl and the wheel)"
+                >
+                  <span data-icon="minus"></span>
+                </button>
+                <button
+                  class="icon-btn"
+                  type="button"
+                  data-zoom="in"
+                  aria-label="Zoom in"
+                  title="Zoom in (Ctrl and the wheel)"
+                >
+                  <span data-icon="plus"></span>
+                </button>
+              </span>
+            </div>
+          </div>
+          <div class="class-keys" id="class-keys"></div>
+          <div class="class-step" id="class-step" role="region" aria-label="Selected step"></div>
         </div>
         <div class="tests" id="tests" role="tabpanel" aria-labelledby="tab-tests" hidden>
           <div class="folds" id="test-list"></div>

@@ -35,6 +35,9 @@ export type SetAgentsInput = { on: boolean; discard?: boolean }
 
 /* What the tab and the sidebar both show (frontends/orca/src/shown.ts). */
 
+/** A line of a file, counted on `side` of the diff `diff`. A page that shows another diff goes to the file
+ * and not to the line. */
+export type At = { diff: string; side: Side; line: number }
 /** The review, flow, step and file on screen. */
 export type Selection = {
   review: string
@@ -43,6 +46,8 @@ export type Selection = {
   file: string | null
   /** The step's reference the reader went to, counted from 0. */
   ref: number | null
+  /** The line of `file` the reader went to, such as that of a class. */
+  at: At | null
   /** The reader picked the step or flow; false while it is the one a review opens on. */
   picked: boolean
 }
@@ -89,6 +94,8 @@ export type ReadRequests = {
   /** `Row[]`: one file of a stored diff. `rows` is the name the file list gives it. Fails with
    * `conflict` when an update has removed the diff. */
   'review.rows': { id: string; diff: string; rows: string }
+  /** A `ClassGraph`: the classes of a review's change. */
+  'review.classes': { id: string }
 }
 /** `part` counts from 0, and part 0 takes no version. */
 export type PartInput = { part: number; version?: string }
@@ -181,6 +188,17 @@ export type DeleteResult = { deleted: true }
 /** `review.openFile` opens line `line` of a file of review `id` in Orca's editor. */
 export type OpenFileInput = { root: string; id: string; path: string; line: number }
 export type OpenFileResult = { opened: true }
+
+/** `review.openClass` opens in Orca's editor a class that the change does not touch, which the class graph
+ * of review `id` shows, or its member `member`. A class that is not in the graph is refused, and so is one
+ * whose file does not have it at its line any more. */
+export type OpenClassInput = {
+  root: string
+  id: string
+  file: string
+  name: string
+  member?: string
+}
 
 /* Agents in Orca: where a prompt can go (frontends/orca/src/send.ts, frontends/orca/src/deliver.ts). */
 
@@ -346,6 +364,39 @@ export type TestCase = {
   steps: string[]
   expect?: string
   example?: string
+}
+
+/* The classes of a change, as `flow-review classes` prints them ("The class graph" in docs/store.md). */
+
+export type ClassKind = 'class' | 'abstract' | 'interface' | 'trait' | 'enum' | 'module' | 'config'
+export type ClassChange = 'new' | 'changed' | 'same' | 'removed'
+export type Member = [
+  name: string,
+  kind: 'method' | 'prop' | 'const' | 'function',
+  visibility: '+' | '#' | '-',
+  line: number,
+  end: number,
+  change: ClassChange,
+]
+/** `line` and `end` are on the new side of the review's diff, and on the old one in a deleted file. `ctx`: a
+ * class the change does not touch, in a file the review does not hold. */
+export type ClassNode = {
+  file: string
+  name: string
+  kind: ClassKind
+  line: number
+  end: number
+  change: ClassChange
+  ctx: boolean
+  test: boolean
+  members: Member[]
+}
+export type ClassLink = 'ext' | 'impl' | 'uses' | 'tests'
+/** `edges` go by the places in `nodes`. */
+export type ClassGraph = {
+  diff: string
+  nodes: ClassNode[]
+  edges: [from: number, to: number, link: ClassLink][]
 }
 
 /* What the reviewer added. */

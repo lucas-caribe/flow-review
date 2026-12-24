@@ -351,6 +351,314 @@
     ]
    }
   ],
+  "a line of a file goes to the other page, and one of another diff goes nowhere": [
+   {
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "new",
+     "args": []
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.txt",
+      "one\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "b.txt",
+      "one\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "commit",
+     "args": []
+    },
+    "got": "c9800528543f1e301fe78ba495546764df578981",
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "a.txt",
+      "two\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "repo": "{tmp}/t2",
+     "do": "write",
+     "args": [
+      "b.txt",
+      "two\n"
+     ]
+    },
+    "got": null,
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   },
+   {
+    "do": {
+     "store": "{tmp}/t1",
+     "args": [
+      "save",
+      "-",
+      "--repo",
+      "{tmp}/t2"
+     ],
+     "given": "{\"title\":\"First\",\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"refs\":[{\"file\":\"a.txt\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"lines\":[1,1]}]}]}]}",
+     "cwd": "{home}",
+     "env": {}
+    },
+    "got": {
+     "code": 0,
+     "out": 2,
+     "err": 1
+    },
+    "marks": {
+     "{tmp}/t1": 1
+    },
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "list",
+        "--root={tmp}/t2",
+        "--archived",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 3,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "repos",
+        "--repo={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "requests",
+        "--root={tmp}/t2",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "fr-1",
+        "--json"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 6,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "fr-1",
+        "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 7,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 8,
+       "err": 1
+      }
+     ]
+    ]
+   }
+  ],
   "of two choices at once the last one the worker heard shows on both": [
    {
     "reads": [

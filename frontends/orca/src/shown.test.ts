@@ -10,6 +10,7 @@ const selection = (step: string, more: Partial<Selection> = {}): Selection => ({
   step,
   file: 'a.txt',
   ref: null,
+  at: null,
   picked: true,
   ...more,
 })
@@ -65,6 +66,17 @@ test('a deleted review is no longer the selection, and cannot be chosen', () => 
   assert.throws(() => shown.choose(good), /was deleted/)
 })
 
+const line = { diff: 'a'.repeat(16), side: 'new' as const, line: 7 }
+test('a line goes with the selection, and only what belongs to it', () => {
+  const { shown } = made()
+  const at = { ...line, more: 'x' }
+  const chosen = shown.choose({ root: '/w', selection: selection('a', { at }), known: 0 }).shown
+  assert.deepEqual(chosen.at, line)
+  // Another line is another selection.
+  const next = { root: '/w', selection: selection('a', { at: { ...line, line: 8 } }), known: 0 }
+  assert.ok(shown.choose(next).shown.rev > chosen.rev)
+})
+
 test('what is not a selection is refused', () => {
   const { shown, posts } = made()
   const good = { root: '/w', selection: selection('a'), known: 0 }
@@ -76,6 +88,9 @@ test('what is not a selection is refused', () => {
     { ...good, selection: selection('a', { review: '../x' }) },
     { ...good, selection: selection('x'.repeat(5000)) },
     { ...good, selection: selection('a', { ref: -1 }) },
+    { ...good, selection: selection('a', { at: { ...line, line: 0 } }) },
+    { ...good, selection: selection('a', { at: { ...line, diff: 'x' } }) },
+    { ...good, selection: selection('a', { at: { ...line, side: 'both' as never } }) },
     { ...good, selection: { ...selection('a'), step: undefined } },
   ])
     assert.throws(() => shown.choose(bad), /Invalid/)

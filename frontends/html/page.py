@@ -29,11 +29,7 @@ class Code:
 
     def __init__(self, diff):
         self.diff = diff
-        self.files = {}
-        for path, f in diff.files.items():
-            rows = diff.rows(path)
-            if rows or f["binary"]:
-                self.files[path] = {**f, "rows": rows}
+        self.files = diff.whole()
         self.keep = {path: set() for path in self.files}
         for path, f in self.files.items():
             self.around(path, (i for i, r in enumerate(f["rows"]) if r[0] != " "))
