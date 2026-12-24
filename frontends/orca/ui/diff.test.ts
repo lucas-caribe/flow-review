@@ -21,7 +21,7 @@ import {
   flowMenu,
   flowPickHtml,
   overviewHtml,
-  progressHtml,
+  progress,
   overviewTotals,
   stepHtml,
   timeText,
@@ -317,9 +317,9 @@ test('the progress counts the steps of the flows, and not the files in none', ()
     ['a', new Set(['1', '2'])],
     ['b', new Set(['1'])],
   ])
-  assert.match(progressHtml(views, done), /width:75%.*<b>3 of 4<\/b> steps reviewed/)
-  assert.equal(progressHtml(views), '')
-  assert.equal(progressHtml([views[2]], new Map()), '')
+  assert.match(progress(views, done)!.html, /width:75%.*<b>3 of 4<\/b> steps reviewed/)
+  assert.equal(progress(views), null)
+  assert.equal(progress([views[2]], new Map()), null)
 })
 
 test('the selected flow shows on one line, with how much of it is reviewed', () => {

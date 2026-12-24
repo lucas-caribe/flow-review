@@ -237,21 +237,25 @@ export function overviewHtml(
   }</section>`
 }
 
-/** How much of the whole review is reviewed, once that is known: its steps, and their ranges. */
-export function progressHtml(
+/** How much of the whole review is reviewed, its steps and their ranges, in words and as it shows; null
+ * while that is not known. */
+export function progress(
   views: readonly View[],
   done?: Done,
   ranges?: readonly [done: number, all: number],
-): string {
+): { said: string; html: string } | null {
   const all = views.reduce((n, v) => n + (v.leftOut ? 0 : v.steps.length), 0)
-  if (!done || !all) return ''
+  if (!done || !all) return null
   const read = [...done.values()].reduce((n, steps) => n + steps.size, 0)
-  const steps = `<b>${read} of ${all}</b> ${all === 1 ? 'step' : 'steps'}`
-  const parts = ranges?.[1]
-    ? `,</span> <span><b>${ranges[0]} of ${ranges[1]}</b> ${ranges[1] === 1 ? 'range' : 'ranges'}`
-    : ''
+  const counts = [{ of: `${read} of ${all}`, what: all === 1 ? 'step' : 'steps' }]
+  if (ranges?.[1])
+    counts.push({ of: `${ranges[0]} of ${ranges[1]}`, what: ranges[1] === 1 ? 'range' : 'ranges' })
+  const shown = counts.map((c) => `<b>${c.of}</b> ${c.what}`).join(',</span> <span>')
   const bar = `<span class="bar-done" aria-hidden="true"><i style="width:${(read / all) * 100}%"></i></span>`
-  return `<div class="progress">${bar}<div><span>${steps}${parts} reviewed</span></div></div>`
+  return {
+    said: `${counts.map((c) => `${c.of} ${c.what}`).join(', ')} reviewed`,
+    html: `<div class="progress">${bar}<div><span>${shown} reviewed</span></div></div>`,
+  }
 }
 
 /** The corner of the chart: how to open a step's code, or that it is opening. */
@@ -301,10 +305,10 @@ export function flowMenu(
       describe: said,
     }
   }
-  const top = progressHtml(views, done, ranges)
+  const top = progress(views, done, ranges)
   return {
     label: 'Flows of this review',
-    ...(top ? { top, describe: top.replace(/<[^>]*>/g, '') } : {}),
+    ...(top ? { top: top.html, describe: top.said } : {}),
     current,
     pick,
     wide: true,

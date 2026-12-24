@@ -2,7 +2,7 @@
 import { assert, test } from 'orca/testing'
 import type { Feedback, FileEntry, Step, StepMarks, StepRange } from '../src/protocol'
 import type { View } from './model'
-import { fileHeadHtml, markHtml, progressHtml, stepHtml, treeHtml } from './panes'
+import { fileHeadHtml, markHtml, progress, stepHtml, treeHtml } from './panes'
 import {
   atRange,
   doneSteps,
@@ -88,7 +88,7 @@ test('the progress counts a range that steps share once', () => {
   )
   const done = doneSteps(data, REVIEW, views)
   assert.deepEqual([...done.get('f')!, ...done.get('g')!], ['t'])
-  const html = progressHtml(views, done, rangesDone(data, REVIEW))
+  const { html } = progress(views, done, rangesDone(data, REVIEW))!
   assert.match(html, /<b>1 of 3<\/b> steps,<.*><b>1 of 3<\/b> ranges reviewed/)
 })
 
