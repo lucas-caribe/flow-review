@@ -11,6 +11,7 @@ import type {
   FileEntry,
   OpenTabResult,
   RevealResult,
+  Ref,
   Row,
   SidebarView,
   ViewInput,
@@ -53,7 +54,7 @@ import {
   type Scope,
 } from './classes'
 import { reconcile, setHtml, setValue, type Card } from './cards'
-import { doneSteps, marking, testsDone } from './comments'
+import { testsDone } from './comments'
 import { feedbackByRoot } from './feedback'
 import { createFolds } from './folds'
 import { createFollower, type Cause, type Follower, type Where } from './follow'
@@ -71,12 +72,15 @@ import {
   inField,
   keepingFocus,
   keepTab,
+  rangesOf,
   say,
   sayStep,
   toggleMark,
+  toggleRange,
   walkKey,
 } from './page'
 import * as panes from './panes'
+import { atRange, doneSteps, marking, rangesDone } from './ranges'
 import { messageOf, rowOf, STALE, type State } from './session'
 import { goneTestHtml, noteLostHtml, noTestsHtml, resultHtml, statusHtml, testHtml } from './sheets'
 import { repliesHtml } from './replies'
@@ -118,7 +122,8 @@ const markOf = () => {
 
 /** The progress of the review, and the list of its flows. */
 function drawPicker(flow: string | null, read: ReturnType<typeof done>): void {
-  setHtml($('progress'), panes.progressHtml(here?.views ?? [], read))
+  const ranges = read && rangesDone(here!.feedback.data, here!.review!)
+  setHtml($('progress'), panes.progressHtml(here?.views ?? [], read, ranges))
   $('flow-list').innerHTML = panes.flowListHtml(here?.views ?? [], flow, read)
   tellMore()
 }
@@ -164,7 +169,9 @@ function drawStep(): void {
   const v = here?.view
   const s = here?.step
   $('step').innerHTML =
-    v && s ? panes.stepHtml(v, s, here!.review!.files, here!.where.file, markOf()) : ''
+    v && s
+      ? panes.stepHtml(v, s, here!.review!.files, here!.where.file, markOf(), rangesOf(here))
+      : ''
 }
 
 /** Moves the chart's marks to the selected step, without drawing it again. */
@@ -471,7 +478,10 @@ function noted(): void {
     drawPicker(here!.where.flow, read)
     const slot = document.getElementById('step-mark')
     const mark = markOf()
-    if (slot) setHtml(slot, mark ? panes.markHtml(mark) : '')
+    const { step, review, where } = here!
+    if (slot) setHtml(slot, mark ? panes.markHtml(mark, rangesOf(here)) : '')
+    const code = document.getElementById('step-code')
+    if (code && step) setHtml(code, panes.codeHtml(step, review!.files, where.file, rangesOf(here)))
   })
   const marked = read?.get(here.where.flow ?? '')
   for (const el of $('chart').querySelectorAll<HTMLElement>('.node')) {
@@ -658,18 +668,22 @@ async function reveal(): Promise<void> {
 }
 
 let asking = false
-async function openRef(n: number): Promise<void> {
+/** Opens in Orca the first line of code of the step: of `ref`, whose first row `rowIn` finds when only the
+ * side before the change has its line. */
+async function openCode(
+  ref: Pick<Ref, 'file' | 'side' | 'lines'> | undefined,
+  rowIn: (rows: readonly Row[]) => number | undefined,
+): Promise<void> {
   const review = here?.review
-  const ref = here?.step?.refs[n]
   const file = review?.files.find((f) => f.path === ref?.file)
-  if (!review || !ref || ref.diff || !file || asking) return
+  if (!review || !ref || !file || asking) return
   asking = true
   fail('')
   try {
     let line = ref.lines[0]
     if (ref.side === 'old') {
       const rows = await here!.rows(file)
-      line = openLines(rows)[refRanges(rows, ref)[0]?.[0] ?? 0]
+      line = openLines(rows)[rowIn(rows) ?? 0]
     }
     say(`Opening ${baseName(ref.file)} at line ${line} in Orca`)
     const input: OpenFileInput = { root: here!.root, id: review.id, path: ref.file, line }
@@ -817,11 +831,20 @@ $('step').addEventListener('click', (e) => {
   if (attr(e, 'action') === 'mark' && here) return toggleMark(here)
   const way = attr(e, 'move')
   if (way) return here?.moveStep(way === 'next' ? 1 : -1)
-  const open = attr(e, 'open-ref')
-  if (open) return void openRef(Number(open))
+  const { step, review } = here ?? {}
+  if (!here || !step || !review) return
+  const ranges = rangesOf(here)
+  const check = attr(e, 'check')
+  if (check) return toggleRange(here, ranges[Number(check)])
+  const openRange = ranges[Number(attr(e, 'open-range') ?? -1)]
+  if (openRange) return void openCode(openRange, () => openRange.rows[0])
+  const openRef = step.refs[Number(attr(e, 'open-ref') ?? -1)]
+  if (openRef) return void openCode(openRef, (rows) => refRanges(rows, openRef)[0]?.[0])
+  const range = ranges[Number(attr(e, 'range') ?? -1)]
   const ref = attr(e, 'ref')
-  if (!ref) return
-  here?.goToRef(Number(ref))
+  if (range) here.goToLine(range.file, atRange(range, review.diff))
+  else if (ref) here.goToRef(Number(ref))
+  else return
   void reveal()
 })
 

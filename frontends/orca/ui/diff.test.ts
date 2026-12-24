@@ -104,6 +104,37 @@ test("a step's heading is above each block of its lines, and a jump shows it", (
   assert.equal(itemAt(items, 1e9), 9)
 })
 
+test('each range of the selected step has a heading with its check, the other steps none', () => {
+  const rows = lines(12)
+  for (const i of [2, 9]) rows[i] = ['+', null, i + 1, 'new']
+  const marks = [
+    // One run of lines with two ranges, the second from row 9 on.
+    { step: step('a'), number: 1, ranges: [[2, 9]] as [number, number][], starts: [2, 9] },
+    { step: step('b'), number: 2, ranges: [[2, 2]] as [number, number][], starts: [2] },
+  ]
+  const checks = new Map([
+    [2, { n: 0, lines: 'Line 3', name: 'Line 3 of a.ts', on: true }],
+    [9, { n: 1, lines: 'Line <10>', name: 'Line 10 of a.ts', on: false }],
+  ])
+  const out = html(drawn(rows, { marks, selected: 'a', checks }))
+  assert.equal(out.match(/class="row bar bar-step/g)?.length ?? out.match(/bar-step/g)?.length, 3)
+  const found = [
+    ...out.matchAll(/aria-checked="(\w+)"[^>]*data-check="(\d)"[^>]*aria-label="([^"]+)"/g),
+  ]
+  assert.deepEqual(
+    found.map((m) => m.slice(1)),
+    [
+      ['true', '0', 'Line 3 of a.ts'],
+      ['false', '1', 'Line 10 of a.ts'],
+    ],
+  )
+  assert.match(out, /class="bar-lines">Line &lt;10&gt;</)
+  // The headings stay in place when another step is selected.
+  const other = drawn(rows, { marks, selected: 'b', checks: new Map() })
+  assert.equal(other.items.at.length, 15)
+  assert.ok(!html(other).includes('role="checkbox"'))
+})
+
 test('the row of a fold is found by any row in it', () => {
   const rows = lines(100)
   rows[50] = ['+', null, 51, 'new']

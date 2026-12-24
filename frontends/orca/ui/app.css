@@ -2218,6 +2218,13 @@ main#reviews {
   color: color-mix(in srgb, var(--diff-del) 85%, var(--fg));
 }
 
+.tr-check {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-right: -4px;
+}
+
 .tree-none {
   padding: 8px;
   font-size: 12px;
@@ -2336,7 +2343,7 @@ main#reviews {
 }
 
 /* The path gives way to the button. */
-.file-head:has(.file-outdated) {
+.file-head:has(.btn) {
   align-items: center;
 }
 
@@ -2639,6 +2646,16 @@ main#reviews {
 
 .bar-note {
   font-size: 11px;
+}
+
+.bar-lines {
+  margin-left: -4px;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.bar-step > .bar-in > .tick {
+  margin-left: -8px;
 }
 
 .bar-fold {
@@ -3630,6 +3647,16 @@ button.fold:hover {
     width: 32px;
   }
 
+  /* The bar gets a line of its own over the numbers. */
+  .progress {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .progress .bar-done {
+    flex-basis: 100%;
+  }
+
   /* The button stays on the line of the step's number. */
   .step-bar {
     gap: 4px;
@@ -4597,15 +4624,112 @@ button.note-goto:hover .note-where {
   flex: none;
 }
 
-.btn.mark[aria-pressed='true'],
-.btn.mark[aria-pressed='true']:hover:not(:disabled) {
+.mark-part {
+  color: var(--fg-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.btn.mark:is([aria-pressed='true'], [aria-checked='true']),
+.btn.mark:is([aria-pressed='true'], [aria-checked='true']):hover:not(:disabled) {
   border-color: var(--st-done);
   background: color-mix(in srgb, var(--st-done) 12%, transparent);
   color: var(--fg);
 }
 
-.btn.mark[aria-pressed='true'] svg.i {
+.btn.mark:not([aria-pressed='false'], [aria-checked='false']) svg.i {
   color: var(--st-done);
+}
+
+.btn.file-mark {
+  height: 24px;
+  padding: 0 8px;
+  gap: 4px;
+  margin-left: auto;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.file-outdated + .file-mark {
+  margin-left: 0;
+}
+
+/* The check on a range, or on the ranges of a file. */
+.tick {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  color: var(--fg-2);
+}
+
+.tick svg.i {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  color: inherit;
+}
+
+.tick:is(.is-yes, .is-part) {
+  color: var(--st-done);
+}
+
+.tick:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+
+.tick:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+
+/* The code of the selected step in the sidebar: a line for each range, then what has none. */
+.step-code {
+  display: grid;
+  gap: 4px;
+}
+
+.step-code:empty {
+  display: none;
+}
+
+.ranges-head {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.ranges-head span {
+  margin-left: 4px;
+  color: var(--fg-2);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.ranges {
+  display: grid;
+  margin-left: -4px;
+}
+
+.ranges .ref-code {
+  box-shadow: none;
+}
+
+.ranges .ref-code[aria-current='true'] {
+  background: none;
+}
+
+.ranges .ref-code[aria-current='true'] .ref-file {
+  font-weight: 600;
+}
+
+.ranges .ref-code:hover {
+  background: var(--hover);
+}
+
+.ranges .ref-code:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
 }
 
 .node > .node-done {

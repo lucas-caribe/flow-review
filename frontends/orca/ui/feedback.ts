@@ -12,9 +12,11 @@ import type {
   PlaceResult,
   Review,
   Row,
+  StepRange,
   TestEntry,
   TestResult,
 } from '../src/protocol'
+import { withMark } from './ranges'
 import { messageOf, readDocument, type Ask } from './session'
 
 /** A field saves this long after typing stops. */
@@ -102,12 +104,10 @@ function applied(change: Change): Apply {
         return { ...data, tests }
       }
       case 'mark':
-      case 'unmark': {
-        const steps = { ...data.reviewed[change.flow] }
-        if (change.do === 'mark') steps[change.step] = { diff: change.diff, at: '' }
-        else delete steps[change.step]
-        return { ...data, reviewed: { ...data.reviewed, [change.flow]: steps } }
-      }
+      case 'unmark':
+      case 'range-mark':
+      case 'range-unmark':
+        return withMark(data, change)
       default:
         return data
     }
@@ -350,7 +350,7 @@ export function createFeedback(ask: Ask, root: string, changed: () => void) {
         error = null
         // A read that began before is of the diff that was on screen.
         written++
-      }
+      } else if (stored) void reload() // Its steps can have other ranges.
       coming = null
       if (!moveDraft(now))
         void findDraft(now).then(() => {
@@ -382,11 +382,15 @@ export function createFeedback(ask: Ask, root: string, changed: () => void) {
 
     /* The marks, the test results and removals. */
 
+    // A mark can change others with it, so all of them go in the order they were made.
     mark: (flow: string, step: string, diff: string, on: boolean) =>
-      toggle(
-        `mark ${flow} ${step}`,
-        on ? { do: 'mark', flow, step, diff } : { do: 'unmark', flow, step },
-      ),
+      toggle('marks', on ? { do: 'mark', flow, step, diff } : { do: 'unmark', flow, step }),
+    markRanges: (diff: string, ranges: readonly StepRange[], on: boolean) =>
+      toggle('marks', {
+        do: on ? 'range-mark' : 'range-unmark',
+        diff,
+        ranges: ranges.map((r) => ({ file: r.file, rows: r.core })),
+      }),
     result: (test: string, diff: string, result: TestResult) =>
       toggle(`result ${test}`, { do: 'test', test, diff, result }),
     removeTest: (test: string) => toggle(`result ${test}`, { do: 'test-remove', test }),

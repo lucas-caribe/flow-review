@@ -194,6 +194,8 @@ A range is reviewed when a mark on the review's present diff has its core. A mar
 
 So a page that knows only steps reads `reviewed`, and a change of one step there never shows on another. A page that shows ranges reads `flow-review ranges <id>`, where a step is `reviewed` when all its ranges are. The two differ in one case: a step whose ranges were all marked through other steps counts there, and has no mark of its own. A step with no range, or with an outdated reference, counts there by its own mark.
 
+The plugin's pages mark a step with a `range-mark` of all its ranges, so every step that shares them follows. They use `mark` for a step that goes by its own mark.
+
 A `mark` on an earlier diff marks the step alone: the ranges it had there are not kept. A `range-mark` on one goes where its code is, or stays on that diff.
 
 Once every range of a file is marked on the present diff, the marks on earlier diffs of that file are dropped.
@@ -412,13 +414,14 @@ Every reader goes through the command:
 | `flow-review show <id> --source` | The agent's fields alone, as `save` takes them, to edit and save with `--update`. Each step, requirement and test is on a line of its own. |
 | `flow-review show <id> --source --flow <flow id>` | Only that flow, in the same form, to save with `--update` and `--part`. `--flow` can be repeated. `--about` prints the title, summary, overview and tests, without the flows that no `--flow` names. |
 | `flow-review show <id> --json` | The review, with `files` (its diff's file list) and `feedback`. |
+| `flow-review show <id> --feedback` | The feedback alone, with `steps`: the `diff` and `flows` of `flow-review ranges <id>`, read at the same moment. |
 | `flow-review show <id> --rows` | What a page opens a review with, as lines of JSON. The first has `version`, `review` (with `files`, without `feedback` and `session`) and `rows`: names of rows. Then the rows of each of those names, one line each: first the files of the flows, then the others, as many as fit in 8 MiB. |
 | `flow-review rows <id> <diff> <name>` | The rows of one file of a stored diff, or null when the review does not have them any more. |
 | `flow-review state` | What tells that the store has changed. See [Noticing a change](#noticing-a-change). |
 | `flow-review refresh <id> --check` | Whether a refresh would load other code: `changed` or `same`. |
 | `flow-review todo <id>` | What an update has to look at, for an agent to read: the outdated steps with their former lines, the [new and edited lines in no flow](#new-and-edited-lines), and the files whose change is not what it was in the diff `written`, each with its new and edited lines and the steps that point into it. The other lines in no flow are only counted. With `--all` it lists every changed line in no flow, also when there is nothing to update. It reads the diff the last refresh stored, never git. |
 | `flow-review place <id>` | Where rows of a stored diff are in the review's: `{diff, file, rows}` on standard input, the same with `code` as the answer, or null. |
-| `flow-review ranges <id>` | As JSON, the review's `diff`; `flows` with their `steps`, each with `id`, `reviewed` and `ranges`; and `earlier`, the marks on earlier diffs. A range has `file`, `rows` (first and last, from 0), `side` and `lines` of those rows, `core` (its first and last row) and `reviewed`. |
+| `flow-review ranges <id>` | As JSON, the review's `diff`; `flows` with their `steps`, each with `id`, `reviewed`, `alone` (true when it goes by its own mark: no range, or an outdated reference) and `ranges`; and `earlier`, the marks on earlier diffs. A range has `file`, `rows` (first and last, from 0), `side` and `lines` of those rows, `core` (its first and last row) and `reviewed`. |
 | `flow-review classes <id>` | As JSON, the classes and functions of the change and how they connect. See [The class graph](#the-class-graph). |
 | `flow-review feedback <id> --json` | `overall`, `comments` in file order with `current` and `replies`, and `failedTests` with the test's fields, `note`, `inReview`, `current`, `updated` and `replies`. Without `--json`, the prompt an agent works through, which names `guide --update` for an agent that changed code. |
 | `flow-review feedback <id> --send <send id>` | The text of one send, as its preview showed it. |
@@ -479,8 +482,8 @@ A changed line in no flow is new or edited when the diff `written` does not have
 | `test-remove` | `test` | Removes a test's entry. |
 | `mark` | `flow`, `step`, `diff` | Marks a step as reviewed on that diff, with its ranges. |
 | `unmark` | `flow`, `step` | Removes a step's mark, and those of its ranges. |
-| `range-mark` | `diff`, `file`, `rows` | Marks a range as reviewed. `rows` is the range's `rows` or its `core`, as `flow-review ranges` prints them. |
-| `range-unmark` | `diff`, `file`, `rows` | Removes a range's mark. |
+| `range-mark` | `diff`, and `file` with `rows` or `ranges` | Marks a range as reviewed. `rows` is the range's `rows` or its `core`, as `flow-review ranges` prints them. `ranges` holds several, each `{file, rows}`: all are marked in one write, or none when one is refused. |
+| `range-unmark` | The same | Removes the mark of a range, or of several. |
 
 The `id` of a comment is 1 to 64 letters, digits, dots, dashes or underscores, made by whoever adds it. A text has at most 100,000 characters; a comment's needs one that is not blank. An unknown field, a flow, step, range, test, file, row or diff the review does not have, and an edit or removal of a comment that is gone are refused: exit 1, the reason on stderr, nothing changed. It prints `saved`, or `nothing to change`.
 

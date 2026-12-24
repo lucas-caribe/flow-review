@@ -70,6 +70,7 @@ const controls = () =>
     `<p><button id="focused" class="btn primary" type="button">${v.ICON.check}Primary</button> <button class="btn success" type="button">Success</button> <button class="btn ghost" type="button">Ghost</button> <button class="btn outline" type="button">Outline</button> <button class="link-btn" type="button">Link</button></p>`,
     `<p><button class="btn primary" type="button" disabled>Primary</button> <button class="btn success" type="button" disabled>Success</button> <button class="btn ghost" type="button" disabled>Ghost</button> <button class="btn outline" type="button" disabled><span class="spinner"></span>Outline</button></p>`,
     `<div>${iconButtons}</div>`,
+    `<p>${(['no', 'part', 'yes'] as const).map((is) => v.checkHtml(is, `Check: ${is}`, '')).join(' ')}</p>`,
     `<label class="search">${v.ICON.search}<input type="search" placeholder="Search" aria-label="Search" /><kbd>/</kbd></label>`,
     `<label class="search">${v.ICON.search}<input type="search" value="Typed text" aria-label="Search" /></label>`,
     `<div><label class="label" for="f1">Field <span class="n">optional</span></label><div class="field"><textarea class="input" id="f1" rows="2" placeholder="Placeholder"></textarea></div></div>`,

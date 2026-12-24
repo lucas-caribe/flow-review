@@ -388,8 +388,8 @@ export function createReads(cli: string) {
     async feedback(input: unknown): Promise<Part> {
       const id = reviewId(field(input, 'id'))
       return cut(`feedback ${id}`, input, async () => {
-        const { stdout } = await command(['show', id, '--json'])
-        return JSON.parse(stdout).feedback
+        const { stdout } = await command(['show', id, '--feedback'])
+        return JSON.parse(stdout)
       })
     },
 

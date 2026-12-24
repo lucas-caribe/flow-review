@@ -71,7 +71,10 @@ export const CLIPPED: readonly { selector: string; parts: string }[] = [
     parts:
       '.chart-in, .node, .edge-label, .edges, .class-node, .class-line, .class-line > *, .class-member, .class-member > *, .class-more',
   },
-  { selector: '.step-body', parts: '.step-title, p, .step-kind, .tag, .ref, .muted' },
+  {
+    selector: '.step-body',
+    parts: '.step-title, p, .step-kind, .tag, .ref, .muted, .ranges-head, .ranges-head span',
+  },
 ]
 
 /** Marks whose non-text contrast is not checked, each for its reason. An element is left out when it

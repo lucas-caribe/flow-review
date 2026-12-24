@@ -67,9 +67,8 @@ def find_comment(feedback, comment_id):
     return next((c for c in feedback["comments"] if c.get("id") == comment_id), None)
 
 
-def selection(review, change):
-    """(diff id, path, rows) of the rows a change names."""
-    diff = diff_of(review, change)
+def selection(diff, change):
+    """(path, rows) of the rows of `diff` that a change names."""
     path = text_of(change, "file")
     if path not in diff.files:
         raise Refused(f"the review has no file {path}")
@@ -84,7 +83,7 @@ def selection(review, change):
         and 0 <= span[0] <= span[1] < len(rows)
     ):
         raise Refused(f'"rows" must be [first, last] among the {len(rows)} rows of {path}')
-    return diff.id, path, rows[span[0] : span[1] + 1]
+    return path, rows[span[0] : span[1] + 1]
 
 
 def finder_of(review):
@@ -112,9 +111,10 @@ def add_comment(review, feedback, change):
             return False
         have.update(text=text, updated=storage.now())
         return True
-    diff, path, code = selection(review, change)
+    diff = diff_of(review, change)
+    path, code = selection(diff, change)
     comment = placed(
-        review, {"id": comment_id, "diff": diff, "file": path, **placing.selected(code)}
+        review, {"id": comment_id, "diff": diff.id, "file": path, **placing.selected(code)}
     )
     if change.get("flow") is not None or change.get("step") is not None:
         flow, step = step_of(review, change)
@@ -204,42 +204,58 @@ def unmark(review, feedback, change):
     return marks.Marks(review, feedback).unmark_step((flow_id, step_id))
 
 
-def range_of(review, change):
-    """(the rows a change names, as a mark; the core of the range they are in the review's diff). The
-    core is None when the change names an earlier diff and its code is not found."""
-    diff_id, path, _ = selection(review, change)
-    named = {"diff": diff_id, "file": path, "rows": change["rows"]}
+def ranges_of(change):
+    """The ranges a change names, one by its "file" and "rows" or several by its "ranges"."""
+    if "ranges" not in change:
+        return [change]
+    several = change["ranges"]
+    if "file" in change or "rows" in change:
+        raise Refused('a change of ranges takes "file" and "rows", or "ranges"')
+    if not isinstance(several, list) or not several:
+        raise Refused('"ranges" must be a list of one or more {"file", "rows"}')
+    if any(not isinstance(r, dict) or set(r) != {"file", "rows"} for r in several):
+        raise Refused('each of "ranges" is an object with "file" and "rows"')
+    return several
+
+
+def cores_of(review, change):
+    """For each range a change names, (its rows, as a mark; the core of the range they are in the review's
+    diff). The core is None when the change names an earlier diff and the code is not found."""
+    diff = diff_of(review, change)
     finder = finder_of(review)
-    if diff_id == review["diff"]:
-        return named, ranges.core(finder.now, named)
-    found = finder.range(named)
-    if found and finder.shows(found["file"]):
-        return named, ranges.core(finder.now, found)
-    return named, None
+    found = []
+    for item in ranges_of(change):
+        path, _ = selection(diff, item)
+        named = {"diff": diff.id, "file": path, "rows": item["rows"]}
+        now = named if diff.id == review["diff"] else finder.range(named)
+        there = now and (now is named or finder.shows(now["file"]))
+        found.append((named, ranges.core(finder.now, now) if there else None))
+    return found
 
 
 def range_mark(review, feedback, change):
-    named, core = range_of(review, change)
     on = marks.Marks(review, feedback)
-    if core and on.having(core):
-        return on.mark_range(core)
-    if named["diff"] == review["diff"]:
-        raise Refused(f"no step has a range at rows {change['rows']} of {named['file']}")
-    # The review has no such range any more: the mark stays on the code the reader saw.
-    if any(all(m[k] == named[k] for k in named) for m in feedback["ranges"]):
-        return False
-    feedback["ranges"].append({**named, "at": storage.now()})
-    return True
+    cores, changed = [], False
+    for named, core in cores_of(review, change):
+        if core and on.having(core):
+            cores.append(core)
+        elif named["diff"] == review["diff"]:
+            raise Refused(f"no step has a range at rows {named['rows']} of {named['file']}")
+        # The review has no such range any more: the mark stays on the code the reader saw.
+        elif not any(all(m[k] == named[k] for k in named) for m in feedback["ranges"]):
+            feedback["ranges"].append({**named, "at": storage.now()})
+            changed = True
+    return on.mark_ranges(*cores) or changed
 
 
 def range_unmark(review, feedback, change):
-    named, core = range_of(review, change)
-    changed = False
-    if named["diff"] != review["diff"]:
-        kept = [m for m in feedback["ranges"] if any(m[k] != named[k] for k in named)]
-        changed = len(kept) != len(feedback["ranges"])
-        feedback["ranges"] = kept
-    return (core and marks.Marks(review, feedback).unmark_range(core)) or changed
+    found = cores_of(review, change)
+    gone = [named for named, _ in found if named["diff"] != review["diff"]]
+    kept = [m for m in feedback["ranges"] if not any(all(m[k] == g[k] for k in g) for g in gone)]
+    changed = len(kept) != len(feedback["ranges"])
+    feedback["ranges"] = kept
+    cores = [core for _, core in found if core]
+    return marks.Marks(review, feedback).unmark_ranges(*cores) or changed
 
 
 def place(review_id, asked):
@@ -250,9 +266,10 @@ def place(review_id, asked):
         raise Refused(f"the rows to find are an object with: {', '.join(fields)}")
     with storage.reading():
         review = storage.read_review(review_id)
-        diff, path, code = selection(review, asked)
+        diff = diff_of(review, asked)
+        path, code = selection(diff, asked)
         finder = finder_of(review)
-        found = finder.code(diff, path, code)
+        found = finder.code(diff.id, path, code)
         if found is None:
             return None
         path, rows = found
@@ -275,8 +292,8 @@ CHANGES = {
     "test-remove": (remove_test, ("test",)),
     "mark": (mark, ("flow", "step", "diff")),
     "unmark": (unmark, ("flow", "step")),
-    "range-mark": (range_mark, ("diff", "file", "rows")),
-    "range-unmark": (range_unmark, ("diff", "file", "rows")),
+    "range-mark": (range_mark, ("diff", "file", "rows", "ranges")),
+    "range-unmark": (range_unmark, ("diff", "file", "rows", "ranges")),
 }
 
 

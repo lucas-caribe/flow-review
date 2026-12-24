@@ -391,6 +391,9 @@ def cmd_show(args):
         args.wrong("--flow and --about need --source")
     if args.rows:
         return show_open(args.id)
+    if args.feedback:
+        print_json(marks.feedback_of(args.id))
+        return 0
     review, files, answers = storage.read_whole(args.id)
     if args.source:
         print(laid_out(source_of(review, args.flow, args.about), LINES))
@@ -680,6 +683,8 @@ the change's JSON, one object; "do" says which change, and no other field is tak
   {"do": "unmark", "flow": "checkout", "step": "charge"}
   {"do": "range-mark", "diff": "<diff id>", "file": "app/charge.py", "rows": [3, 5]}
   {"do": "range-unmark", "diff": "<diff id>", "file": "app/charge.py", "rows": [3, 5]}
+  {"do": "range-mark|range-unmark", "diff": "<diff id>",
+   "ranges": [{"file": "app/charge.py", "rows": [3, 5]}, ...]}     all of them, or none
 
   rows   The first and last row of the file's rows in that diff, counted from 0.
   diff   The review's, or an earlier one it still has: a comment made on that one goes where its
@@ -864,6 +869,11 @@ def parser():
         "--json",
         action="store_true",
         help="print all of it as JSON: the review, its file list and the reviewer's feedback",
+    )
+    how.add_argument(
+        "--feedback",
+        action="store_true",
+        help='print the reviewer\'s feedback alone, as JSON, with the ranges of each step as "steps"',
     )
     how.add_argument(
         "--rows",

@@ -149,8 +149,12 @@ export type Change =
   | { do: 'test-remove'; test: string }
   | { do: 'mark'; flow: string; step: string; diff: string }
   | { do: 'unmark'; flow: string; step: string }
-  /** A range of a step, by rows of the file in that diff. No page of the plugin sends these. */
-  | { do: 'range-mark' | 'range-unmark'; diff: string; file: string; rows: [number, number] }
+  /** Ranges of steps, each by the rows of its core in that diff: all are marked, or none is. */
+  | {
+      do: 'range-mark' | 'range-unmark'
+      diff: string
+      ranges: { file: string; rows: [number, number] }[]
+    }
 
 /** `review.changed` asks whether the code differs from the diff of review `id`: whether a refresh
  * would store another one. */
@@ -458,6 +462,18 @@ export type Reply = ({ comment: string } | { test: string }) & {
 }
 /** A reviewed range of a step: its first and last row in the diff's rows of the file. */
 export type RangeMark = { diff: string; file: string; rows: [number, number]; at: string }
+/** A range of a step ("Marks" in docs/store.md): its first and last row, those of its `core`, which steps
+ * that show the same change share, and the lines on `side`. */
+export type StepRange = {
+  file: string
+  rows: [number, number]
+  side: Side
+  lines: [number, number]
+  core: [number, number]
+  reviewed: boolean
+}
+/** The ranges of a step. `alone`: it goes by its own mark, as it has no range or its code is outdated. */
+export type StepMarks = { id: string; reviewed: boolean; alone: boolean; ranges: StepRange[] }
 /** The Orca session that wrote a review. */
 export type Session = {
   kind: 'chat' | 'terminal'
@@ -473,8 +489,10 @@ export type Feedback = {
   comments: Comment[]
   tests: Record<string, TestEntry>
   reviewed: Record<string, Record<string, { diff: string; at: string }>>
-  /** Stored for every frontend. No page of the plugin shows them. */
+  /** The marks on ranges as they are stored. `steps` has what they come to. */
   ranges?: RangeMark[]
+  /** The ranges of each step in `diff`, and which are reviewed. */
+  steps?: { diff: string; flows: { id: string; steps: StepMarks[] }[] }
   /** One for each version of a comment or failed test that was answered. */
   replies?: Reply[]
   /** Oldest first. */

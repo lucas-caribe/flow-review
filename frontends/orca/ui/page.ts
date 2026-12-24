@@ -1,9 +1,9 @@
 // What both pages do with the DOM: icons, the focus across a redraw, the keys of a flow, and following
 // the worker while the page is in view.
-import type { FeedbackPost, ShownPost, WhoPost } from '../src/protocol'
-import { marking } from './comments'
+import type { FeedbackPost, ShownPost, StepRange, WhoPost } from '../src/protocol'
 import type { Follower } from './follow'
 import { trapTab } from './modal'
+import { countText, doneOf, marking, rangeName, stepMarks } from './ranges'
 import { patient } from './session'
 import { ICON } from './view'
 
@@ -69,6 +69,9 @@ const NAMED = [
   'move',
   'ref',
   'openRef',
+  'check',
+  'range',
+  'openRange',
   'menu',
   'action',
   'review',
@@ -102,8 +105,32 @@ export function toggleMark(at: Follower): void {
   const { review, view, step, feedback } = at
   if (!review || !view || view.leftOut || !step || !feedback.data) return
   const on = marking(feedback.data, review, view.id, step.id) !== 'yes'
-  void feedback.mark(view.id, step.id, review.diff, on)
+  const marks = stepMarks(feedback.data, review, view.id, step.id)
+  if (marks && !marks.alone) void feedback.markRanges(review.diff, marks.ranges, on)
+  else void feedback.mark(view.id, step.id, review.diff, on)
   say(on ? `Marked as reviewed: ${step.label}` : `No longer marked as reviewed: ${step.label}`)
+}
+
+/** The ranges of the selected step. */
+export function rangesOf(at: Follower | null): readonly StepRange[] {
+  const { review, view, step, feedback } = at ?? {}
+  const marks = review && view && step && stepMarks(feedback!.data, review, view.id, step.id)
+  return marks ? marks.ranges : []
+}
+/** Marks `ranges` as reviewed, or takes the marks back when all of them have one. `name` says which. */
+export function toggleRanges(at: Follower, ranges: readonly StepRange[], name: string): void {
+  if (!at.review || !ranges.length) return
+  const on = doneOf(ranges) < ranges.length
+  void at.feedback.markRanges(at.review.diff, ranges, on)
+  say(`${on ? 'Marked as reviewed' : 'No longer marked as reviewed'}: ${name}`)
+}
+/** Marks one range, or takes its mark back, and tells how far the step is. */
+export function toggleRange(at: Follower, range: StepRange | undefined): void {
+  if (!range) return
+  toggleRanges(at, [range], rangeName(range))
+  const all = rangesOf(at)
+  if (all.length)
+    say(`${$('said').textContent}. ${countText([doneOf(all), all.length])} of the step`)
 }
 
 /** The keys that walk the flows, on both pages: arrows, j and k for the steps, 1 to 9 for the flows.
