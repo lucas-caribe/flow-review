@@ -78,7 +78,7 @@ export async function readDocument<K extends keyof ReadRequests>(
 export type State = {
   phase: 'loading' | 'empty' | 'ready' | 'error' | 'gone'
   list: Listing['reviews']
-  archived: Listing['archived']
+  finished: Listing['finished']
   requests: Listing['requests']
   review: Review | null
   /** The title of the review that was deleted, in the phase `gone`. */
@@ -87,12 +87,16 @@ export type State = {
   error: string | null
 }
 
-/** The row of a review, in the list or in the archive. */
+/** The row of a review, in the list or finished. */
 export const rowOf = (
-  state: Pick<State, 'list' | 'archived'>,
+  state: Pick<State, 'list' | 'finished'>,
   id: string | null | undefined,
 ): Listing['reviews'][number] | undefined =>
-  state.list.find((r) => r.id === id) ?? state.archived.find((r) => r.id === id)
+  state.list.find((r) => r.id === id) ?? state.finished.find((r) => r.id === id)
+
+/** Whether review `id` is finished: it keeps the code it has, so nothing asks whether that changed. */
+export const isFinished = (state: Pick<State, 'finished'>, id: string | undefined): boolean =>
+  state.finished.some((r) => r.id === id)
 
 /** What `rows` rejects with when the review it was asked for is no longer the one on screen. */
 export const STALE = 'stale'
@@ -110,7 +114,7 @@ export function createSession(
   let state: State = {
     phase: 'loading',
     list: [],
-    archived: [],
+    finished: [],
     requests: [],
     review: null,
     error: null,
@@ -131,7 +135,7 @@ export function createSession(
   }
 
   /** Reads the list, then the review to show: `pick`, else the one on screen, else the newest. A
-   * review saved meanwhile does not take the place of the one on screen, archiving that one leaves it
+   * review saved meanwhile does not take the place of the one on screen, finishing that one leaves it
    * there, and once it is deleted only a pick brings another. A pick from the list on
    * screen reads only the review: the store's stamp tells when the list has changed. */
   function load(pick?: string): Promise<void> {
@@ -152,11 +156,11 @@ export function createSession(
   /** A read that a later one overtook ends when the last one does. */
   async function read(mine: number, listed: boolean): Promise<void> {
     try {
-      const have = { reviews: state.list, archived: state.archived, requests: state.requests }
+      const have = { reviews: state.list, finished: state.finished, requests: state.requests }
       const got: Listing = listed ? { ...have, problems: [] } : await list()
       if (mine !== turn) return last
-      const { archived, requests, problems } = got
-      const rows = { list: got.reviews, archived, requests }
+      const { finished, requests, problems } = got
+      const rows = { list: got.reviews, finished, requests }
       const has = (want: string | null | undefined) => rowOf(rows, want)?.id
       const gone = got.gone ? state.review?.title : state.gone
       const id =
@@ -181,7 +185,7 @@ export function createSession(
       picked = null
       due = false
       if (doc.version === version && state.phase === 'ready' && !state.error) {
-        const text = (s: typeof rows) => JSON.stringify([s.list, s.archived, s.requests])
+        const text = (s: typeof rows) => JSON.stringify([s.list, s.finished, s.requests])
         if (text(rows) !== text(state)) set(rows)
         return
       }

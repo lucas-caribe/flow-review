@@ -51,7 +51,7 @@ const stateOf = (store: string, version = 'v') => ({
   database: join(store, 'reviews.db'),
   stamp: version,
   notes: '',
-  reviews: [{ id: ID, version, archived: false }],
+  reviews: [{ id: ID, version, finished: false }],
 })
 const lines = (...all: unknown[]) =>
   Buffer.from(all.map((one) => `${JSON.stringify(one)}\n`).join(''))
@@ -310,7 +310,7 @@ test('a list says which reviews could not be read, and an unknown workspace has 
   const { store, worker, ask } = await reading()
   const list = async (root = temp()) =>
     (await readDocument(ask, 'review.list', { root })).value as Listing
-  const none = { reviews: [], archived: [], requests: [], problems: [] }
+  const none = { reviews: [], finished: [], requests: [], problems: [] }
   assert.deepEqual(await list(), none)
   const repo = new Repo().write('a.txt', 'one\n')
   repo.commit()

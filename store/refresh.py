@@ -78,8 +78,19 @@ def read_code(review, stored):
     return about, Fresh(review["root"], commit, files)
 
 
+def refuse_finished(review_id):
+    """A finished review keeps the code it was finished with."""
+    if storage.is_finished(review_id):
+        raise Refused(
+            f"review {review_id} is finished, and keeps the code it was finished with; nothing was changed."
+            f" `flow-review reopen {review_id}` opens it again, when the user wants it to follow the code"
+        )
+
+
 def has_changed(review_id):
-    """Whether `refresh` would store another diff."""
+    """Whether `refresh` would store another diff. Never for a finished review, which it refuses."""
+    if storage.is_finished(review_id):
+        return False
     review, stored, _ = snapshot(review_id)
     return isinstance(read_code(review, stored)[1], Fresh)
 
@@ -101,6 +112,7 @@ def refresh(review_id):
 
     def prepare():
         review, stored, feedback = snapshot(review_id)
+        refuse_finished(review_id)
         about, now = read_code(review, stored)
         finder = Finder(opener(review_id), now)
         fresh = isinstance(now, Fresh)
@@ -112,6 +124,7 @@ def refresh(review_id):
         def work():
             if storage.read_review(review_id) != review:
                 raise Again
+            refuse_finished(review_id)
             present = storage.read_feedback(review_id)
             finder.used = set(in_flows)
             if fresh:
@@ -166,8 +179,8 @@ def joined(review, part, commit, files):
 def update(review_id, write, beside):
     """Replaces what the agent wrote in a review, and its diff. `write` takes the stored review and answers
     (the new one, the files of its diff); it runs again when the review changed meanwhile. The reviewer's
-    comments and marks are placed in the new one. Malformed feedback is left as it is. An archived review
-    comes back to the list. `beside` takes the stored review, as a part of the same write. Answers (the
+    comments and marks are placed in the new one. Malformed feedback is left as it is. A finished review
+    is open again. `beside` takes the stored review, as a part of the same write. Answers (the
     review, what `todo.split` says of its lines in no flow)."""
 
     def prepare():

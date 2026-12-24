@@ -18,7 +18,7 @@ export const CONTRAST_BY_DESIGN: readonly { selector: string; why: string }[] = 
   },
   {
     selector: '.undo',
-    why: 'the notice of an archived review stays over the rows that scroll under it, which axe counts as behind it; the list that is not scrolled measures it',
+    why: 'the notice of a finished review stays over the rows that scroll under it, which axe counts as behind it; the list that is not scrolled measures it',
   },
   {
     selector: '.chart-in .node-label',
@@ -47,7 +47,7 @@ export const COVERS: readonly { selector: string; why: string }[] = [
   },
   {
     selector: '#undo',
-    why: 'the notice of an archived review covers the rows that scroll under it; the list that is not scrolled measures them',
+    why: 'the notice of a finished review covers the rows that scroll under it; the list that is not scrolled measures them',
   },
   {
     selector: '.chart-hint',

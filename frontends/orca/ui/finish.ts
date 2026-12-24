@@ -1,4 +1,4 @@
-// Archiving, restoring and deleting reviews in the sidebar: the menu of a review, the notice with Undo,
+// Finishing, reopening and deleting reviews in the sidebar: the menu of a review, the notice with Undo,
 // and the question before a review is deleted. No DOM, so the tests drive it against the real worker.
 import type { DeletionInput, DeletionResult, ListedReview, SidebarView } from '../src/protocol'
 import type { MenuSpec } from './menu'
@@ -9,12 +9,12 @@ import { errorHtml, esc, ICON } from './view'
 /** The command waits up to 45 s, most of it for the store's lock. */
 const DELETE_MS = 60_000
 
-export type Act = 'archive' | 'restore' | 'delete'
+export type Act = 'finish' | 'reopen' | 'delete'
 
 /** What the menu of a review offers. */
 export const reviewMenu = (
   title: string,
-  archived: boolean,
+  finished: boolean,
   pick: (act: Act) => void,
 ): MenuSpec => ({
   label: `Actions for ${title}`,
@@ -23,9 +23,9 @@ export const reviewMenu = (
   groups: [
     {
       items: [
-        archived
-          ? { value: 'restore', label: 'Restore', icon: ICON.restore }
-          : { value: 'archive', label: 'Archive', icon: ICON.archive },
+        finished
+          ? { value: 'reopen', label: 'Reopen', icon: ICON.reopen }
+          : { value: 'finish', label: 'Finish', icon: ICON.checkCircle },
       ],
     },
     { items: [{ value: 'delete', label: 'Delete', icon: ICON.trash }] },
@@ -34,15 +34,15 @@ export const reviewMenu = (
 
 /** The button that opens a review's menu, as the menu `row:<id>`. */
 export const moreHtml = (id: string, title: string): string =>
-  `<button class="icon-btn sm rv-more" type="button" data-menu="row:${esc(id)}" aria-haspopup="listbox" aria-expanded="false" aria-label="Actions for ${esc(title)}" title="Archive or delete">${ICON.more}</button>`
+  `<button class="icon-btn sm rv-more" type="button" data-menu="row:${esc(id)}" aria-haspopup="listbox" aria-expanded="false" aria-label="Actions for ${esc(title)}" title="Actions">${ICON.more}</button>`
 
-/** The notice after a review was archived. */
+/** The notice after a review was finished. */
 export const undoHtml = (title: string): string =>
-  `<div class="sent undo">${ICON.archive}<span class="sent-text" title="${esc(title)}">Archived <span class="sent-name">${esc(title)}</span></span><button class="link-btn" type="button" data-action="undo">Undo</button><button class="icon-btn sm" type="button" data-action="dismiss-undo" aria-label="Dismiss" title="Dismiss">${ICON.close}</button></div>`
+  `<div class="sent undo">${ICON.checkCircle}<span class="sent-text" title="${esc(title)}">Finished <span class="sent-name">${esc(title)}</span></span><button class="link-btn" type="button" data-action="undo">Undo</button><button class="icon-btn sm" type="button" data-action="dismiss-undo" aria-label="Dismiss" title="Dismiss">${ICON.close}</button></div>`
 
-/** What an open review says while it is archived. */
-export const archivedHtml = (): string =>
-  `<div class="sent is-archived">${ICON.archive}<span class="sent-text">This review is archived</span></div>`
+/** What an open review says while it is finished. */
+export const finishedNoteHtml = (): string =>
+  `<div class="sent is-finished">${ICON.checkCircle}<span class="sent-text">This review is finished</span></div>`
 
 /** Where the focus goes once the row `id` has left `rows`: the one that takes its place, else the last. */
 export function neighbor(rows: readonly ListedReview[], id: string): string | null {

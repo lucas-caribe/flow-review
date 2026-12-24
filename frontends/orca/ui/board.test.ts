@@ -3,7 +3,7 @@
 import { test } from '../../../tests/testenv'
 import { assert } from 'orca/testing'
 import type { ListedRequest, ListedReview } from '../src/protocol'
-import { ageText, archiveHtml, createBoard, headOf, idHtml, listHtml, viewOf } from './board'
+import { ageText, finishedHtml, createBoard, headOf, idHtml, listHtml, viewOf } from './board'
 
 const row = (id: string, more: Partial<ListedReview> = {}): ListedReview => ({
   id,
@@ -26,39 +26,39 @@ const request: ListedRequest = {
 }
 
 test('a workspace keeps the view it had, and with no reviews shows its list', () => {
-  const archived: ListedReview[] = []
-  assert.equal(viewOf('review', { phase: 'loading', archived }), 'review')
-  assert.equal(viewOf('review', { phase: 'ready', archived }), 'review')
-  assert.equal(viewOf('list', { phase: 'ready', archived }), 'list')
-  assert.equal(viewOf('review', { phase: 'empty', archived }), 'list')
-  // The archive shows while it holds a review, and one that was deleted gives way to the list.
-  assert.equal(viewOf('archive', { phase: 'loading', archived }), 'archive')
-  assert.equal(viewOf('archive', { phase: 'ready', archived }), 'list')
-  assert.equal(viewOf('archive', { phase: 'empty', archived: [row('a')] }), 'archive')
-  assert.equal(viewOf('review', { phase: 'gone', archived: [row('a')] }), 'list')
+  const finished: ListedReview[] = []
+  assert.equal(viewOf('review', { phase: 'loading', finished }), 'review')
+  assert.equal(viewOf('review', { phase: 'ready', finished }), 'review')
+  assert.equal(viewOf('list', { phase: 'ready', finished }), 'list')
+  assert.equal(viewOf('review', { phase: 'empty', finished }), 'list')
+  // The finished reviews show while there are any, and one that was deleted gives way to the list.
+  assert.equal(viewOf('finished', { phase: 'loading', finished }), 'finished')
+  assert.equal(viewOf('finished', { phase: 'ready', finished }), 'list')
+  assert.equal(viewOf('finished', { phase: 'empty', finished: [row('a')] }), 'finished')
+  assert.equal(viewOf('review', { phase: 'gone', finished: [row('a')] }), 'list')
 })
 
 test('the back arrow has a dot, and says it, while another review is new', () => {
   const review = { id: 'a', title: 'A' } as never
   const at = (list: ListedReview[]) =>
-    headOf({ list, archived: [], requests: [], review }, 'review')
+    headOf({ list, finished: [], requests: [], review }, 'review')
   assert.equal(at([row('a', { new: true })]).dot, false)
   const dotted = at([row('a'), row('b', { new: true })])
   assert.deepEqual([dotted.back, dotted.dot, dotted.newButton], [true, true, false])
   assert.equal(dotted.backName, 'All reviews, one is new')
-  const none = { list: [], archived: [], requests: [], review: null }
+  const none = { list: [], finished: [], requests: [], review: null }
   assert.equal(headOf(none, 'list').newButton, false)
-  const archive = headOf({ ...none, archived: [row('a')], review }, 'archive')
-  assert.deepEqual([archive.title, archive.back, archive.review], ['Archived', true, false])
-  const inside = headOf({ ...none, archived: [row('a')], review }, 'review')
-  assert.equal(inside.backName, 'Archived reviews')
+  const finished = headOf({ ...none, finished: [row('a')], review }, 'finished')
+  assert.deepEqual([finished.title, finished.back, finished.review], ['Finished', true, false])
+  const inside = headOf({ ...none, finished: [row('a')], review }, 'review')
+  assert.equal(inside.backName, 'Finished reviews')
 })
 
 test('a row says what is new, open and changed', () => {
   const now = new Date('2026-01-31T12:00:30.000Z')
   const list = [row('a', { new: true }), row('b', { comments: 3 })]
   const board = { reviews: {}, requests: { 'r-1': 'ended' as const } }
-  const html = listHtml({ list, archived: [], requests: [request] }, board, new Set(['b']), now)
+  const html = listHtml({ list, finished: [], requests: [request] }, board, new Set(['b']), now)
   assert.match(html, /rv-new">New/)
   assert.equal(html.match(/3 open/g)?.length, 1)
   assert.equal(html.match(/ open</g)?.length, 1)
@@ -67,15 +67,15 @@ test('a row says what is new, open and changed', () => {
   assert.equal(ageText('2026-01-31T10:00:00.000Z', now), '2 h ago')
 })
 
-test('a row starts with its id, in the list and the archive, and an open review has it to copy', () => {
+test('a row starts with its id, in the list and among the finished, and an open review has it to copy', () => {
   const none = { reviews: {}, requests: {} }
-  const state = { list: [row('fr-2')], archived: [row('fr-1')], requests: [] }
+  const state = { list: [row('fr-2')], finished: [row('fr-1')], requests: [] }
   const first = (id: string) => new RegExp(`class="rv-meta"><span class="[^"]*rv-id">${id}</span>`)
   assert.match(listHtml(state, none, new Set()), first('fr-2'))
-  assert.match(archiveHtml(state), first('fr-1'))
+  assert.match(finishedHtml(state), first('fr-1'))
   const review = { id: 'fr-1', title: 'A' } as never
   assert.equal(headOf({ ...state, review }, 'review').id, 'fr-1')
-  assert.equal(headOf({ ...state, review }, 'archive').id, '')
+  assert.equal(headOf({ ...state, review }, 'finished').id, '')
   assert.match(idHtml('fr-1'), /rv-id">fr-1<\/span><svg/)
   assert.ok(!idHtml('fr-1').includes('Copied'))
   assert.match(idHtml('fr-1', true), /fr-1<\/span>.*Copied/)
@@ -83,7 +83,7 @@ test('a row starts with its id, in the list and the archive, and an open review 
 
 test('an update names its review, and ends like a new one', () => {
   const update = { ...request, update: 'fr-2' }
-  const state = { list: [], archived: [row('fr-2')], requests: [update] }
+  const state = { list: [], finished: [row('fr-2')], requests: [update] }
   const html = (is: 'working' | 'ended') =>
     listHtml(state, { reviews: {}, requests: { 'r-1': is } }, new Set())
   assert.match(html('working'), /Updating a review[^]*Working[^]*fr-2[^]*Review fr-2/)
@@ -95,21 +95,21 @@ test('a prompt pasted from an HTML page shows as that, and a range of commits by
   const none = { reviews: {}, requests: {} }
   const list = [row('a', { send: { id: 's', at: '', to: { kind: 'page' } } })]
   const requests = [{ ...request, base: 'v1', head: 'v<2' }]
-  const html = listHtml({ list, archived: [], requests }, none, new Set())
+  const html = listHtml({ list, finished: [], requests }, none, new Set())
   assert.ok(html.includes('HTML page') && !html.includes('State unknown'))
   assert.ok(html.includes('From v1 to v&lt;2'))
-  assert.ok(!archiveHtml({ archived: list }).includes('HTML page'))
+  assert.ok(!finishedHtml({ finished: list }).includes('HTML page'))
 })
 
-test('the archive has a row of its own, last, and each review a menu beside its row', () => {
+test('finished reviews have a row of its own, last, and each review a menu beside its row', () => {
   const none = { reviews: {}, requests: {} }
-  const state = { list: [row('a')], archived: [row('b'), row('c')], requests: [] }
+  const state = { list: [row('a')], finished: [row('b'), row('c')], requests: [] }
   const html = listHtml(state, none, new Set())
-  assert.match(html, /data-action="archive">[^]*Archived \(2\)[^]*<\/button><\/div>$/)
+  assert.match(html, /data-action="finished">[^]*Finished \(2\)[^]*<\/button><\/div>$/)
   assert.match(html, /data-review="a"[^]*<\/button><button[^>]*data-menu="row:a"/)
   assert.ok(!html.includes('data-review="b"'))
-  assert.match(archiveHtml(state), /data-review="b"[^]*data-review="c"/)
-  assert.ok(!listHtml({ ...state, archived: [] }, none, new Set()).includes('Archived'))
+  assert.match(finishedHtml(state), /data-review="b"[^]*data-review="c"/)
+  assert.ok(!listHtml({ ...state, finished: [] }, none, new Set()).includes('Finished'))
 })
 
 test('the code is asked for one review at a time, and Orca only when a row has an agent', async () => {

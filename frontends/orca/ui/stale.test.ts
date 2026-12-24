@@ -5,7 +5,7 @@ import { Repo, temp, test } from '../../../tests/testenv'
 import { mock } from 'node:test'
 import { assert, mockHost, mountWorker } from 'orca/testing'
 import { cli, save, show } from '../../../tests/testreview'
-import type { Review } from '../src/protocol'
+import type { ListedRequest, Review } from '../src/protocol'
 import * as main from '../src/worker'
 import { isCurrent } from './comments'
 import { createFeedback } from './feedback'
@@ -97,6 +97,18 @@ test('a failed refresh says why and can be tried again', async () => {
   questions[1].answer({ refreshed: true })
   assert.equal(await second, true)
   assert.equal(staleHtml(watch.state), '')
+})
+
+test('a finished review says nothing of changed code, only of an update under way', () => {
+  const review = { diff: '2', written: '1', flows: [], coverage: { changed: 3, inFlows: 1 } }
+  const on = { review: review as unknown as Review }
+  assert.match(staleHtml({ is: 'changed' }, on), /Refresh[^]*Update review/)
+  assert.match(staleHtml({ is: 'same' }, on), /earlier code/)
+  assert.equal(staleHtml({ is: 'changed' }, { ...on, finished: true }), '')
+  const request = { id: 'r-1', update: 'fr-1', to: {} } as ListedRequest
+  const html = staleHtml({ is: 'changed' }, { ...on, finished: true, request })
+  assert.match(html, /An agent is updating/)
+  assert.ok(!html.includes('data-action'))
 })
 
 const spec = {

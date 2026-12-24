@@ -112,10 +112,7 @@ export const ICON = {
   trash: svg(
     '<path d="M3 4.5h10M6.25 4.5V3h3.5v1.5M4.5 4.5l.5 8.5h6l.5-8.5M6.75 7v3.5M9.25 7v3.5"/>',
   ),
-  archive: svg(
-    '<rect x="2.5" y="3" width="11" height="3" rx="1"/><path d="M3.5 6v5.5A1.5 1.5 0 0 0 5 13h6a1.5 1.5 0 0 0 1.5-1.5V6M6.5 8.5h3"/>',
-  ),
-  restore: svg(
+  reopen: svg(
     '<path d="M3 6.5h6.25a3.25 3.25 0 0 1 0 6.5H6.5"/><path d="M5.75 3.75 3 6.5l2.75 2.75"/>',
   ),
   more: svg(
@@ -223,9 +220,9 @@ export function skeletonHtml(label: string): string {
 }
 
 /** The tab with no review to show. */
-export const noReviewsHtml = (archived = 0): string =>
-  archived
-    ? `<div class="empty">${ICON.inbox}<p class="empty-title">Every review is archived</p><p class="empty-sub">Open one from the Flow Review sidebar.</p></div>`
+export const noReviewsHtml = (finished = 0): string =>
+  finished
+    ? `<div class="empty">${ICON.inbox}<p class="empty-title">Every review is finished</p><p class="empty-sub">Open one from the Flow Review sidebar.</p></div>`
     : `<div class="empty">${ICON.inbox}<p class="empty-title">No reviews yet</p></div>`
 
 /** The tab once the review it showed was deleted. */

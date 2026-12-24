@@ -4,26 +4,26 @@
   "",
   "saved review fr-1: A change\nworkspace {tmp}/t2\nbranch    main\nbase      e358df0cb45f (uncommitted changes)\nchanged lines in a flow: 2/2\n",
   "{\"version\":\"5feceb66ffc86f38\",\"review\":{\"format\":1,\"id\":\"fr-1\",\"created\":\"2026-01-01T00:00:00.001Z\",\"updated\":\"2026-01-01T00:00:00.001Z\",\"diff\":\"2fe96302e311ea65\",\"written\":\"2fe96302e311ea65\",\"root\":\"{tmp}/t2\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"e358df0cb45f9c009da94cdcfa786a4828422387\"},\"head\":\"e358df0cb45f9c009da94cdcfa786a4828422387\",\"coverage\":{\"changed\":2,\"inFlows\":2,\"leftOut\":[]},\"title\":\"A change\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]}]}],\"edges\":[]}],\"tests\":[],\"files\":[{\"path\":\"a.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":2,\"rows\":\"files/00001.json\"}]},\"rows\":[\"files/00001.json\"]}\n[[\"-\",1,null,\"one\"],[\"+\",null,1,\"two\"]]\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "updated review fr-1: A change\nworkspace {tmp}/t2\nbranch    main\nbase      e358df0cb45f (uncommitted changes)\nchanged lines in a flow: 2/2\n",
   "{\"version\":\"d4735e3a265e16ee\",\"review\":{\"format\":1,\"id\":\"fr-1\",\"created\":\"2026-01-01T00:00:00.001Z\",\"updated\":\"2026-01-01T00:00:00.002Z\",\"diff\":\"021a05fb6ecdb39b\",\"written\":\"021a05fb6ecdb39b\",\"root\":\"{tmp}/t2\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"e358df0cb45f9c009da94cdcfa786a4828422387\"},\"head\":\"e358df0cb45f9c009da94cdcfa786a4828422387\",\"coverage\":{\"changed\":2,\"inFlows\":2,\"leftOut\":[]},\"title\":\"A change\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]}]}],\"edges\":[]}],\"tests\":[],\"previous\":\"2fe96302e311ea65\",\"files\":[{\"path\":\"a.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":2,\"rows\":\"files/00001.json\"}]},\"rows\":[\"files/00001.json\"]}\n[[\"-\",1,null,\"one\"],[\"+\",null,1,\"three\"]]\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"4e07408562bedb8b\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"d4735e3a265e16ee\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"4e07408562bedb8b\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"d4735e3a265e16ee\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "null\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"ef2d127de37b942b\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"4b227777d4dd1fc6\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
-  "flow-review: no review \"fr-404\" in {tmp}/t1 (flow-review list --all --archived shows them)\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"ef2d127de37b942b\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"4b227777d4dd1fc6\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "flow-review: no review \"fr-404\" in {tmp}/t1 (flow-review list --all --finished shows them)\n",
   "fr-1  2026-01-01 00:00  A change  (0 comments, 0 failed tests)\n",
   "[]\n",
   "{\"version\":\"d4735e3a265e16ee\",\"review\":{\"format\":1,\"id\":\"fr-1\",\"created\":\"2026-01-01T00:00:00.001Z\",\"updated\":\"2026-01-01T00:00:00.002Z\",\"diff\":\"2fe96302e311ea65\",\"written\":\"2fe96302e311ea65\",\"root\":\"{tmp}/t2\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"e358df0cb45f9c009da94cdcfa786a4828422387\"},\"head\":\"e358df0cb45f9c009da94cdcfa786a4828422387\",\"coverage\":{\"changed\":2,\"inFlows\":2,\"leftOut\":[]},\"title\":\"A change\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]}]}],\"edges\":[]}],\"tests\":[],\"files\":[{\"path\":\"a.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":2,\"rows\":\"files/00001.json\"}]},\"rows\":[\"files/00001.json\"]}\n[[\"-\",1,null,\"one\"],[\"+\",null,1,\"two\"]]\n",
   "fr-1: A change\nworkspace {tmp}/t2\nbranch    main\nbase      e358df0cb45f (uncommitted changes)\ncreated   2026-01-01T00:00:00.001Z\nupdated   2026-01-01T00:00:00.002Z\nchanged lines in a flow: 2/2\n\nflows:\n  f: Flow (0/1 steps reviewed)\n\nfiles:\n  a.txt [modified, +1 -1]\n\n0 comments, 0/0 tests run, 0 failed\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"4b227777d4dd1fc6\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"d4735e3a265e16ee\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"4b227777d4dd1fc6\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"d4735e3a265e16ee\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "nothing changed in review fr-1: A change\nworkspace {tmp}/t2\nbranch    main\nbase      e358df0cb45f (uncommitted changes)\nchanged lines in a flow: 2/2\n0 comments, 0 outdated\n0 steps outdated\n",
   "saved review fr-1: A change\nworkspace {tmp}/t3\nbranch    main\nbase      e358df0cb45f (uncommitted changes)\nchanged lines in a flow: 0/2\n\nin no flow (each range can be used as a ref):\n  a.txt: old 1, 1\n",
   "saved review fr-2: A change\nworkspace {tmp}/t3\nbranch    main\nbase      e358df0cb45f (uncommitted changes)\nchanged lines in a flow: 0/2\n\nin no flow (each range can be used as a ref):\n  a.txt: old 1, 1\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"4e07408562bedb8b\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"archived\": false\n    },\n    {\n      \"id\": \"fr-2\",\n      \"version\": \"d4735e3a265e16ee\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"4e07408562bedb8b\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": false\n    },\n    {\n      \"id\": \"fr-2\",\n      \"version\": \"d4735e3a265e16ee\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "[\n  {\n    \"id\": \"fr-2\",\n    \"title\": \"A change\",\n    \"root\": \"{tmp}/t3\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"e358df0cb45f9c009da94cdcfa786a4828422387\"\n    },\n    \"head\": \"e358df0cb45f9c009da94cdcfa786a4828422387\",\n    \"created\": \"2026-01-01T00:00:00.002Z\",\n    \"updated\": \"2026-01-01T00:00:00.002Z\",\n    \"diff\": \"2fe96302e311ea65\",\n    \"changed\": 2,\n    \"inFlows\": 0,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  }\n]\n",
   "flow-review: cannot read review fr-1: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)\n",
   "[\n  {\n    \"path\": \"{tmp}/t3\",\n    \"at\": \"{tmp}/t3\",\n    \"name\": \"t3\",\n    \"own\": true\n  }\n]\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"4b227777d4dd1fc6\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"archived\": false\n    },\n    {\n      \"id\": \"fr-2\",\n      \"version\": \"d4735e3a265e16ee\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n"
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"4b227777d4dd1fc6\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": false\n    },\n    {\n      \"id\": \"fr-2\",\n      \"version\": \"d4735e3a265e16ee\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n"
  ],
  "tests": {
   "a diff over 1 MiB comes back as stored: many files, a large one and one long line": [
@@ -48,6 +48,27 @@
    }
   ],
   "the classes of a review come in parts, and are worked out once for each diff": [
+   {
+    "reads": [
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 0,
+       "err": 1
+      }
+     ]
+    ]
+   }
+  ],
+  "the feedback is read again only when the store changed": [
    {
     "reads": [
      [
@@ -1175,7 +1196,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -1252,7 +1273,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -1332,7 +1353,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -1409,7 +1430,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -1489,7 +1510,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -1580,7 +1601,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -1671,7 +1692,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -1754,7 +1775,7 @@
        "args": [
         "list",
         "--root={tmp}/t3",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -1772,7 +1793,7 @@
        "args": [
         "list",
         "--root={tmp}/t4",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",

@@ -45,8 +45,8 @@ import {
   type Marking,
 } from '../../ui/ranges'
 import * as agents from '../../ui/agents'
-import * as archive from '../../ui/archive'
-import { archiveHtml, headOf, idHtml, listHtml, noneHtml } from '../../ui/board'
+import * as finish from '../../ui/finish'
+import { finishedHtml, headOf, idHtml, listHtml, noneHtml } from '../../ui/board'
 import {
   bareEnds,
   columns,
@@ -163,8 +163,8 @@ export type Shown = {
   panel?: boolean
   /** Another review was never shown: the back arrow has a dot. */
   newElsewhere?: boolean
-  /** The review is in the archive. */
-  archived?: boolean
+  /** The review is finished. */
+  finished?: boolean
   /** The review's repository, when that is not the workspace's own. */
   repo?: string
   /** Classes of the panes' box. */
@@ -616,9 +616,9 @@ export function sidebarPage(
   const view = views.find((v) => v.id === s.flow) ?? views[0]
   const step = view.steps.find((x) => x.id === s.step) ?? view.steps[0]
   const list = [listed(1, { id: review.id }), ...(s.newElsewhere ? [listed(2, { new: true })] : [])]
-  const archived = s.archived ? list.splice(0, 1) : []
-  let html = withHead(shell, headOf({ list, archived, requests: [], review }, 'review'), s.copied)
-  if (s.archived) html = fill(html, 'archived', archive.archivedHtml())
+  const finished = s.finished ? list.splice(0, 1) : []
+  let html = withHead(shell, headOf({ list, finished, requests: [], review }, 'review'), s.copied)
+  if (s.finished) html = fill(html, 'finished', finish.finishedNoteHtml())
   html = fill(
     html,
     'stale',
@@ -1757,12 +1757,12 @@ function listStates(shell: string): TabState[] {
     changed: string[] = [],
     height = 640,
   ): TabState => {
-    let html = withHead(shell, headOf({ list, archived: [], requests, review: null }, 'list'))
+    let html = withHead(shell, headOf({ list, finished: [], requests, review: null }, 'list'))
     html = fill(
       html,
       'reviews',
       listHtml(
-        { list, archived: [], requests },
+        { list, finished: [], requests },
         { reviews: {}, requests: {}, ...board },
         new Set(changed),
         new Date(NOW),
@@ -1863,8 +1863,8 @@ function listStates(shell: string): TabState[] {
   ])
 }
 
-/** Archiving and deleting: the menu, the notice with Undo, the archive, and the question. */
-function archiveStates(shell: string, state: SidebarState): TabState[] {
+/** Finishing and deleting: the menu, the notice with Undo, the finished reviews, and the question. */
+function finishStates(shell: string, state: SidebarState): TabState[] {
   const long = 'A very long title of a review that says everything it changes, and then some more'
   const rows = [listed(1, { new: true }), listed(2, { comments: 3 }), listed(3, { comments: 1 })]
   const kept = [
@@ -1880,28 +1880,28 @@ function archiveStates(shell: string, state: SidebarState): TabState[] {
     w: number,
     s: {
       list?: ListedReview[]
-      archived?: ListedReview[]
-      view?: 'list' | 'archive'
+      finished?: ListedReview[]
+      view?: 'list' | 'finished'
       undo?: string
       focus?: string
-      deleting?: Partial<archive.Deleting>
-      menu?: { title: string; archived?: boolean; top: number }
+      deleting?: Partial<finish.Deleting>
+      menu?: { title: string; finished?: boolean; top: number }
       height?: number
       scroll?: number
     },
   ): TabState & { scroll?: number } => {
-    const { list = rows, archived = kept, view = 'list' } = s
-    let html = withHead(shell, headOf({ list, archived, requests: [], review: null }, view))
+    const { list = rows, finished = kept, view = 'list' } = s
+    let html = withHead(shell, headOf({ list, finished, requests: [], review: null }, view))
     html = fill(
       html,
       'reviews',
-      view === 'archive'
-        ? archiveHtml({ archived }, now)
-        : (list.length ? '' : noneHtml(archived.length)) +
-            listHtml({ list, archived, requests: [] }, none, new Set(), now),
+      view === 'finished'
+        ? finishedHtml({ finished }, now)
+        : (list.length ? '' : noneHtml(finished.length)) +
+            listHtml({ list, finished, requests: [] }, none, new Set(), now),
     )
-    if (s.undo) html = fill(html, 'undo', archive.undoHtml(s.undo))
-    if (s.menu) html = withMenu(html, s.menu.title, !!s.menu.archived, s.menu.top)
+    if (s.undo) html = fill(html, 'undo', finish.undoHtml(s.undo))
+    if (s.menu) html = withMenu(html, s.menu.title, !!s.menu.finished, s.menu.top)
     if (s.deleting) html = withQuestion(html, s.deleting)
     if (s.focus)
       html = swap(
@@ -1918,13 +1918,13 @@ function archiveStates(shell: string, state: SidebarState): TabState[] {
       ...(s.scroll ? { scroll: s.scroll } : {}),
     }
   }
-  const withMenu = (html: string, title: string, archived: boolean, top: number) => {
-    const spec = archive.reviewMenu(title, archived, () => {})
+  const withMenu = (html: string, title: string, finished: boolean, top: number) => {
+    const spec = finish.reviewMenu(title, finished, () => {})
     const pop = `<div class="menu-pop" style="right:20px;left:auto;top:${top}px">${menuListHtml('row', spec, 0)}</div>`
     return swap(html, '<div class="menu-sr" id="said"', `${pop}<div class="menu-sr" id="said"`)
   }
-  const withQuestion = (html: string, more: Partial<archive.Deleting>) => {
-    const s: archive.Deleting = {
+  const withQuestion = (html: string, more: Partial<finish.Deleting>) => {
+    const s: finish.Deleting = {
       root: '/w',
       id: rows[1].id,
       title: rows[1].title,
@@ -1935,7 +1935,7 @@ function archiveStates(shell: string, state: SidebarState): TabState[] {
       ...more,
     }
     html = swap(html, /id="delete" hidden(="")?/, 'id="delete"')
-    html = fill(html, 'delete-body', archive.deletingHtml(s))
+    html = fill(html, 'delete-body', finish.deletingHtml(s))
     if (s.busy) html = swap(html, 'id="delete-cancel">Cancel', 'id="delete-cancel" disabled>Cancel')
     if (s.busy || !s.what)
       html = swap(
@@ -1949,26 +1949,26 @@ function archiveStates(shell: string, state: SidebarState): TabState[] {
   const one = { flow: 'checkout', step: 'charge', tab: 'flows' as const }
   const open = (name: string, key: string, s: Shown, w: number) => state(name, key, demo(), s, w)
   return [280, 440].flatMap((w) => [
-    page('archive-row', 'Archived (3)', w, {}),
-    page('archive-only', 'Every review is archived', w, { list: [], height: 560 }),
-    page('archive-list', 'id="back"', w, { view: 'archive' }),
-    page('archive-menu', 'Archive</span>', w, { menu: { title: rows[1].title, top: 150 } }),
-    page('archive-menu-restore', 'Restore</span>', w, {
-      view: 'archive',
-      menu: { title: kept[0].title, archived: true, top: 89 },
+    page('finish-row', 'Finished (3)', w, {}),
+    page('finish-only', 'Every review is finished', w, { list: [], height: 560 }),
+    page('finish-list', 'id="back"', w, { view: 'finished' }),
+    page('finish-menu', 'Finish</span>', w, { menu: { title: rows[1].title, top: 150 } }),
+    page('finish-menu-reopen', 'Reopen</span>', w, {
+      view: 'finished',
+      menu: { title: kept[0].title, finished: true, top: 89 },
     }),
-    page('archive-undo', 'data-action="undo"', w, {
+    page('finish-undo', 'data-action="undo"', w, {
       undo: rows[1].title,
       list: [rows[0], rows[2]],
       focus: '[data-action="undo"]',
     }),
-    page('archive-undo-long', 'data-action="undo"', w, {
+    page('finish-undo-long', 'data-action="undo"', w, {
       undo: long,
       list: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => listed(n, { title: long })),
       height: 360,
       scroll: 90,
     }),
-    page('archive-focus', 'data-focus', w, { focus: '.rv-more' }),
+    page('finish-focus', 'data-focus', w, { focus: '.rv-more' }),
     page('delete', 'Delete this review?', w, { deleting: {}, focus: '#delete-cancel' }),
     page('delete-working', 'still working through', w, { deleting: { what: working } }),
     page('delete-updating', 'still updating', w, {
@@ -1982,10 +1982,10 @@ function archiveStates(shell: string, state: SidebarState): TabState[] {
         error: 'another command held the store for 30s; nothing was changed, try again',
       },
     }),
-    open(`archived-overview-${w}`, 'This review is archived', { archived: true }, w),
-    open(`archived-flows-${w}`, 'This review is archived', { ...one, archived: true }, w),
+    open(`finished-overview-${w}`, 'This review is finished', { finished: true }, w),
+    open(`finished-flows-${w}`, 'This review is finished', { ...one, finished: true }, w),
     (() => {
-      const at = open(`archived-menu-${w}`, 'Restore</span>', { archived: true }, w)
+      const at = open(`finished-menu-${w}`, 'Reopen</span>', { finished: true }, w)
       return { ...at, html: withMenu(at.html, demo().review.title, true, 40) }
     })(),
   ])
@@ -2564,10 +2564,10 @@ export function sidebarStates(shell: string): TabState[] {
     state('ranges-failed', 'held the store', demo(), { ...soft, failed: HELD_STORE }, 280),
     state('ranges-focus', 'data-focus', demo(), { ...soft, focus: '.ranges .tick' }, 440),
     state(
-      'ranges-archived',
+      'ranges-finished',
       '1/2 reviewed',
       demo(),
-      { ...soft, read: { soft: [0] }, archived: true },
+      { ...soft, read: { soft: [0] }, finished: true },
       440,
     ),
     state(
@@ -2634,7 +2634,7 @@ export function sidebarStates(shell: string): TabState[] {
       html: withSkill(fill(shell, 'reviews', noneHtml())),
     },
     ...listStates(shell),
-    ...archiveStates(shell, state),
+    ...finishStates(shell, state),
     ...newStates(shell),
     ...updateStates(
       'sidebar',
@@ -2664,10 +2664,10 @@ export function tabStates(shell: string): TabState[] {
       html: start(noReviewsHtml()),
     },
     {
-      name: 'review-all-archived',
+      name: 'review-all-finished',
       width: 900,
       height: 500,
-      key: 'Every review is archived',
+      key: 'Every review is finished',
       html: start(noReviewsHtml(2)),
     },
     {

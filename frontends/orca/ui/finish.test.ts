@@ -1,4 +1,4 @@
-// frontends/orca/ui/archive.ts and how the pages take an archived and a deleted review (frontends/orca/ui/session.ts,
+// frontends/orca/ui/finish.ts and how the pages take a finished and a deleted review (frontends/orca/ui/session.ts,
 // frontends/orca/ui/follow.ts), on the real worker
 // and the saved answers of the command.
 import { Repo, temp, test } from '../../../tests/testenv'
@@ -6,7 +6,7 @@ import { assert, mockHost, mountWorker } from 'orca/testing'
 import type { DeletionResult, ListedReview } from '../src/protocol'
 import { cli, reviewOf, save, show } from '../../../tests/testreview'
 import * as main from '../src/worker'
-import { createRemover, deletingHtml, lossText, neighbor, reviewMenu, undoHtml } from './archive'
+import { createRemover, deletingHtml, lossText, neighbor, reviewMenu, undoHtml } from './finish'
 import { createFollower } from './follow'
 import { rowOf, type Ask } from './session'
 
@@ -39,25 +39,25 @@ async function pages() {
 }
 const settle = () => new Promise((done) => setTimeout(done, 200))
 
-test('the tab keeps an archived review on screen, and a new page opens on it', async () => {
+test('the tab keeps a finished review on screen, and a new page opens on it', async () => {
   const t = await pages()
   const first = t.make('First')
   t.make('Second')
   const tab = t.page('tab')
   await tab.poll()
   await tab.pick(first)
-  t.run('archive', first)
+  t.run('finish', first)
   await tab.poll()
   assert.equal(tab.review?.title, 'First')
   assert.deepEqual(
-    [tab.state.phase, tab.state.list.length, tab.state.archived.length],
+    [tab.state.phase, tab.state.list.length, tab.state.finished.length],
     ['ready', 1, 1],
   )
   const late = t.page('tab')
   await late.poll()
   assert.equal(late.review?.title, 'First')
-  // Alone in the archive, it is still what the tab shows.
-  t.run('archive', tab.state.list[0].id)
+  // With every review finished, it is still what the tab shows.
+  t.run('finish', tab.state.list[0].id)
   await tab.poll()
   assert.equal(tab.review?.title, 'First')
   await settle()
@@ -99,7 +99,7 @@ test('once deleted, nothing takes its place until another is picked', async () =
   await t.close()
 })
 
-test('a review that comes back from the archive as new stops being new again', async () => {
+test('a review that comes back as new after it was finished stops being new again', async () => {
   const t = await pages()
   const id = t.make('First')
   const tab = t.page('tab')
@@ -114,13 +114,13 @@ test('a review that comes back from the archive as new stops being new again', a
   await tab.poll()
   await seen()
   assert.equal(isNew(), false)
-  t.run('archive', id)
+  t.run('finish', id)
   await tab.poll()
   save(t.store, t.repo.dir, reviewOf([]), '--update', id)
   await tab.poll()
   await seen()
   assert.equal(isNew(), false)
-  assert.equal(tab.state.archived.length, 0)
+  assert.equal(tab.state.finished.length, 0)
   await t.close()
 })
 
@@ -173,11 +173,11 @@ test('the question names the review and counts what goes, with a warning while a
   assert.match(undoHtml('<T>'), /&lt;T&gt;[^]*data-action="undo"/)
 })
 
-test('the menu has Restore in the place of Archive, and the focus goes to the next row', () => {
-  const labels = (archived: boolean) =>
-    reviewMenu('T', archived, () => {}).groups.flatMap((g) => g.items.map((i) => i.label))
-  assert.deepEqual(labels(false), ['Archive', 'Delete'])
-  assert.deepEqual(labels(true), ['Restore', 'Delete'])
+test('the menu of a finished review has Reopen in the place of Finish, and the focus goes to the next row', () => {
+  const labels = (finished: boolean) =>
+    reviewMenu('T', finished, () => {}).groups.flatMap((g) => g.items.map((i) => i.label))
+  assert.deepEqual(labels(false), ['Finish', 'Delete'])
+  assert.deepEqual(labels(true), ['Reopen', 'Delete'])
   const rows = ['a', 'b', 'c'].map((id) => ({ id }) as ListedReview)
   assert.deepEqual([neighbor(rows, 'a'), neighbor(rows, 'c')], ['b', 'b'])
   assert.equal(neighbor(rows.slice(0, 1), 'a'), null)

@@ -9,53 +9,52 @@
   "[\n  {\n    \"path\": \"{tmp}/t2\",\n    \"at\": \"{tmp}/t2\",\n    \"name\": \"t2\",\n    \"own\": true\n  }\n]\n",
   "[]\n",
   "{\n  \"format\": 1,\n  \"id\": \"fr-1\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.001Z\",\n  \"diff\": \"630c08791868aa03\",\n  \"written\": \"630c08791868aa03\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n  },\n  \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n  \"session\": {\n    \"kind\": \"chat\",\n    \"chat\": \"writer-1\"\n  },\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"leftOut\": [\n      {\n        \"file\": \"a.py\",\n        \"side\": \"old\",\n        \"lines\": [\n          4,\n          4\n        ]\n      },\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          4,\n          4\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                2,\n                2\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"It works\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 2,\n      \"removed\": 2,\n      \"rowCount\": 6,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [\n      {\n        \"id\": \"c1\",\n        \"diff\": \"630c08791868aa03\",\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ],\n        \"code\": [\n          [\n            \"-\",\n            2,\n            null,\n            \"beta two\"\n          ],\n          [\n            \"+\",\n            null,\n            2,\n            \"BETA TWO two\"\n          ]\n        ],\n        \"text\": \"Why $(touch /tmp/x) upper case?\",\n        \"created\": \"2026-01-01T00:00:00.002Z\",\n        \"updated\": \"2026-01-01T00:00:00.002Z\"\n      }\n    ],\n    \"tests\": {\n      \"t1\": {\n        \"result\": \"fail\",\n        \"note\": \"Nothing happened\",\n        \"diff\": \"630c08791868aa03\",\n        \"title\": \"It works\",\n        \"updated\": \"2026-01-01T00:00:00.003Z\"\n      }\n    },\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "[\n  {\n    \"format\": 1,\n    \"id\": \"r-6b86b273ff34fce1\",\n    \"root\": \"{tmp}/t2\",\n    \"base\": \"HEAD\",\n    \"update\": \"fr-1\",\n    \"at\": \"2026-01-01T00:00:00.005Z\",\n    \"to\": {\n      \"kind\": \"chat\",\n      \"chat\": \"writer-1\",\n      \"workspace\": \"folder:here\",\n      \"agent\": \"claude\",\n      \"label\": \"Chat writer-1\"\n    }\n  }\n]\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"4b227777d4dd1fc6\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"ef2d127de37b942b\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"4b227777d4dd1fc6\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"ef2d127de37b942b\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "updated review fr-1: Updated\nworkspace {tmp}/t2\nbranch    main\nbase      c7f07763173c (uncommitted changes)\nchanged lines in a flow: 2/4\n\n2 other changed lines in no flow, unchanged since the review was last written; `{root}/cli/flow-review todo fr-1 --all` lists every line in no flow\n",
   "[\n  {\n    \"id\": \"fr-1\",\n    \"title\": \"Updated\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n    },\n    \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.006Z\",\n    \"diff\": \"630c08791868aa03\",\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"comments\": 1,\n    \"failedTests\": 1,\n    \"new\": true\n  }\n]\n",
   "{\n  \"format\": 1,\n  \"id\": \"fr-1\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"session\": {\n    \"kind\": \"chat\",\n    \"chat\": \"writer-1\"\n  },\n  \"updated\": \"2026-01-01T00:00:00.006Z\",\n  \"diff\": \"630c08791868aa03\",\n  \"written\": \"630c08791868aa03\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n  },\n  \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n  \"coverage\": {\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"leftOut\": [\n      {\n        \"file\": \"a.py\",\n        \"side\": \"old\",\n        \"lines\": [\n          4,\n          4\n        ]\n      },\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          4,\n          4\n        ]\n      }\n    ]\n  },\n  \"title\": \"Updated\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                2,\n                2\n              ]\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [],\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 2,\n      \"removed\": 2,\n      \"rowCount\": 6,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [\n      {\n        \"id\": \"c1\",\n        \"diff\": \"630c08791868aa03\",\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ],\n        \"code\": [\n          [\n            \"-\",\n            2,\n            null,\n            \"beta two\"\n          ],\n          [\n            \"+\",\n            null,\n            2,\n            \"BETA TWO two\"\n          ]\n        ],\n        \"text\": \"Why $(touch /tmp/x) upper case?\",\n        \"created\": \"2026-01-01T00:00:00.002Z\",\n        \"updated\": \"2026-01-01T00:00:00.002Z\"\n      }\n    ],\n    \"tests\": {\n      \"t1\": {\n        \"result\": \"fail\",\n        \"note\": \"Nothing happened\",\n        \"diff\": \"630c08791868aa03\",\n        \"title\": \"It works\",\n        \"updated\": \"2026-01-01T00:00:00.003Z\"\n      }\n    },\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
   "{\"version\":\"e7f6c011776e8db7\",\"review\":{\"format\":1,\"id\":\"fr-1\",\"created\":\"2026-01-01T00:00:00.001Z\",\"updated\":\"2026-01-01T00:00:00.006Z\",\"diff\":\"630c08791868aa03\",\"written\":\"630c08791868aa03\",\"root\":\"{tmp}/t2\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"c7f07763173c79db9cd3f1b2afb377b5624492e9\"},\"head\":\"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\"coverage\":{\"changed\":4,\"inFlows\":2,\"leftOut\":[{\"file\":\"a.py\",\"side\":\"old\",\"lines\":[4,4]},{\"file\":\"a.py\",\"side\":\"new\",\"lines\":[4,4]}]},\"title\":\"Updated\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.py\",\"side\":\"new\",\"lines\":[2,2]}]}],\"edges\":[]}],\"tests\":[],\"files\":[{\"path\":\"a.py\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":2,\"removed\":2,\"rowCount\":6,\"rows\":\"files/00001.json\"}]},\"rows\":[\"files/00001.json\"]}\n[[\" \",1,1,\"alpha one\"],[\"-\",2,null,\"beta two\"],[\"+\",null,2,\"BETA TWO two\"],[\" \",3,3,\"gamma three\"],[\"-\",4,null,\"delta four\"],[\"+\",null,4,\"DELTA FOUR four\"]]\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"2c624232cdd22177\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"e7f6c011776e8db7\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": [\n    {\n      \"id\": \"r-6b86b273ff34fce1\",\n      \"review\": \"fr-1\"\n    }\n  ]\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"2c624232cdd22177\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"e7f6c011776e8db7\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": [\n    {\n      \"id\": \"r-6b86b273ff34fce1\",\n      \"review\": \"fr-1\"\n    }\n  ]\n}\n",
   "[\n  {\n    \"format\": 1,\n    \"id\": \"r-6b86b273ff34fce1\",\n    \"root\": \"{tmp}/t2\",\n    \"base\": \"HEAD\",\n    \"update\": \"fr-1\",\n    \"at\": \"2026-01-01T00:00:00.005Z\",\n    \"to\": {\n      \"kind\": \"chat\",\n      \"chat\": \"writer-1\",\n      \"workspace\": \"folder:here\",\n      \"agent\": \"claude\",\n      \"label\": \"Chat writer-1\"\n    },\n    \"ended\": true\n  }\n]\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"e7f6c011776e8db7\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"e7f6c011776e8db7\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "[\n  {\n    \"format\": 1,\n    \"id\": \"r-2222222222222222\",\n    \"root\": \"{tmp}/t2\",\n    \"base\": \"HEAD\",\n    \"update\": \"fr-1\",\n    \"at\": \"2026-01-01T00:00:00.007Z\",\n    \"to\": {\n      \"kind\": \"chat\",\n      \"chat\": \"other\",\n      \"workspace\": \"folder:here\",\n      \"agent\": \"claude\",\n      \"label\": \"Chat other\"\n    }\n  }\n]\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"7902699be42c8a8e\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"2c624232cdd22177\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"7902699be42c8a8e\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"2c624232cdd22177\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "[\n  {\n    \"format\": 1,\n    \"id\": \"r-1111111111111111\",\n    \"root\": \"{tmp}/t2\",\n    \"base\": \"HEAD\",\n    \"update\": \"fr-1\",\n    \"at\": \"2026-01-01T00:00:00.005Z\",\n    \"to\": {\n      \"kind\": \"chat\",\n      \"chat\": \"closed\"\n    }\n  }\n]\n",
   "[\n  {\n    \"format\": 1,\n    \"id\": \"r-1111111111111111\",\n    \"root\": \"{tmp}/t2\",\n    \"base\": \"HEAD\",\n    \"update\": \"fr-1\",\n    \"at\": \"2026-01-01T00:00:00.005Z\",\n    \"to\": {\n      \"kind\": \"chat\",\n      \"chat\": \"closed\"\n    },\n    \"ended\": true\n  }\n]\n",
   "[\n  {\n    \"format\": 1,\n    \"id\": \"r-6b86b273ff34fce1\",\n    \"root\": \"{tmp}/t2\",\n    \"base\": \"HEAD\",\n    \"update\": \"fr-1\",\n    \"at\": \"2026-01-01T00:00:00.007Z\",\n    \"to\": {\n      \"kind\": \"chat\",\n      \"chat\": \"writer-1\",\n      \"workspace\": \"folder:here\",\n      \"agent\": \"claude\",\n      \"label\": \"Chat writer-1\"\n    }\n  }\n]\n",
-  "flow-review: no review \"fr-99\" in {tmp}/t1 (flow-review list --all --archived shows them)\n",
+  "flow-review: no review \"fr-99\" in {tmp}/t1 (flow-review list --all --finished shows them)\n",
   "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"e7f6c011776e8db7\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [],\n  \"updates\": []\n}\n",
   "saved review fr-2: Other\nworkspace {tmp}/t2\nbranch    main\nbase      c7f07763173c (uncommitted changes)\nchanged lines in a flow: 2/4\n\nin no flow (each range can be used as a ref):\n  a.py: old 4, 4\n",
   "[\n  {\n    \"id\": \"fr-2\",\n    \"title\": \"Other\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n    },\n    \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n    \"created\": \"2026-01-01T00:00:00.004Z\",\n    \"updated\": \"2026-01-01T00:00:00.004Z\",\n    \"diff\": \"630c08791868aa03\",\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  },\n  {\n    \"id\": \"fr-1\",\n    \"title\": \"A change\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n    },\n    \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.001Z\",\n    \"diff\": \"630c08791868aa03\",\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"comments\": 1,\n    \"failedTests\": 1,\n    \"new\": true\n  }\n]\n",
   "{\n  \"format\": 1,\n  \"overall\": \"\",\n  \"overallUpdated\": \"\",\n  \"comments\": [],\n  \"tests\": {},\n  \"reviewed\": {},\n  \"sends\": [],\n  \"steps\": {\n    \"diff\": \"630c08791868aa03\",\n    \"flows\": [\n      {\n        \"id\": \"f\",\n        \"steps\": [\n          {\n            \"id\": \"s\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"a.py\",\n                \"rows\": [\n                  1,\n                  2\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  2,\n                  2\n                ],\n                \"core\": [\n                  1,\n                  2\n                ],\n                \"reviewed\": false\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  }\n}\n",
   "{\"version\":\"4b227777d4dd1fc6\",\"review\":{\"format\":1,\"id\":\"fr-2\",\"created\":\"2026-01-01T00:00:00.004Z\",\"updated\":\"2026-01-01T00:00:00.004Z\",\"diff\":\"630c08791868aa03\",\"written\":\"630c08791868aa03\",\"root\":\"{tmp}/t2\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"c7f07763173c79db9cd3f1b2afb377b5624492e9\"},\"head\":\"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\"coverage\":{\"changed\":4,\"inFlows\":2,\"leftOut\":[{\"file\":\"a.py\",\"side\":\"old\",\"lines\":[4,4]},{\"file\":\"a.py\",\"side\":\"new\",\"lines\":[4,4]}]},\"title\":\"Other\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.py\",\"side\":\"new\",\"lines\":[2,2]}]}],\"edges\":[]}],\"tests\":[],\"files\":[{\"path\":\"a.py\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":2,\"removed\":2,\"rowCount\":6,\"rows\":\"files/00001.json\"}]},\"rows\":[\"files/00001.json\"]}\n[[\" \",1,1,\"alpha one\"],[\"-\",2,null,\"beta two\"],[\"+\",null,2,\"BETA TWO two\"],[\" \",3,3,\"gamma three\"],[\"-\",4,null,\"delta four\"],[\"+\",null,4,\"DELTA FOUR four\"]]\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"ef2d127de37b942b\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"archived\": false\n    },\n    {\n      \"id\": \"fr-2\",\n      \"version\": \"4b227777d4dd1fc6\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"ef2d127de37b942b\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": false\n    },\n    {\n      \"id\": \"fr-2\",\n      \"version\": \"4b227777d4dd1fc6\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "[\n  {\n    \"format\": 1,\n    \"id\": \"r-6b86b273ff34fce1\",\n    \"root\": \"{tmp}/t2\",\n    \"base\": \"HEAD\",\n    \"update\": \"fr-1\",\n    \"at\": \"2026-01-01T00:00:00.006Z\",\n    \"to\": {\n      \"kind\": \"chat\",\n      \"chat\": \"writer-1\",\n      \"workspace\": \"folder:here\",\n      \"agent\": \"claude\",\n      \"label\": \"Chat writer-1\"\n    }\n  }\n]\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"e7f6c011776e8db7\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"archived\": false\n    },\n    {\n      \"id\": \"fr-2\",\n      \"version\": \"4b227777d4dd1fc6\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"7902699be42c8a8e\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"archived\": false\n    },\n    {\n      \"id\": \"fr-2\",\n      \"version\": \"4b227777d4dd1fc6\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
-  "archived review fr-1\n",
-  "[\n  {\n    \"id\": \"fr-2\",\n    \"title\": \"Other\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n    },\n    \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n    \"created\": \"2026-01-01T00:00:00.004Z\",\n    \"updated\": \"2026-01-01T00:00:00.004Z\",\n    \"diff\": \"630c08791868aa03\",\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  },\n  {\n    \"id\": \"fr-1\",\n    \"title\": \"A change\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n    },\n    \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.001Z\",\n    \"diff\": \"630c08791868aa03\",\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"comments\": 1,\n    \"failedTests\": 1,\n    \"new\": true,\n    \"archived\": true\n  }\n]\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"2c624232cdd22177\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"archived\": true\n    },\n    {\n      \"id\": \"fr-2\",\n      \"version\": \"4b227777d4dd1fc6\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
-  "updated review fr-1: Updated\nit was archived, and is back in the list\nworkspace {tmp}/t2\nbranch    main\nbase      c7f07763173c (uncommitted changes)\nchanged lines in a flow: 2/4\n\n2 other changed lines in no flow, unchanged since the review was last written; `{root}/cli/flow-review todo fr-1 --all` lists every line in no flow\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"e7f6c011776e8db7\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": false\n    },\n    {\n      \"id\": \"fr-2\",\n      \"version\": \"4b227777d4dd1fc6\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"7902699be42c8a8e\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": false\n    },\n    {\n      \"id\": \"fr-2\",\n      \"version\": \"4b227777d4dd1fc6\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "finished review fr-1\n",
+  "[\n  {\n    \"id\": \"fr-2\",\n    \"title\": \"Other\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n    },\n    \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n    \"created\": \"2026-01-01T00:00:00.004Z\",\n    \"updated\": \"2026-01-01T00:00:00.004Z\",\n    \"diff\": \"630c08791868aa03\",\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  },\n  {\n    \"id\": \"fr-1\",\n    \"title\": \"A change\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n    },\n    \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.001Z\",\n    \"diff\": \"630c08791868aa03\",\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"comments\": 1,\n    \"failedTests\": 1,\n    \"new\": true,\n    \"finished\": true\n  }\n]\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"2c624232cdd22177\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": true\n    },\n    {\n      \"id\": \"fr-2\",\n      \"version\": \"4b227777d4dd1fc6\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "updated review fr-1: Updated\nit was finished, and is open again\nworkspace {tmp}/t2\nbranch    main\nbase      c7f07763173c (uncommitted changes)\nchanged lines in a flow: 2/4\n\n2 other changed lines in no flow, unchanged since the review was last written; `{root}/cli/flow-review todo fr-1 --all` lists every line in no flow\n",
   "[\n  {\n    \"id\": \"fr-1\",\n    \"title\": \"Updated\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n    },\n    \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.007Z\",\n    \"diff\": \"630c08791868aa03\",\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"comments\": 1,\n    \"failedTests\": 1,\n    \"new\": true\n  },\n  {\n    \"id\": \"fr-2\",\n    \"title\": \"Other\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n    },\n    \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n    \"created\": \"2026-01-01T00:00:00.004Z\",\n    \"updated\": \"2026-01-01T00:00:00.004Z\",\n    \"diff\": \"630c08791868aa03\",\n    \"changed\": 4,\n    \"inFlows\": 2,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  }\n]\n",
   "{\"version\":\"19581e27de7ced00\",\"review\":{\"format\":1,\"id\":\"fr-1\",\"created\":\"2026-01-01T00:00:00.001Z\",\"updated\":\"2026-01-01T00:00:00.007Z\",\"diff\":\"630c08791868aa03\",\"written\":\"630c08791868aa03\",\"root\":\"{tmp}/t2\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"c7f07763173c79db9cd3f1b2afb377b5624492e9\"},\"head\":\"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\"coverage\":{\"changed\":4,\"inFlows\":2,\"leftOut\":[{\"file\":\"a.py\",\"side\":\"old\",\"lines\":[4,4]},{\"file\":\"a.py\",\"side\":\"new\",\"lines\":[4,4]}]},\"title\":\"Updated\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.py\",\"side\":\"new\",\"lines\":[2,2]}]}],\"edges\":[]}],\"tests\":[],\"files\":[{\"path\":\"a.py\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":2,\"removed\":2,\"rowCount\":6,\"rows\":\"files/00001.json\"}]},\"rows\":[\"files/00001.json\"]}\n[[\" \",1,1,\"alpha one\"],[\"-\",2,null,\"beta two\"],[\"+\",null,2,\"BETA TWO two\"],[\" \",3,3,\"gamma three\"],[\"-\",4,null,\"delta four\"],[\"+\",null,4,\"DELTA FOUR four\"]]\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b51d431df5d7f14\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"19581e27de7ced00\",\n      \"archived\": false\n    },\n    {\n      \"id\": \"fr-2\",\n      \"version\": \"4b227777d4dd1fc6\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": [\n    {\n      \"id\": \"r-6b86b273ff34fce1\",\n      \"review\": \"fr-1\"\n    }\n  ]\n}\n",
-  "{\n  \"format\": 1,\n  \"overall\": \"\",\n  \"overallUpdated\": \"\",\n  \"comments\": [\n    {\n      \"id\": \"c1\",\n      \"diff\": \"630c08791868aa03\",\n      \"file\": \"a.py\",\n      \"side\": \"new\",\n      \"lines\": [\n        2,\n        2\n      ],\n      \"code\": [\n        [\n          \"-\",\n          2,\n          null,\n          \"beta two\"\n        ],\n        [\n          \"+\",\n          null,\n          2,\n          \"BETA TWO two\"\n        ]\n      ],\n      \"text\": \"Why $(touch /tmp/x) upper case?\",\n      \"created\": \"2026-01-01T00:00:00.002Z\",\n      \"updated\": \"2026-01-01T00:00:00.002Z\"\n    }\n  ],\n  \"tests\": {\n    \"t1\": {\n      \"result\": \"fail\",\n      \"note\": \"Nothing happened\",\n      \"diff\": \"630c08791868aa03\",\n      \"title\": \"It works\",\n      \"updated\": \"2026-01-01T00:00:00.003Z\"\n    }\n  },\n  \"reviewed\": {},\n  \"sends\": [],\n  \"steps\": {\n    \"diff\": \"630c08791868aa03\",\n    \"flows\": [\n      {\n        \"id\": \"f\",\n        \"steps\": [\n          {\n            \"id\": \"s\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"a.py\",\n                \"rows\": [\n                  1,\n                  2\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  2,\n                  2\n                ],\n                \"core\": [\n                  1,\n                  2\n                ],\n                \"reviewed\": false\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  }\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b51d431df5d7f14\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"19581e27de7ced00\",\n      \"finished\": false\n    },\n    {\n      \"id\": \"fr-2\",\n      \"version\": \"4b227777d4dd1fc6\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": [\n    {\n      \"id\": \"r-6b86b273ff34fce1\",\n      \"review\": \"fr-1\"\n    }\n  ]\n}\n",
   "{\"version\":\"5feceb66ffc86f38\",\"review\":{\"format\":1,\"id\":\"fr-1\",\"created\":\"2026-01-01T00:00:00.001Z\",\"updated\":\"2026-01-01T00:00:00.001Z\",\"diff\":\"630c08791868aa03\",\"written\":\"630c08791868aa03\",\"root\":\"{tmp}/t2\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"c7f07763173c79db9cd3f1b2afb377b5624492e9\"},\"head\":\"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\"coverage\":{\"changed\":4,\"inFlows\":2,\"leftOut\":[{\"file\":\"a.py\",\"side\":\"old\",\"lines\":[4,4]},{\"file\":\"a.py\",\"side\":\"new\",\"lines\":[4,4]}]},\"title\":\"A change\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.py\",\"side\":\"new\",\"lines\":[2,2]}]}],\"edges\":[]}],\"tests\":[{\"id\":\"t1\",\"title\":\"It works\",\"covers\":[],\"steps\":[]}],\"files\":[{\"path\":\"a.py\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":2,\"removed\":2,\"rowCount\":6,\"rows\":\"files/00001.json\"}]},\"rows\":[\"files/00001.json\"]}\n[[\" \",1,1,\"alpha one\"],[\"-\",2,null,\"beta two\"],[\"+\",null,2,\"BETA TWO two\"],[\" \",3,3,\"gamma three\"],[\"-\",4,null,\"delta four\"],[\"+\",null,4,\"DELTA FOUR four\"]]\n",
   "refreshed review fr-1: A change\nworkspace {tmp}/t2\nbranch    main\nbase      c7f07763173c (uncommitted changes)\nchanged lines in a flow: 0/5\n1 comment, 1 outdated\n  a.py 2 (as it was)\n1 step outdated\n  flow f, step s\n",
   "[\n  {\n    \"id\": \"fr-1\",\n    \"title\": \"A change\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n    },\n    \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.004Z\",\n    \"diff\": \"da192e69536eba14\",\n    \"changed\": 5,\n    \"inFlows\": 0,\n    \"comments\": 1,\n    \"failedTests\": 1,\n    \"new\": true\n  }\n]\n",
   "{\n  \"format\": 1,\n  \"overall\": \"\",\n  \"overallUpdated\": \"\",\n  \"comments\": [\n    {\n      \"id\": \"c1\",\n      \"diff\": \"630c08791868aa03\",\n      \"file\": \"a.py\",\n      \"side\": \"new\",\n      \"lines\": [\n        2,\n        2\n      ],\n      \"code\": [\n        [\n          \"-\",\n          2,\n          null,\n          \"beta two\"\n        ],\n        [\n          \"+\",\n          null,\n          2,\n          \"BETA TWO two\"\n        ]\n      ],\n      \"text\": \"Why $(touch /tmp/x) upper case?\",\n      \"created\": \"2026-01-01T00:00:00.002Z\",\n      \"updated\": \"2026-01-01T00:00:00.002Z\"\n    }\n  ],\n  \"tests\": {\n    \"t1\": {\n      \"result\": \"fail\",\n      \"note\": \"Nothing happened\",\n      \"diff\": \"630c08791868aa03\",\n      \"title\": \"It works\",\n      \"updated\": \"2026-01-01T00:00:00.003Z\"\n    }\n  },\n  \"reviewed\": {},\n  \"sends\": [],\n  \"steps\": {\n    \"diff\": \"da192e69536eba14\",\n    \"flows\": [\n      {\n        \"id\": \"f\",\n        \"steps\": [\n          {\n            \"id\": \"s\",\n            \"reviewed\": false,\n            \"alone\": true,\n            \"ranges\": []\n          }\n        ]\n      }\n    ]\n  }\n}\n",
   "{\n  \"format\": 1,\n  \"id\": \"fr-1\",\n  \"created\": \"2026-01-01T00:00:00.001Z\",\n  \"updated\": \"2026-01-01T00:00:00.004Z\",\n  \"diff\": \"da192e69536eba14\",\n  \"written\": \"630c08791868aa03\",\n  \"root\": \"{tmp}/t2\",\n  \"branch\": \"main\",\n  \"base\": {\n    \"ref\": \"HEAD\",\n    \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n  },\n  \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n  \"session\": {\n    \"kind\": \"chat\",\n    \"chat\": \"writer-1\"\n  },\n  \"coverage\": {\n    \"changed\": 5,\n    \"inFlows\": 0,\n    \"leftOut\": [\n      {\n        \"file\": \"a.py\",\n        \"side\": \"old\",\n        \"lines\": [\n          2,\n          2\n        ]\n      },\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ]\n      },\n      {\n        \"file\": \"a.py\",\n        \"side\": \"old\",\n        \"lines\": [\n          4,\n          4\n        ]\n      },\n      {\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          4,\n          5\n        ]\n      }\n    ]\n  },\n  \"title\": \"A change\",\n  \"overview\": {\n    \"built\": [],\n    \"requirements\": []\n  },\n  \"flows\": [\n    {\n      \"id\": \"f\",\n      \"name\": \"Flow\",\n      \"steps\": [\n        {\n          \"id\": \"s\",\n          \"label\": \"Step\",\n          \"kind\": \"step\",\n          \"change\": \"changed\",\n          \"refs\": [\n            {\n              \"file\": \"a.py\",\n              \"side\": \"new\",\n              \"lines\": [\n                2,\n                2\n              ],\n              \"diff\": \"630c08791868aa03\"\n            }\n          ]\n        }\n      ],\n      \"edges\": []\n    }\n  ],\n  \"tests\": [\n    {\n      \"id\": \"t1\",\n      \"title\": \"It works\",\n      \"covers\": [],\n      \"steps\": []\n    }\n  ],\n  \"previous\": \"630c08791868aa03\",\n  \"files\": [\n    {\n      \"path\": \"a.py\",\n      \"old\": null,\n      \"status\": \"modified\",\n      \"oldMode\": \"100644\",\n      \"newMode\": \"100644\",\n      \"binary\": false,\n      \"noFinalNewline\": [],\n      \"added\": 3,\n      \"removed\": 2,\n      \"rowCount\": 7,\n      \"rows\": \"files/00001.json\"\n    }\n  ],\n  \"feedback\": {\n    \"format\": 1,\n    \"overall\": \"\",\n    \"overallUpdated\": \"\",\n    \"comments\": [\n      {\n        \"id\": \"c1\",\n        \"diff\": \"630c08791868aa03\",\n        \"file\": \"a.py\",\n        \"side\": \"new\",\n        \"lines\": [\n          2,\n          2\n        ],\n        \"code\": [\n          [\n            \"-\",\n            2,\n            null,\n            \"beta two\"\n          ],\n          [\n            \"+\",\n            null,\n            2,\n            \"BETA TWO two\"\n          ]\n        ],\n        \"text\": \"Why $(touch /tmp/x) upper case?\",\n        \"created\": \"2026-01-01T00:00:00.002Z\",\n        \"updated\": \"2026-01-01T00:00:00.002Z\"\n      }\n    ],\n    \"tests\": {\n      \"t1\": {\n        \"result\": \"fail\",\n        \"note\": \"Nothing happened\",\n        \"diff\": \"630c08791868aa03\",\n        \"title\": \"It works\",\n        \"updated\": \"2026-01-01T00:00:00.003Z\"\n      }\n    },\n    \"reviewed\": {},\n    \"sends\": []\n  }\n}\n",
   "{\"version\":\"4b227777d4dd1fc6\",\"review\":{\"format\":1,\"id\":\"fr-1\",\"created\":\"2026-01-01T00:00:00.001Z\",\"updated\":\"2026-01-01T00:00:00.004Z\",\"diff\":\"da192e69536eba14\",\"written\":\"630c08791868aa03\",\"root\":\"{tmp}/t2\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"c7f07763173c79db9cd3f1b2afb377b5624492e9\"},\"head\":\"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\"coverage\":{\"changed\":5,\"inFlows\":0,\"leftOut\":[{\"file\":\"a.py\",\"side\":\"old\",\"lines\":[2,2]},{\"file\":\"a.py\",\"side\":\"new\",\"lines\":[2,2]},{\"file\":\"a.py\",\"side\":\"old\",\"lines\":[4,4]},{\"file\":\"a.py\",\"side\":\"new\",\"lines\":[4,5]}]},\"title\":\"A change\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.py\",\"side\":\"new\",\"lines\":[2,2],\"diff\":\"630c08791868aa03\"}]}],\"edges\":[]}],\"tests\":[{\"id\":\"t1\",\"title\":\"It works\",\"covers\":[],\"steps\":[]}],\"previous\":\"630c08791868aa03\",\"files\":[{\"path\":\"a.py\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":3,\"removed\":2,\"rowCount\":7,\"rows\":\"files/00001.json\"}]},\"rows\":[\"files/00001.json\"]}\n[[\" \",1,1,\"alpha one\"],[\"-\",2,null,\"beta two\"],[\"+\",null,2,\"BETA 2 two\"],[\" \",3,3,\"gamma three\"],[\"-\",4,null,\"delta four\"],[\"+\",null,4,\"DELTA FOUR four\"],[\"+\",null,5,\"five\"]]\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"ef2d127de37b942b\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"4b227777d4dd1fc6\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"ef2d127de37b942b\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"4b227777d4dd1fc6\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "updated review fr-1: Updated\nworkspace {tmp}/t2\nbranch    main\nbase      c7f07763173c (uncommitted changes)\nchanged lines in a flow: 2/5\n\nnew and edited lines in no flow (each range can be used as a ref):\n  a.py: 5\n\n2 other changed lines in no flow, unchanged since the review was last written; `{root}/cli/flow-review todo fr-1 --all` lists every line in no flow\n",
   "[\n  {\n    \"id\": \"fr-1\",\n    \"title\": \"Updated\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\"\n    },\n    \"head\": \"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.005Z\",\n    \"diff\": \"da192e69536eba14\",\n    \"changed\": 5,\n    \"inFlows\": 2,\n    \"comments\": 1,\n    \"failedTests\": 1,\n    \"new\": true\n  }\n]\n",
-  "{\n  \"format\": 1,\n  \"overall\": \"\",\n  \"overallUpdated\": \"\",\n  \"comments\": [\n    {\n      \"id\": \"c1\",\n      \"diff\": \"630c08791868aa03\",\n      \"file\": \"a.py\",\n      \"side\": \"new\",\n      \"lines\": [\n        2,\n        2\n      ],\n      \"code\": [\n        [\n          \"-\",\n          2,\n          null,\n          \"beta two\"\n        ],\n        [\n          \"+\",\n          null,\n          2,\n          \"BETA TWO two\"\n        ]\n      ],\n      \"text\": \"Why $(touch /tmp/x) upper case?\",\n      \"created\": \"2026-01-01T00:00:00.002Z\",\n      \"updated\": \"2026-01-01T00:00:00.002Z\"\n    }\n  ],\n  \"tests\": {\n    \"t1\": {\n      \"result\": \"fail\",\n      \"note\": \"Nothing happened\",\n      \"diff\": \"630c08791868aa03\",\n      \"title\": \"It works\",\n      \"updated\": \"2026-01-01T00:00:00.003Z\"\n    }\n  },\n  \"reviewed\": {},\n  \"sends\": [],\n  \"steps\": {\n    \"diff\": \"da192e69536eba14\",\n    \"flows\": [\n      {\n        \"id\": \"f\",\n        \"steps\": [\n          {\n            \"id\": \"s\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"a.py\",\n                \"rows\": [\n                  1,\n                  2\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  2,\n                  2\n                ],\n                \"core\": [\n                  1,\n                  2\n                ],\n                \"reviewed\": false\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  }\n}\n",
   "{\"version\":\"e7f6c011776e8db7\",\"review\":{\"format\":1,\"id\":\"fr-1\",\"created\":\"2026-01-01T00:00:00.001Z\",\"updated\":\"2026-01-01T00:00:00.005Z\",\"diff\":\"da192e69536eba14\",\"written\":\"da192e69536eba14\",\"root\":\"{tmp}/t2\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"c7f07763173c79db9cd3f1b2afb377b5624492e9\"},\"head\":\"c7f07763173c79db9cd3f1b2afb377b5624492e9\",\"coverage\":{\"changed\":5,\"inFlows\":2,\"leftOut\":[{\"file\":\"a.py\",\"side\":\"old\",\"lines\":[4,4]},{\"file\":\"a.py\",\"side\":\"new\",\"lines\":[4,5]}]},\"title\":\"Updated\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow\",\"steps\":[{\"id\":\"s\",\"label\":\"Step\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.py\",\"side\":\"new\",\"lines\":[2,2]}]}],\"edges\":[]}],\"tests\":[],\"previous\":\"630c08791868aa03\",\"files\":[{\"path\":\"a.py\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":3,\"removed\":2,\"rowCount\":7,\"rows\":\"files/00001.json\"}]},\"rows\":[\"files/00001.json\"]}\n[[\" \",1,1,\"alpha one\"],[\"-\",2,null,\"beta two\"],[\"+\",null,2,\"BETA 2 two\"],[\" \",3,3,\"gamma three\"],[\"-\",4,null,\"delta four\"],[\"+\",null,4,\"DELTA FOUR four\"],[\"+\",null,5,\"five\"]]\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"7902699be42c8a8e\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"e7f6c011776e8db7\",\n      \"archived\": false\n    }\n  ],\n  \"updates\": []\n}\n"
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"7902699be42c8a8e\",\n  \"notes\": \"4e07408562bedb8b\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"e7f6c011776e8db7\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "{\n  \"format\": 1,\n  \"overall\": \"\",\n  \"overallUpdated\": \"\",\n  \"comments\": [\n    {\n      \"id\": \"c1\",\n      \"diff\": \"630c08791868aa03\",\n      \"file\": \"a.py\",\n      \"side\": \"new\",\n      \"lines\": [\n        2,\n        2\n      ],\n      \"code\": [\n        [\n          \"-\",\n          2,\n          null,\n          \"beta two\"\n        ],\n        [\n          \"+\",\n          null,\n          2,\n          \"BETA TWO two\"\n        ]\n      ],\n      \"text\": \"Why $(touch /tmp/x) upper case?\",\n      \"created\": \"2026-01-01T00:00:00.002Z\",\n      \"updated\": \"2026-01-01T00:00:00.002Z\"\n    }\n  ],\n  \"tests\": {\n    \"t1\": {\n      \"result\": \"fail\",\n      \"note\": \"Nothing happened\",\n      \"diff\": \"630c08791868aa03\",\n      \"title\": \"It works\",\n      \"updated\": \"2026-01-01T00:00:00.003Z\"\n    }\n  },\n  \"reviewed\": {},\n  \"sends\": [],\n  \"steps\": {\n    \"diff\": \"da192e69536eba14\",\n    \"flows\": [\n      {\n        \"id\": \"f\",\n        \"steps\": [\n          {\n            \"id\": \"s\",\n            \"reviewed\": false,\n            \"alone\": false,\n            \"ranges\": [\n              {\n                \"file\": \"a.py\",\n                \"rows\": [\n                  1,\n                  2\n                ],\n                \"side\": \"new\",\n                \"lines\": [\n                  2,\n                  2\n                ],\n                \"core\": [\n                  1,\n                  2\n                ],\n                \"reviewed\": false\n              }\n            ]\n          }\n        ]\n      }\n    ]\n  }\n}\n"
  ],
  "tests": {
   "an update goes to the chat that wrote the review, and its save takes the request away": [
@@ -214,7 +213,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -336,7 +335,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -458,7 +457,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -586,7 +585,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -824,7 +823,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -946,7 +945,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -1068,7 +1067,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -1190,7 +1189,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -1312,7 +1311,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -1434,7 +1433,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -1725,7 +1724,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -1847,7 +1846,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -1969,7 +1968,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -2091,7 +2090,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -2294,7 +2293,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -2416,7 +2415,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -2538,7 +2537,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -2775,7 +2774,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -2897,7 +2896,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -3019,7 +3018,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -3142,7 +3141,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -3206,7 +3205,7 @@
     ]
    }
   ],
-  "a saved update leaves another review on screen, and an archived one comes back to the list": [
+  "a saved update leaves another review on screen, and a finished one comes back to the list": [
    {
     "reads": []
    },
@@ -3453,7 +3452,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -3609,7 +3608,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -3765,7 +3764,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -3901,7 +3900,7 @@
     "do": {
      "store": "{tmp}/t1",
      "args": [
-      "archive",
+      "finish",
       "fr-1"
      ],
      "given": "",
@@ -3923,7 +3922,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -4085,7 +4084,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -4305,7 +4304,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -4357,23 +4356,6 @@
        "args": [
         "show",
         "fr-1",
-        "--feedback"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 43,
-       "err": 1
-      }
-     ],
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "show",
-        "fr-1",
         "--json"
        ],
        "given": "",
@@ -4416,7 +4398,7 @@
       },
       {
        "code": 0,
-       "out": 44,
+       "out": 43,
        "err": 1
       }
      ],
@@ -4454,7 +4436,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -4506,23 +4488,6 @@
        "args": [
         "show",
         "fr-1",
-        "--feedback"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 43,
-       "err": 1
-      }
-     ],
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "show",
-        "fr-1",
         "--json"
        ],
        "given": "",
@@ -4565,7 +4530,7 @@
       },
       {
        "code": 0,
-       "out": 44,
+       "out": 43,
        "err": 1
       }
      ],
@@ -4598,7 +4563,7 @@
     },
     "got": {
      "code": 0,
-     "out": 45,
+     "out": 44,
      "err": 1
     },
     "marks": {
@@ -4611,7 +4576,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -4619,7 +4584,7 @@
       },
       {
        "code": 0,
-       "out": 46,
+       "out": 45,
        "err": 1
       }
      ],
@@ -4670,7 +4635,7 @@
       },
       {
        "code": 0,
-       "out": 47,
+       "out": 46,
        "err": 1
       }
      ],
@@ -4688,7 +4653,7 @@
       },
       {
        "code": 0,
-       "out": 48,
+       "out": 47,
        "err": 1
       }
      ],
@@ -4705,7 +4670,7 @@
       },
       {
        "code": 0,
-       "out": 48,
+       "out": 47,
        "err": 1
       }
      ],
@@ -4722,7 +4687,7 @@
       },
       {
        "code": 0,
-       "out": 49,
+       "out": 48,
        "err": 1
       }
      ],
@@ -4737,7 +4702,7 @@
       },
       {
        "code": 0,
-       "out": 50,
+       "out": 49,
        "err": 1
       }
      ]
@@ -4760,7 +4725,7 @@
     },
     "got": {
      "code": 0,
-     "out": 51,
+     "out": 50,
      "err": 1
     },
     "marks": {
@@ -4773,7 +4738,7 @@
        "args": [
         "list",
         "--root={tmp}/t2",
-        "--archived",
+        "--finished",
         "--json"
        ],
        "given": "",
@@ -4781,7 +4746,7 @@
       },
       {
        "code": 0,
-       "out": 52,
+       "out": 51,
        "err": 1
       }
      ],
@@ -4808,7 +4773,22 @@
        "args": [
         "show",
         "fr-1",
-        "--feedback"
+        "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 52,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
        ],
        "given": "",
        "env": {}
@@ -4825,7 +4805,7 @@
        "args": [
         "show",
         "fr-1",
-        "--rows"
+        "--feedback"
        ],
        "given": "",
        "env": {}
@@ -4833,21 +4813,6 @@
       {
        "code": 0,
        "out": 54,
-       "err": 1
-      }
-     ],
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 55,
        "err": 1
       }
      ]

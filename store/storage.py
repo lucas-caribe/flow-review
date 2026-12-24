@@ -342,7 +342,7 @@ def field(review_id, table, column):
     )
     if not found:
         raise Refused(
-            f'no review "{review_id}" in {store()} (flow-review list --all --archived shows them)'
+            f'no review "{review_id}" in {store()} (flow-review list --all --finished shows them)'
         )
     return found[0][0]
 
@@ -537,20 +537,21 @@ def mark_seen(review_id):
         flag(review_id, "unseen = 0", "unseen = 1")
 
 
-def is_archived(review_id):
+def is_finished(review_id):
+    """The column is named `archived`."""
     return bool(field(review_id, "reviews", "archived"))
 
 
-def set_archived(review_id, archived):
-    """Puts a review in the archive, or takes it out. Answers whether that changed anything."""
+def set_finished(review_id, finished):
+    """Finishes a review, or reopens it. Answers whether that changed anything."""
     check(review_id)
     with writing():
         check(review_id)
-        return flag(review_id, f"archived = {int(archived)}", f"archived = {int(not archived)}")
+        return flag(review_id, f"archived = {int(finished)}", f"archived = {int(not finished)}")
 
 
 def bring_back(review_id):
-    """An agent updated the review: an archived one leaves the archive, as new. Part of a write."""
+    """An agent updated the review: a finished one is open again, as new. Part of a write."""
     flag(review_id, "archived = 0, unseen = 1", "archived = 1")
 
 
@@ -601,19 +602,19 @@ def read_open(review_id, limit):
 
 def read_all(roots=None):
     """The reviews of the repositories `roots`, or of all, last updated first, each as (review,
-    feedback, whether it is new, whether it is archived); and the problem of each unreadable one."""
+    feedback, whether it is new, whether it is finished); and the problem of each unreadable one."""
     where = ""
     if roots is not None:
         where = f" WHERE root IN ({', '.join('?' * len(roots))})"
     found, problems = [], []
-    for review_id, body, answers, unseen, archived in query(
+    for review_id, body, answers, unseen, finished in query(
         "SELECT id, reviews.body, feedback.body, unseen, archived FROM reviews"
         f" JOIN feedback ON review = id{where} ORDER BY updated DESC, reviews.rowid DESC",
         *(roots or ()),
     ):
         try:
             review = parse(body, f"review {review_id}")
-            found.append((review, parse_feedback(review_id, answers), bool(unseen), bool(archived)))
+            found.append((review, parse_feedback(review_id, answers), bool(unseen), bool(finished)))
         except Refused as e:
             problems.append(str(e))
     return found, problems
@@ -629,5 +630,5 @@ def state():
         "database": database(),
         "stamp": values.get(REVIEWS, ""),
         "notes": values.get(FEEDBACK, ""),
-        "reviews": [{"id": i, "version": v, "archived": bool(a)} for i, v, a in reviews],
+        "reviews": [{"id": i, "version": v, "finished": bool(a)} for i, v, a in reviews],
     }

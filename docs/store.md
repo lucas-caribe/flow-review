@@ -72,7 +72,7 @@ Only `store/storage.py` opens the database. While a write is under way SQLite ke
 
 | Table | Key | Holds |
 | --- | --- | --- |
-| `reviews` | `id` | `body`: the review, as JSON (see [The review](#the-review)). `root` and `updated` are copies of its fields, for lists. `version`: a random value, new with each change of `body`. `unseen`: 1 until a page has shown the review. `archived`: 1 while it is in the archive. |
+| `reviews` | `id` | `body`: the review, as JSON (see [The review](#the-review)). `root` and `updated` are copies of its fields, for lists. `version`: a random value, new with each change of `body`. `unseen`: 1 until a page has shown the review. `archived`: 1 while it is finished. |
 | `feedback` | `review` | `body`: what the reviewer added, as JSON (see [The feedback](#the-feedback)). |
 | `sends` | `review`, `id` | `text`: the text of one send to an agent. |
 | `diffs` | `review`, `id` | `files`: the diff's file list, as JSON, without the code. |
@@ -348,13 +348,15 @@ Each paste adds a record to `rounds` with `id`, a hash of the block, so that the
 
 ## New reviews and requests
 
-A review is saved as `unseen`. `flow-review seen <id>`, which the plugin runs once a page has shown the review, clears that. A refresh does not bring it back, nor does an update, unless the review was archived.
+A review is saved as `unseen`. `flow-review seen <id>`, which the plugin runs once a page has shown the review, clears that. A refresh does not bring it back, nor does an update, unless the review was finished.
 
-## Archiving
+## Finishing
 
-`flow-review archive <id>` sets `archived`, and `flow-review restore <id>` clears it. Nothing else changes: an archived review keeps its diff, comments, test results, marks and sends, and every command works on it. `list` leaves archived reviews out and says how many there are; with `--archived` it lists them too.
+`flow-review finish <id>` sets `archived`, and `flow-review reopen <id>` clears it. Nothing else changes: a finished review keeps its diff, comments, test results, marks and sends. `list` leaves finished reviews out and says how many there are; with `--finished` it lists them too.
 
-`save --update` on an archived review clears `archived` and sets `unseen`, so the review is back in the list as a new one. A refresh leaves it in the archive.
+A finished review no longer follows the code. `refresh` refuses it, `refresh --check` answers `same`, and the pages do not ask. Every other command works on it. Once reopened, it is compared with the present code again.
+
+`save --update` on a finished review clears `archived` and sets `unseen`, so the review is back in the list as a new one.
 
 ## Deleting
 
@@ -407,7 +409,7 @@ Every reader goes through the command:
 | Command | Answers |
 | --- | --- |
 | `flow-review repos --repo <folder>` | As JSON, the repositories of a workspace, its own first: `path` (the real folder), `at` (as reached from the workspace), `name` (the folder's name for its own, else the path from the workspace) and `own`. |
-| `flow-review list --repo <folder> --json` | The reviews of a workspace's repositories, last updated first: `id`, `title`, `root`, `branch`, `base`, `head`, `created`, `updated`, `diff`, `changed`, `inFlows`, the numbers `comments` and `failedTests`, `new`, `archived` (true, absent when it is not), and `send` (`id`, `at`, `to` of the last send, absent without one). `--all` for every workspace, `--archived` for the archived ones too. `--root <repository>`, repeated, names the repositories without a search. |
+| `flow-review list --repo <folder> --json` | The reviews of a workspace's repositories, last updated first: `id`, `title`, `root`, `branch`, `base`, `head`, `created`, `updated`, `diff`, `changed`, `inFlows`, the numbers `comments` and `failedTests`, `new`, `finished` (true, absent when it is not), and `send` (`id`, `at`, `to` of the last send, absent without one). `--all` for every workspace, `--finished` for the finished ones too. `--root <repository>`, repeated, names the repositories without a search. |
 | `flow-review requests --repo <folder> --json` | The requests of a workspace's repositories that have nothing saved yet, newest first. Takes `--root` as `list` does. |
 | `flow-review branches --repo <folder>` | As JSON: `current` (null on a detached HEAD), `default` (what `origin/HEAD` names, else `main` or `master`) and `branches`, the default first, then by last commit: the local ones, and each remote one unless the local branch of its name is at the same commit, 500 at most. For the default, `origin/<name>` is picked over the local branch when that one is behind it, has diverged from it or does not exist. |
 | `flow-review compare --repo <folder> --base <base>` | As JSON: `files`, how many files a review against that base would hold. With `--head <ref>`, a review of the commits up to it. |
@@ -437,9 +439,9 @@ Rows of a stored diff never change, so they can be kept by review and diff id. W
 | Field | Holds |
 | --- | --- |
 | `database` | The path of the database. It is there also while there is no such file. |
-| `stamp` | Changes when a review is saved, updated, refreshed, shown for the first time, archived, restored or deleted, and when a request changes. |
+| `stamp` | Changes when a review is saved, updated, refreshed, shown for the first time, finished, reopened or deleted, and when a request changes. |
 | `notes` | Changes when the feedback of a review does: the reviewer's changes, the replies, the sends, and what a refresh or an update moves. |
-| `reviews` | `id`, `version` and `archived` of each review. |
+| `reviews` | `id`, `version` and `finished` of each review. |
 | `updates` | `id` and `review` of each request to update a review that was saved. A reader that notifies tells by it an update the user asked for. |
 
 The two values are apart because a page answers them differently: a change of the feedback never makes it read rows, scroll or change the selection. Both are random, so a value never comes back, and empty while there is no database.

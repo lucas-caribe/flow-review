@@ -73,7 +73,7 @@ type State = {
   database: string
   stamp: string
   notes: string
-  reviews: { id: string; version: string; archived: boolean }[]
+  reviews: { id: string; version: string; finished: boolean }[]
   updates: { id: string; review: string }[]
 }
 
@@ -316,13 +316,13 @@ export function createReads(cli: string) {
 
   /** The reviews and the waiting requests of the workspace at `root`: those of its repositories. */
   async function listed(root: string, recent = false): Promise<Listing> {
-    const reviews = (await look()).reviews.map((r) => `${r.id} ${r.archived}`).join()
+    const reviews = (await look()).reviews.map((r) => `${r.id} ${r.finished}`).join()
     const have = listings.get(root)
     if (recent && have?.reviews === reviews) return have.listing
     const all = await repos(root)
     const roots = [...new Set([root, ...all.map((r) => r.path)])].map((r) => `--root=${r}`)
     const [{ stdout, stderr }, waiting] = await Promise.all([
-      command(['list', ...roots, '--archived', '--json']),
+      command(['list', ...roots, '--finished', '--json']),
       command(['requests', ...roots, '--json']),
     ])
     const problems = stderr
@@ -334,10 +334,10 @@ export function createReads(cli: string) {
         const repo = all.find((r) => r.path === row.root && !r.own)
         return repo ? { ...row, repo: repo.name } : row
       })
-    const rows = named(JSON.parse(stdout) as (ListedReview & { archived?: true })[])
+    const rows = named(JSON.parse(stdout) as (ListedReview & { finished?: true })[])
     const listing: Listing = {
-      reviews: rows.filter((r) => !r.archived),
-      archived: rows.filter((r) => r.archived),
+      reviews: rows.filter((r) => !r.finished),
+      finished: rows.filter((r) => r.finished),
       requests: named(JSON.parse(waiting.stdout) as Listing['requests']),
       problems,
     }
@@ -359,8 +359,8 @@ export function createReads(cli: string) {
     exists: async (id: string): Promise<boolean> => has(await look(), id),
     /** Whether it had it when it was last looked at. */
     had: (id: string): boolean => has(known, id),
-    async archive(id: string, archived: boolean): Promise<void> {
-      await command([archived ? 'archive' : 'restore', id])
+    async finish(id: string, finished: boolean): Promise<void> {
+      await command([finished ? 'finish' : 'reopen', id])
     },
     /** Deletes a review for good, for the user alone (docs/store.md, "Deleting"). */
     async remove(id: string): Promise<void> {

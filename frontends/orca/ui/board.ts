@@ -2,17 +2,17 @@
 // reading of what a row says that the store does not hold: the agents' states and whether the code
 // changed. No DOM, so the tests drive it.
 import type { BoardResult, ListedRequest, ListedReview, SidebarView } from '../src/protocol'
-import { moreHtml } from './archive'
+import { moreHtml } from './finish'
 import { AGENT_MS, fromPage, pageSendHtml, STATES } from './send'
-import { rowOf, type Ask, type State } from './session'
+import { isFinished, rowOf, type Ask, type State } from './session'
 import { LOOK_MS } from './stale'
 import { esc, ICON } from './view'
 
 /** What a workspace shows, given what it showed before: its list when there is no review to show, or
- * none in the archive. */
-export function viewOf(view: SidebarView, state: Pick<State, 'phase' | 'archived'>): SidebarView {
+ * none finished. */
+export function viewOf(view: SidebarView, state: Pick<State, 'phase' | 'finished'>): SidebarView {
   if (state.phase === 'loading' || state.phase === 'error') return view
-  if (view === 'archive') return state.archived.length ? view : 'list'
+  if (view === 'finished') return state.finished.length ? view : 'list'
   return state.phase === 'ready' ? view : 'list'
 }
 
@@ -21,19 +21,19 @@ export const newElsewhere = (list: readonly ListedReview[], current: string | nu
   list.some((r) => r.new && r.id !== current)
 
 /** What the sidebar's header holds: with a review, the way back and the review's title and menu; with
- * the archive, the way back to the list; else the plugin's name, and the button that starts a review
+ * the finished ones, the way back to the list; else the plugin's name, and the button that starts a review
  * when the list has rows. */
 export function headOf(
-  state: Pick<State, 'list' | 'archived' | 'requests' | 'review'>,
+  state: Pick<State, 'list' | 'finished' | 'requests' | 'review'>,
   view: SidebarView,
 ) {
   const review = view === 'review' ? state.review : null
-  const back = !!review || view === 'archive'
+  const back = !!review || view === 'finished'
   const dot = back && newElsewhere(state.list, review?.id ?? null)
-  const to = review && backTo(state, review.id) === 'archive' ? 'Archived reviews' : 'All reviews'
+  const to = review && backTo(state, review.id) === 'finished' ? 'Finished reviews' : 'All reviews'
   return {
     id: review?.id ?? '',
-    title: review?.title ?? (back ? 'Archived' : 'Flow Review'),
+    title: review?.title ?? (back ? 'Finished' : 'Flow Review'),
     back,
     dot,
     backName: dot ? `${to}, one is new` : to,
@@ -47,8 +47,8 @@ export const idHtml = (id: string, copied = false): string =>
   `<span class="rv-id">${esc(id)}</span>${copied ? `${ICON.check}<span>Copied</span>` : ICON.copy}`
 
 /** Where the way back from review `id` leads: to the list that has it. */
-export const backTo = (state: Pick<State, 'archived'>, id: string): SidebarView =>
-  state.archived.some((r) => r.id === id) ? 'archive' : 'list'
+export const backTo = (state: Pick<State, 'finished'>, id: string): SidebarView =>
+  isFinished(state, id) ? 'finished' : 'list'
 
 export function ageText(iso: string, now = new Date(), locale?: string): string {
   const at = new Date(iso)
@@ -95,7 +95,7 @@ function requestHtml(
   return `<div class="rv is-request"><span class="rv-line"><span class="rv-name">${name}</span>${right}</span>${meta([id, repo, `<span class="rv-part" title="${esc(what)}"><span>${esc(what)}</span></span>`, part(r.to.label ?? ''), dismiss])}</div>`
 }
 
-/** `board` is null in the archive, which says nothing of agents. */
+/** `board` is null for finished reviews, which say nothing of agents. */
 function reviewHtml(r: ListedReview, board: BoardResult | null, changed: boolean, now: Date) {
   const state = r.send && board?.reviews[r.id]
   const sent = state ? agentState(state) : board && fromPage(r.send) ? pageSendHtml() : ''
@@ -115,7 +115,7 @@ function reviewHtml(r: ListedReview, board: BoardResult | null, changed: boolean
 }
 
 export function listHtml(
-  state: Pick<State, 'list' | 'archived' | 'requests'>,
+  state: Pick<State, 'list' | 'finished' | 'requests'>,
   board: BoardResult,
   changed: ReadonlySet<string>,
   now = new Date(),
@@ -124,21 +124,21 @@ export function listHtml(
     ...state.requests.map((r) => requestHtml(r, board.requests[r.id], rowOf(state, r.update))),
     ...state.list.map((r) => reviewHtml(r, board, changed.has(r.id), now)),
   ]
-  const n = state.archived.length
+  const n = state.finished.length
   if (n)
     rows.push(
-      `<button class="rv rv-archive" type="button" data-action="archive">${ICON.archive}<span class="rv-archive-name">Archived (${n})</span>${ICON.chevronRight}</button>`,
+      `<button class="rv rv-finished" type="button" data-action="finished">${ICON.checkCircle}<span class="rv-finished-name">Finished (${n})</span>${ICON.chevronRight}</button>`,
     )
   return rows.length ? `<div class="rows">${rows.join('')}</div>` : ''
 }
 
-/** The archived reviews. */
-export const archiveHtml = (state: Pick<State, 'archived'>, now = new Date()): string =>
-  `<div class="rows">${state.archived.map((r) => reviewHtml(r, null, false, now)).join('')}</div>`
+/** The finished reviews. */
+export const finishedHtml = (state: Pick<State, 'finished'>, now = new Date()): string =>
+  `<div class="rows">${state.finished.map((r) => reviewHtml(r, null, false, now)).join('')}</div>`
 
 /** What stands in for the reviews of a list that has none. */
-export const noneHtml = (archived = 0): string =>
-  `<div class="empty">${ICON.inbox}<p class="empty-title">${archived ? 'Every review is archived' : 'No reviews yet'}</p><p class="empty-sub">An agent reads your change and writes a review of the flows it touches. Start one here, or ask an agent in a chat for a flow review.</p><button class="btn primary" type="button" data-action="new">${ICON.plus}New review</button></div>`
+export const noneHtml = (finished = 0): string =>
+  `<div class="empty">${ICON.inbox}<p class="empty-title">${finished ? 'Every review is finished' : 'No reviews yet'}</p><p class="empty-sub">An agent reads your change and writes a review of the flows it touches. Start one here, or ask an agent in a chat for a flow review.</p><button class="btn primary" type="button" data-action="new">${ICON.plus}New review</button></div>`
 
 /** The least share of the time between two looks at the code of one review that the look itself may
  * take, as in frontends/orca/ui/stale.ts. */

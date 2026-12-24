@@ -1492,7 +1492,7 @@ main#reviews {
   display: none;
 }
 
-/* What was archived last, in view however far the list is scrolled. */
+/* What was finished last, in view however far the list is scrolled. */
 #undo {
   position: sticky;
   top: 8px;
@@ -1530,7 +1530,7 @@ main#reviews {
 }
 
 .sent.undo > svg.i,
-.sent.is-archived > svg.i {
+.sent.is-finished > svg.i {
   flex: none;
   color: var(--fg-3);
 }
@@ -1539,7 +1539,7 @@ main#reviews {
   translate: none;
 }
 
-.sent.is-archived {
+.sent.is-finished {
   margin-bottom: 8px;
 }
 
@@ -1673,7 +1673,7 @@ main#reviews {
   right: 8px;
 }
 
-.rv-archive {
+.rv-finished {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1681,28 +1681,28 @@ main#reviews {
   font-size: 12px;
 }
 
-.rv-archive-name {
+.rv-finished-name {
   flex: 1;
 }
 
-.rv-archive svg.i {
+.rv-finished svg.i {
   width: 14px;
   height: 14px;
   color: var(--fg-3);
 }
 
 .rv-open,
-.rv-archive {
+.rv-finished {
   cursor: pointer;
 }
 
 .rv.is-review:hover,
-.rv-archive:hover {
+.rv-finished:hover {
   background: var(--hover);
 }
 
 .rv-open:focus-visible,
-.rv-archive:focus-visible {
+.rv-finished:focus-visible {
   border-radius: var(--radius);
   outline: none;
   box-shadow: 0 0 0 2px var(--ring);

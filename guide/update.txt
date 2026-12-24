@@ -8,6 +8,6 @@ the repository {root}, which need not be your current folder. Read the code ther
 
 Keep `--request {id}`: it tells Flow Review that this is the update it asked for. The first save ends the
 request, so leave it out of a later one. Update this review, and do not write a new one. When a command
-answers that there is no such review or request, the user deleted or dismissed it meanwhile: stop there and
-say so.
+answers that there is no such review or request, the user deleted or dismissed it meanwhile, and when
+`refresh` answers that the review is finished, they finished it: stop there and say so.
 

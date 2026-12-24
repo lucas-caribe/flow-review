@@ -125,7 +125,7 @@ export function createShown(
   function keepView(root: string, shows: Record<keyof SidebarShows, unknown>): void {
     const { view, picture, split } = shows
     if (
-      (view !== 'list' && view !== 'archive' && view !== 'review') ||
+      (view !== 'list' && view !== 'finished' && view !== 'review') ||
       (picture !== undefined && picture !== 'steps' && picture !== 'classes') ||
       (split !== undefined && !whole(split))
     )
