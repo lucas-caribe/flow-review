@@ -63,7 +63,8 @@
   --placeholder: color-mix(in srgb, var(--fg-2) 86%, var(--bg));
   /* The outline of a box in a diagram: quieter than --fg-3, at 3:1. */
   --outline: color-mix(in srgb, var(--fg-2) 78%, var(--bg));
-  --border: color-mix(in srgb, var(--fg) 14%, var(--bg));
+  /* The theme's own, a little stronger: it parts the layers. */
+  --border: color-mix(in srgb, var(--fg) 4%, var(--orca-border, var(--fb-border)));
   --border-strong: color-mix(in srgb, var(--fg) 24%, var(--bg));
   --hover: color-mix(in srgb, var(--fg) 5%, transparent);
   --active: color-mix(in srgb, var(--fg) 9%, transparent);
@@ -171,7 +172,7 @@ html.dark {
   --field: var(--bg);
   --frame: color-mix(in srgb, var(--fg) 8%, var(--bg));
   --card-head: color-mix(in srgb, var(--fg) 13%, var(--bg));
-  --border: color-mix(in srgb, var(--fg) 17%, var(--bg));
+  --border: color-mix(in srgb, var(--fg) 10%, var(--orca-border, var(--fb-border)));
   --card: color-mix(in srgb, var(--fg) 6%, var(--bg));
   --card-border: color-mix(in srgb, var(--fg) 21%, var(--bg));
   --field-border: color-mix(in srgb, var(--fg) 36%, var(--bg));
