@@ -105,6 +105,8 @@ export function createReads(cli: string) {
   const shows = new Map<string, { version: string; review: Review }>()
   const graphs = new Map<string, ClassGraph>()
   const listings = new Map<string, { reviews: string; listing: Listing }>()
+  /** The last feedback read of each review, with the mark the file had before it was read. */
+  const feedbacks = new Map<string, { at: string; value: unknown }>()
   /** Rows by review, diff and name, as the JSON a page gets. */
   const rowsKept = new Map<string, Buffer>()
   /** Where the database is, as the command says. */
@@ -366,6 +368,7 @@ export function createReads(cli: string) {
       removed.add(id)
       shows.delete(id)
       graphs.delete(id)
+      feedbacks.delete(id)
       for (const key of rowsKept.keys()) if (key.startsWith(`${id} `)) rowsKept.delete(key)
     },
     async markSeen(id: string): Promise<void> {
@@ -386,10 +389,16 @@ export function createReads(cli: string) {
 
     async feedback(input: unknown): Promise<Part> {
       const id = reviewId(field(input, 'id'))
-      return cut(`feedback ${id}`, input, async () => {
-        const { stdout } = await command(['show', id, '--feedback'])
-        return JSON.parse(stdout)
-      })
+      const read = async (at: string | null) => {
+        const have = feedbacks.get(id)
+        if (at !== null && have?.at === at) return have.value
+        const value: unknown = JSON.parse((await command(['show', id, '--feedback'])).stdout)
+        feedbacks.delete(id)
+        if (at !== null) feedbacks.set(id, { at, value })
+        for (const old of feedbacks.keys()) if (feedbacks.size > KEPT) feedbacks.delete(old)
+        return value
+      }
+      return cut(`feedback ${id}`, input, () => shared(`feedback ${id}`, read))
     },
 
     /** Applies one change to a review's feedback (`flow-review answer`, which checks it). */
