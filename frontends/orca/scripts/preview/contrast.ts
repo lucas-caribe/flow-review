@@ -25,6 +25,10 @@ export const CONTRAST_BY_DESIGN: readonly { selector: string; why: string }[] = 
     why: 'the box around a line that goes around steps reaches over them, which axe counts as another element behind their labels; a label has its step\u2019s fill under it, which axe measures where no such line runs',
   },
   {
+    selector: '.chart-in .class-node',
+    why: 'the box around a line that goes around classes can end within a text, and a large diagram fitted to the panel is so small that boxes round into each other; the same texts on the same fills are measured where neither happens',
+  },
+  {
     selector: '.flow-more',
     why: 'its fill fades out above its text, which axe reads as a gradient; the text is --fg-2 where the fill is solid --bg, a pair axe measures elsewhere',
   },
@@ -62,7 +66,11 @@ export const COVERS: readonly { selector: string; why: string }[] = [
 /** Boxes that clip what they hold. axe counts the parts past their edges as drawn over what is there,
  * so whatever crosses an edge is hidden while axe runs. */
 export const CLIPPED: readonly { selector: string; parts: string }[] = [
-  { selector: '.chart', parts: '.chart-in, .node, .edge-label, .edges' },
+  {
+    selector: '.chart',
+    parts:
+      '.chart-in, .node, .edge-label, .edges, .class-node, .class-line, .class-line > *, .class-member, .class-member > *, .class-more',
+  },
   { selector: '.step-body', parts: '.step-title, p, .step-kind, .tag, .ref, .muted' },
 ]
 
@@ -74,10 +82,12 @@ export const MARKS_BY_DESIGN: readonly { selector: string; why: string }[] = []
  * a row) or on what is behind it. A `shadow` is the color of its box shadow. */
 export const GRAPHICS: readonly {
   selector: string
-  paint: 'stroke' | 'background' | 'shadow'
+  paint: 'stroke' | 'background' | 'shadow' | 'border'
   on: 'own' | 'behind'
 }[] = [
   { selector: '.shape, .shape-line, .edge', paint: 'stroke', on: 'behind' },
+  { selector: '.class-node', paint: 'border', on: 'behind' },
+  { selector: '.class-member.is-touched', paint: 'shadow', on: 'own' },
   {
     selector: '.flow-dot, .flow-num, .node-num, .ruler i, .bar-done i',
     paint: 'background',
@@ -324,7 +334,9 @@ export function collectMarks({
           ? cs.stroke
           : g.paint === 'background'
             ? cs.backgroundColor
-            : (/^(rgba?\([^)]*\)|color\([^)]*\))/.exec(cs.boxShadow)?.[1] ?? '')
+            : g.paint === 'border'
+              ? cs.borderTopColor
+              : (/^(rgba?\([^)]*\)|color\([^)]*\))/.exec(cs.boxShadow)?.[1] ?? '')
       marks.push({
         kind: 'graphic',
         name: named(el),

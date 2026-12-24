@@ -36,11 +36,11 @@ export type TabView = 'code' | 'comments'
 export const TAB_VIEWS: readonly TabView[] = ['code', 'comments']
 export type ViewTabs = { on: TabView; comments: number }
 
-export type SideTab = 'overview' | 'flows' | 'tests'
-export const SIDE_TABS: readonly SideTab[] = ['overview', 'flows', 'tests']
+export type SideTab = 'overview' | 'flows' | 'classes' | 'tests'
+export const SIDE_TABS: readonly SideTab[] = ['overview', 'flows', 'classes', 'tests']
 /** The sidebar's tab once a step is picked or a review comes in: the flows, except for a reader on
- * the tests, who reads the code beside them. */
-export const tabAfterPick = (on: SideTab): SideTab => (on === 'tests' ? on : 'flows')
+ * the classes or the tests, who reads the code beside them. */
+export const tabAfterPick = (on: SideTab): SideTab => (on === 'overview' ? 'flows' : on)
 /** The count on the Tests tab: the tests done of all. */
 export const testCount = ([done, total]: [number, number]): string =>
   total ? `${done}/${total}` : '0'
@@ -101,7 +101,7 @@ const MOVES = {
   prev: ['Previous step', ICON.chevronLeft, 'left arrow or k'],
   next: ['Next step', ICON.chevronRight, 'right arrow or j'],
 } as const
-function moveHtml(to: keyof typeof MOVES, v: View): string {
+export function moveHtml(to: keyof typeof MOVES, v: View): string {
   const [name, icon, keys] = MOVES[to]
   return `<button class="icon-btn sm" type="button" data-move="${to}" aria-label="${name}" title="${name} (${keys})"${v.steps.length < 2 ? ' disabled' : ''}>${icon}</button>`
 }

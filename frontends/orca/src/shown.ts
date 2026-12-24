@@ -4,6 +4,7 @@
 // selection from the pages, which send theirs with every `review.stamp`.
 import { isAbsolute } from 'node:path'
 import type {
+  At,
   ChooseInput,
   ChooseResult,
   LandedResult,
@@ -16,7 +17,7 @@ import type {
   ViewInput,
   WhoPost,
 } from './protocol'
-import { refuse, reviewId } from './reviews'
+import { diffId, refuse, reviewId } from './reviews'
 
 /** Workspaces whose selection is kept. */
 const KEPT = 50
@@ -48,6 +49,17 @@ function textOf(value: unknown): string | null {
 const whole = (n: unknown): n is number =>
   typeof n === 'number' && Number.isSafeInteger(n) && n >= 0
 
+function atOf(value: unknown): At | null {
+  if (value === null || value === undefined) return null
+  if (
+    !isRecord(value) ||
+    !whole(value.line) ||
+    value.line < 1 ||
+    (value.side !== 'new' && value.side !== 'old')
+  )
+    throw refuse('Invalid selection')
+  return { diff: diffId(value.diff), side: value.side, line: value.line }
+}
 function selectionOf(value: unknown): Selection {
   if (!isRecord(value) || typeof value.picked !== 'boolean') throw refuse('Invalid selection')
   if (value.ref !== null && !whole(value.ref)) throw refuse('Invalid selection')
@@ -57,6 +69,7 @@ function selectionOf(value: unknown): Selection {
     step: textOf(value.step),
     file: textOf(value.file),
     ref: value.ref,
+    at: atOf(value.at),
     picked: value.picked,
   }
 }
@@ -67,7 +80,10 @@ function shownOf(value: unknown): Shown | null {
 }
 
 const FIELDS = ['review', 'flow', 'step', 'file', 'ref'] as const
-const same = (a: Selection, b: Selection) => FIELDS.every((k) => a[k] === b[k])
+const same = (a: Selection, b: Selection) =>
+  FIELDS.every((k) => a[k] === b[k]) && sameAt(a.at, b.at)
+const sameAt = (a: At | null, b: At | null) =>
+  a?.diff === b?.diff && a?.side === b?.side && a?.line === b?.line
 
 export type Post = (event: 'review.shown' | 'review.who', payload: ShownPost | WhoPost) => void
 

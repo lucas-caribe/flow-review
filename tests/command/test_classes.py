@@ -1,9 +1,10 @@
 """The class graph of a change (core/classes.py), over a small PHP, Python and TypeScript change."""
 
+import json
 import os
 
 from core import classes, gitdiff
-from tests.support.case import Case, Repo, text
+from tests.support.case import Case, Repo, ref, review_of, temp, text
 
 PAY = text("    public function pay(): void", "    {", "        $this->go();", "    }")
 REFUND = text("    private function refund(): void", "    {", "    }")
@@ -89,3 +90,53 @@ class Classes(Case):
         repo.commit()
         _, edges, _, _ = self.graph(repo.write("src/Pay/Card.php", card(PAY + REFUND)))
         self.assertEqual(edges, ["Card impl Refunds"])
+
+
+class Command(Case):
+    """`flow-review classes`."""
+
+    def stored(self, repo, path, *args, **more):
+        store = temp()
+        review = self.save(store, repo.dir, review_of([ref(path, 1, **more)]), *args)
+        return store, review
+
+    def read(self, store, review):
+        graph = json.loads(self.ok(store, ["classes", review]))
+        nodes = graph["nodes"]
+        edges = [f"{nodes[a]['name']} {kind} {nodes[b]['name']}" for a, b, kind in graph["edges"]]
+        return graph, {n["name"]: n for n in nodes}, sorted(edges)
+
+    def test_the_change_is_the_stored_one_whatever_its_files_hold_now(self):
+        repo = php().write("src/Pay/Card.php", card(PAY + REFUND))
+        store, review = self.stored(repo, "src/Pay/Card.php")
+        repo.write("src/Pay/Card.php", "<?php\n")
+        graph, nodes, edges = self.read(store, review)
+        self.assertEqual(graph["diff"], self.show(store, review)["diff"])
+        self.assertEqual(edges, ["Card ext Gateway", "Card impl Refunds"])
+        self.assertEqual([m[0] for m in nodes["Card"]["members"]], ["pay", "refund"])
+        self.assertTrue(nodes["Gateway"]["ctx"])
+        self.assertFalse(nodes["Card"]["ctx"])
+
+    def test_a_deleted_class_keeps_the_lines_it_had(self):
+        repo = php().remove("src/Pay/Card.php")
+        store, review = self.stored(repo, "src/Pay/Card.php", side="old")
+        _, nodes, _ = self.read(store, review)
+        card = nodes["Card"]
+        self.assertEqual((card["change"], card["line"]), ("removed", 6))
+
+    def test_a_range_takes_the_untouched_classes_from_its_end(self):
+        repo = php().switch("feature", new=True)
+        repo.write("src/Pay/Card.php", card(PAY + REFUND)).commit()
+        repo.switch("main")
+        repo.remove("src/Pay/Refunds.php", "src/Base/Gateway.php")
+        store, review = self.stored(repo, "src/Pay/Card.php", "--base", "main", "--head", "feature")
+        _, _, edges = self.read(store, review)
+        self.assertEqual(edges, ["Card ext Gateway", "Card impl Refunds"])
+
+    def test_a_change_without_code_has_no_classes_and_an_unknown_review_is_refused(self):
+        repo = Repo().write("a.txt", "one\n")
+        repo.commit()
+        store, review = self.stored(repo.write("a.txt", "two\n"), "a.txt")
+        graph, _, _ = self.read(store, review)
+        self.assertEqual((graph["nodes"], graph["edges"]), ([], []))
+        self.refused("fr-99", store, ["classes", "fr-99"])

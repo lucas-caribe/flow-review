@@ -275,6 +275,27 @@ The text is stored when the send starts, and never changes. The command prints i
 
 The prompt goes out between the two, so an agent that reads at once finds the text.
 
+## The class graph
+
+`flow-review classes <id>` prints the classes and functions of a review's change and how they connect, as `{diff, nodes, edges}`. It is worked out on each call and never stored. The changed code comes from the stored diff `diff`. The untouched classes that this code refers to come from the working tree, or from the commit `head` for a review of a range. It takes no lock on the store while it reads the repository.
+
+A node:
+
+| Field | Value |
+| --- | --- |
+| `file` | Its path in the repository. |
+| `name` | The name of the class. Functions outside a class are one node, named after the file. |
+| `kind` | `class`, `abstract`, `interface`, `trait`, `enum`, `module` (functions outside a class) or `config`. |
+| `line`, `end` | Its first and last line: on the new side of the diff, and on the old side for a deleted file. |
+| `change` | `new`, `changed`, `same` or `removed`. |
+| `ctx` | Whether it is an untouched class of a file the review does not hold. Its lines are those of the file the command read. |
+| `test` | Whether its file is a test. |
+| `members` | Each as `[name, kind, visibility, line, end, change]`, with `+`, `#` or `-` for the visibility. |
+
+An edge is `[from, to, link]`: two places in `nodes`, and `ext` (extends), `impl` (implements), `uses` or `tests`.
+
+A page shows the graph only while its `diff` is the diff of the review on screen, so a line always belongs to the rows beside it. A class with `ctx` opens in the user's editor. The worker takes it only from the graph, and opens its line only while the working tree still has its name there.
+
 ## The HTML page
 
 `flow-review export <id>` writes a review as one HTML file (`frontends/html/`) that works without a network, a server or Orca. It is `viewer.html` with one JSON object in the place of `/*__DATA__*/null`. No `<` is left in that JSON, so no text of the review or the code can end the script. Each `<script>` tag has `data-cfasync="false"`: a site behind Cloudflare's Rocket Loader rewrites the others in a downloaded page, which then stays blank.
@@ -398,6 +419,7 @@ Every reader goes through the command:
 | `flow-review todo <id>` | What an update has to look at, for an agent to read: the outdated steps with their former lines, the [new and edited lines in no flow](#new-and-edited-lines), and the files whose change is not what it was in the diff `written`, each with its new and edited lines and the steps that point into it. The other lines in no flow are only counted. With `--all` it lists every changed line in no flow, also when there is nothing to update. It reads the diff the last refresh stored, never git. |
 | `flow-review place <id>` | Where rows of a stored diff are in the review's: `{diff, file, rows}` on standard input, the same with `code` as the answer, or null. |
 | `flow-review ranges <id>` | As JSON, the review's `diff`; `flows` with their `steps`, each with `id`, `reviewed` and `ranges`; and `earlier`, the marks on earlier diffs. A range has `file`, `rows` (first and last, from 0), `side` and `lines` of those rows, `core` (its first and last row) and `reviewed`. |
+| `flow-review classes <id>` | As JSON, the classes and functions of the change and how they connect. See [The class graph](#the-class-graph). |
 | `flow-review feedback <id> --json` | `overall`, `comments` in file order with `current` and `replies`, and `failedTests` with the test's fields, `note`, `inReview`, `current`, `updated` and `replies`. Without `--json`, the prompt an agent works through, which names `guide --update` for an agent that changed code. |
 | `flow-review feedback <id> --send <send id>` | The text of one send, as its preview showed it. |
 | `flow-review export <id>` | Writes the review as an HTML page and prints its path: `--out <file>`, else a new file in `$ORCA_CHAT_SCRATCH_DIR`, or in a new temporary folder that only the user can open. It writes the page's diff to `pages`. See [The HTML page](#the-html-page). |

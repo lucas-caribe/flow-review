@@ -2596,8 +2596,9 @@ main#reviews {
   user-select: none;
 }
 
-/* The line the keyboard is on. */
-.code:focus-visible :is(.row, .bar).is-active {
+/* The line the keyboard is on, or the one a class of the sidebar led to. */
+.code:focus-visible :is(.row, .bar).is-active,
+.code.is-led .row.is-active {
   box-shadow: inset 0 0 0 1px var(--ring);
 }
 
@@ -3370,7 +3371,7 @@ button.fold:hover {
   display: none;
 }
 
-.chart-frame:not(:has(.node)) .zoom {
+.chart-frame:not(:has(.node, .class-node)) .zoom {
   display: none;
 }
 
@@ -3640,6 +3641,281 @@ button.fold:hover {
   }
 }
 
+/* The classes of the change, as a diagram, over the selected step. */
+.classes {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.class-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px;
+}
+
+.class-bar:empty,
+.class-none:empty,
+.class-none:not(:empty) + .chart-frame {
+  display: none;
+}
+
+.class-none {
+  flex: 1;
+  min-height: 0;
+  padding: 0 12px;
+  overflow-y: auto;
+}
+
+.class-wait {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 40px 0;
+  color: var(--fg-2);
+  font-size: 12px;
+}
+
+.class-none .error {
+  margin-top: 12px;
+}
+
+.class-tip,
+.class-arrow {
+  fill: var(--bg);
+  stroke: context-stroke;
+  stroke-width: 1.4;
+}
+
+.class-arrow {
+  fill: none;
+}
+
+.class-link.is-tests {
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.class-node {
+  position: absolute;
+  border: 1px solid var(--fg-3);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.class-node.is-ctx {
+  border-style: dashed;
+}
+
+.class-node.is-touched {
+  border-color: var(--flow);
+  box-shadow: 0 0 0 1px var(--flow);
+}
+
+.class-node.is-current {
+  box-shadow: 0 0 0 2px var(--fg);
+}
+
+.class-head {
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 46px;
+  padding: 0 8px;
+  border-radius: 7px;
+  text-align: left;
+}
+
+.class-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.class-line .tag {
+  flex: none;
+  font-size: 10px;
+  line-height: 14px;
+}
+
+.class-line > svg.i {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--fg-2);
+}
+
+.class-line .flow-num {
+  width: 16px;
+  height: 16px;
+}
+
+.class-name,
+.class-about,
+.class-member-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.class-name {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.class-node.is-removed .class-name {
+  text-decoration: line-through;
+}
+
+.class-about {
+  color: var(--fg-2);
+  font-size: 10.5px;
+  line-height: 14px;
+}
+
+.class-member,
+.class-more {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 4px;
+  color: var(--fg);
+  font-size: 11px;
+  text-align: left;
+}
+
+.class-member-name {
+  flex: 1;
+  font-family: var(--mono);
+  letter-spacing: 0;
+}
+
+.class-member-change,
+.class-more {
+  color: var(--fg-2);
+  font-size: 10.5px;
+}
+
+.class-member.is-touched {
+  box-shadow: inset 3px 0 0 var(--flow);
+  font-weight: 600;
+}
+
+.class-member[aria-current='true'] {
+  background: var(--active);
+  color: var(--fg);
+}
+
+.class-member[aria-current='true'] .class-member-change {
+  color: var(--fg);
+}
+
+.class-head:hover,
+.class-member:hover,
+.class-more:hover {
+  background: var(--hover);
+}
+
+.class-head:focus-visible,
+.class-member:focus-visible,
+.class-more:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+
+.class-keys {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  color: var(--fg-2);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.class-keys:empty,
+.class-step:empty {
+  display: none;
+}
+
+.class-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.class-step {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 12px;
+  border-top: 1px solid var(--card-border);
+  background: var(--card);
+}
+
+.class-step-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.class-step-flow,
+.class-step-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.class-step-flow,
+.class-step-count {
+  color: var(--fg-2);
+  font-size: 11px;
+}
+
+.class-step-count {
+  flex: none;
+}
+
+.class-step-name {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.class-step .icon-btn + .icon-btn {
+  margin-left: -8px;
+}
+
+/* Four tabs and their counts, in the narrowest sidebar. */
+@media (max-width: 340px) {
+  .surface-sidebar .pane-head {
+    padding: 0 8px;
+  }
+
+  .surface-sidebar .tabs {
+    gap: 0;
+  }
+
+  .surface-sidebar .tab {
+    padding: 0 4px;
+  }
+}
+
 /* What the step is and its code. */
 .step-foot {
   display: flex;
@@ -3666,6 +3942,10 @@ button.fold:hover {
 
 .tag.is-changed {
   background: color-mix(in srgb, var(--st-progress) 14%, var(--bg));
+}
+
+.tag.is-removed {
+  background: color-mix(in srgb, var(--st-blocked) 14%, var(--bg));
 }
 
 .tag.is-outdated {

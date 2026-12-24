@@ -1,0 +1,130 @@
+{
+  "diff": "22fcad7ebcf32e62",
+  "nodes": [
+    {
+      "file": "app/api/checkout.py",
+      "name": "checkout.py",
+      "kind": "module",
+      "line": 6,
+      "end": 15,
+      "change": "changed",
+      "ctx": false,
+      "test": false,
+      "members": [["post_checkout", "function", "+", 6, 15, "changed"]]
+    },
+    {
+      "file": "app/orders/models.py",
+      "name": "Order",
+      "kind": "class",
+      "line": 1,
+      "end": 19,
+      "change": "changed",
+      "ctx": false,
+      "test": false,
+      "members": [
+        ["__init__", "method", "#", 8, 11, "same"],
+        ["mark_paid", "method", "+", 13, 15, "same"],
+        ["mark_pending", "method", "+", 17, 19, "new"]
+      ]
+    },
+    {
+      "file": "app/orders/service.py",
+      "name": "service.py",
+      "kind": "module",
+      "line": 1,
+      "end": 4,
+      "change": "same",
+      "ctx": false,
+      "test": false,
+      "members": [["fail", "function", "+", 1, 4, "same"]]
+    },
+    {
+      "file": "app/payments/charge.py",
+      "name": "PaymentError",
+      "kind": "class",
+      "line": 8,
+      "end": 9,
+      "change": "same",
+      "ctx": false,
+      "test": false,
+      "members": []
+    },
+    {
+      "file": "app/payments/charge.py",
+      "name": "Declined",
+      "kind": "class",
+      "line": 13,
+      "end": 15,
+      "change": "new",
+      "ctx": false,
+      "test": false,
+      "members": []
+    },
+    {
+      "file": "app/payments/charge.py",
+      "name": "charge.py",
+      "kind": "module",
+      "line": 18,
+      "end": 27,
+      "change": "new",
+      "ctx": false,
+      "test": false,
+      "members": [["charge", "function", "+", 18, 27, "new"]]
+    },
+    {
+      "file": "app/payments/codes.py",
+      "name": "codes.py",
+      "kind": "module",
+      "line": 11,
+      "end": 12,
+      "change": "new",
+      "ctx": false,
+      "test": false,
+      "members": [["is_retryable", "function", "+", 11, 12, "new"]]
+    },
+    {
+      "file": "app/payments/tasks.py",
+      "name": "tasks.py",
+      "kind": "module",
+      "line": 8,
+      "end": 17,
+      "change": "new",
+      "ctx": false,
+      "test": false,
+      "members": [["retry_charge", "function", "+", 8, 17, "new"]]
+    },
+    {
+      "file": "tests/payments/test_retry.py",
+      "name": "test_retry.py",
+      "kind": "module",
+      "line": 6,
+      "end": 25,
+      "change": "new",
+      "ctx": false,
+      "test": true,
+      "members": [
+        ["test_soft_decline_schedules_one_retry", "function", "+", 6, 11, "new"],
+        ["test_hard_decline_fails_now", "function", "+", 14, 18, "new"],
+        ["test_the_retry_uses_the_same_idempotency_key", "function", "+", 21, 25, "new"]
+      ]
+    }
+  ],
+  "edges": [
+    [0, 3, "uses"],
+    [0, 1, "uses"],
+    [0, 4, "uses"],
+    [0, 2, "uses"],
+    [0, 5, "uses"],
+    [5, 3, "uses"],
+    [5, 4, "uses"],
+    [5, 7, "uses"],
+    [5, 6, "uses"],
+    [7, 1, "uses"],
+    [7, 2, "uses"],
+    [7, 5, "uses"],
+    [8, 3, "tests"],
+    [8, 1, "tests"],
+    [8, 4, "tests"],
+    [8, 5, "tests"]
+  ]
+}

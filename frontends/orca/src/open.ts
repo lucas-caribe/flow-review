@@ -1,17 +1,20 @@
 // Runs Orca's command-line tool for what the host API does not do: open a file of a review at a line
 // (`editor.open` takes none), and show the review panel in the sidebar. The page names the review, the
 // path and the line; all three are checked here.
-import { realpathSync, statSync } from 'node:fs'
+import { readFileSync, realpathSync, statSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, sep } from 'node:path'
 import { runOrca } from './orca'
-import type { Review } from './protocol'
+import type { ClassGraph, FileEntry, Review } from './protocol'
 import { refuse } from './reviews'
 
 const TIMEOUT_MS = 20_000
 
 /** The working tree's file at `path` of a review, as an absolute path. A path that leaves the
  * review's root, by `..`, as an absolute path or through a symlink, is refused. */
-export function workingFile(review: Pick<Review, 'root' | 'files'>, path: unknown): string {
+export function workingFile(
+  review: { root: string; files: readonly Pick<FileEntry, 'path' | 'status'>[] },
+  path: unknown,
+): string {
   if (typeof path !== 'string' || !path || path.length > 4096 || path.includes('\0'))
     throw refuse('Invalid path')
   if (isAbsolute(path) || path.split(/[/\\]/).includes('..'))
@@ -40,6 +43,34 @@ export function lineNumber(line: unknown): number {
     throw refuse('Invalid line')
   return line
 }
+
+/** Where the working tree has a class that a change does not touch, or a member of it: its file's path and
+ * its line. `graphs` reads the review's class graph, again when it is asked for a `fresh` one: the working
+ * tree goes on after a graph was read. A place that is not in the graph is refused, and so is one whose
+ * line does not declare what the graph says it does. */
+export async function classPlace(
+  review: Pick<Review, 'root'>,
+  asked: { file?: unknown; name?: unknown; member?: unknown },
+  graphs: (fresh: boolean) => Promise<ClassGraph>,
+): Promise<{ path: string; file: string; line: number }> {
+  const { file, name, member } = asked
+  for (const fresh of [false, true]) {
+    const node = (await graphs(fresh)).nodes.find(
+      (n) => n.ctx && n.file === file && n.name === name,
+    )
+    const line = member === undefined ? node?.line : node?.members.find((m) => m[0] === member)?.[3]
+    if (!node || !line) continue
+    const at = workingFile(
+      { root: review.root, files: [{ path: node.file, status: 'unchanged' }] },
+      file,
+    )
+    const text = readFileSync(at, 'utf8').split('\n')[line - 1] ?? ''
+    if (declares(text, String(member ?? name))) return { path: node.file, file: at, line }
+  }
+  throw refuse(`${member ?? name} is not where the diagram has it: the working tree has other code`)
+}
+const declares = (text: string, name: string): boolean =>
+  text.split(/[^\p{L}\p{N}_$]+/u).some((word) => word === name)
 
 /** The arguments of the open command. `file` is absolute, so it never reads as an option. */
 export const openArgs = (file: string, line: number): string[] => [

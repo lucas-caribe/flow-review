@@ -42,7 +42,7 @@ const here = <T>(value: T): T =>
 
 /** The commands that change nothing. */
 const READS = ['branches', 'changes', 'compare', 'feedback', 'guide', 'list', 'place', 'ranges']
-READS.push('repos', 'requests', 'rows', 'show', 'state')
+READS.push('classes', 'repos', 'requests', 'rows', 'show', 'state')
 function isRead(asked: { args?: string[] }): boolean {
   if (!asked.args) return 'contents' in asked
   const [name, ...rest] = asked.args

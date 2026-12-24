@@ -8,6 +8,7 @@ import { isAbsolute } from 'node:path'
 import { withoutSession } from './env'
 import type {
   Branches,
+  ClassGraph,
   CompareResult,
   Feedback,
   ListedReview,
@@ -31,7 +32,8 @@ const CLI_TIMEOUT_MS = 45_000
 export const REPOS_MS = 30_000
 /** Workspaces whose repositories are kept. */
 const WORKSPACES = 50
-/** Documents of several parts kept for the parts still to come, and reviews kept as they were read. */
+/** Documents of several parts kept for the parts still to come, and reviews and class graphs kept as they
+ * were read. */
 const KEPT = 4
 /** The bytes of rows kept. Rows of a diff never change. */
 const ROWS_BYTES = 64 * 1024 * 1024
@@ -52,6 +54,7 @@ const matching = (value: unknown, pattern: RegExp, what: string): string => {
   return value
 }
 export const reviewId = (value: unknown): string => matching(value, REVIEW_ID, 'review id')
+export const diffId = (value: unknown): string => matching(value, DIFF_ID, 'diff id')
 
 const field = (input: unknown, name: string): unknown =>
   input && typeof input === 'object' ? (input as Record<string, unknown>)[name] : undefined
@@ -100,6 +103,7 @@ export function createReads(cli: string) {
   /** The last reviews read, each with its version, and each workspace's last listing with the reviews
    * the store held: the tab opens on what the sidebar has just read. */
   const shows = new Map<string, { version: string; review: Review }>()
+  const graphs = new Map<string, ClassGraph>()
   const listings = new Map<string, { reviews: string; listing: Listing }>()
   /** Rows by review, diff and name, as the JSON a page gets. */
   const rowsKept = new Map<string, Buffer>()
@@ -252,6 +256,21 @@ export function createReads(cli: string) {
     return opened(id)
   }
 
+  /** The classes of the review's change. The command reads files of the repository for it, so its answer is
+   * kept while the review has that diff, or read again when `fresh` asks. */
+  async function classes(id: string, fresh = false): Promise<ClassGraph> {
+    const { diff } = await current(id)
+    const have = graphs.get(id)
+    if (!fresh && have?.diff === diff) return have
+    return shared(`classes ${id}`, async () => {
+      const graph = JSON.parse((await command(['classes', id])).stdout) as ClassGraph
+      graphs.delete(id)
+      graphs.set(id, graph)
+      for (const old of graphs.keys()) if (graphs.size > KEPT) graphs.delete(old)
+      return graph
+    })
+  }
+
   /** What sending needs to know of a review: its workspace, who wrote it, what was sent and what the
    * reviewer added. */
   async function sending(
@@ -331,6 +350,7 @@ export function createReads(cli: string) {
     /** The review with its file list, of the same moment. */
     show: current,
 
+    classes,
     listed,
     repos,
     holds,
@@ -346,6 +366,7 @@ export function createReads(cli: string) {
       await command(['user-delete', id])
       removed.add(id)
       shows.delete(id)
+      graphs.delete(id)
       for (const key of rowsKept.keys()) if (key.startsWith(`${id} `)) rowsKept.delete(key)
     },
     async markSeen(id: string): Promise<void> {
@@ -439,10 +460,15 @@ export function createReads(cli: string) {
       return cut(`show ${id}`, input, () => current(id))
     },
 
+    async classGraph(input: unknown): Promise<Part> {
+      const id = reviewId(field(input, 'id'))
+      return cut(`classes ${id}`, input, () => classes(id))
+    },
+
     /** Part of a file's rows, by their bytes. The diff's id is their version: they never change. */
     async rows(input: unknown): Promise<Part> {
       const id = reviewId(field(input, 'id'))
-      const diff = matching(field(input, 'diff'), DIFF_ID, 'diff id')
+      const diff = diffId(field(input, 'diff'))
       const name = matching(field(input, 'rows'), ROWS_NAME, 'rows name')
       const part = partOf(input)
       const key = rowsKey(id, diff, name)
