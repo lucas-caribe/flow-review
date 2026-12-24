@@ -7,6 +7,7 @@ import type {
   AgentsState,
   BoardResult,
   Comment,
+  Edge,
   Feedback,
   FileEntry,
   ListedRequest,
@@ -669,6 +670,35 @@ function diagonal(): Stored {
       ['e', 'g'],
       ['e', 'h'],
       ['a', 'f', 'yes, nothing was saved since'],
+    ],
+  }
+  return d
+}
+
+/** A flow with long labels on two branches of a step and on the lines that lead on from them, which
+ * join in one step, or lead to two each when they are `crossed`. */
+function branches(crossed: boolean): Stored {
+  const d = demo()
+  d.review.flows[0] = {
+    ...d.review.flows[0],
+    steps: [
+      chartStep('a', 'decision', 'Is there a review to show?'),
+      chartStep('b', 'step', 'Read the review and its code'),
+      chartStep('c', 'step', 'Offer to ask for a review'),
+      chartStep('d', 'output', 'Show the page'),
+      ...(crossed ? [chartStep('e', 'output', 'Show the error')] : []),
+    ],
+    edges: [
+      ['a', 'b', 'the store has the review'],
+      ['a', 'c', 'no review is stored yet'],
+      ['b', 'd', 'its rows were read'],
+      ['c', 'd', 'an agent can take the request'],
+      ...(crossed
+        ? ([
+            ['b', 'e', 'the database is locked'],
+            ['c', 'e', 'no agent is installed'],
+          ] as Edge[])
+        : []),
     ],
   }
   return d
@@ -2021,6 +2051,23 @@ export function sidebarStates(shell: string): TabState[] {
         { flow: demo().review.flows[0].id, step: 'a', tab: 'flows' },
         w,
         1000,
+      ),
+    ),
+    ...[280, 440].flatMap((w) =>
+      (
+        [
+          ['branches', 'title="no review is stored yet"', false],
+          ['crowded', 'max-width:', true],
+        ] as const
+      ).map(([name, has, crossed]) =>
+        state(
+          `labels-${name}-${w}`,
+          has,
+          branches(crossed),
+          { flow: demo().review.flows[0].id, step: 'a', tab: 'flows' },
+          w,
+          1000,
+        ),
       ),
     ),
     state('left-out', 'no flow covers', withLeftOut(), { flow: LEFT_OUT, tab: 'flows' }),

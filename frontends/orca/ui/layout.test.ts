@@ -207,7 +207,7 @@ function assertPassingClear(c: ReturnType<typeof layout>, what: string): number 
   const labels = c.lines
     .filter((l) => l.label)
     .map((l) => {
-      const on = Math.min(120, labelSize(l.label, 10_000).width)
+      const on = Math.min(l.max ?? 120, labelSize(l.label, 10_000).width)
       const { width, height } = l.side ?? { width: on, height: 18 }
       return {
         passes: !l.side && y(l.to) - y(l.from) > NODE.height + NODE.gapY,
@@ -282,4 +282,90 @@ test('a line with no clear place on it for its label goes around the steps', () 
     ],
   )
   assert.ok(c.lines[4].side && c.lines[4].at.x > 2 * NODE.width + NODE.gapX)
+})
+
+/** The labels between neighboring rows cover no label and no step and stay in the chart, and only
+ * those that would cover another on the middle of their line are off it. Returns how many are off. */
+function assertMiddlesClear(c: ReturnType<typeof layout>, what: string): number {
+  const boxed = (l: (typeof c.lines)[number], { x, y }: { x: number; y: number }, max = 120) => {
+    const on = Math.min(max, labelSize(l.label, 10_000).width)
+    const { width, height } = l.side ?? { width: on, height: 18 }
+    return { x: l.side ? x : x - width / 2, y: y - height / 2, width, height }
+  }
+  const labels = c.lines.filter((l) => l.label)
+  const boxes = labels.map((l) => boxed(l, l.at, l.max))
+  const steps = [...c.at.values()].map((p) => ({ ...p, width: c.node, height: NODE.height }))
+  const middles = labels.flatMap((l, i) => {
+    const [a, b] = [c.at.get(l.from)!, c.at.get(l.to)!]
+    if (l.side || b.y - a.y !== NODE.height + NODE.gapY) return []
+    const at = { x: (a.x + b.x + c.node) / 2, y: (a.y + NODE.height + b.y - 2) / 2 }
+    return [{ i, line: l, at, box: boxed(l, at) }]
+  })
+  let off = 0
+  for (const { i, line, at, box } of middles) {
+    const name = `${what}: ${line.from} to ${line.to}`
+    const own = boxes[i]
+    assert.ok(own.x >= 0 && own.x + own.width <= c.width, name)
+    for (const s of steps) assert.ok(!meets(own, s), name)
+    boxes.forEach((other, j) => assert.ok(i === j || !meets(own, other), name))
+    if (middles.some((m) => m.i !== i && meets(box, m.box))) {
+      if (line.at.x !== at.x || line.at.y !== at.y) off++
+    } else {
+      assert.deepEqual(line.at, at, name)
+      assert.equal(line.max, undefined, name)
+    }
+  }
+  return off
+}
+
+test('labels between two neighboring rows cover no label and no step, and move only for that', () => {
+  const long = 'yes, nothing was saved since the last one'
+  const between = (above: string, below: string): Edge[] =>
+    [...above].flatMap((a) => [...below].map((b): Edge => [a, b, long]))
+  const flows: [string, string, Edge[], boolean][] = [
+    ['two branches', 'abc', between('a', 'bc'), true],
+    ['three branches', 'abcd', between('a', 'bcd'), true],
+    ['five branches', 'abcdef', between('a', 'bcdef'), true],
+    ['two joined', 'abc', between('ab', 'c'), true],
+    ['three joined', 'abcd', between('abc', 'd'), true],
+    [
+      'crossed',
+      'abcd',
+      [
+        ['a', 'c'],
+        ['a', 'd', long],
+        ['b', 'c', long],
+        ['b', 'd'],
+      ],
+      true,
+    ],
+    ['two to two', 'abcd', between('ab', 'cd'), false],
+    ['two to three', 'abcde', between('ab', 'cde'), false],
+  ]
+  for (const [name, ids, edges, whole] of flows)
+    for (const room of [200, 280, 440]) {
+      const c = layoutIn({ steps: steps(...ids), edges }, room)
+      assert.ok(assertMiddlesClear(c, `${name} at ${room}`) > 0, name)
+      if (whole) assert.ok(!c.lines.some((l) => l.max), `${name} at ${room} is narrower`)
+    }
+  // Flows made by a fixed sequence of numbers, with one line at most from a step to another.
+  let seed = 11
+  const pick = (n: number) => {
+    seed = (seed * 1103515245 + 12345) % 2 ** 31
+    return Math.floor(seed / 65536) % n
+  }
+  const label = () => ['', 'no', ...LABELS][pick(LABELS.length + 2)]
+  let off = 0
+  for (let k = 0; k < 300; k++) {
+    const ids = Array.from({ length: 4 + pick(9) }, (_, i) => `s${i}`)
+    const edges = new Map<string, Edge>()
+    const add = (from: string, to: string) => edges.set(`${from} ${to}`, [from, to, label()])
+    ids.slice(1).forEach((id, i) => add(ids[Math.max(0, i - pick(3))], id))
+    for (let n = pick(6); n > 0; n--) add(ids[pick(ids.length)], ids[pick(ids.length)])
+    for (const room of [200, 280, 440]) {
+      const c = layoutIn({ steps: steps(...ids), edges: [...edges.values()] }, room)
+      off += assertMiddlesClear(c, `made flow ${k} at ${room}`)
+    }
+  }
+  assert.ok(off > 100)
 })

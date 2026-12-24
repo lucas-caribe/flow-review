@@ -303,7 +303,7 @@ export function chartHtml(
     .filter((l) => l.label)
     .map(
       (l) =>
-        `<span class="edge-label${l.side ? ' is-side' : ''}" title="${esc(l.label)}" style="left:${l.at.x}px;top:${l.at.y}px${l.side ? `;width:${l.side.width}px` : ''}">${esc(l.label)}</span>`,
+        `<span class="edge-label${l.side ? ' is-side' : ''}" title="${esc(l.label)}" style="left:${l.at.x}px;top:${l.at.y}px${l.side ? `;width:${l.side.width}px` : l.max ? `;max-width:${l.max}px` : ''}">${esc(l.label)}</span>`,
     )
     .join('')
   const name = new Map(v.steps.map((s) => [s.id, s.label]))
