@@ -52,7 +52,11 @@
   "pluginApi": 1,
   "main": "frontends/orca/src/worker.ts",
   "contributes": {
-    "events": [{ "on": "agent.status.changed" }],
+    "events": [
+      {
+        "on": "agent.status.changed"
+      }
+    ],
     "panels": [
       {
         "id": "review",
@@ -71,17 +75,31 @@
         "id": "review",
         "title": "Flow Review",
         "icon": "frontends/orca/icons/flow-review-tab.png",
-        "filenames": ["Flow Review"],
+        "filenames": [
+          "Flow Review"
+        ],
         "entry": "frontends/orca/ui/review.html"
       }
     ]
   },
   "capabilities": [
-    { "kind": "workspace:read" },
-    { "kind": "workspace:write" },
-    { "kind": "storage:own" },
-    { "kind": "agent:launch" },
-    { "kind": "agent:read" },
-    { "kind": "notifications:show" }
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "workspace:write"
+    },
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "agent:launch"
+    },
+    {
+      "kind": "agent:read"
+    },
+    {
+      "kind": "notifications:show"
+    }
   ]
 }
