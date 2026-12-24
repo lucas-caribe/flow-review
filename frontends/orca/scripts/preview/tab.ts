@@ -5,10 +5,7 @@ import { readFileSync } from 'node:fs'
 import type {
   AgentResult,
   AgentsState,
-  At,
   BoardResult,
-  ClassGraph,
-  ClassNode,
   Comment,
   Edge,
   Feedback,
@@ -82,30 +79,16 @@ import * as send from '../../ui/send'
 import * as sheets from '../../ui/sheets'
 import type { Stale } from '../../ui/stale'
 import * as target from '../../ui/target'
-import {
-  classesHtml,
-  classStepHtml,
-  legendHtml,
-  linesOf,
-  noClassesHtml,
-  scopeHtml,
-  touchedBy,
-  type Drawing,
-  type Reading,
-} from '../../ui/classes'
 import { treeOf, treeRows } from '../../ui/tree'
 import { staleHtml } from '../../ui/update'
 import { errorHtml, esc, goneHtml, ICON, noReviewsHtml } from '../../ui/view'
 import { EDGE, fit, home, scrollBy, zoomTo, type Frame, type Place } from '../../ui/zoom'
+import { classStates, classTab, type Classes } from './classes'
 import { askDialog, updateRows, updateStates, type Updating } from './updating'
 
-type Stored = { review: Review; rows: Record<string, Row[]> }
-const demo = (): Stored =>
+export type Stored = { review: Review; rows: Record<string, Row[]> }
+export const demo = (): Stored =>
   JSON.parse(readFileSync(new URL('./demo.json', import.meta.url), 'utf8')) as Stored
-
-/** What `flow-review classes` answers for the demo. */
-const demoClasses = (): ClassGraph =>
-  JSON.parse(readFileSync(new URL('./classes.json', import.meta.url), 'utf8')) as ClassGraph
 
 /** Puts `inner` in the element with `id`, which the shell leaves empty. */
 export function fill(html: string, id: string, inner: string): string {
@@ -166,7 +149,7 @@ function withSkill(html: string, s: Skill = {}): string {
   return swap(html, 'id="app"', 'id="app" inert')
 }
 
-type Shown = {
+export type Shown = {
   /** The tab is opening. */
   opening?: boolean
   /** The review's id was just copied. */
@@ -213,10 +196,8 @@ type Shown = {
   open?: string | null
   /** Where the chart is, when it is not where a flow starts. */
   place?: (chart: Frame) => Place
-  /** The classes, when they are not the demo's. */
-  classes?: Reading
-  /** What the reader chose in the Classes tab. */
-  chosen?: Partial<Pick<Drawing, 'scope' | 'open' | 'at' | 'file'>>
+  /** The Classes tab, where it is not as it starts. */
+  classes?: Classes
   /** How many flows the list says lie past its end. */
   more?: number
   /** The requirements the reader opened. */
@@ -248,8 +229,15 @@ function ranged(stored: Stored, fb: Feedback, extra: Record<string, number[]> = 
   const flows = review.flows.map((f) => ({
     id: f.id,
     steps: f.steps.map((s) => {
-      const ranges = [...new Set(filesOf(s))].sort().flatMap((file) =>
-        stepRanges(rows[file] ?? [], s, file).map(([a, b]): StepRange => {
+      const ranges = [...new Set(filesOf(s))].sort().flatMap((file) => {
+        // Without the rows of a file, each reference is a range.
+        if (!rows[file])
+          return s.refs
+            .filter((r) => r.file === file)
+            .map(({ side, lines }): StepRange => {
+              return { file, rows: lines, side, lines, core: lines, reviewed: false }
+            })
+        return stepRanges(rows[file], s, file).map(([a, b]): StepRange => {
           const code = rows[file].slice(a, b + 1)
           const changed = code.flatMap((r, i) => (r[0] === ' ' ? [] : [a + i]))
           const now = code.flatMap((r) => r[2] ?? [])
@@ -262,8 +250,8 @@ function ranged(stored: Stored, fb: Feedback, extra: Record<string, number[]> = 
             core: changed.length ? [changed[0], changed.at(-1)!] : [a, b],
             reviewed: false,
           }
-        }),
-      )
+        })
+      })
       const alone = !ranges.length || s.refs.some((r) => r.diff)
       return { id: s.id, reviewed: false, alone, ranges }
     }),
@@ -281,7 +269,7 @@ function ranged(stored: Stored, fb: Feedback, extra: Record<string, number[]> = 
   return out
 }
 
-const none = (): Feedback => ({
+export const none = (): Feedback => ({
   overall: '',
   overallUpdated: '',
   comments: [],
@@ -611,51 +599,8 @@ function testList(shell: string, { review }: Stored, s: Shown): string {
 /** About what the panel leaves the chart in a shot: the page has no script to measure it. */
 const CHART_HEIGHT = 300
 
-/** The sidebar's Classes tab, the way frontends/orca/ui/sidebar.ts puts it together. */
-function classTab(shell: string, stored: Stored, s: Shown, width: number): string {
-  const views = viewsOf(stored.review)
-  const view = views.find((v) => v.id === s.flow) ?? views[0]
-  const step = view.steps.find((x) => x.id === s.step) ?? view.steps[0]
-  const now = s.classes ?? { is: 'ready', graph: demoClasses() }
-  const instead = (html: string) => fill(shell, 'class-none', html)
-  if (now.is === 'loading')
-    return instead('<p class="class-wait"><span class="spinner"></span>Reading the classes</p>')
-  if (now.is === 'error') return instead(errorHtml(now.error, 'retry'))
-  const { graph } = now
-  const lines = linesOf(step, stored.review.files, (f) => stored.rows[f.path])
-  const room = width - 2 * EDGE.x
-  const d: Drawing = {
-    view,
-    step,
-    touched: touchedBy(graph, lines),
-    scope: { all: false, tests: true },
-    open: new Set(),
-    file: null,
-    at: null,
-    room,
-    ...s.chosen,
-  }
-  let html = shell
-  if (graph.nodes.length) {
-    html = fill(html, 'class-bar', scopeHtml(graph, d.scope))
-    html = fill(html, 'class-step', classStepHtml(graph, d))
-  }
-  const chart = classesHtml(graph, d)
-  if (!chart) return fill(html, 'class-none', noClassesHtml(graph, d))
-  const [, w, h] = /style="width:([\d.]+)px;height:([\d.]+)px"/.exec(chart)!
-  const frame: Frame = {
-    box: { width, height: 600 },
-    chart: { width: Number(w), height: Number(h) },
-    corner: { width: 106, height: 40 },
-  }
-  const at = (s.place ?? home)(frame)
-  const placed = `;transform:translate(${Math.round(at.x)}px, ${Math.round(at.y)}px) scale(${at.scale})"`
-  html = fill(html, 'class-chart', chart.replace(/(?<=height:[\d.]+px)"/, placed))
-  return fill(html, 'class-keys', legendHtml(graph, d))
-}
-
 /** The sidebar showing `stored`, the way frontends/orca/ui/sidebar.ts puts it together. `width`: the window's. */
-function sidebarPage(shell: string, stored: Stored, s: Shown, width: number): string {
+function sidebarPage(shell: string, stored: Stored, s: Shown, width: number, height = 920): string {
   const { review } = stored
   const views = viewsOf(review)
   const view = views.find((v) => v.id === s.flow) ?? views[0]
@@ -717,7 +662,7 @@ function sidebarPage(shell: string, stored: Stored, s: Shown, width: number): st
   }
   html = fill(html, 'test-total', panes.testCount(testsDone(fb, review)))
   html = testList(html, stored, s)
-  if (s.tab === 'classes') html = classTab(html, stored, s, width)
+  if (s.tab === 'classes') html = classTab(html, stored, s, fb, width, height)
   if (s.tab && s.tab !== 'overview') {
     html = swap(
       html,
@@ -761,7 +706,7 @@ function withPlain(): Stored {
 }
 
 /** The demo with seven flows, some of them read in part. */
-function manyFlows(): Stored {
+export function manyFlows(): Stored {
   const d = demo()
   const { flows } = d.review
   const names = [
@@ -791,7 +736,7 @@ function someRead({ review }: Stored): Feedback {
 }
 
 /** The demo with changed lines in no flow: two steps of its flows point at nothing. */
-function withLeftOut(): Stored {
+export function withLeftOut(): Stored {
   const d = demo()
   const { coverage } = d.review
   coverage.leftOut = [
@@ -897,10 +842,10 @@ function labelled(skip: string, loop: string, apart = false): Stored {
   return d
 }
 
-const LONG =
+export const LONG =
   'A very long name that goes on without a break: ConfigurableRetryableSoftDeclineSchedulerFactoryBeanPostProcessorImplementation'
 /** Long names and texts everywhere, a step of each kind, a loop, and files of each status. */
-function long(): Stored {
+export function long(): Stored {
   const d = demo()
   const r = d.review
   r.title = LONG
@@ -1079,7 +1024,7 @@ function answers(stored: Stored, long = false): Feedback {
     },
   }
 }
-function results(stored: Stored): Record<string, TestEntry> {
+export function results(stored: Stored): Record<string, TestEntry> {
   const { diff } = stored.review
   const of = (result: TestEntry['result'], note = '', made = diff, title?: string) => ({
     result,
@@ -2380,7 +2325,7 @@ function testStates(state: SidebarState): TabState[] {
   ])
 }
 
-type SidebarState = (
+export type SidebarState = (
   name: string,
   key: string,
   stored: Stored,
@@ -2388,256 +2333,6 @@ type SidebarState = (
   width?: number,
   height?: number,
 ) => TabState
-
-const classNode = (name: string, more: Partial<ClassNode> = {}): ClassNode => ({
-  file: `src/${name}.ts`,
-  name,
-  kind: 'class',
-  line: 1,
-  end: 9,
-  change: 'changed',
-  ctx: false,
-  test: false,
-  members: [],
-  ...more,
-})
-/** Each kind of class, change and line between them, with the names of `long` where asked for. */
-function mixedClasses(long = false): ClassGraph {
-  const named = (name: string) => (long ? `${name}${LONG.replace(/\W+/g, '')}` : name)
-  return {
-    diff: demo().review.diff,
-    nodes: [
-      classNode(named('Gateway'), { kind: 'abstract', ctx: true, change: 'same' }),
-      classNode(named('Refunds'), { kind: 'interface', change: 'new' }),
-      classNode(named('Card'), {
-        file: 'app/payments/charge.py',
-        line: 1,
-        end: 30,
-        members: [
-          [named('charge'), 'method', '+', 18, 27, 'changed'],
-          [named('refund'), 'method', '#', 28, 28, 'new'],
-          [named('retries'), 'prop', '-', 29, 29, 'removed'],
-          ['id', 'prop', '+', 3, 3, 'same'],
-          ['close', 'method', '+', 4, 4, 'same'],
-        ],
-      }),
-      classNode(named('OldCard'), {
-        change: 'removed',
-        members: [['charge', 'method', '+', 2, 4, 'removed']],
-      }),
-      classNode(named('Status'), { kind: 'enum', change: 'new' }),
-      classNode('CardTest', {
-        test: true,
-        change: 'new',
-        members: Array.from({ length: 9 }, (_, i) => [
-          `test_${i}`,
-          'method',
-          '+',
-          i + 1,
-          i + 1,
-          'new',
-        ]),
-      }),
-      classNode(named('Logs'), { kind: 'trait', change: 'same' }),
-      classNode('payments.yaml', { kind: 'config', file: 'config/payments.yaml' }),
-    ],
-    edges: [
-      [2, 0, 'ext'],
-      [2, 1, 'impl'],
-      [2, 4, 'uses'],
-      [5, 2, 'tests'],
-      [2, 6, 'uses'],
-      [3, 0, 'ext'],
-      [5, 0, 'uses'],
-    ],
-  }
-}
-/** Sixty classes, in layers that refer to the ones under them and past them. */
-function manyClasses(): ClassGraph {
-  const nodes = Array.from({ length: 60 }, (_, i) =>
-    classNode(`Service${i + 1}`, {
-      change: (['new', 'changed', 'removed'] as const)[i % 3],
-      test: i % 10 === 9,
-      members: i % 4 ? [] : [['run', 'method', '+', 2, 3, 'new']],
-    }),
-  )
-  const edges = nodes.flatMap((_, i): ClassGraph['edges'] =>
-    i < 50 && i % 3
-      ? [
-          [i, i + 7, 'uses'],
-          [i, i % 5 ? i + 3 : i + 19 > 59 ? 0 : i + 19, i % 2 ? 'ext' : 'uses'],
-        ]
-      : [],
-  )
-  return { diff: demo().review.diff, nodes, edges }
-}
-
-/** The sidebar's Classes tab: each state of the diagram, at the widths it can have. */
-function classStates(state: SidebarState): TabState[] {
-  const one = { flow: 'checkout', step: 'charge', tab: 'classes' as const }
-  const graph = (g: ClassGraph): Reading => ({ is: 'ready', graph: g })
-  const all = { all: true, tests: true }
-  const flat = (g: ClassGraph): ClassGraph => ({
-    ...g,
-    nodes: g.nodes.filter(() => false),
-    edges: [],
-  })
-  const deleted = mixedClasses()
-  const error = 'the classes were not worked out: the store is locked by another command'
-  const node = 'class="class-node'
-  const twelve = manyFlows()
-  twelve.review.flows.push(
-    ...Array.from({ length: 5 }, (_, i) => ({ ...twelve.review.flows[0], id: `x${i}` })),
-  )
-  twelve.review.tests = Array.from({ length: 24 }, (_, i) => ({
-    ...twelve.review.tests[0],
-    id: `t${i}`,
-  }))
-  const passed = {
-    ...none(),
-    tests: Object.fromEntries(
-      twelve.review.tests.map((t) => [t.id, { ...results(demo()).hard, title: t.title }]),
-    ),
-  }
-  return [280, 440, 600].flatMap((w) => [
-    state(`classes-${w}`, node, demo(), one, w),
-    state(`classes-all-${w}`, node, demo(), { ...one, chosen: { scope: all } }, w),
-    state(
-      `classes-current-${w}`,
-      'aria-current="true"',
-      demo(),
-      {
-        ...one,
-        chosen: {
-          file: 'app/orders/models.py',
-          at: { diff: '', side: 'new', line: 17 } satisfies At,
-        },
-      },
-      w,
-    ),
-    state(
-      `classes-kinds-${w}`,
-      'is-ctx',
-      demo(),
-      { ...one, classes: graph(mixedClasses()), chosen: { scope: all } },
-      w,
-    ),
-    state(
-      `classes-open-${w}`,
-      'Show fewer',
-      demo(),
-      {
-        ...one,
-        classes: graph(mixedClasses()),
-        chosen: {
-          scope: all,
-          open: new Set(['app/payments/charge.py Card', 'src/CardTest.ts CardTest']),
-        },
-        focus: '[data-more="2"]',
-      },
-      w,
-    ),
-    state(
-      `classes-long-${w}`,
-      node,
-      long(),
-      { tab: 'classes', step: 'step', classes: graph(mixedClasses(true)), chosen: { scope: all } },
-      w,
-    ),
-    state(
-      `classes-deleted-${w}`,
-      'is-removed',
-      demo(),
-      {
-        ...one,
-        classes: graph({ ...deleted, nodes: [deleted.nodes[3]], edges: [] }),
-        chosen: { scope: all },
-      },
-      w,
-    ),
-    state(
-      `classes-large-${w}`,
-      node,
-      demo(),
-      { ...one, classes: graph(manyClasses()), chosen: { scope: all } },
-      w,
-    ),
-    state(
-      `classes-large-fitted-${w}`,
-      'scale(0.',
-      demo(),
-      { ...one, classes: graph(manyClasses()), chosen: { scope: all }, place: fit },
-      w,
-    ),
-    state(
-      `classes-no-tests-${w}`,
-      node,
-      demo(),
-      { ...one, chosen: { scope: { all: true, tests: false } } },
-      w,
-    ),
-    state(
-      `classes-only-tests-${w}`,
-      'Only tests here',
-      demo(),
-      {
-        ...one,
-        classes: graph({
-          ...deleted,
-          nodes: [classNode('CardTest', { file: 'app/payments/charge.py', test: true })],
-          edges: [],
-        }),
-        chosen: { scope: { all: false, tests: false } },
-      },
-      w,
-    ),
-    state(
-      `classes-untouched-step-${w}`,
-      'No class',
-      demo(),
-      { ...one, flow: 'checkout', step: 'accepted', classes: graph(mixedClasses()) },
-      w,
-    ),
-    state(
-      `classes-empty-flow-${w}`,
-      'No classes in this flow',
-      demo(),
-      { ...one, flow: 'retry', step: 'task', classes: graph(mixedClasses()) },
-      w,
-    ),
-    state(
-      `classes-none-${w}`,
-      'No classes in this change',
-      demo(),
-      { ...one, classes: graph(flat(mixedClasses())) },
-      w,
-    ),
-    state(
-      `classes-loading-${w}`,
-      'Reading the classes',
-      demo(),
-      { ...one, classes: { is: 'loading' } },
-      w,
-    ),
-    state(
-      `classes-error-${w}`,
-      'data-action="retry"',
-      demo(),
-      { ...one, classes: { is: 'error', error } },
-      w,
-    ),
-    state(`classes-left-out-${w}`, node, withLeftOut(), { flow: LEFT_OUT, tab: 'classes' }, w),
-    state(`classes-archived-${w}`, 'is-archived', demo(), { ...one, archived: true }, w),
-    state(
-      `classes-focus-${w}`,
-      'data-focus',
-      twelve,
-      { ...one, feedback: passed, focus: '[data-at="5"]' },
-      w,
-    ),
-    state(`classes-short-${w}`, node, demo(), { ...one, focus: '[data-at="0:0"]' }, w, 420),
-  ])
-}
 
 /** The switch of the skill for agents: the card, the footer and the question, with no review and with
  * one, at the widths the sidebar can have. */
@@ -2701,7 +2396,7 @@ export function sidebarStates(shell: string): TabState[] {
     width,
     height,
     key,
-    html: sidebarPage(shell, stored, s, width),
+    html: sidebarPage(shell, stored, s, width, height),
   })
   return [
     ...[280, 440, 600].flatMap((w) => [

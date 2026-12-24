@@ -1,6 +1,7 @@
-// The classes of a change as a diagram: which of them show, where they go, their markup, and the graph as
-// the sidebar reads it. The markup is strings and no DOM is used, so the tests run it in Node;
-// frontends/orca/ui/sidebar.ts puts it on the page and frontends/orca/ui/chart.ts moves it there.
+// The Classes tab: the classes and files that the steps of a flow point at, as a diagram, and the graph as the
+// sidebar reads it. The markup is strings and no DOM is used, so the tests run it in Node;
+// frontends/orca/ui/diagram.ts places the boxes, frontends/orca/ui/sidebar.ts puts them on the page and
+// frontends/orca/ui/chart.ts moves them there.
 import type {
   At,
   ClassChange,
@@ -8,16 +9,17 @@ import type {
   ClassKind,
   ClassLink,
   ClassNode,
-  Edge,
   FileEntry,
   Member,
+  Ref,
   Review,
   Row,
   Step,
 } from '../src/protocol'
-import { rowsOf, type Point } from './layout'
-import { baseName, count, refRanges, type Range, type View } from './model'
-import { flowClass, moveHtml } from './panes'
+import { layDiagram, type Diagram, type Tie } from './diagram'
+import { baseName, refRanges, type Range, type View } from './model'
+import { fileCheck, flowClass, moveHtml } from './panes'
+import type { FileMark } from './ranges'
 import { messageOf, readDocument, type Ask } from './session'
 import { esc, ICON } from './view'
 
@@ -67,398 +69,321 @@ export function createClasses(ask: Ask, changed: () => void) {
 
 /* What a step touches. */
 
-/** The lines a step takes, by file, as the graph counts them: on the new side, or on the old one of a
- * deleted file. A deleted line counts as the one before it. `rowsAt` answers a file's rows, or nothing while
- * they are not there: only a reference to the old side of a file needs them. */
-export function linesOf(
-  step: Pick<Step, 'refs'>,
-  files: readonly FileEntry[],
-  rowsAt: (file: FileEntry) => readonly Row[] | undefined,
-): Map<string, Range[]> {
-  const out = new Map<string, Range[]>()
-  for (const ref of step.refs) {
-    const file = files.find((f) => f.path === ref.file)
-    if (!file || ref.diff) continue
-    const lines: Range[] = []
-    if ((ref.side === 'old') === (file.status === 'deleted')) lines.push([...ref.lines])
-    else {
-      const rows = rowsAt(file) ?? []
-      const taken = new Set(refRanges(rows, ref).flatMap(([a, b]) => spread(a, b)))
-      let line = 0
-      rows.forEach((r, i) => {
-        line = r[2] ?? line
-        if (taken.has(i)) lines.push([line, line])
-      })
-    }
-    out.set(ref.file, [...(out.get(ref.file) ?? []), ...lines])
-  }
-  return out
-}
-const spread = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i)
+/** The rows of a file, or nothing while they are not there: only a reference to the old side needs them. */
+type RowsAt = (file: FileEntry) => readonly Row[] | undefined
 
-/** The nodes with a line of `lines`, by their places in the graph, each with the places of its members
- * that have one. */
+/** The lines a reference takes, as the graph counts them: on the new side, or on the old one of a deleted
+ * file. A deleted line counts as the one before it. */
+function linesOf(ref: Ref, file: FileEntry, rowsAt: RowsAt): Range[] {
+  if ((ref.side === 'old') === (file.status === 'deleted')) return [[...ref.lines]]
+  const rows = rowsAt(file) ?? []
+  const taken = new Set(refRanges(rows, ref).flatMap(([a, b]) => spreadOut(a, b)))
+  const lines: Range[] = []
+  let line = 0
+  rows.forEach((r, i) => {
+    line = r[2] ?? line
+    if (taken.has(i)) lines.push([line, line])
+  })
+  return lines
+}
+const spreadOut = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i)
+
+/** Whether a node stands for a file: its functions outside a class, or all of it. */
+const isFile = (n: ClassNode): boolean => n.kind === 'module' || n.kind === 'config'
+
+/** Nodes by their places in the graph, each with the places of its members that are touched, in the order
+ * the references lead to them. */
 export type Touched = Map<number, Set<number>>
+/** The classes, functions and files that `refs` point at. Lines outside every class and function are the
+ * file's own: they touch its node, or the class that comes next where the file has no node. */
 export function touchedBy(
   graph: ClassGraph,
-  lines: ReadonlyMap<string, readonly Range[]>,
+  refs: readonly Ref[],
+  files: readonly FileEntry[],
+  rowsAt: RowsAt,
 ): Touched {
   const out: Touched = new Map()
-  graph.nodes.forEach((n, i) => {
-    const taken = n.ctx ? undefined : lines.get(n.file)
-    const has = (from: number, to: number) => !!taken?.some(([a, b]) => a <= to && b >= from)
-    if (!has(n.line, n.end)) return
-    const members = n.members.flatMap((m, k) => (has(m[3], m[4]) ? [k] : []))
-    out.set(i, new Set(members))
-  })
+  for (const ref of refs) {
+    const file = files.find((f) => f.path === ref.file)
+    const lines = file && !ref.diff ? linesOf(ref, file, rowsAt) : []
+    if (!lines.length) continue
+    const has = (from: number, to: number) => lines.some(([a, b]) => a <= to && b >= from)
+    const mine = graph.nodes.flatMap((n, i) => (n.file === ref.file && !n.ctx ? [[n, i]] : [])) as [
+      ClassNode,
+      number,
+    ][]
+    const take = (i: number, members: readonly number[]) =>
+      out.set(i, new Set([...(out.get(i) ?? []), ...members]))
+    let found = false
+    for (const [n, i] of mine) {
+      const members = n.members.flatMap((m, k) => (has(m[3], m[4]) ? [k] : []))
+      if (isFile(n) ? !members.length : !has(n.line, n.end)) continue
+      take(i, members)
+      found = true
+    }
+    const own =
+      mine.find(([n]) => isFile(n)) ?? mine.find(([n]) => n.line > lines[0][0]) ?? mine.at(-1)
+    if (!found && own) take(own[1], [])
+  }
   return out
 }
 
-/* Which classes show. */
-
-/** `all`: those of the whole change, else of the selected flow. */
-export type Scope = { all: boolean; tests: boolean }
-/** The most classes shown only because one of the scope refers to them. */
-const BESIDE = 16
-/** With more classes than this in the scope, one they use shows when two of them use it. */
-const FEW = 6
-
-/** The places in the graph of the classes to show: the changed ones in the files of the flow and those its
- * steps point at, then what these extend, implement and use, and the unchanged classes of the same files
- * that use them. */
-export function scopeOf(graph: ClassGraph, view: View | undefined, scope: Scope): number[] {
-  const { nodes, edges } = graph
-  const lines = new Map<string, Range[]>()
-  for (const ref of view?.steps.flatMap((s) => s.refs) ?? [])
-    if (!ref.diff) lines.set(ref.file, [...(lines.get(ref.file) ?? []), [...ref.lines] as Range])
-  const all = scope.all || !view
-  const mine = (n: ClassNode) => !n.ctx && (all || lines.has(n.file))
-  const may = (n: ClassNode) => scope.tests || !n.test
-  const pointed = view ? touchedBy(graph, lines) : new Map()
-  const core = new Set(
-    nodes.flatMap((n, i) =>
-      may(n) && mine(n) && (n.change !== 'same' || pointed.has(i)) ? [i] : [],
-    ),
-  )
-  const beside = new Map<number, { strong: number; weak: number }>()
-  for (const [from, to, link] of edges) {
-    const strong = link === 'ext' || link === 'impl'
-    for (const [a, b] of [
-      [from, to],
-      [to, from],
-    ]) {
-      if (!core.has(a) || core.has(b) || !may(nodes[b])) continue
-      if (a === to && !(mine(nodes[b]) && nodes[b].change === 'same')) continue
-      const had = beside.get(b) ?? { strong: 0, weak: 0 }
-      had[strong ? 'strong' : 'weak']++
-      beside.set(b, had)
-    }
-  }
-  const least = core.size <= FEW ? 1 : 2
-  const more = [...beside]
-    .filter(([, n]) => n.strong || n.weak >= least)
-    .sort(([, a], [, b]) => b.strong - a.strong || b.weak - a.weak)
-    .slice(0, all ? undefined : BESIDE)
-    .map(([i]) => i)
-  return [...core, ...more].sort((a, b) => a - b)
-}
-
-/* Where they go. */
-
-/** The members a class shows before the reader asks for the rest. */
-const MEMBERS = 6
-const HEAD = 48
-const LINE = 24
-const BOX = { least: 160, most: 220, gapX: 20, gapY: 44, foot: 4 }
-/** On each side, for the lines that go around classes. */
-const LANE = 20
-/** Around a class, where no line that passes it runs. */
-const CLEAR = 6
-/** Between classes with no line to another one. */
-const LOOSE = 16
-
-/** The places of the members a class shows, and how many it leaves out. */
-export function membersOf(n: ClassNode, open: boolean): { shown: number[]; more: number } {
-  const every = n.members.map((_, k) => k)
-  if (open) return { shown: every, more: 0 }
-  if (n.change === 'same') return { shown: [], more: every.length }
-  const changed = every.filter((k) => n.members[k][5] !== 'same')
-  const shown = (changed.length ? changed : every).slice(0, MEMBERS)
-  return { shown, more: every.length - shown.length }
-}
-/** Whether a class has members that show only when it is open. */
-const folds = (n: ClassNode) => membersOf(n, false).more > 0
-const heightOf = (n: ClassNode, open: boolean) => {
-  const lines = membersOf(n, open).shown.length + (folds(n) ? 1 : 0)
-  return HEAD + (lines ? lines * LINE + BOX.foot : 0)
-}
-
-export type Place = Point & { height: number }
-export type Link = { from: number; to: number; link: ClassLink; path: string }
-export type Diagram = {
-  width: number
-  height: number
-  box: number
-  at: Map<number, Place>
-  links: Link[]
-}
-
-/** Places `boxes`, each a class by its place in the graph and its height, in rows as wide as `room`
- * allows: a class under those that use it and those it extends. Classes with no line to another come last. */
-export function layClasses(
-  boxes: readonly { id: number; height: number }[],
-  edges: ClassGraph['edges'],
-  room: number,
-): Diagram {
-  const tall = new Map(boxes.map((b) => [b.id, b.height]))
-  const links = edges.filter(([a, b]) => a !== b && tall.has(a) && tall.has(b))
-  const groups = groupsOf(
-    boxes.map((b) => b.id),
-    links,
-  )
-  const plain = place(groups, tall, links, room, 0)
-  return plain.around ? place(groups, tall, links, room, LANE).diagram : plain.diagram
-}
-
-/** The classes that lines lead between, in a list for each group of them; those with none in the last. */
-function groupsOf(ids: readonly number[], links: ClassGraph['edges']): number[][] {
-  const near = new Map<number, number[]>(ids.map((id) => [id, []]))
-  for (const [a, b] of links) {
-    near.get(a)!.push(b)
-    near.get(b)!.push(a)
-  }
-  const seen = new Set<number>()
-  const groups: number[][] = []
-  for (const id of ids) {
-    if (seen.has(id) || !near.get(id)!.length) continue
-    const group = [id]
-    seen.add(id)
-    for (const at of group)
-      for (const next of near.get(at)!)
-        if (!seen.has(next)) {
-          seen.add(next)
-          group.push(next)
-        }
-    groups.push(group.sort((a, b) => a - b))
-  }
-  return [...groups, ids.filter((id) => !seen.has(id))]
-}
-
-type Line = { ids: number[]; top: number; bottom: number }
-
-function place(
-  groups: readonly number[][],
-  tall: ReadonlyMap<number, number>,
-  links: ClassGraph['edges'],
-  room: number,
-  lane: number,
-): { diagram: Diagram; around: boolean } {
-  const { least, most, gapX, gapY } = BOX
-  const inside = room - 2 * lane
-  const across = Math.max(1, Math.floor((inside + gapX) / (least + gapX)))
-  const widest = Math.min(across, Math.max(1, ...groupsWidth(groups, links, across)))
-  const box = Math.floor(Math.min(most, Math.max(least, (inside - (widest - 1) * gapX) / widest)))
-  const width = widest * box + (widest - 1) * gapX + 2 * lane
-  const at = new Map<number, Place>()
-  const rows: Line[] = []
-  let y = 0
-  const add = (ids: number[], gap: number) => {
-    const height = Math.max(...ids.map((id) => tall.get(id)!))
-    const wide = ids.length * box + (ids.length - 1) * gapX
-    ids.forEach((id, i) =>
-      at.set(id, { x: (width - wide) / 2 + i * (box + gapX), y, height: tall.get(id)! }),
-    )
-    rows.push({ ids, top: y, bottom: y + height })
-    y += height + gap
-  }
-  groups.forEach((ids, g) => {
-    if (g === groups.length - 1) for (const row of cut(ids, across)) add(row, LOOSE)
-    else
-      for (const layer of layersOf(ids, links)) for (const row of cut(layer, across)) add(row, gapY)
-  })
-  const { drawn, around } = route(at, rows, links, box, width, lane)
-  const last = rows.at(-1)
-  return { diagram: { width, height: last?.bottom ?? 0, box, at, links: drawn }, around }
-}
-
-const cut = (ids: number[], size: number): number[][] =>
-  Array.from({ length: Math.ceil(ids.length / size) }, (_, i) =>
-    ids.slice(i * size, (i + 1) * size),
-  )
-
-/** The classes of a group in layers, as the steps of a flow are laid out. */
-function layersOf(ids: readonly number[], links: ClassGraph['edges']): number[][] {
-  const mine = new Set(ids)
-  const edges = links
-    .filter(([a]) => mine.has(a))
-    .map(([a, b, link]): Edge =>
-      link === 'ext' || link === 'impl' ? [String(b), String(a)] : [String(a), String(b)],
-    )
-  const { layers } = rowsOf({ steps: ids.map((id) => ({ id: String(id) })), edges })
-  return layers.map((layer) => layer.map(Number))
-}
-const groupsWidth = (groups: readonly number[][], links: ClassGraph['edges'], across: number) =>
-  groups.map((ids, g) =>
-    g === groups.length - 1
-      ? Math.min(ids.length, across)
-      : Math.max(...layersOf(ids, links).map((l) => l.length)),
-  )
-
-/** The lines. One to the next row bends in the space between them. One past other rows runs down where no
- * class is in its way, or else along the side: `around` says whether any does. */
-function route(
-  at: ReadonlyMap<number, Place>,
-  rows: readonly Line[],
-  links: ClassGraph['edges'],
-  box: number,
-  width: number,
-  lane: number,
-): { drawn: Link[]; around: boolean } {
-  const rowOf = new Map(rows.flatMap((r, i) => r.ids.map((id) => [id, i] as const)))
-  const blocked = (x: number, from: number, to: number) =>
-    rows
-      .slice(from, to)
-      .some((r) => r.ids.some((id) => x > at.get(id)!.x - CLEAR && x < at.get(id)!.x + box + CLEAR))
-  /** The lines to one class share a way along the side, apart from those to the others. */
-  const ways = new Map<number, number>()
-  let around = false
-  const drawn = links.map(([from, to, link]): Link => {
-    const [a, b] = [at.get(from)!, at.get(to)!]
-    const [ra, rb] = [rowOf.get(from)!, rowOf.get(to)!]
-    const [x1, x2] = [a.x + box / 2, b.x + box / 2]
-    const down = rb > ra
-    // The spaces between rows next to each of the two, on the side of the other.
-    const start = down ? a.y + a.height : a.y
-    const end = down ? b.y : b.y + b.height
-    const [high, low] = down ? [ra, rb] : [rb, ra]
-    const [first, last] = down ? [ra, rb - 1] : [ra - 1, rb]
-    const edge = (gap: number, near: boolean) =>
-      near === down ? rows[gap].bottom : rows[gap + 1].top
-    const line = (path: string): Link => ({ from, to, link, path })
-    const bend = (xa: number, xb: number, gap: number) => {
-      const [y, z] = [edge(gap, true), edge(gap, false)]
-      const mid = (y + z) / 2
-      return `L${xa},${y} C${xa},${mid} ${xb},${mid} ${xb},${z}`
-    }
-    // The tip points the way the last piece goes: one with no length has no way.
-    const rest = (gap: number) => (edge(gap, false) === end ? '' : ` L${x2},${end}`)
-    if (ra !== rb && (low - high === 1 || !blocked(x2, high + 1, low)))
-      return line(`M${x1},${start} ${bend(x1, x2, first)}${rest(first)}`)
-    if (ra !== rb && !blocked(x1, high + 1, low))
-      return line(`M${x1},${start} ${bend(x1, x2, last)}${rest(last)}`)
-    around = true
-    if (!ways.has(to)) ways.set(to, ways.size)
-    const way = ways.get(to)! % 3
-    const out = lane - 8 - way * 5
-    const side = x1 + x2 < width ? out : width - out
-    const shift = (way - 1) * 5
-    const middle = (gap: number) =>
-      gap < 0
-        ? -8
-        : (rows[gap].bottom + (rows[gap + 1]?.top ?? rows[gap].bottom + 2 * LOOSE)) / 2 + shift
-    const [y, z] = ra === rb ? [middle(ra), middle(ra)] : [middle(first), middle(last)]
-    if (ra === rb) {
-      const foot = [a.y + a.height, b.y + b.height]
-      return line(
-        turning([
-          [x1, foot[0]],
-          [x1, y],
-          [x2, y],
-          [x2, foot[1]],
-        ]),
-      )
-    }
-    return line(
-      turning([
-        [x1, start],
-        [x1, y],
-        [side, y],
-        [side, z],
-        [x2, z],
-        [x2, end],
-      ]),
-    )
-  })
-  return { drawn, around }
-}
-
-const TURN = 6
-/** A path along `points`, with its corners rounded. */
-function turning(points: readonly [number, number][]): string {
-  const toward = ([x, y]: [number, number], [u, v]: [number, number]) => {
-    const far = Math.hypot(u - x, v - y) || 1
-    const by = Math.min(TURN, far / 2) / far
-    return `${x + (u - x) * by},${y + (v - y) * by}`
-  }
-  const corners = points
-    .slice(1, -1)
-    .map((p, i) => `L${toward(p, points[i])} Q${p.join()} ${toward(p, points[i + 2])}`)
-  return `M${points[0].join()} ${corners.join(' ')} L${points.at(-1)!.join()}`
-}
-
-/* The markup. */
-
-const KINDS: Record<ClassKind, string> = {
-  class: 'Class',
-  abstract: 'Abstract class',
-  interface: 'Interface',
-  trait: 'Trait',
-  enum: 'Enum',
-  module: 'Functions',
-  config: 'File',
-}
-const CHANGES: Record<ClassChange, string> = {
-  new: 'New',
-  changed: 'Changed',
-  same: 'Not changed',
-  removed: 'Removed',
-}
-const LINKS: Record<ClassLink, string> = {
-  ext: 'extends',
-  impl: 'implements',
-  uses: 'uses',
-  tests: 'tests',
-}
-const VISIBLE = { '+': '', '#': 'protected', '-': 'private' } as const
-const tag = (change: ClassChange) => `<span class="tag is-${change}">${CHANGES[change]}</span>`
-const called = (m: Member) => (m[1] === 'method' || m[1] === 'function' ? `${m[0]}()` : m[0])
-/** What tells a class apart in a graph read anew. */
-export const nameOf = (n: ClassNode): string => `${n.file} ${n.name}`
+/* What the diagram is drawn from. */
 
 export type Drawing = {
   view: View | undefined
   step: Step | undefined
+  /** What all the steps of the flow touch, and what the selected one does. */
+  flow: Touched
   touched: Touched
-  scope: Scope
-  /** The classes, by `nameOf`, whose members all show. */
+  /** Whether the tests show too. */
+  tests: boolean
+  files: readonly FileEntry[]
+  /** The boxes the reader opened, and those whose whole list shows, by `nameOf`. */
   open: ReadonlySet<string>
+  full: ReadonlySet<string>
   /** The file and line the reader went to. */
   file: string | null
   at: At | null
+  /** What is reviewed of each file. */
+  marks: ReadonlyMap<string, FileMark>
   room: number
-  /** The class or member that takes Tab, as its button is named. */
+  /** The control that takes Tab, as its button is named. */
   stop?: string | null
 }
+/** What tells a class apart in a graph read anew. */
+export const nameOf = (n: ClassNode): string => `${n.file} ${n.name}`
 
-/** The line of a class or of a member of it. `name` is its button's: `<class>` or `<class>:<member>`. */
+/** The boxes of the diagram, in the order the steps lead to them. */
+export const boxesOf = (graph: ClassGraph, d: Pick<Drawing, 'flow' | 'tests'>): number[] =>
+  [...d.flow.keys()].filter((i) => d.tests || !graph.nodes[i].test)
+
+/** The lines of two boxes: what one is to the other, each way. */
+type Pair = { a: number; b: number; ab?: ClassLink; ba?: ClassLink }
+const isKin = (link?: ClassLink) => link === 'ext' || link === 'impl'
+function pairsOf(graph: ClassGraph, ids: readonly number[]): Pair[] {
+  const here = new Set(ids)
+  const pairs = new Map<string, Pair>()
+  for (const [from, to, link] of graph.edges) {
+    if (from === to || !here.has(from) || !here.has(to)) continue
+    const [a, b] = from < to ? [from, to] : [to, from]
+    const pair = pairs.get(`${a} ${b}`) ?? { a, b }
+    pair[from === a ? 'ab' : 'ba'] = link
+    pairs.set(`${a} ${b}`, pair)
+  }
+  return [...pairs.values()]
+}
+/** A class goes under those that use it and under those it extends or implements. */
+function tieOf({ a, b, ab, ba }: Pair): Tie {
+  if (isKin(ab)) return { from: b, to: a, either: false }
+  if (isKin(ba)) return { from: a, to: b, either: false }
+  return ab ? { from: a, to: b, either: !!ba } : { from: b, to: a, either: false }
+}
+
+/* What a box holds, and how tall that makes it. */
+
+/** The functions a list holds before the reader asks for the rest. */
+const MOST = 6
+const SIZE = {
+  /** Beside the texts of a box, over and under those of its head together, and the check. */
+  side: 8,
+  around: 14,
+  check: 16,
+  name: 16,
+  line: 14,
+  /** A line of the list, the space around the list, and the line of a file's mark. */
+  row: 20,
+  list: 9,
+  mark: 28,
+}
+
+/** How wide a text is about, in the page's font: the widths of its characters at 1px, by their kind. */
+function wide(text: string, size: number): number {
+  let sum = 0
+  for (const c of text)
+    sum += /[iIl.,:;'|! ]/.test(c)
+      ? 0.29
+      : /[fjrt()[\]{}"`-]/.test(c)
+        ? 0.41
+        : /[mMW@]/.test(c)
+          ? 0.92
+          : /[wNOQ%]/.test(c)
+            ? 0.82
+            : /[A-Z]/.test(c)
+              ? 0.71
+              : 0.61
+  return sum * size * 1.03
+}
+const NAME = 12
+const SMALL = 10.5
+
+/** A name on one line, or on two when it is too long for one: cut where a word of it starts. */
+export function nameLines(name: string, room: number): string[] {
+  if (wide(name, NAME) <= room) return [name]
+  const words = name.split(
+    /(?<=[_-])(?=.)|(?<=[\p{Ll}\d])(?=\p{Lu})|(?<=\p{Lu})(?=\p{Lu}\p{Ll})|(?=\.)/u,
+  )
+  let first = words[0]
+  let n = 1
+  while (n < words.length && wide(first + words[n], NAME) <= room) first += words[n++]
+  return n < words.length ? [first, words.slice(n).join('')] : [name]
+}
+
+const KINDS: Record<ClassKind, string> = {
+  class: 'class',
+  abstract: 'abstract class',
+  interface: 'interface',
+  trait: 'trait',
+  enum: 'enum',
+  module: 'file',
+  config: 'file',
+}
+const CHANGES: Record<ClassChange, string> = {
+  new: 'New',
+  changed: 'Changed',
+  same: '',
+  removed: 'Removed',
+}
+
+/** What the change did to a box. That of a file is the file's own: what changed can be outside a function. */
+function changeOf(n: ClassNode, files: readonly FileEntry[]): ClassChange {
+  const file = isFile(n) && files.find((f) => f.path === n.file)
+  if (!file) return n.change
+  if (file.status === 'added') return 'new'
+  if (file.status === 'deleted') return 'removed'
+  return file.status !== 'unchanged' && file.added + file.removed ? 'changed' : 'same'
+}
+
+/** Where a box's code is: the folder of a file, or the file of a class. A class whose file has its name
+ * says the folder instead. A box with less than `room` says less: the end of the folder, or a class alone
+ * for an abstract one. */
+function placeOf(n: ClassNode, room: number): string {
+  const parts = n.file.split('/')
+  const base = parts.pop()!
+  const near = parts.slice(-2).join('/') || 'top folder'
+  const says = isFile(n)
+    ? [near, parts.at(-1) ?? near]
+    : [KINDS[n.kind], KINDS[n.kind].replace('abstract ', '')].flatMap((kind) =>
+        base.replace(/\.\w+$/, '') === n.name
+          ? [`${kind} in ${near}`, `${kind} in ${parts.at(-1) ?? near}`]
+          : [`${kind} in ${base}`],
+      )
+  return says.find((text) => wide(text, SMALL) <= room) ?? says.at(-1)!
+}
+
+type Content = {
+  names: string[]
+  place: string
+  change: ClassChange
+  /** The change has a line of its own. */
+  apart: boolean
+  /** What an open box holds: what it extends outside the flow, its functions, and how many are left out. */
+  words: string[]
+  members: number[]
+  more: number
+  /** It lists functions and has none to list. */
+  none: boolean
+  full: boolean
+  open: boolean
+}
+
+const LINKS: Record<ClassLink, [does: string, done: string]> = {
+  ext: ['extends', 'extended by'],
+  impl: ['implements', 'implemented by'],
+  uses: ['uses', 'used by'],
+  tests: ['tests', 'tested by'],
+}
+/** What a class extends and implements that is not in the diagram. */
+function outsideWords(graph: ClassGraph, i: number, here: ReadonlySet<number>): string[] {
+  const of = (kind: ClassLink) => {
+    const names = graph.edges
+      .filter(([from, to, link]) => from === i && link === kind && !here.has(to))
+      .map(([, to]) => graph.nodes[to].name)
+    return names.length ? `${LINKS[kind][0]} ${names.join(', ')}` : ''
+  }
+  return [of('ext'), of('impl')].filter(Boolean)
+}
+
+function contentOf(
+  graph: ClassGraph,
+  d: Drawing,
+  i: number,
+  here: ReadonlySet<number>,
+  width: number,
+): Content {
+  const n = graph.nodes[i]
+  const room = width - 2 * SIZE.side
+  const change = changeOf(n, d.files)
+  const word = CHANGES[change] ? wide(CHANGES[change], SMALL) + SIZE.side : 0
+  const place = placeOf(n, room - word)
+  const on = d.touched.get(i)
+  const asked = !on && d.open.has(nameOf(n))
+  const all = on
+    ? [...on].sort((a, b) => n.members[a][3] - n.members[b][3])
+    : asked
+      ? n.members.flatMap((m, k) => (m[5] === 'same' ? [] : [k]))
+      : []
+  const words = on || asked ? outsideWords(graph, i, here) : []
+  const cut = all.length > MOST + 1
+  const full = cut && d.full.has(nameOf(n))
+  return {
+    names: nameLines(n.name, room - SIZE.check),
+    place,
+    change,
+    apart: !!word && wide(place, SMALL) + word > room,
+    words,
+    members: cut && !full ? all.slice(0, MOST) : all,
+    more: cut ? all.length - MOST : 0,
+    none: asked && !all.length,
+    full,
+    open: !!(words.length || all.length || asked),
+  }
+}
+const headOf = (c: Content): number =>
+  SIZE.around + c.names.length * SIZE.name + (c.apart ? 2 : 1) * SIZE.line
+const heightOf = (c: Content, mark: boolean): number => {
+  const rows = c.members.length + c.words.length + (c.more ? 1 : 0) + (c.none ? 1 : 0)
+  return headOf(c) + (rows ? SIZE.list + rows * SIZE.row : 0) + (mark ? SIZE.mark : 0)
+}
+
+/** The box that shows what is reviewed of each file. A file with several boxes has one mark: it is on the
+ * file's own box, or else on the first one, on a line that names the file (`named`). */
+function markBoxes(graph: ClassGraph, ids: readonly number[]): Map<number, { named: boolean }> {
+  const files = new Map<string, number[]>()
+  for (const i of ids)
+    files.set(graph.nodes[i].file, [...(files.get(graph.nodes[i].file) ?? []), i])
+  return new Map(
+    [...files.values()].map((of) => {
+      const own = of.find((i) => isFile(graph.nodes[i]))
+      return [own ?? of[0], { named: own === undefined && of.length > 1 }]
+    }),
+  )
+}
+
+/* The markup. */
+
+const called = (m: Member) => (m[1] === 'method' || m[1] === 'function' ? `${m[0]}()` : m[0])
+
+/** The class of a button's name, `<class>` or `<class>:<member>`, and the member. */
 export function lineAt(graph: ClassGraph, name: string): [ClassNode, Member | undefined] | null {
   const [i, k] = name.split(':').map(Number)
   const n = graph.nodes[i]
   return n ? [n, k === undefined ? undefined : n.members[k]] : null
 }
-/** Where a click on a class of a file of the review goes. */
+/** Where a click on a class or a member of it goes. */
 export const placeAt = (graph: ClassGraph, n: ClassNode, m?: Member): At => ({
   diff: graph.diff,
   side: n.change === 'removed' ? 'old' : 'new',
   line: m ? m[3] : n.line,
 })
 
-/** The class of the graph the reader went to, as its button is named. */
-function wentTo(graph: ClassGraph, d: Drawing): string | null {
+/** The class of the diagram the reader went to, as its button is named. */
+function wentTo(graph: ClassGraph, d: Drawing, ids: readonly number[]): string | null {
   if (!d.at) return null
-  for (const [i, n] of graph.nodes.entries()) {
-    if (n.ctx || n.file !== d.file) continue
-    // A class of functions starts at the first of them.
+  for (const i of ids) {
+    const n = graph.nodes[i]
+    if (n.file !== d.file) continue
+    // The functions of a file start at the first of them.
     const k = n.members.findIndex((m) => m[3] === d.at!.line)
     if (n.line === d.at.line) return String(i)
     if (k >= 0) return `${i}:${k}`
@@ -466,135 +391,192 @@ function wentTo(graph: ClassGraph, d: Drawing): string | null {
   return null
 }
 
-const DASH: Record<ClassLink, string> = { ext: '', impl: '6 4', uses: '4 3', tests: '0 5' }
-const markerOf = (link: ClassLink) =>
-  link === 'ext' || link === 'impl' ? 'class-tip' : 'class-arrow'
-const lineHtml = (link: ClassLink, path: string, cls = '') =>
-  `<path class="edge class-link is-${link}${cls}" d="${path}"${DASH[link] ? ` stroke-dasharray="${DASH[link]}"` : ''} marker-end="url(#${markerOf(link)})"/>`
 const TIPS =
-  '<defs><marker id="class-tip" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path class="class-tip" d="M1.5 1.5 11 6 1.5 10.5Z"/></marker><marker id="class-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="class-arrow" d="M2 1.5 9 5 2 8.5"/></marker></defs>'
-
-/** The diagram, or an empty text when no class is in the scope. */
-export function classesHtml(graph: ClassGraph, d: Drawing): string {
-  const ids = scopeOf(graph, d.view, d.scope)
-  if (!ids.length) return ''
-  const isOpen = (n: ClassNode) => d.open.has(nameOf(n))
-  const boxes = ids.map((id) => ({
-    id,
-    height: heightOf(graph.nodes[id], isOpen(graph.nodes[id])),
-  }))
-  const c = layClasses(boxes, graph.edges, d.room)
-  // The keyboard goes through them as they read, row by row.
-  ids.sort((a, b) => c.at.get(a)!.y - c.at.get(b)!.y || c.at.get(a)!.x - c.at.get(b)!.x)
-  const now = wentTo(graph, d)
-  const current = now === null ? null : Number(now.split(':')[0])
-  const names = ids.flatMap((i) => [
-    String(i),
-    ...membersOf(graph.nodes[i], isOpen(graph.nodes[i])).shown.map((k) => `${i}:${k}`),
-  ])
-  const first = ids.find((i) => d.touched.has(i))
-  const stop = [d.stop, now, first === undefined ? null : String(first)].find(
-    (s) => s && names.includes(s),
-  )
-  const isHot = (l: Link) => l.from === current || l.to === current
-  const lines = [...c.links]
-    .sort((a, b) => Number(isHot(a)) - Number(isHot(b)))
-    .map((l) => lineHtml(l.link, l.path, isHot(l) ? ' is-hot' : ''))
-    .join('')
-  const mark = d.view?.leftOut ? ICON.warn : d.step ? d.view!.steps.indexOf(d.step) + 1 : ''
-  const said = d.view?.leftOut ? 'has lines in no flow' : 'in the selected step'
-  const nodes = ids
-    .map((i) => {
-      const n = graph.nodes[i]
-      const p = c.at.get(i)!
-      const { shown, more } = membersOf(n, isOpen(n))
-      const on = d.touched.get(i)
-      const links = c.links
-        .filter((l) => l.from === i)
-        .map((l) => `${LINKS[l.link]} ${graph.nodes[l.to].name}`)
-      const label = [
-        n.name,
-        `${n.test ? 'Test, ' : ''}${KINDS[n.kind]}`,
-        n.ctx ? 'Not in this change, opens in Orca' : CHANGES[n.change],
-        n.file,
-        ...(links.length ? [links.join(', ')] : []),
-        ...(on ? [said] : []),
-      ].join('. ')
-      const button = (name: string) =>
-        `type="button" data-at="${name}" tabindex="${name === (stop ?? names[0]) ? 0 : -1}"${name === now ? ' aria-current="true"' : ''}`
-      const members = shown
-        .map((k) => {
-          const m = n.members[k]
-          const has = !!on?.has(k)
-          // In a new or removed class each member is too.
-          const own = m[5] !== 'same' && m[5] !== n.change ? CHANGES[m[5]] : ''
-          const news = n.change === 'changed' && m[5] !== 'same' ? CHANGES[m[5]] : own
-          const about = [called(m), VISIBLE[m[2]], news, has ? said : ''].filter(Boolean).join(', ')
-          return `<button class="class-member${has ? ' is-touched' : ''}" ${button(`${i}:${k}`)} aria-label="${esc(about)}" title="${esc([called(m), VISIBLE[m[2]]].filter(Boolean).join(', '))}"><span class="class-member-name">${esc(called(m))}</span>${news ? `<span class="class-member-change">${news}</span>` : ''}</button>`
-        })
-        .join('')
-      const left = on ? [...on].filter((k) => !shown.includes(k)).length : 0
-      const rest = shown.length ? `${more} more` : count(more, 'member')
-      const fold = folds(n)
-        ? `<button class="class-more" type="button" data-more="${i}" tabindex="-1" aria-expanded="${isOpen(n)}" aria-label="${esc(isOpen(n) ? `Show fewer members of ${n.name}` : `Show ${rest} of ${n.name}`)}">${isOpen(n) ? 'Show fewer' : `${rest}${left ? `, ${left} in this step` : ''}`}</button>`
-        : ''
-      const about = `${n.test ? 'Test · ' : ''}${KINDS[n.kind]} · ${n.name === baseName(n.file) ? n.file.slice(0, -n.name.length - 1) || 'top folder' : baseName(n.file)}`
-      const title = n.ctx ? `${n.file}, not in this change: opens in Orca` : n.file
-      return `<div class="class-node is-${n.change}${n.ctx ? ' is-ctx' : ''}${on ? ' is-touched' : ''}${i === current ? ' is-current' : ''}" data-node="${i}" style="left:${p.x}px;top:${p.y}px;width:${c.box}px;height:${p.height}px"><button class="class-head" ${button(String(i))} aria-label="${esc(label)}" title="${esc(`${n.name}\n${title}`)}"><span class="class-line">${on ? `<span class="flow-num">${mark}</span>` : ''}<span class="class-name">${esc(n.name)}</span>${n.ctx ? ICON.openFile : ''}</span><span class="class-line">${tag(n.change)}<span class="class-about">${esc(about)}</span></span></button>${members}${fold}</div>`
-    })
-    .join('')
-  return `<div class="chart-in ${flowClass(d.view)}" role="group" aria-label="Classes" style="width:${c.width}px;height:${c.height}px"><svg class="edges" width="${c.width}" height="${c.height}" aria-hidden="true">${TIPS}${lines}</svg>${nodes}</div>`
+  '<defs><marker id="class-tip" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="class-tip" d="M1.5 1.5 11 6 1.5 10.5Z"/></marker><marker id="class-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="class-arrow" d="M3 1.5 9 5 3 8.5"/></marker></defs>'
+/** A line, with a tip at each end that something leads to. `start` and `end`: what leads there. */
+const lineHtml = (path: string, start?: ClassLink, end?: ClassLink, more = '', cls = '') => {
+  const tip = (at: string, link?: ClassLink) =>
+    link ? ` marker-${at}="url(#${isKin(link) ? 'class-tip' : 'class-arrow'})"` : ''
+  const dash = start === 'impl' || end === 'impl' ? ' stroke-dasharray="5 4"' : ''
+  return `<path class="edge class-link${cls}" d="${path}"${dash}${tip('start', start)}${tip('end', end)}${more}/>`
 }
 
-/** What each kind of line in the diagram means. */
-export function legendHtml(graph: ClassGraph, d: Pick<Drawing, 'view' | 'scope'>): string {
-  const ids = new Set(scopeOf(graph, d.view, d.scope))
-  const there = new Set(graph.edges.filter(([a, b]) => ids.has(a) && ids.has(b)).map((e) => e[2]))
-  return (Object.keys(LINKS) as ClassLink[])
+/** The diagram, or an empty text when the flow has nothing to draw. */
+export function classesHtml(graph: ClassGraph, d: Drawing): string {
+  const ids = boxesOf(graph, d)
+  if (!ids.length) return ''
+  const here = new Set(ids)
+  // Lines in no flow have nothing to do with each other: their files are listed.
+  const pairs = d.view?.leftOut ? [] : pairsOf(graph, ids)
+  const marked = markBoxes(graph, ids)
+  const named = (i: number) => !!marked.get(i)?.named && d.marks.has(graph.nodes[i].file)
+  const contents = new Map<number, Content>()
+  const c = layDiagram(ids, pairs.map(tieOf), d.room, (i, width) => {
+    const content = contentOf(graph, d, i, here, width)
+    contents.set(i, content)
+    return heightOf(content, named(i))
+  })
+  // The keyboard goes through them as they read, row by row.
+  ids.sort((a, b) => c.at.get(a)!.y - c.at.get(b)!.y || c.at.get(a)!.x - c.at.get(b)!.x)
+  const now = wentTo(graph, d, ids)
+  const names = ids.flatMap((i) => [String(i), ...contents.get(i)!.members.map((k) => `${i}:${k}`)])
+  const first = ids.find((i) => d.touched.has(i))
+  const stop =
+    [d.stop, now, first === undefined ? null : String(first)].find((s) => s && names.includes(s)) ??
+    names[0]
+  const boxes = ids.map((i) =>
+    boxHtml(graph, d, i, c, contents.get(i)!, { now, stop, pairs }, named(i), marked.has(i)),
+  )
+  const apart =
+    c.apart === null
+      ? ''
+      : `<p class="class-apart" style="top:${c.apart}px">No links to the others</p>`
+  const lines = c.lines.length
+    ? `<svg class="edges" width="${c.width}" height="${c.apart ?? c.height}" aria-hidden="true">${TIPS}${linesHtml(c, d, pairs)}</svg>`
+    : ''
+  return `<div class="chart-in ${flowClass(d.view)}" role="group" aria-label="Classes and files of this flow" style="width:${c.width}px;height:${c.height}px">${lines}${apart}${boxes.join('')}</div>`
+}
+
+/** The lines: faint, then those between two boxes of the selected step, over them. */
+function linesHtml(c: Diagram, d: Drawing, pairs: readonly Pair[]): string {
+  const isHot = (l: Diagram['lines'][number]) => d.touched.has(l.upper) && d.touched.has(l.lower)
+  return [...c.lines]
+    .sort((a, b) => Number(isHot(a)) - Number(isHot(b)))
+    .map((l) => {
+      const p = pairs.find((x) =>
+        x.a === l.upper ? x.b === l.lower : x.a === l.lower && x.b === l.upper,
+      )!
+      const [down, up] = p.a === l.upper ? [p.ab, p.ba] : [p.ba, p.ab]
+      return lineHtml(
+        l.path,
+        up,
+        down,
+        ` data-ends="${l.upper} ${l.lower}"`,
+        isHot(l) ? ' is-hot' : '',
+      )
+    })
+    .join('')
+}
+
+function boxHtml(
+  graph: ClassGraph,
+  d: Drawing,
+  i: number,
+  c: Diagram,
+  is: Content,
+  { now, stop, pairs }: { now: string | null; stop: string; pairs: readonly Pair[] },
+  named: boolean,
+  marked: boolean,
+): string {
+  const n = graph.nodes[i]
+  const p = c.at.get(i)!
+  const on = d.touched.has(i)
+  const said = d.view?.leftOut ? 'Has lines in no flow' : 'In the selected step'
+  const links = pairs.flatMap(({ a, b, ab, ba }) => {
+    if (a !== i && b !== i) return []
+    const name = graph.nodes[a === i ? b : a].name
+    const [out, into] = a === i ? [ab, ba] : [ba, ab]
+    return [out && `${LINKS[out][0]} ${name}`, into && `${LINKS[into][1]} ${name}`].filter(Boolean)
+  })
+  const label = [
+    n.name,
+    `${n.test ? 'Test, ' : ''}${isFile(n) ? `file in ${placeOf(n, Infinity)}` : placeOf(n, Infinity)}`,
+    CHANGES[is.change] || 'Not changed',
+    ...(on ? [said] : []),
+    ...(links.length ? [links.join(', ')] : []),
+  ].join('. ')
+  const button = (name: string) =>
+    `type="button" data-at="${name}" tabindex="${name === stop ? 0 : -1}"${name === now ? ' aria-current="true"' : ''}`
+  const change = CHANGES[is.change]
+    ? `<span class="class-change is-${is.change}">${CHANGES[is.change]}</span>`
+    : ''
+  const place = `<span class="class-place">${esc(is.place)}</span>`
+  const under = is.apart
+    ? `<span class="class-line">${place}</span><span class="class-line">${change}</span>`
+    : `<span class="class-line">${place}${change}</span>`
+  const head = `<button class="class-head" ${button(String(i))} aria-expanded="${is.open}" aria-label="${esc(label)}" title="${esc(`${n.name}\n${n.file}`)}" style="height:${headOf(is)}px">${is.names.map((x) => `<span class="class-name">${esc(x)}</span>`).join('')}${under}</button>`
+  const mark = marked ? d.marks.get(n.file) : undefined
+  const check = fileCheck(n.file, mark).html
+  const list = [
+    ...is.words.map((text) => `<p class="class-words" title="${esc(text)}">${esc(text)}</p>`),
+    ...is.members.map((k) => {
+      const m = n.members[k]
+      const news = CHANGES[m[5]]
+      return `<button class="class-member" ${button(`${i}:${k}`)} aria-label="${esc([called(m), news].filter(Boolean).join(', '))}" title="${esc(called(m))}">${esc(called(m))}</button>`
+    }),
+    ...(is.none
+      ? [`<p class="class-words">${n.members.length ? 'None changed' : 'No functions'}</p>`]
+      : []),
+    ...(is.more
+      ? [
+          `<button class="class-more" type="button" data-more="${i}" tabindex="-1" aria-expanded="${is.full}" aria-label="${esc(is.full ? `Show fewer functions of ${n.name}` : `Show ${is.more} more functions of ${n.name}`)}">${is.full ? 'Show fewer' : `${is.more} more`}</button>`,
+        ]
+      : []),
+  ]
+  const foot =
+    named && mark
+      ? `<div class="class-file">${check}<span title="${esc(n.file)}">All of ${esc(baseName(n.file))}</span></div>`
+      : ''
+  return `<div class="class-node${on ? ' is-touched' : ''}" data-node="${i}" style="left:${p.x}px;top:${p.y}px;width:${c.box}px;height:${p.height}px">${head}${named ? '' : check}${list.length ? `<div class="class-list">${list.join('')}</div>` : ''}${foot}</div>`
+}
+
+/** What the tips of the lines mean, where the diagram has more than one kind. */
+export function legendHtml(graph: ClassGraph, d: Pick<Drawing, 'view' | 'flow' | 'tests'>): string {
+  const pairs = d.view?.leftOut ? [] : pairsOf(graph, boxesOf(graph, d))
+  const there = new Set(pairs.flatMap((p) => [p.ab, p.ba]))
+  if (!there.has('ext') && !there.has('impl')) return ''
+  return (['ext', 'impl', 'uses'] as const)
     .filter((link) => there.has(link))
     .map(
       (link) =>
-        `<span class="class-key"><svg width="28" height="12" aria-hidden="true">${lineHtml(link, 'M1,6 L27,6')}</svg>${LINKS[link]}</span>`,
+        `<span class="class-key"><svg width="28" height="12" aria-hidden="true">${lineHtml('M1,6 L27,6', undefined, link)}</svg>${LINKS[link][0]}</span>`,
     )
     .join('')
 }
 
-/** The choices over the diagram. */
-export function scopeHtml(graph: ClassGraph, scope: Scope): string {
-  const option = (name: string, text: string, on: boolean) =>
-    `<button class="menu-seg-opt" type="button" data-scope="${name}" aria-pressed="${on}">${text}</button>`
-  const tests = graph.nodes.some((n) => n.test)
-    ? `<label class="toggle"><input type="checkbox" id="class-tests"${scope.tests ? ' checked' : ''} /><span class="toggle-track" aria-hidden="true"></span>Tests</label>`
-    : ''
-  return `<span class="menu-seg" role="group" aria-label="Classes to show">${option('flow', 'This flow', !scope.all)}${option('all', 'All', scope.all)}</span>${tests}`
+/** The line over the diagram: the selected flow, which is a menu of them all, and whether the tests show.
+ * `tests` is null where the flow has none, or while that is not known. */
+export function classBarHtml(
+  views: readonly View[],
+  v: View | undefined,
+  tests: boolean | null,
+): string {
+  if (!v) return ''
+  const at = v.leftOut ? ICON.warn : views.indexOf(v) + 1
+  return `<button class="flow-field" type="button" data-menu="flows" aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(`Flow: ${v.name}`)}" title="${esc(v.name)}"><span class="flow-num">${at}</span><span class="picker-label">${esc(v.name)}</span>${ICON.chevron}</button><label class="toggle"${tests === null ? ' title="No tests in this flow"' : ''}><input type="checkbox" data-tests${tests ? ' checked' : ''}${tests === null ? ' disabled' : ''} /><span class="toggle-track" aria-hidden="true"></span>Tests</label>`
 }
 
-/** The selected step under the diagram, and how many of the classes shown it touches. */
-export function classStepHtml(graph: ClassGraph, d: Drawing): string {
-  const { view: v, step: s } = d
+/** The selected step, under the diagram. It says when nothing in the diagram is of the step. */
+export function classStepHtml(
+  graph: ClassGraph | null,
+  d: Drawing | null,
+  v?: View,
+  s?: Step,
+): string {
   if (!v || !s) return ''
-  const ids = new Set(scopeOf(graph, v, d.scope))
-  const here = [...d.touched.keys()].filter((i) => ids.has(i)).length
-  const hidden = d.touched.size - here
-  const n = here ? count(here, 'class', 'classes') : hidden ? `${hidden} hidden` : 'No class'
-  return `<span class="flow-num">${v.leftOut ? ICON.warn : v.steps.indexOf(s) + 1}</span><span class="class-step-text"><span class="class-step-flow" title="${esc(v.name)}">${esc(v.name)}</span><span class="class-step-name" title="${esc(s.label)}">${esc(s.label)}</span></span><span class="class-step-count">${n}</span>${moveHtml('prev', v)}${moveHtml('next', v)}`
+  const i = v.steps.indexOf(s)
+  const ids = graph && d && new Set(boxesOf(graph, d))
+  const lit = !ids?.size || [...d!.touched.keys()].some((k) => ids.has(k))
+  const none = lit
+    ? ''
+    : `<span class="class-step-none">${d!.touched.size ? 'Only in tests, not shown' : 'Nothing in the diagram'}</span>`
+  return `<span class="flow-num">${v.leftOut ? ICON.warn : i + 1}</span><span class="class-step-text"><span class="class-step-name" title="${esc(s.label)}">${esc(s.label)}</span>${none}</span><span class="class-step-at">${v.leftOut ? 'File' : 'Step'} ${i + 1} of ${v.steps.length}</span>${moveHtml('prev', v)}${moveHtml('next', v)}`
 }
 
 const emptyHtml = (title: string, sub: string, action = '') =>
   `<div class="empty">${ICON.inbox}<p class="empty-title">${title}</p>${sub ? `<p class="empty-sub">${sub}</p>` : ''}${action}</div>`
 /** What takes the diagram's place when it has nothing to show. */
-export function noClassesHtml(graph: ClassGraph, d: Pick<Drawing, 'view' | 'scope'>): string {
+export function noClassesHtml(graph: ClassGraph, d: Pick<Drawing, 'flow'>): string {
   if (!graph.nodes.length)
     return emptyHtml(
       'No classes in this change',
       'Flow Review finds classes and functions in PHP, Python, JavaScript and TypeScript.',
     )
-  const button = (name: string, text: string) =>
-    `<button class="btn outline" type="button" data-scope="${name}">${text}</button>`
-  const shows = (scope: Scope) => scopeOf(graph, d.view, scope).length > 0
-  if (!d.scope.tests && shows({ ...d.scope, tests: true }))
-    return emptyHtml('Only tests here', '', button('tests', 'Show tests'))
-  if (!d.scope.all && shows({ ...d.scope, all: true }))
-    return emptyHtml('No classes in this flow', '', button('all', 'Show all classes'))
-  return emptyHtml('No class was changed', '')
+  if (d.flow.size)
+    return emptyHtml(
+      'This flow points only at tests',
+      '',
+      '<button class="btn outline" type="button" data-tests>Show tests</button>',
+    )
+  return emptyHtml('No classes in this flow', 'Its steps point at no class, function or code file.')
 }

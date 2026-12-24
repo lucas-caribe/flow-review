@@ -61,6 +61,8 @@
   /* A field's placeholder: lighter than typed text so it does not read as typed, and at 3:1 on
      --field. */
   --placeholder: color-mix(in srgb, var(--fg-2) 86%, var(--bg));
+  /* The outline of a box in a diagram: quieter than --fg-3, at 3:1. */
+  --outline: color-mix(in srgb, var(--fg-2) 78%, var(--bg));
   --border: var(--orca-border, var(--fb-border));
   --border-strong: color-mix(in srgb, var(--fg) 15%, var(--bg));
   --hover: color-mix(in srgb, var(--fg) 5%, transparent);
@@ -153,6 +155,7 @@ html.dark {
   --fb-primary-fg: #18191d;
 
   --placeholder: color-mix(in srgb, var(--fg-2) 74%, var(--bg));
+  --outline: color-mix(in srgb, var(--fg-2) 58%, var(--bg));
   --border-strong: color-mix(in srgb, var(--fg) 14%, var(--bg));
   --hover: color-mix(in srgb, var(--fg) 5.5%, transparent);
   --active: color-mix(in srgb, var(--fg) 9%, transparent);
@@ -1185,7 +1188,12 @@ kbd {
   opacity: 0.5;
 }
 
-.toggle:hover {
+.toggle:has(input:disabled) {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.toggle:hover:not(:has(input:disabled)) {
   color: var(--fg);
 }
 
@@ -3668,7 +3676,7 @@ button.fold:hover {
   }
 }
 
-/* The classes of the change, as a diagram, over the selected step. */
+/* The classes and files of a flow, as a diagram, between the flow and the selected step. */
 .classes {
   display: flex;
   flex: 1;
@@ -3680,16 +3688,45 @@ button.fold:hover {
   display: flex;
   flex: none;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  height: 44px;
-  padding: 0 12px;
+  gap: 12px;
+  padding: 8px 12px 0;
 }
 
 .class-bar:empty,
 .class-none:empty,
 .class-none:not(:empty) + .chart-frame {
   display: none;
+}
+
+/* The flow on screen: a field that opens the menu of them all. */
+.flow-field {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius);
+  background: var(--field);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.flow-field:hover,
+.flow-field[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--fg) 11%, var(--bg));
+}
+
+.flow-field .picker-label {
+  flex: 1;
+}
+
+.flow-field > svg.i {
+  width: 14px;
+  height: 14px;
+  color: var(--fg-2);
 }
 
 .class-none {
@@ -3713,6 +3750,16 @@ button.fold:hover {
   margin-top: 12px;
 }
 
+/* A line is faint, and stands out between two boxes of the selected step, or at the box pointed at. */
+.class-link {
+  stroke-width: 1.2;
+}
+
+.class-link.is-near {
+  stroke: var(--fg);
+  stroke-width: 2;
+}
+
 .class-tip,
 .class-arrow {
   fill: var(--bg);
@@ -3724,137 +3771,166 @@ button.fold:hover {
   fill: none;
 }
 
-.class-link.is-tests {
-  stroke-width: 2.4;
-  stroke-linecap: round;
-}
-
-.class-node {
+.class-apart {
   position: absolute;
-  border: 1px solid var(--fg-3);
-  border-radius: 8px;
-  background: var(--bg);
+  color: var(--fg-2);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
 }
 
-.class-node.is-ctx {
-  border-style: dashed;
+/* Its height is set on it, and so is that of its head (frontends/orca/ui/classes.ts). */
+.class-node {
+  --box: var(--card);
+  --quiet: var(--fg-2);
+
+  position: absolute;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--box);
+  box-shadow: inset 0 0 0 1px var(--outline);
+}
+
+/* Letters set to whole pixels run into the dot of a file's name at this size. */
+.class-node,
+.class-node button {
+  text-rendering: geometricPrecision;
 }
 
 .class-node.is-touched {
-  border-color: var(--flow);
-  box-shadow: 0 0 0 1px var(--flow);
-}
+  --box: color-mix(in srgb, var(--flow) 14%, var(--bg));
+  --quiet: color-mix(in srgb, var(--fg-2) 88%, var(--fg));
 
-.class-node.is-current {
-  box-shadow: 0 0 0 2px var(--fg);
+  box-shadow: inset 0 0 0 2px var(--flow);
 }
 
 .class-head {
   display: grid;
   align-content: center;
-  gap: 4px;
   width: 100%;
-  height: 46px;
   padding: 0 8px;
-  border-radius: 7px;
+  border-radius: 8px;
   text-align: left;
 }
 
-.class-line {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-
-.class-line .tag {
-  flex: none;
-  font-size: 10px;
-  line-height: 14px;
-}
-
-.class-line > svg.i {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  color: var(--fg-2);
-}
-
-.class-line .flow-num {
-  width: 16px;
-  height: 16px;
-}
-
 .class-name,
-.class-about,
-.class-member-name {
+.class-place,
+.class-member,
+.class-words,
+.class-file span {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
+/* Clear of the check. */
 .class-name {
-  flex: 1;
+  margin-right: 16px;
   font-size: 12px;
   font-weight: 600;
   line-height: 16px;
 }
 
-.class-node.is-removed .class-name {
-  text-decoration: line-through;
-}
-
-.class-about {
-  color: var(--fg-2);
+.class-line {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
   font-size: 10.5px;
   line-height: 14px;
 }
 
+.class-place {
+  flex: 1;
+  color: var(--quiet);
+}
+
+.class-change {
+  flex: none;
+  color: color-mix(in srgb, var(--change) 74%, var(--fg));
+  font-weight: 500;
+}
+
+.class-change.is-new {
+  --change: var(--st-done);
+}
+
+.class-change.is-changed {
+  --change: var(--st-progress);
+}
+
+.class-change.is-removed {
+  --change: var(--st-blocked);
+}
+
+.class-node > .tick {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+}
+
+.class-node .tick svg.i {
+  width: 14px;
+  height: 14px;
+}
+
+.class-list {
+  padding-bottom: 4px;
+}
+
+.class-list::before,
+.class-file::before {
+  content: '';
+  display: block;
+  height: 1px;
+  margin: 0 8px 4px;
+  background: color-mix(in srgb, var(--fg) 16%, var(--box));
+}
+
 .class-member,
-.class-more {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.class-more,
+.class-words {
+  display: block;
   width: 100%;
-  height: 24px;
+  height: 20px;
   padding: 0 8px;
-  border-radius: 4px;
-  color: var(--fg);
   font-size: 11px;
+  line-height: 20px;
   text-align: left;
 }
 
-.class-member-name {
-  flex: 1;
+.class-member {
   font-family: var(--mono);
   letter-spacing: 0;
 }
 
-.class-member-change,
-.class-more {
-  color: var(--fg-2);
+.class-more,
+.class-words {
+  color: var(--quiet);
+}
+
+/* The mark of a file with several boxes: on a line of its own, that names the file. */
+.class-file {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  height: 28px;
+  padding: 0 8px 0 2px;
+  color: var(--quiet);
   font-size: 10.5px;
 }
 
-.class-member.is-touched {
-  box-shadow: inset 3px 0 0 var(--flow);
-  font-weight: 600;
-}
-
-.class-member[aria-current='true'] {
-  background: var(--active);
-  color: var(--fg);
-}
-
-.class-member[aria-current='true'] .class-member-change {
-  color: var(--fg);
+.class-file::before {
+  grid-column: 1 / -1;
+  margin: 0 0 0 4px;
 }
 
 .class-head:hover,
 .class-member:hover,
-.class-more:hover {
-  background: var(--hover);
+.class-more:hover,
+.class-head[aria-current='true'],
+.class-member[aria-current='true'] {
+  background: var(--active);
 }
 
 .class-head:focus-visible,
@@ -3863,6 +3939,7 @@ button.fold:hover {
   box-shadow: inset 0 0 0 2px var(--ring);
 }
 
+/* What the tips of the lines mean. */
 .class-keys {
   display: flex;
   flex: none;
@@ -3890,8 +3967,8 @@ button.fold:hover {
   flex: none;
   align-items: center;
   gap: 8px;
-  height: 52px;
-  padding: 0 12px;
+  height: 48px;
+  padding: 0 8px 0 12px;
   border-top: 1px solid var(--card-border);
   background: var(--card);
 }
@@ -3902,26 +3979,26 @@ button.fold:hover {
   min-width: 0;
 }
 
-.class-step-flow,
-.class-step-name {
+.class-step-name,
+.class-step-none {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.class-step-flow,
-.class-step-count {
+.class-step-name {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.class-step-none,
+.class-step-at {
   color: var(--fg-2);
   font-size: 11px;
 }
 
-.class-step-count {
+.class-step-at {
   flex: none;
-}
-
-.class-step-name {
-  font-size: 12px;
-  font-weight: 600;
 }
 
 .class-step .icon-btn + .icon-btn {

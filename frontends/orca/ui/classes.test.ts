@@ -1,25 +1,28 @@
-// The class diagram of the sidebar (frontends/orca/ui/classes.ts): what a step touches, which classes show,
-// where they go, their markup, and the reading of the graph.
+// The Classes tab of the sidebar (frontends/orca/ui/classes.ts): what a step touches, what its boxes hold, their
+// markup, and the reading of the graph.
 import { assert, test } from 'orca/testing'
-import type { ClassGraph, ClassNode, FileEntry, Member, Ref, Row } from '../src/protocol'
+import type { ClassGraph, ClassNode, FileEntry, Member, Ref, Row, Step } from '../src/protocol'
 import {
+  boxesOf,
+  classBarHtml,
   classesHtml,
+  classStepHtml,
   createClasses,
-  layClasses,
   legendHtml,
-  linesOf,
-  membersOf,
+  lineAt,
+  nameLines,
+  nameOf,
   noClassesHtml,
   placeAt,
-  scopeOf,
   touchedBy,
   type Drawing,
 } from './classes'
 import type { View } from './model'
+import type { FileMark } from './ranges'
 
 const DIFF = 'a'.repeat(16)
 const node = (name: string, more: Partial<ClassNode> = {}): ClassNode => ({
-  file: `${name}.py`,
+  file: `src/${name}.py`,
   name,
   kind: 'class',
   line: 1,
@@ -30,7 +33,10 @@ const node = (name: string, more: Partial<ClassNode> = {}): ClassNode => ({
   members: [],
   ...more,
 })
-const member = (name: string, line: number, end: number, change: Member[5] = 'same'): Member => [
+/** The functions of a file outside its classes. */
+const module = (path: string, members: Member[], more: Partial<ClassNode> = {}) =>
+  node(path.split('/').at(-1)!, { file: path, kind: 'module', members, ...more })
+const member = (name: string, line: number, end: number, change: Member[5] = 'changed'): Member => [
   name,
   'method',
   '+',
@@ -44,38 +50,95 @@ const graphOf = (nodes: ClassNode[], edges: ClassGraph['edges'] = []): ClassGrap
   edges,
 })
 const file = (path: string, status: FileEntry['status'] = 'modified') =>
-  ({ path, status }) as FileEntry
+  ({ path, status, added: 1, removed: 0 }) as FileEntry
+const filesOf = (graph: ClassGraph) =>
+  [...new Set(graph.nodes.map((n) => n.file))].map((f) => file(f))
 const ref = (path: string, first: number, last: number, side: Ref['side'] = 'new'): Ref => ({
   file: path,
   lines: [first, last],
   side,
 })
-const viewOf = (...refs: Ref[]) =>
-  ({
-    id: 'f',
-    name: 'Flow',
-    color: 1,
-    edges: [],
-    steps: [{ id: 's', kind: 'step', label: 'Step', change: 'changed', refs }],
-  }) as unknown as View
-const names = (graph: ClassGraph, ids: Iterable<number>) =>
-  [...ids].map((i) => graph.nodes[i].name).join(' ')
+const stepOf = (id: string, ...refs: Ref[]) =>
+  ({ id, kind: 'step', label: `Step ${id}`, change: 'changed', refs }) as Step
+const viewOf = (...steps: Step[]) =>
+  ({ id: 'f', name: 'Flow', color: 1, edges: [], steps }) as unknown as View
 
-test('a step touches the classes and the members whose lines it has', () => {
+const none = () => undefined
+/** The drawing of a flow with these steps, the first of them selected. */
+function drawing(graph: ClassGraph, steps: Step[], more: Partial<Drawing> = {}): Drawing {
+  const files = filesOf(graph)
+  const step = more.step ?? steps[0]
+  return {
+    view: viewOf(...steps),
+    step,
+    flow: touchedBy(
+      graph,
+      steps.flatMap((s) => s.refs),
+      files,
+      none,
+    ),
+    touched: touchedBy(graph, step.refs, files, none),
+    tests: false,
+    files,
+    open: new Set(),
+    full: new Set(),
+    file: null,
+    at: null,
+    marks: new Map(),
+    room: 416,
+    ...more,
+  }
+}
+/** The names of the touched nodes, each with those of its touched members. */
+const names = (graph: ClassGraph, touched: ReturnType<typeof touchedBy>) =>
+  [...touched].map(([i, members]) => {
+    const n = graph.nodes[i]
+    return [n.name, ...[...members].map((k) => n.members[k][0])].join(' ')
+  })
+/** The text of the box of node `i`, its lines apart. */
+const boxText = (html: string, i: number): string => {
+  const box = html.split('<div class="class-node').find((x) => x.includes(` data-node="${i}"`))!
+  return box
+    .slice(box.indexOf('>') + 1)
+    .replace(/<svg.*?<\/svg>/g, '')
+    .replace(/<[^>]*>/g, '|')
+    .replace(/\|+/g, '|')
+    .replace(/^\||\|$/g, '')
+}
+
+test('a step touches the classes and the functions whose lines it has', () => {
   const graph = graphOf([
     node('A', { members: [member('one', 2, 4), member('two', 5, 9)] }),
-    node('B', { file: 'A.py', line: 12, end: 20 }),
-    node('Far', { file: 'A.py', line: 1, end: 10, ctx: true }),
+    node('B', { file: 'src/A.py', line: 12, end: 20 }),
+    node('Far', { file: 'src/A.py', ctx: true }),
     node('C'),
   ])
-  const lines = linesOf(
-    { refs: [ref('A.py', 3, 4)] },
-    [file('A.py'), file('C.py')],
-    () => undefined,
-  )
-  const touched = touchedBy(graph, lines)
-  assert.equal(names(graph, touched.keys()), 'A')
-  assert.deepEqual([...touched.get(0)!], [0])
+  const touched = (...refs: Ref[]) =>
+    names(graph, touchedBy(graph, refs, [file('src/A.py'), file('src/C.py')], none))
+  assert.deepEqual(touched(ref('src/A.py', 3, 4)), ['A one'])
+  assert.deepEqual(touched(ref('src/A.py', 4, 13)), ['A one two', 'B'])
+  // Two references to one class count as one.
+  assert.deepEqual(touched(ref('src/A.py', 6, 6), ref('src/A.py', 2, 2)), ['A two one'])
+  // A file the review does not have, and a reference that is outdated.
+  assert.deepEqual(touched(ref('src/D.py', 1, 9)), [])
+  assert.deepEqual(touched({ ...ref('src/A.py', 1, 9), diff: 'b'.repeat(16) }), [])
+})
+
+test('lines outside every function touch the file, or the class after them', () => {
+  const graph = graphOf([
+    module('src/a.py', [member('go', 10, 19)], { line: 10, end: 19 }),
+    node('A', { file: 'src/a.py', line: 30, end: 39 }),
+    node('B', { line: 5, end: 9 }),
+    node('Last', { file: 'src/B.py', line: 20, end: 29 }),
+  ])
+  const touched = (...refs: Ref[]) => names(graph, touchedBy(graph, refs, filesOf(graph), none))
+  assert.deepEqual(touched(ref('src/a.py', 1, 3)), ['a.py'])
+  assert.deepEqual(touched(ref('src/a.py', 12, 12)), ['a.py go'])
+  // A class of the file, and not the file too.
+  assert.deepEqual(touched(ref('src/a.py', 31, 31)), ['A'])
+  assert.deepEqual(touched(ref('src/B.py', 1, 2)), ['B'])
+  assert.deepEqual(touched(ref('src/B.py', 12, 12)), ['Last'])
+  assert.deepEqual(touched(ref('src/B.py', 40, 41)), ['Last'])
 })
 
 test('removed lines touch what they were in, and those of a deleted file its old lines', () => {
@@ -85,193 +148,325 @@ test('removed lines touch what they were in, and those of a deleted file its old
     [' ', 3, 2, '  kept'],
     [' ', 4, 3, 'class B:'],
   ]
-  const files = [file('A.py'), file('D.py', 'deleted')]
-  const step = { refs: [ref('A.py', 2, 2, 'old'), ref('D.py', 5, 6, 'old')] }
+  const graph = graphOf([
+    node('A', { line: 1, end: 2 }),
+    node('B', { file: 'src/A.py', line: 3, end: 4 }),
+    node('D', { line: 5, end: 9, change: 'removed' }),
+  ])
+  const files = [file('src/A.py'), file('src/D.py', 'deleted')]
+  const old = [ref('src/A.py', 2, 2, 'old'), ref('src/D.py', 5, 6, 'old')]
   assert.deepEqual(
-    [...linesOf(step, files, () => rows)],
-    [
-      ['A.py', [[1, 1]]],
-      ['D.py', [[5, 6]]],
-    ],
+    names(
+      graph,
+      touchedBy(graph, old, files, () => rows),
+    ),
+    ['A', 'D'],
   )
   // Until the rows are there the removed lines count for nothing.
-  assert.deepEqual(linesOf(step, files, () => undefined).get('A.py'), [])
+  assert.deepEqual(names(graph, touchedBy(graph, old, files, none)), ['D'])
 })
 
-test('a reference that is outdated touches nothing', () => {
-  const lines = linesOf(
-    { refs: [{ ...ref('A.py', 1, 9), diff: 'b'.repeat(16) }] },
-    [file('A.py')],
-    () => undefined,
-  )
-  assert.equal(touchedBy(graphOf([node('A')]), lines).size, 0)
-})
-
-test('a flow shows its own classes with those they refer to, and the whole change all', () => {
-  const graph = graphOf(
+/** Classes in the flow and outside it, and a test. */
+const shop = () =>
+  graphOf(
     [
-      node('A'),
-      node('Base', { ctx: true, change: 'same' }),
+      node('Pay', {
+        members: [member('go', 2, 4, 'new'), member('stop', 5, 6), member('same', 7, 8, 'same')],
+      }),
+      node('Card', { change: 'new', members: [member('charge', 2, 4, 'new')] }),
+      node('Gateway', { ctx: true, change: 'same', kind: 'abstract' }),
       node('Other'),
-      node('Idle', { file: 'A.py', line: 20, end: 30, change: 'same' }),
-      node('ATest', { file: 'A.py', test: true, line: 40, end: 50 }),
+      node('PayTest', { file: 'tests/PayTest.py', test: true }),
     ],
     [
-      [0, 1, 'ext'],
-      [2, 1, 'ext'],
+      [0, 1, 'uses'],
+      [1, 2, 'ext'],
+      [3, 0, 'uses'],
       [4, 0, 'tests'],
     ],
   )
-  const view = viewOf(ref('A.py', 1, 3))
-  const of = (all: boolean, tests: boolean) => names(graph, scopeOf(graph, view, { all, tests }))
-  assert.equal(of(false, true), 'A Base ATest')
-  assert.equal(of(false, false), 'A Base')
-  assert.equal(of(true, true), 'A Base Other ATest')
+const PAY = stepOf('1', ref('src/Pay.py', 3, 3))
+const CARD = stepOf('2', ref('src/Card.py', 3, 3))
+const TESTS = stepOf('3', ref('tests/PayTest.py', 3, 3))
+
+test('the diagram has what the steps of the flow point at, and the tests when they are asked for', () => {
+  const graph = shop()
+  const of = (tests: boolean) =>
+    boxesOf(graph, drawing(graph, [PAY, CARD, TESTS], { tests })).map((i) => graph.nodes[i].name)
+  assert.deepEqual(of(false), ['Pay', 'Card'])
+  assert.deepEqual(of(true), ['Pay', 'Card', 'PayTest'])
 })
 
-test('no two classes overlap and no line crosses one', () => {
-  const ids = Array.from({ length: 24 }, (_, id) => ({ id, height: 48 + (id % 4) * 24 }))
-  const edges = ids.flatMap(({ id }): ClassGraph['edges'] =>
-    id < 18
-      ? [
-          [id, id + 5, 'uses'],
-          [id, (id * 7) % 18, 'ext'],
-        ]
-      : [],
+test('a box is closed, and the selected step opens those it touches on what it touches', () => {
+  const graph = shop()
+  const html = classesHtml(graph, drawing(graph, [PAY, CARD]))
+  assert.equal(boxText(html, 0), 'Pay|class in src|Changed|go()')
+  assert.equal(boxText(html, 1), 'Card|class in src|New')
+  assert.equal(html.match(/is-touched/g)!.length, 1)
+  assert.ok(
+    html.includes('aria-label="Pay. class in src. Changed. In the selected step. uses Card"'),
   )
-  for (const room of [240, 400, 560]) {
-    const c = layClasses(ids, edges, room)
-    const boxes = [...c.at].map(([id, p]) => ({ id, ...p }))
-    assert.equal(boxes.length, 24)
-    assert.ok(c.width <= room, `${c.width} in ${room}`)
-    for (const a of boxes) {
-      assert.ok(a.x >= 0 && a.x + c.box <= c.width)
-      for (const b of boxes)
-        if (a.id < b.id)
-          assert.ok(
-            a.x + c.box <= b.x ||
-              b.x + c.box <= a.x ||
-              a.y + a.height <= b.y ||
-              b.y + b.height <= a.y,
-          )
-    }
-    for (const { path } of c.links)
-      for (const [x, y] of pointsOf(path))
-        for (const b of boxes)
-          assert.ok(
-            x <= b.x || x >= b.x + c.box || y <= b.y || y >= b.y + b.height,
-            `${path} crosses ${b.id} at ${x},${y}`,
-          )
-  }
-})
-/** Points along a path of moves, lines and curves. */
-function pointsOf(path: string): [number, number][] {
-  const out: [number, number][] = []
-  let from: [number, number] = [0, 0]
-  for (const [, kind, rest] of path.matchAll(/([MLCQ])([^MLCQ]*)/g)) {
-    const n = rest.trim().split(/[ ,]+/).map(Number)
-    const ps = Array.from({ length: n.length / 2 }, (_, i): [number, number] => [
-      n[2 * i],
-      n[2 * i + 1],
-    ])
-    const to = ps.at(-1)!
-    if (kind !== 'M')
-      for (let t = 0; t <= 1; t += 0.05) {
-        let all = [from, ...ps]
-        while (all.length > 1)
-          all = all
-            .slice(1)
-            .map((p, i): [number, number] => [
-              all[i][0] + (p[0] - all[i][0]) * t,
-              all[i][1] + (p[1] - all[i][1]) * t,
-            ])
-        out.push(all[0])
-      }
-    from = to
-  }
-  return out
-}
-
-test('a class shows its changed members, and the others when it is open', () => {
-  const some = node('A', { members: [member('a', 1, 1), member('b', 2, 2, 'new')] })
-  assert.deepEqual(membersOf(some, false), { shown: [1], more: 1 })
-  assert.deepEqual(membersOf(some, true), { shown: [0, 1], more: 0 })
-  assert.deepEqual(membersOf({ ...some, change: 'same' }, false), { shown: [], more: 2 })
+  assert.ok(html.includes('aria-label="Card. class in src. New. used by Pay"'))
+  assert.equal(html.match(/tabindex="0"/g)!.length, 1)
+  assert.ok(html.includes('aria-label="go(), New"'))
 })
 
-const drawing = (more: Partial<Drawing> = {}): Drawing => {
-  const view = viewOf(ref('A.py', 2, 2))
-  return {
-    view,
-    step: view.steps[0],
-    touched: new Map([[0, new Set([0])]]),
-    scope: { all: false, tests: true },
-    open: new Set(),
-    file: null,
-    at: null,
-    room: 300,
-    ...more,
-  }
-}
+test('a box the reader opens lists its changed functions', () => {
+  const graph = shop()
+  const open = new Set(graph.nodes.map(nameOf))
+  const boxes = (steps: Step[], i: number) =>
+    boxText(classesHtml(graph, drawing(graph, steps, { open })), i)
+  assert.equal(boxes([CARD, PAY], 0), 'Pay|class in src|Changed|go()|stop()')
+  // One the step touches keeps to what the step touches.
+  assert.equal(boxes([PAY, CARD], 0), 'Pay|class in src|Changed|go()')
+  const still = graphOf([
+    node('A'),
+    node('B', { change: 'same', members: [member('b', 2, 3, 'same')] }),
+  ])
+  const on = [stepOf('0'), stepOf('1', ref('src/A.py', 1, 1), ref('src/B.py', 1, 1))]
+  const html = classesHtml(still, drawing(still, on, { open: new Set(still.nodes.map(nameOf)) }))
+  assert.equal(boxText(html, 0), 'A|class in src|Changed|No functions')
+  assert.equal(boxText(html, 1), 'B|class in src|None changed')
+})
 
-test('the diagram says in words what its colors and lines show', () => {
+test('a long list ends in a button for the rest', () => {
+  const many = Array.from({ length: 9 }, (_, i) => member(`f${i}`, i + 1, i + 1))
+  const graph = graphOf([node('A', { members: many })])
+  const step = stepOf('1', ref('src/A.py', 1, 9))
+  const text = (full: string[]) =>
+    boxText(classesHtml(graph, drawing(graph, [step], { full: new Set(full) })), 0)
+  assert.ok(text([]).endsWith('|f5()|3 more'))
+  assert.ok(text([nameOf(graph.nodes[0])]).endsWith('|f8()|Show fewer'))
+  // One more would take the button's place.
+  const seven = graphOf([node('A', { members: many.slice(0, 7) })])
+  assert.ok(boxText(classesHtml(seven, drawing(seven, [step])), 0).endsWith('|f5()|f6()'))
+})
+
+test('an open class says in words what it extends and implements outside the flow', () => {
   const graph = graphOf(
     [
-      node('A', { members: [member('go', 2, 3, 'new')] }),
-      node('<Base>', { ctx: true, change: 'same', kind: 'abstract' }),
+      node('Card'),
+      node('Gateway', { ctx: true }),
+      node('Refunds', { ctx: true, kind: 'interface' }),
+      node('Base'),
+      node('Tool', { ctx: true }),
     ],
-    [[0, 1, 'ext']],
+    [
+      [0, 1, 'ext'],
+      [0, 2, 'impl'],
+      [0, 3, 'ext'],
+      [0, 4, 'uses'],
+    ],
   )
-  const html = classesHtml(graph, drawing())
-  assert.ok(
-    html.includes(
-      'aria-label="A. Class. Changed. A.py. extends &lt;Base&gt;. in the selected step"',
-    ),
-  )
-  assert.ok(html.includes('Not in this change, opens in Orca'))
-  assert.ok(html.includes('aria-label="go(), New, in the selected step"'))
-  assert.ok(!html.includes('<Base>'))
-  assert.equal(html.match(/tabindex="0"/g)!.length, 1)
-  // The class that is extended lies over the one that extends it, and comes first.
-  assert.deepEqual(
-    [...html.matchAll(/data-node="(\d)"/g)].map((m) => m[1]),
-    ['1', '0'],
-  )
-  assert.ok(legendHtml(graph, drawing()).endsWith('extends</span>'))
-  assert.ok(!legendHtml(graph, drawing()).includes('implements'))
+  const card = stepOf('1', ref('src/Card.py', 1, 1))
+  const base = stepOf('2', ref('src/Base.py', 1, 1))
+  const text = (...steps: Step[]) => boxText(classesHtml(graph, drawing(graph, steps)), 0)
+  // `Base` is in the flow: a line says it.
+  assert.equal(text(card, base), 'Card|class in src|Changed|extends Gateway|implements Refunds')
+  assert.equal(text(base, card), 'Card|class in src|Changed')
 })
 
-test('the class or member the reader went to is marked, by its file and line', () => {
-  const graph = graphOf([node('A', { members: [member('go', 4, 6, 'new')] }), node('B')])
+test('where a box says its code is, and what the change did to a file', () => {
+  const graph = graphOf([
+    module('a/deep/folder/run.py', [member('go', 1, 2, 'same')], { change: 'same' }),
+    module('top.py', [], { change: 'same' }),
+    node('Status', { file: 'src/order.py', kind: 'enum', change: 'same' }),
+    node('Order', { kind: 'interface', change: 'removed' }),
+  ])
+  const step = stepOf('1', ...graph.nodes.map((n) => ref(n.file, 1, 1)))
+  const files = [
+    file('a/deep/folder/run.py', 'added'),
+    { ...file('top.py'), added: 0 },
+    file('src/order.py'),
+    file('src/Order.py'),
+  ]
+  const html = classesHtml(graph, drawing(graph, [step], { files, room: 1200, tests: true }))
+  assert.equal(boxText(html, 0), 'run.py|deep/folder|New|go()')
+  assert.equal(boxText(html, 1), 'top.py|top folder')
+  assert.equal(boxText(html, 2), 'Status|enum in order.py')
+  assert.equal(boxText(html, 3), 'Order|interface in src|Removed')
+})
+
+test('a name too long for its box goes on where a word of it starts', () => {
+  assert.deepEqual(nameLines('Order', 80), ['Order'])
+  assert.deepEqual(nameLines('CheckoutController', 80), ['Checkout', 'Controller'])
+  assert.deepEqual(nameLines('test_update_parts.py', 100), ['test_update_', 'parts.py'])
+  // One word has no place to be cut at.
+  assert.deepEqual(nameLines('averylongnamewithoutanyparts', 80), ['averylongnamewithoutanyparts'])
+})
+
+test('one line joins two boxes, with an arrow at each end where both use each other', () => {
+  const steps = [
+    stepOf('1', ref('src/A.py', 1, 1), ref('src/B.py', 1, 1)),
+    stepOf('2', ref('src/C.py', 1, 1)),
+  ]
+  const lines = (edges: ClassGraph['edges']) => {
+    const graph = graphOf([node('A'), node('B'), node('C')], edges)
+    const html = classesHtml(graph, drawing(graph, steps))
+    return [...html.matchAll(/<path class="edge class-link([^"]*)"([^>]*)\/>/g)].map(
+      ([, is, rest]) => ({
+        ends: /data-ends="([^"]*)"/.exec(rest)![1],
+        hot: is.includes('is-hot'),
+        dashed: rest.includes('stroke-dasharray'),
+        start: /marker-start="url\(#([^)]*)\)"/.exec(rest)?.[1],
+        end: /marker-end="url\(#([^)]*)\)"/.exec(rest)?.[1],
+      }),
+    )
+  }
+  const plain = { hot: true, dashed: false }
+  assert.deepEqual(lines([[0, 1, 'uses']]), [
+    { ...plain, ends: '0 1', start: undefined, end: 'class-arrow' },
+  ])
+  const both = lines([
+    [0, 1, 'uses'],
+    [1, 0, 'uses'],
+  ])
+  assert.equal(both.length, 1)
+  assert.deepEqual([both[0].start, both[0].end], ['class-arrow', 'class-arrow'])
+  // The class that is implemented stands over the one that does it, and the tip is on its side.
+  assert.deepEqual(lines([[0, 1, 'impl']]), [
+    { ...plain, ends: '1 0', dashed: true, start: 'class-tip', end: undefined },
+  ])
+  // The lines of the selected step lie over the others.
+  assert.deepEqual(
+    lines([
+      [0, 1, 'uses'],
+      [1, 2, 'uses'],
+    ]).map((l) => l.hot),
+    [false, true],
+  )
+})
+
+test('a line starts at its box, so that a tip there points along it', () => {
+  const graph = shop()
+  const html = classesHtml(graph, drawing(graph, [PAY, CARD]))
+  const [, path] = /<path class="edge class-link[^>]*? d="([^"]+)"/.exec(html)!
+  const [, x, y, next] = /^M([\d.]+),([\d.]+) (.*)$/.exec(path)!
+  assert.ok(!next.startsWith(`L${x},${y} `), path)
+})
+
+test('the tips have a legend where lines say more than that a class uses another', () => {
+  const graph = shop()
+  const steps = [PAY, CARD]
+  assert.equal(legendHtml(graph, drawing(graph, steps)), '')
+  graph.edges.push([1, 0, 'ext'])
+  const legend = legendHtml(graph, drawing(graph, steps))
+  assert.ok(legend.includes('</svg>extends<') && legend.includes('</svg>uses<'))
+  assert.ok(!legend.includes('implements'))
+})
+
+test('a file with several boxes has one mark, which names the file', () => {
+  const graph = graphOf([
+    module('src/a.py', [member('go', 1, 2)]),
+    node('A', { file: 'src/a.py', line: 5 }),
+    node('B', { file: 'src/b.py', line: 1, end: 4 }),
+    node('C', { file: 'src/b.py', line: 5, end: 9 }),
+    node('D'),
+    node('E'),
+  ])
+  const step = stepOf('1', ...graph.nodes.map((n) => ref(n.file, 1, 9)))
+  const mark: FileMark = { of: 'file', done: 0, ranges: [] }
+  const marks = new Map(['src/a.py', 'src/b.py', 'src/D.py'].map((path) => [path, mark]))
+  const html = classesHtml(graph, drawing(graph, [step], { marks }))
+  const box = (i: number) =>
+    html.split('<div class="class-node').find((x) => x.includes(` data-node="${i}"`))!
+  const checked = (i: number) => /data-check="([^"]*)"/.exec(box(i))?.[1]
+  // The file's own box has it, or the first of its classes on a line for all of them.
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(checked), [
+    'src/a.py',
+    undefined,
+    'src/b.py',
+    undefined,
+    'src/D.py',
+    undefined,
+  ])
+  assert.ok(boxText(html, 2).endsWith('|All of b.py'))
+  assert.equal(html.match(/All of/g)!.length, 1)
+})
+
+test('the box or function the reader went to is marked, by its file and line', () => {
+  const graph = graphOf([node('A', { members: [member('go', 4, 6)] }), node('B')])
+  const steps = [stepOf('1', ref('src/A.py', 4, 4)), stepOf('2', ref('src/B.py', 1, 1))]
   const current = (path: string, line: number) =>
     /data-at="([^"]+)"[^>]*aria-current/.exec(
-      classesHtml(graph, drawing({ file: path, at: { diff: DIFF, side: 'new', line } })),
+      classesHtml(
+        graph,
+        drawing(graph, steps, { file: path, at: { diff: DIFF, side: 'new', line } }),
+      ),
     )?.[1]
-  assert.equal(current('A.py', 4), '0:0')
-  assert.equal(current('A.py', 1), '0')
-  assert.equal(current('B.py', 4), undefined)
+  assert.equal(current('src/A.py', 4), '0:0')
+  assert.equal(current('src/A.py', 1), '0')
+  assert.equal(current('src/B.py', 4), undefined)
 })
 
-test('a click on a removed class goes to the old side, and on a member to its own line', () => {
-  const gone = node('A', { change: 'removed', line: 3 })
-  const graph = graphOf([gone])
-  assert.deepEqual(placeAt(graph, gone), { diff: DIFF, side: 'old', line: 3 })
-  assert.deepEqual(placeAt(graph, node('B'), member('go', 7, 8)), {
-    diff: DIFF,
-    side: 'new',
-    line: 7,
-  })
+test('a click on a removed class goes to the old side, and on a function to its own line', () => {
+  const graph = graphOf([
+    node('A', { change: 'removed', line: 3 }),
+    node('B', { members: [member('go', 7, 8)] }),
+  ])
+  const place = (name: string) => placeAt(graph, ...lineAt(graph, name)!)
+  assert.deepEqual(place('0'), { diff: DIFF, side: 'old', line: 3 })
+  assert.deepEqual(place('1:0'), { diff: DIFF, side: 'new', line: 7 })
+  assert.equal(lineAt(graph, '9'), null)
+})
+
+test('text of the code goes into the markup escaped', () => {
+  const graph = graphOf([node('<b>', { file: '<i>/x.py', members: [member('"<u>', 1, 2)] })])
+  const step = stepOf('1', ref('<i>/x.py', 1, 2))
+  const html = classesHtml(graph, drawing(graph, [step]))
+  assert.ok(!/<[biu]>/.test(html))
+  assert.ok(html.includes('&lt;b&gt;') && html.includes('&quot;&lt;u&gt;()'))
+})
+
+test('files in no flow are listed without lines', () => {
+  const graph = graphOf([node('A'), node('B')], [[0, 1, 'uses']])
+  const steps = [stepOf('1', ref('src/A.py', 1, 1)), stepOf('2', ref('src/B.py', 1, 1))]
+  const view = { ...viewOf(...steps), name: 'Not in any flow', leftOut: true } as View
+  const d = drawing(graph, steps, { view })
+  const html = classesHtml(graph, d)
+  assert.ok(!html.includes('<path class="edge') && !html.includes('No links to the others'))
+  assert.ok(html.includes('Has lines in no flow'))
+  assert.equal(legendHtml(graph, d), '')
+  assert.ok(classStepHtml(graph, d, view, steps[1]).includes('File 2 of 2'))
+})
+
+test('the line at the top names the flow, and turns off a switch with no tests to show', () => {
+  const views = [viewOf(PAY), { ...viewOf(CARD), id: 'g', name: 'The <second>' }]
+  const bar = classBarHtml(views, views[1], true)
+  assert.ok(bar.includes('data-menu="flows"') && bar.includes('>2</span>'))
+  assert.ok(bar.includes('The &lt;second&gt;') && bar.includes('data-tests checked'))
+  assert.ok(classBarHtml(views, views[0], null).includes('data-tests disabled'))
+  assert.equal(classBarHtml([], undefined, null), '')
+})
+
+test('the line at the bottom has the step alone, and says when the diagram has nothing of it', () => {
+  const graph = shop()
+  const styles = stepOf('4', ref('app.css', 1, 1))
+  const steps = [PAY, CARD, TESTS, styles]
+  const said = (step: Step, tests = false) => {
+    const d = drawing(graph, steps, { step, tests })
+    return classStepHtml(graph, d, d.view, step)
+  }
+  assert.ok(said(CARD).includes('Step 2 of 4') && said(CARD).includes('>Step 2</span>'))
+  assert.ok(!said(CARD).includes('Flow') && !said(CARD).includes('class-step-none'))
+  assert.ok(said(TESTS).includes('Only in tests, not shown'))
+  assert.ok(!said(TESTS, true).includes('class-step-none'))
+  assert.ok(said(styles).includes('Nothing in the diagram'))
+  // While the graph is read, nothing is known.
+  assert.ok(!classStepHtml(null, null, viewOf(PAY), PAY).includes('class-step-none'))
 })
 
 test('an empty diagram says why, and offers what would fill it', () => {
-  const graph = graphOf([node('A', { test: true })])
-  const said = (view: View | undefined, all: boolean, tests: boolean, g = graph) =>
-    noClassesHtml(g, { view, scope: { all, tests } })
-  const mine = viewOf(ref('A.py', 1, 1))
-  const other = viewOf(ref('B.py', 1, 1))
-  assert.ok(said(mine, false, false).includes('Show tests'))
-  assert.ok(said(other, false, true).includes('Show all classes'))
-  assert.ok(said(mine, false, true, graphOf([])).includes('No classes in this change'))
+  const graph = shop()
+  const said = (...steps: Step[]) => {
+    const d = drawing(graph, steps)
+    assert.equal(classesHtml(graph, d), '')
+    return noClassesHtml(graph, d)
+  }
+  assert.ok(said(TESTS).includes('This flow points only at tests'))
+  assert.ok(said(TESTS).includes('data-tests>Show tests'))
+  assert.ok(said(stepOf('4', ref('app.css', 1, 1))).includes('No classes in this flow'))
+  assert.ok(noClassesHtml(graphOf([]), { flow: new Map() }).includes('No classes in this change'))
 })
 
 test('the graph is read once a review shows, again after an update, and on Retry', async () => {

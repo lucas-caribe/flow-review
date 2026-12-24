@@ -20,7 +20,7 @@ import type { OrcaWorkerApi } from 'orca/worker'
 import { createAgents } from './agents'
 import { createDelivery } from './deliver'
 import { launcherPath, writeLauncher } from './launcher'
-import { classPlace, lineNumber, openInWorkspace, openPanel, workingFile } from './open'
+import { lineNumber, openInWorkspace, openPanel, workingFile } from './open'
 import { findOrcaCli } from './orca'
 import type {
   AnswerInput,
@@ -32,7 +32,6 @@ import type {
   DeletionResult,
   FeedbackPost,
   HereResult,
-  OpenClassInput,
   OpenFileInput,
   OpenFileResult,
   OpenTabInput,
@@ -41,7 +40,6 @@ import type {
   RefreshResult,
   SetSurfaceInput,
   SetSurfaceResult,
-  Review,
   StampResult,
 } from './protocol'
 import { createReads, refuse, reviewId } from './reviews'
@@ -326,36 +324,17 @@ export default function activate(
   orca.panels.handle('review.agent', (input) => sends.agent(input))
   orca.panels.handle('review.showAgent', (input) => sends.showAgent(input))
 
-  /** The review `id`, when its repository is one of the workspace at `root`. */
-  async function reviewOf(root: string, id: unknown): Promise<Review> {
-    const review = await reads.show(reviewId(id))
-    if (!(await reads.holds(root, review.root)))
-      throw new Error(`Review ${review.id} is not of the workspace at ${root}`)
-    return review
-  }
-  /** Opens `file`, which is at `path` of the review's repository. */
-  async function openAt(root: string, review: Review, path: string, file: string, line: number) {
-    const repo = (await reads.repos(root)).find((r) => r.path === review.root)
-    const through = repo ? join(repo.at, path) : file
-    await openInWorkspace(root, through, file, line, orcaCli())
-  }
   orca.panels.handle('review.openFile', async (input): Promise<OpenFileResult> => {
     const asked = (input ?? {}) as Partial<OpenFileInput>
     const root = rootOf(asked.root)
     const line = lineNumber(asked.line)
-    const review = await reviewOf(root, asked.id)
+    const review = await reads.show(reviewId(asked.id))
+    if (!(await reads.holds(root, review.root)))
+      throw new Error(`Review ${review.id} is not of the workspace at ${root}`)
     const file = workingFile(review, asked.path)
-    await openAt(root, review, String(asked.path), file, line)
-    return { opened: true }
-  })
-  orca.panels.handle('review.openClass', async (input): Promise<OpenFileResult> => {
-    const asked = (input ?? {}) as Partial<OpenClassInput>
-    const root = rootOf(asked.root)
-    const review = await reviewOf(root, asked.id)
-    const { path, file, line } = await classPlace(review, asked, (fresh) =>
-      reads.classes(review.id, fresh),
-    )
-    await openAt(root, review, path, file, line)
+    const repo = (await reads.repos(root)).find((r) => r.path === review.root)
+    const through = repo ? join(repo.at, String(asked.path)) : file
+    await openInWorkspace(root, through, file, line, orcaCli())
     return { opened: true }
   })
 }

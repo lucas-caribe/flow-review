@@ -257,11 +257,11 @@ export function createReads(cli: string) {
   }
 
   /** The classes of the review's change. The command reads files of the repository for it, so its answer is
-   * kept while the review has that diff, or read again when `fresh` asks. */
-  async function classes(id: string, fresh = false): Promise<ClassGraph> {
+   * kept while the review has that diff. */
+  async function classes(id: string): Promise<ClassGraph> {
     const { diff } = await current(id)
     const have = graphs.get(id)
-    if (!fresh && have?.diff === diff) return have
+    if (have?.diff === diff) return have
     return shared(`classes ${id}`, async () => {
       const graph = JSON.parse((await command(['classes', id])).stdout) as ClassGraph
       graphs.delete(id)
@@ -350,7 +350,6 @@ export function createReads(cli: string) {
     /** The review with its file list, of the same moment. */
     show: current,
 
-    classes,
     listed,
     repos,
     holds,

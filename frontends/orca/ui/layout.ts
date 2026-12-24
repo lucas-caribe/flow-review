@@ -435,7 +435,7 @@ type Rows = {
   slot: ReadonlyMap<string, number>
 }
 
-export function rowsOf(flow: { steps: readonly { id: string }[]; edges: Edge[] }): Rows {
+function rowsOf(flow: Pick<Flow, 'steps' | 'edges'>): Rows {
   const ids = flow.steps.map((s) => s.id)
   const order = new Map(ids.map((id, i) => [id, i]))
   const edges: Edge[] = flow.edges.filter((e) => order.has(e[0]) && order.has(e[1]))

@@ -68,8 +68,7 @@ export const COVERS: readonly { selector: string; why: string }[] = [
 export const CLIPPED: readonly { selector: string; parts: string }[] = [
   {
     selector: '.chart',
-    parts:
-      '.chart-in, .node, .edge-label, .edges, .class-node, .class-line, .class-line > *, .class-member, .class-member > *, .class-more',
+    parts: '.chart-in, .node, .edge-label, .edges, .class-node, .class-node *, .class-apart',
   },
   {
     selector: '.step-body',
@@ -85,12 +84,11 @@ export const MARKS_BY_DESIGN: readonly { selector: string; why: string }[] = []
  * a row) or on what is behind it. A `shadow` is the color of its box shadow. */
 export const GRAPHICS: readonly {
   selector: string
-  paint: 'stroke' | 'background' | 'shadow' | 'border'
+  paint: 'stroke' | 'background' | 'shadow'
   on: 'own' | 'behind'
 }[] = [
   { selector: '.shape, .shape-line, .edge', paint: 'stroke', on: 'behind' },
-  { selector: '.class-node', paint: 'border', on: 'behind' },
-  { selector: '.class-member.is-touched', paint: 'shadow', on: 'own' },
+  { selector: '.class-node', paint: 'shadow', on: 'behind' },
   {
     selector: '.flow-dot, .flow-num, .node-num, .ruler i, .bar-done i',
     paint: 'background',
@@ -337,9 +335,7 @@ export function collectMarks({
           ? cs.stroke
           : g.paint === 'background'
             ? cs.backgroundColor
-            : g.paint === 'border'
-              ? cs.borderTopColor
-              : (/^(rgba?\([^)]*\)|color\([^)]*\))/.exec(cs.boxShadow)?.[1] ?? '')
+            : (/^(rgba?\([^)]*\)|color\([^)]*\))/.exec(cs.boxShadow)?.[1] ?? '')
       marks.push({
         kind: 'graphic',
         name: named(el),

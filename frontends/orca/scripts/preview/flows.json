@@ -1,0 +1,1626 @@
+{
+  "flows": [
+    {
+      "id": "overview",
+      "name": "Requirements fold open",
+      "why": "The Overview lists each requirement on one line, with what needs attention first.",
+      "edges": [],
+      "steps": [
+        {
+          "id": "draw",
+          "label": "The sidebar draws a review",
+          "kind": "entry",
+          "change": "changed",
+          "refs": [
+            { "file": "frontends/orca/ui/sidebar.ts", "side": "new", "lines": [170, 173] },
+            { "file": "frontends/orca/ui/sidebar.ts", "side": "new", "lines": [414, 415] },
+            { "file": "frontends/orca/ui/folds.ts", "side": "new", "lines": [33, 39] }
+          ]
+        },
+        {
+          "id": "order",
+          "label": "Missing first, then partial",
+          "kind": "step",
+          "change": "new",
+          "refs": [
+            { "file": "frontends/orca/ui/folds.ts", "side": "new", "lines": [1, 15] },
+            { "file": "frontends/orca/ui/panes.ts", "side": "new", "lines": [202, 205] }
+          ]
+        },
+        {
+          "id": "body",
+          "label": "Does it hold more than a title?",
+          "kind": "decision",
+          "change": "changed",
+          "refs": [{ "file": "frontends/orca/ui/panes.ts", "side": "new", "lines": [147, 166] }]
+        },
+        {
+          "id": "plain",
+          "label": "A plain line",
+          "kind": "output",
+          "change": "new",
+          "refs": [{ "file": "frontends/orca/ui/panes.ts", "side": "new", "lines": [161, 163] }]
+        },
+        {
+          "id": "line",
+          "label": "A line that folds open",
+          "kind": "output",
+          "change": "new",
+          "refs": [
+            { "file": "frontends/orca/ui/panes.ts", "side": "new", "lines": [133, 146] },
+            { "file": "frontends/orca/ui/folds.ts", "side": "new", "lines": [22, 32] },
+            { "file": "frontends/orca/ui/app.css", "side": "new", "lines": [2839, 2990] }
+          ]
+        },
+        {
+          "id": "click",
+          "label": "A click opens or folds it",
+          "kind": "step",
+          "change": "new",
+          "refs": [
+            { "file": "frontends/orca/ui/sidebar.ts", "side": "new", "lines": [601, 608] },
+            { "file": "frontends/orca/ui/folds.ts", "side": "new", "lines": [41, 46] }
+          ]
+        },
+        {
+          "id": "t",
+          "label": "Tests of the folds",
+          "kind": "test",
+          "change": "new",
+          "refs": [{ "file": "frontends/orca/ui/folds.test.ts", "side": "new", "lines": [1, 111] }]
+        }
+      ]
+    },
+    {
+      "id": "walk",
+      "name": "The reader moves in the Flows tab",
+      "why": "Progress shows as bars, the chart moves freely, and the review tab opens only when asked, with a hint and a loading state.",
+      "edges": [],
+      "steps": [
+        {
+          "id": "bars",
+          "label": "Bars for the review and each flow",
+          "kind": "entry",
+          "change": "new",
+          "refs": [
+            { "file": "frontends/orca/ui/panes.ts", "side": "new", "lines": [210, 227] },
+            { "file": "frontends/orca/ui/panes.ts", "side": "new", "lines": [247, 253] },
+            { "file": "frontends/orca/ui/sidebar.ts", "side": "new", "lines": [98, 140] }
+          ]
+        },
+        {
+          "id": "press",
+          "label": "Press on the chart: a drag?",
+          "kind": "decision",
+          "change": "new",
+          "refs": [{ "file": "frontends/orca/ui/chart.ts", "side": "new", "lines": [84, 117] }]
+        },
+        {
+          "id": "move",
+          "label": "Move, zoom or fit",
+          "kind": "step",
+          "change": "new",
+          "refs": [
+            { "file": "frontends/orca/ui/chart.ts", "side": "new", "lines": [28, 82] },
+            { "file": "frontends/orca/ui/chart.ts", "side": "new", "lines": [118, 176] },
+            { "file": "frontends/orca/ui/zoom.ts", "side": "new", "lines": [1, 177] }
+          ]
+        },
+        {
+          "id": "pick",
+          "label": "Pick the step",
+          "kind": "step",
+          "change": "new",
+          "refs": [
+            { "file": "frontends/orca/ui/sidebar.ts", "side": "new", "lines": [569, 575] },
+            { "file": "frontends/orca/ui/sidebar.ts", "side": "new", "lines": [587, 594] },
+            { "file": "frontends/orca/ui/sidebar.ts", "side": "new", "lines": [160, 189] }
+          ]
+        },
+        {
+          "id": "open",
+          "label": "Double-click: open the tab",
+          "kind": "output",
+          "change": "changed",
+          "refs": [
+            { "file": "frontends/orca/ui/sidebar.ts", "side": "new", "lines": [564, 568] },
+            { "file": "frontends/orca/ui/sidebar.ts", "side": "new", "lines": [576, 578] },
+            { "file": "frontends/orca/ui/sidebar.ts", "side": "new", "lines": [466, 470] },
+            { "file": "frontends/orca/ui/panes.ts", "side": "new", "lines": [228, 233] },
+            { "file": "frontends/orca/ui/app.css", "side": "new", "lines": [3287, 3315] }
+          ]
+        },
+        {
+          "id": "loading",
+          "label": "Show that the tab is opening",
+          "kind": "output",
+          "change": "new",
+          "refs": [
+            { "file": "frontends/orca/ui/sidebar.ts", "side": "new", "lines": [437, 465] },
+            { "file": "frontends/orca/src/shown.ts", "side": "new", "lines": [113, 142] },
+            { "file": "frontends/orca/src/shown.ts", "side": "new", "lines": [185, 193] },
+            { "file": "frontends/orca/src/worker.ts", "side": "new", "lines": [207, 210] },
+            { "file": "frontends/orca/src/worker.ts", "side": "new", "lines": [238, 238] }
+          ]
+        },
+        {
+          "id": "details",
+          "label": "Show the step's details",
+          "kind": "output",
+          "change": "changed",
+          "refs": [
+            { "file": "frontends/orca/ui/panes.ts", "side": "new", "lines": [331, 361] },
+            { "file": "frontends/orca/ui/app.css", "side": "new", "lines": [3514, 3548] },
+            { "file": "frontends/orca/ui/app.css", "side": "new", "lines": [3237, 3242] },
+            { "file": "frontends/orca/ui/app.css", "side": "new", "lines": [4132, 4144] }
+          ]
+        },
+        {
+          "id": "t",
+          "label": "Tests of the zoom and the opening",
+          "kind": "test",
+          "change": "new",
+          "refs": [
+            { "file": "frontends/orca/ui/zoom.test.ts", "side": "new", "lines": [1, 142] },
+            { "file": "frontends/orca/src/shown.test.ts", "side": "new", "lines": [117, 138] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ids",
+      "name": "A review gets a short id",
+      "why": "A review has one id, such as `fr-12`, that a person can say to an agent.",
+      "edges": [],
+      "steps": [
+        {
+          "id": "save",
+          "label": "An agent saves a review",
+          "kind": "entry",
+          "change": "changed",
+          "refs": [{ "file": "store/storage.py", "side": "new", "lines": [442, 448] }]
+        },
+        {
+          "id": "count",
+          "label": "Count one up",
+          "kind": "data",
+          "change": "new",
+          "refs": [
+            { "file": "store/storage.py", "side": "new", "lines": [431, 440] },
+            { "file": "store/storage.py", "side": "new", "lines": [29, 29] }
+          ]
+        },
+        {
+          "id": "old",
+          "label": "A store from before the ids?",
+          "kind": "decision",
+          "change": "new",
+          "refs": [
+            { "file": "store/storage.py", "side": "new", "lines": [16, 20] },
+            { "file": "store/storage.py", "side": "new", "lines": [77, 85] }
+          ]
+        },
+        {
+          "id": "list",
+          "label": "Show it in the list",
+          "kind": "output",
+          "change": "new",
+          "refs": [
+            { "file": "frontends/orca/ui/board.ts", "side": "new", "lines": [45, 48] },
+            { "file": "frontends/orca/ui/board.ts", "side": "new", "lines": [76, 95] }
+          ]
+        },
+        {
+          "id": "copy",
+          "label": "Copy it from an open review",
+          "kind": "output",
+          "change": "new",
+          "refs": [
+            { "file": "frontends/orca/ui/sidebar.ts", "side": "new", "lines": [338, 363] },
+            { "file": "frontends/orca/ui/page.ts", "side": "new", "lines": [36, 49] }
+          ]
+        },
+        {
+          "id": "paste",
+          "label": "A page of another review is pasted",
+          "kind": "decision",
+          "change": "changed",
+          "refs": [
+            { "file": "store/rounds.py", "side": "new", "lines": [209, 217] },
+            { "file": "frontends/html/pasted.py", "side": "new", "lines": [160, 174] }
+          ]
+        },
+        {
+          "id": "t",
+          "label": "Tests of the ids",
+          "kind": "test",
+          "change": "new",
+          "refs": [
+            { "file": "tests/command/test_store.py", "side": "new", "lines": [209, 280] },
+            { "file": "tests/command/test_paste.py", "side": "new", "lines": [57, 67] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "update",
+      "name": "An agent updates a review",
+      "why": "When the code changed, an agent reads and saves only the parts that touches.",
+      "edges": [],
+      "steps": [
+        {
+          "id": "strip",
+          "label": "The strip offers Update review",
+          "kind": "entry",
+          "change": "new",
+          "refs": [{ "file": "frontends/orca/ui/update.ts", "side": "new", "lines": [1, 76] }]
+        },
+        {
+          "id": "dialog",
+          "label": "Pick the agent",
+          "kind": "step",
+          "change": "new",
+          "refs": [
+            { "file": "frontends/orca/ui/asking.ts", "side": "new", "lines": [1, 173] },
+            { "file": "frontends/orca/ui/newreview.ts", "side": "new", "lines": [119, 154] }
+          ]
+        },
+        {
+          "id": "busy",
+          "label": "Is one already updating it?",
+          "kind": "decision",
+          "change": "new",
+          "refs": [
+            { "file": "store/requests.py", "side": "new", "lines": [136, 155] },
+            { "file": "frontends/orca/src/requests.ts", "side": "new", "lines": [83, 107] }
+          ]
+        },
+        {
+          "id": "todo",
+          "label": "List what needs work",
+          "kind": "data",
+          "change": "new",
+          "refs": [
+            { "file": "store/todo.py", "side": "new", "lines": [1, 158] },
+            { "file": "cli/main.py", "side": "new", "lines": [260, 272] },
+            { "file": "cli/main.py", "side": "new", "lines": [574, 605] },
+            { "file": "cli/main.py", "side": "new", "lines": [970, 979] }
+          ]
+        },
+        {
+          "id": "guide",
+          "label": "Tell the agent only how to update",
+          "kind": "step",
+          "change": "new",
+          "refs": [
+            { "file": "guide/update.txt", "side": "new", "lines": [1, 13] },
+            { "file": "guide/writing.txt", "side": "new", "lines": [51, 83] },
+            { "file": "guide/__init__.py", "side": "new", "lines": [14, 16] },
+            { "file": "guide/__init__.py", "side": "new", "lines": [53, 69] },
+            { "file": "cli/main.py", "side": "new", "lines": [126, 132] },
+            { "file": "core/feedback.py", "side": "new", "lines": [98, 105] },
+            { "file": "guide/orca.txt", "side": "new", "lines": [28, 43] },
+            { "file": "guide/html.txt", "side": "new", "lines": [35, 50] },
+            { "file": "cli/main.py", "side": "new", "lines": [750, 760] }
+          ]
+        },
+        {
+          "id": "parts",
+          "label": "Read the parts it touches",
+          "kind": "data",
+          "change": "new",
+          "refs": [
+            { "file": "cli/main.py", "side": "new", "lines": [278, 316] },
+            { "file": "cli/main.py", "side": "new", "lines": [388, 396] },
+            { "file": "cli/main.py", "side": "new", "lines": [831, 842] }
+          ]
+        },
+        {
+          "id": "stored",
+          "label": "Save only those parts",
+          "kind": "output",
+          "change": "changed",
+          "refs": [
+            { "file": "cli/main.py", "side": "new", "lines": [167, 257] },
+            { "file": "core/spec.py", "side": "new", "lines": [33, 71] },
+            { "file": "store/refresh.py", "side": "new", "lines": [144, 210] },
+            { "file": "store/requests.py", "side": "new", "lines": [54, 82] },
+            { "file": "store/refresh.py", "side": "new", "lines": [211, 221] },
+            { "file": "cli/main.py", "side": "new", "lines": [793, 800] }
+          ]
+        },
+        {
+          "id": "t",
+          "label": "Tests of an update",
+          "kind": "test",
+          "change": "new",
+          "refs": [
+            { "file": "tests/command/test_update.py", "side": "new", "lines": [1, 429] },
+            { "file": "tests/command/test_guide.py", "side": "new", "lines": [83, 112] },
+            { "file": "tests/command/test_store.py", "side": "new", "lines": [150, 189] },
+            { "file": "frontends/orca/src/update.test.ts", "side": "new", "lines": [1, 178] }
+          ]
+        }
+      ]
+    }
+  ],
+  "files": [
+    { "path": "cli/main.py", "status": "modified", "added": 222, "removed": 57 },
+    { "path": "core/feedback.py", "status": "modified", "added": 5, "removed": 9 },
+    { "path": "core/spec.py", "status": "modified", "added": 41, "removed": 0 },
+    { "path": "frontends/html/pasted.py", "status": "modified", "added": 4, "removed": 1 },
+    { "path": "frontends/orca/src/requests.ts", "status": "modified", "added": 64, "removed": 20 },
+    { "path": "frontends/orca/src/shown.test.ts", "status": "modified", "added": 24, "removed": 1 },
+    { "path": "frontends/orca/src/shown.ts", "status": "modified", "added": 42, "removed": 3 },
+    { "path": "frontends/orca/src/update.test.ts", "status": "added", "added": 178, "removed": 0 },
+    { "path": "frontends/orca/src/worker.ts", "status": "modified", "added": 8, "removed": 2 },
+    { "path": "frontends/orca/ui/app.css", "status": "modified", "added": 537, "removed": 135 },
+    { "path": "frontends/orca/ui/asking.ts", "status": "added", "added": 173, "removed": 0 },
+    { "path": "frontends/orca/ui/board.ts", "status": "modified", "added": 22, "removed": 7 },
+    { "path": "frontends/orca/ui/chart.ts", "status": "added", "added": 176, "removed": 0 },
+    { "path": "frontends/orca/ui/folds.test.ts", "status": "added", "added": 111, "removed": 0 },
+    { "path": "frontends/orca/ui/folds.ts", "status": "added", "added": 66, "removed": 0 },
+    { "path": "frontends/orca/ui/newreview.ts", "status": "modified", "added": 36, "removed": 17 },
+    { "path": "frontends/orca/ui/page.ts", "status": "modified", "added": 26, "removed": 0 },
+    { "path": "frontends/orca/ui/panes.ts", "status": "modified", "added": 74, "removed": 26 },
+    { "path": "frontends/orca/ui/sidebar.ts", "status": "modified", "added": 281, "removed": 238 },
+    { "path": "frontends/orca/ui/update.ts", "status": "added", "added": 76, "removed": 0 },
+    { "path": "frontends/orca/ui/zoom.test.ts", "status": "added", "added": 142, "removed": 0 },
+    { "path": "frontends/orca/ui/zoom.ts", "status": "added", "added": 177, "removed": 0 },
+    { "path": "guide/__init__.py", "status": "modified", "added": 24, "removed": 3 },
+    { "path": "guide/html.txt", "status": "modified", "added": 15, "removed": 26 },
+    { "path": "guide/orca.txt", "status": "modified", "added": 5, "removed": 20 },
+    { "path": "guide/update.txt", "status": "added", "added": 13, "removed": 0 },
+    { "path": "guide/writing.txt", "status": "modified", "added": 39, "removed": 7 },
+    { "path": "store/refresh.py", "status": "modified", "added": 45, "removed": 13 },
+    { "path": "store/requests.py", "status": "modified", "added": 65, "removed": 13 },
+    { "path": "store/rounds.py", "status": "modified", "added": 6, "removed": 0 },
+    { "path": "store/storage.py", "status": "modified", "added": 33, "removed": 12 },
+    { "path": "store/todo.py", "status": "added", "added": 158, "removed": 0 },
+    { "path": "tests/command/test_guide.py", "status": "modified", "added": 33, "removed": 2 },
+    { "path": "tests/command/test_paste.py", "status": "modified", "added": 12, "removed": 0 },
+    { "path": "tests/command/test_store.py", "status": "modified", "added": 112, "removed": 0 },
+    { "path": "tests/command/test_update.py", "status": "added", "added": 429, "removed": 0 }
+  ],
+  "graph": {
+    "diff": "30750f47f7e12ec9",
+    "nodes": [
+      {
+        "file": "cli/main.py",
+        "name": "main.py",
+        "kind": "module",
+        "line": 66,
+        "end": 1070,
+        "change": "changed",
+        "ctx": false,
+        "test": false,
+        "members": [
+          ["shown", "function", "+", 66, 69, "same"],
+          ["ranged", "function", "+", 72, 74, "same"],
+          ["count", "function", "+", 77, 78, "same"],
+          ["describe_file", "function", "+", 81, 91, "same"],
+          ["read_change", "function", "+", 94, 110, "same"],
+          ["print_change", "function", "+", 113, 123, "same"],
+          ["cmd_guide", "function", "+", 126, 132, "changed"],
+          ["cmd_changes", "function", "+", 135, 154, "same"],
+          ["read_input", "function", "+", 157, 164, "same"],
+          ["workspace_of", "function", "+", 167, 180, "changed"],
+          ["checked", "function", "+", 183, 202, "changed"],
+          ["cmd_save", "function", "+", 205, 257, "changed"],
+          ["print_left_out", "function", "+", 260, 271, "new"],
+          ["print_json", "function", "+", 274, 275, "same"],
+          ["laid_out", "function", "+", 287, 301, "new"],
+          ["source_of", "function", "+", 304, 316, "new"],
+          ["workspace_root", "function", "+", 319, 324, "same"],
+          ["roots_of", "function", "+", 327, 333, "same"],
+          ["cmd_repos", "function", "+", 336, 338, "same"],
+          ["cmd_list", "function", "+", 341, 381, "same"],
+          ["cmd_show", "function", "+", 388, 422, "changed"],
+          ["print_lines", "function", "+", 425, 430, "same"],
+          ["show_open", "function", "+", 433, 438, "same"],
+          ["cmd_rows", "function", "+", 441, 443, "same"],
+          ["cmd_state", "function", "+", 446, 449, "changed"],
+          ["cmd_feedback", "function", "+", 452, 465, "same"],
+          ["cmd_answer", "function", "+", 468, 471, "same"],
+          ["cmd_ranges", "function", "+", 474, 476, "same"],
+          ["cmd_reply", "function", "+", 479, 484, "same"],
+          ["cmd_export", "function", "+", 491, 500, "same"],
+          ["cmd_paste", "function", "+", 503, 536, "same"],
+          ["cmd_send", "function", "+", 539, 544, "same"],
+          ["cmd_refresh", "function", "+", 547, 571, "same"],
+          ["cmd_todo", "function", "+", 574, 595, "new"],
+          ["todo_file", "function", "+", 598, 604, "new"],
+          ["cmd_place", "function", "+", 607, 609, "same"],
+          ["cmd_seen", "function", "+", 612, 614, "same"],
+          ["cmd_archive", "function", "+", 617, 620, "same"],
+          ["cmd_restore", "function", "+", 623, 626, "same"],
+          ["cmd_request", "function", "+", 629, 632, "same"],
+          ["cmd_requests", "function", "+", 635, 637, "same"],
+          ["cmd_branches", "function", "+", 640, 642, "same"],
+          ["cmd_compare", "function", "+", 645, 647, "same"],
+          ["parser", "function", "+", 705, 1037, "changed"],
+          ["user_delete", "function", "+", 1045, 1052, "changed"],
+          ["main", "function", "+", 1055, 1070, "same"]
+        ]
+      },
+      {
+        "file": "core/errors.py",
+        "name": "Refused",
+        "kind": "class",
+        "line": 4,
+        "end": 5,
+        "change": "same",
+        "ctx": true,
+        "test": false,
+        "members": []
+      },
+      {
+        "file": "core/feedback.py",
+        "name": "feedback.py",
+        "kind": "module",
+        "line": 23,
+        "end": 154,
+        "change": "changed",
+        "ctx": false,
+        "test": false,
+        "members": [
+          ["gather", "function", "+", 23, 68, "same"],
+          ["label", "function", "+", 71, 77, "same"],
+          ["snippet", "function", "+", 80, 81, "same"],
+          ["fenced", "function", "+", 84, 88, "same"],
+          ["total", "function", "+", 91, 95, "same"],
+          ["update_note", "function", "+", 98, 105, "changed"],
+          ["prompt", "function", "+", 108, 154, "same"]
+        ]
+      },
+      {
+        "file": "core/placing.py",
+        "name": "Again",
+        "kind": "class",
+        "line": 10,
+        "end": 11,
+        "change": "same",
+        "ctx": true,
+        "test": false,
+        "members": []
+      },
+      {
+        "file": "core/spec.py",
+        "name": "Checker",
+        "kind": "class",
+        "line": 74,
+        "end": 162,
+        "change": "same",
+        "ctx": false,
+        "test": false,
+        "members": [
+          ["__init__", "method", "#", 75, 76, "same"],
+          ["add", "method", "+", 78, 79, "same"],
+          ["object", "method", "+", 81, 90, "same"],
+          ["items", "method", "+", 92, 100, "same"],
+          ["is_text", "method", "+", 102, 110, "same"],
+          ["texts", "method", "+", 112, 126, "same"],
+          ["text_list", "method", "+", 128, 135, "same"],
+          ["choice", "method", "+", 137, 143, "same"],
+          ["id", "method", "+", 145, 157, "same"],
+          ["known", "method", "+", 159, 162, "same"]
+        ]
+      },
+      {
+        "file": "core/spec.py",
+        "name": "spec.py",
+        "kind": "module",
+        "line": 21,
+        "end": 288,
+        "change": "changed",
+        "ctx": false,
+        "test": false,
+        "members": [
+          ["parse", "function", "+", 21, 30, "same"],
+          ["listed", "function", "+", 33, 36, "new"],
+          ["merged", "function", "+", 39, 54, "new"],
+          ["merged_list", "function", "+", 57, 71, "new"],
+          ["name_of", "function", "+", 165, 168, "same"],
+          ["check", "function", "+", 171, 188, "same"],
+          ["check_overview", "function", "+", 191, 211, "same"],
+          ["check_flow", "function", "+", 214, 235, "same"],
+          ["check_step", "function", "+", 238, 247, "same"],
+          ["check_ref", "function", "+", 250, 275, "same"],
+          ["check_test", "function", "+", 278, 288, "same"]
+        ]
+      },
+      {
+        "file": "frontends/html/pasted.py",
+        "name": "pasted.py",
+        "kind": "module",
+        "line": 39,
+        "end": 200,
+        "change": "changed",
+        "ctx": false,
+        "test": false,
+        "members": [
+          ["split", "function", "+", 39, 52, "same"],
+          ["bad", "function", "+", 55, 56, "same"],
+          ["need", "function", "+", 59, 61, "same"],
+          ["is_text", "function", "+", 64, 65, "same"],
+          ["is_id", "function", "+", 68, 69, "same"],
+          ["is_count", "function", "+", 72, 73, "same"],
+          ["is_line", "function", "+", 76, 77, "same"],
+          ["is_code", "function", "+", 80, 96, "same"],
+          ["ranges_of", "function", "+", 99, 105, "same"],
+          ["comment_of", "function", "+", 108, 122, "same"],
+          ["tests_of", "function", "+", 125, 134, "same"],
+          ["failed_of", "function", "+", 137, 144, "same"],
+          ["check", "function", "+", 147, 185, "changed"],
+          ["read", "function", "+", 188, 200, "same"]
+        ]
+      },
+      {
+        "file": "frontends/orca/src/requests.ts",
+        "name": "requests.ts",
+        "kind": "module",
+        "line": 28,
+        "end": 47,
+        "change": "changed",
+        "ctx": false,
+        "test": false,
+        "members": [
+          ["requestPrompt", "function", "+", 28, 36, "changed"],
+          ["createRequests", "function", "+", 38, 47, "changed"]
+        ]
+      },
+      {
+        "file": "frontends/orca/src/shown.test.ts",
+        "name": "shown.test.ts",
+        "kind": "module",
+        "line": 7,
+        "end": 29,
+        "change": "changed",
+        "ctx": false,
+        "test": true,
+        "members": [
+          ["selection", "function", "+", 7, 7, "changed"],
+          ["made", "function", "+", 17, 29, "same"]
+        ]
+      },
+      {
+        "file": "frontends/orca/src/shown.ts",
+        "name": "shown.ts",
+        "kind": "module",
+        "line": 33,
+        "end": 237,
+        "change": "changed",
+        "ctx": false,
+        "test": false,
+        "members": [
+          ["rootOf", "function", "+", 33, 42, "same"],
+          ["textOf", "function", "+", 43, 47, "same"],
+          ["selectionOf", "function", "+", 51, 62, "same"],
+          ["shownOf", "function", "+", 63, 67, "same"],
+          ["same", "function", "+", 70, 237, "changed"]
+        ]
+      },
+      {
+        "file": "frontends/orca/src/update.test.ts",
+        "name": "update.test.ts",
+        "kind": "module",
+        "line": 23,
+        "end": 55,
+        "change": "new",
+        "ctx": false,
+        "test": true,
+        "members": [
+          ["pause", "function", "+", 23, 30, "new"],
+          ["open", "function", "+", 33, 55, "new"]
+        ]
+      },
+      {
+        "file": "frontends/orca/src/worker.ts",
+        "name": "worker.ts",
+        "kind": "module",
+        "line": 57,
+        "end": 339,
+        "change": "changed",
+        "ctx": false,
+        "test": false,
+        "members": [
+          ["placeholderText", "function", "+", 57, 66, "same"],
+          ["real", "function", "+", 69, 75, "same"],
+          ["writePlaceholder", "function", "+", 79, 104, "same"],
+          ["storeFolder", "function", "+", 109, 114, "same"],
+          ["findCli", "function", "+", 118, 124, "same"],
+          ["isLocal", "function", "+", 126, 134, "same"],
+          ["activate", "function", "+", 138, 339, "changed"]
+        ]
+      },
+      {
+        "file": "frontends/orca/ui/asking.ts",
+        "name": "asking.ts",
+        "kind": "module",
+        "line": 13,
+        "end": 26,
+        "change": "new",
+        "ctx": false,
+        "test": false,
+        "members": [["createAskDialog", "function", "+", 13, 26, "new"]]
+      },
+      {
+        "file": "frontends/orca/ui/board.ts",
+        "name": "board.ts",
+        "kind": "module",
+        "line": 13,
+        "end": 151,
+        "change": "changed",
+        "ctx": false,
+        "test": false,
+        "members": [
+          ["viewOf", "function", "+", 13, 17, "same"],
+          ["newElsewhere", "function", "+", 20, 43, "changed"],
+          ["idHtml", "function", "+", 46, 47, "new"],
+          ["backTo", "function", "+", 50, 65, "same"],
+          ["baseText", "function", "+", 67, 96, "changed"],
+          ["reviewHtml", "function", "+", 98, 113, "changed"],
+          ["listHtml", "function", "+", 115, 131, "changed"],
+          ["noneHtml", "function", "+", 140, 151, "same"]
+        ]
+      },
+      {
+        "file": "frontends/orca/ui/chart.ts",
+        "name": "chart.ts",
+        "kind": "module",
+        "line": 28,
+        "end": 176,
+        "change": "new",
+        "ctx": false,
+        "test": false,
+        "members": [["createChartBox", "function", "+", 28, 176, "new"]]
+      },
+      {
+        "file": "frontends/orca/ui/folds.test.ts",
+        "name": "folds.test.ts",
+        "kind": "module",
+        "line": 6,
+        "end": 21,
+        "change": "new",
+        "ctx": false,
+        "test": true,
+        "members": [
+          ["req", "function", "+", 6, 11, "new"],
+          ["on", "function", "+", 17, 21, "new"]
+        ]
+      },
+      {
+        "file": "frontends/orca/ui/folds.ts",
+        "name": "folds.ts",
+        "kind": "module",
+        "line": 11,
+        "end": 66,
+        "change": "new",
+        "ctx": false,
+        "test": false,
+        "members": [
+          ["inOrder", "function", "+", 11, 21, "new"],
+          ["createFolds", "function", "+", 23, 66, "new"]
+        ]
+      },
+      {
+        "file": "frontends/orca/ui/newreview.ts",
+        "name": "newreview.ts",
+        "kind": "module",
+        "line": 46,
+        "end": 302,
+        "change": "changed",
+        "ctx": false,
+        "test": false,
+        "members": [
+          ["baseOfAsking", "function", "+", 46, 252, "changed"],
+          ["countText", "function", "+", 258, 270, "same"],
+          ["repoHtml", "function", "+", 273, 278, "same"],
+          ["whatHtml", "function", "+", 280, 290, "same"],
+          ["promptHtml", "function", "+", 292, 295, "same"],
+          ["updateHtml", "function", "+", 298, 302, "changed"]
+        ]
+      },
+      {
+        "file": "frontends/orca/ui/page.ts",
+        "name": "page.ts",
+        "kind": "module",
+        "line": 14,
+        "end": 141,
+        "change": "changed",
+        "ctx": false,
+        "test": false,
+        "members": [
+          ["fillIcons", "function", "+", 14, 17, "same"],
+          ["hidden", "function", "+", 20, 23, "same"],
+          ["say", "function", "+", 27, 29, "same"],
+          ["sayStep", "function", "+", 30, 34, "same"],
+          ["copy", "function", "+", 38, 49, "new"],
+          ["keepTab", "function", "+", 52, 58, "new"],
+          ["attr", "function", "+", 60, 90, "changed"],
+          ["inField", "function", "+", 93, 104, "same"],
+          ["walkKey", "function", "+", 108, 118, "same"],
+          ["follow", "function", "+", 122, 141, "same"]
+        ]
+      },
+      {
+        "file": "frontends/orca/ui/panes.ts",
+        "name": "panes.ts",
+        "kind": "module",
+        "line": 13,
+        "end": 427,
+        "change": "changed",
+        "ctx": false,
+        "test": false,
+        "members": [
+          ["number", "function", "+", 13, 23, "same"],
+          ["timeText", "function", "+", 26, 33, "same"],
+          ["tabAfterPick", "function", "+", 43, 49, "same"],
+          ["markHtml", "function", "+", 56, 60, "same"],
+          ["outdatedTag", "function", "+", 63, 80, "changed"],
+          ["walkHtml", "function", "+", 84, 99, "same"],
+          ["moveHtml", "function", "+", 104, 107, "same"],
+          ["overviewTotals", "function", "+", 109, 121, "same"],
+          ["exampleHtml", "function", "+", 130, 165, "changed"],
+          ["overviewHtml", "function", "+", 168, 208, "changed"],
+          ["barHtml", "function", "+", 211, 223, "new"],
+          ["moreHtml", "function", "+", 226, 256, "changed"],
+          ["flowHeadHtml", "function", "+", 258, 259, "same"],
+          ["shape", "function", "+", 267, 282, "same"],
+          ["chartHtml", "function", "+", 287, 329, "changed"],
+          ["stepHtml", "function", "+", 333, 361, "changed"],
+          ["treeHtml", "function", "+", 382, 406, "same"],
+          ["fileHeadHtml", "function", "+", 409, 413, "same"],
+          ["bars", "function", "+", 415, 415, "same"],
+          ["codeSkeletonHtml", "function", "+", 419, 419, "same"],
+          ["tabSkeletonHtml", "function", "+", 423, 423, "same"],
+          ["panelSkeletonHtml", "function", "+", 427, 427, "same"]
+        ]
+      },
+      {
+        "file": "frontends/orca/ui/sidebar.ts",
+        "name": "sidebar.ts",
+        "kind": "module",
+        "line": 77,
+        "end": 1007,
+        "change": "changed",
+        "ctx": false,
+        "test": false,
+        "members": [
+          ["reading", "function", "+", 77, 84, "same"],
+          ["done", "function", "+", 88, 96, "same"],
+          ["drawPicker", "function", "+", 99, 103, "new"],
+          ["firstHidden", "function", "+", 105, 112, "new"],
+          ["tellMore", "function", "+", 114, 122, "new"],
+          ["drawFlows", "function", "+", 124, 134, "changed"],
+          ["drawChart", "function", "+", 135, 141, "changed"],
+          ["drawStep", "function", "+", 142, 147, "changed"],
+          ["markChart", "function", "+", 150, 159, "changed"],
+          ["revealStep", "function", "+", 164, 168, "changed"],
+          ["cardOf", "function", "+", 177, 246, "changed"],
+          ["showTab", "function", "+", 253, 272, "same"],
+          ["noted", "function", "+", 275, 296, "changed"],
+          ["drawList", "function", "+", 314, 329, "same"],
+          ["drawUndo", "function", "+", 333, 336, "same"],
+          ["drawId", "function", "+", 342, 347, "new"],
+          ["drawHead", "function", "+", 365, 381, "changed"],
+          ["draw", "function", "+", 386, 419, "changed"],
+          ["move", "function", "+", 421, 433, "same"],
+          ["openTab", "function", "+", 442, 464, "changed"],
+          ["reveal", "function", "+", 468, 470, "changed"],
+          ["openRef", "function", "+", 473, 493, "same"],
+          ["keepingPlace", "function", "+", 524, 528, "new"],
+          ["landOnTest", "function", "+", 530, 534, "new"],
+          ["openStep", "function", "+", 565, 568, "new"],
+          ["coverApp", "function", "+", 655, 657, "changed"],
+          ["drawSkill", "function", "+", 663, 683, "same"],
+          ["show", "function", "+", 715, 723, "same"],
+          ["rowNamed", "function", "+", 725, 734, "same"],
+          ["dismiss", "function", "+", 757, 766, "changed"],
+          ["openNew", "function", "+", 788, 791, "changed"],
+          ["drawStrip", "function", "+", 799, 805, "new"],
+          ["menuFor", "function", "+", 824, 831, "same"],
+          ["land", "function", "+", 846, 853, "same"],
+          ["file", "function", "+", 860, 885, "same"],
+          ["drawDelete", "function", "+", 895, 903, "same"],
+          ["askDelete", "function", "+", 904, 910, "same"],
+          ["closeDelete", "function", "+", 911, 915, "same"],
+          ["deleteNow", "function", "+", 916, 935, "same"],
+          ["find", "function", "+", 956, 1007, "changed"]
+        ]
+      },
+      {
+        "file": "frontends/orca/ui/update.ts",
+        "name": "update.ts",
+        "kind": "module",
+        "line": 12,
+        "end": 41,
+        "change": "new",
+        "ctx": false,
+        "test": false,
+        "members": [
+          ["behindText", "function", "+", 12, 23, "new"],
+          ["staleHtml", "function", "+", 41, 41, "new"]
+        ]
+      },
+      {
+        "file": "frontends/orca/ui/zoom.test.ts",
+        "name": "zoom.test.ts",
+        "kind": "module",
+        "line": 22,
+        "end": 38,
+        "change": "new",
+        "ctx": false,
+        "test": true,
+        "members": [["near", "function", "+", 22, 38, "new"]]
+      },
+      {
+        "file": "frontends/orca/ui/zoom.ts",
+        "name": "zoom.ts",
+        "kind": "module",
+        "line": 25,
+        "end": 177,
+        "change": "new",
+        "ctx": false,
+        "test": false,
+        "members": [
+          ["clamp", "function", "+", 25, 26, "new"],
+          ["fitting", "function", "+", 33, 33, "new"],
+          ["limits", "function", "+", 50, 56, "new"],
+          ["held", "function", "+", 66, 75, "new"],
+          ["home", "function", "+", 78, 82, "new"],
+          ["moveBy", "function", "+", 85, 86, "new"],
+          ["scrollBy", "function", "+", 89, 96, "new"],
+          ["zoomTo", "function", "+", 99, 105, "new"],
+          ["stop", "function", "+", 108, 114, "new"],
+          ["fit", "function", "+", 117, 125, "new"],
+          ["carry", "function", "+", 130, 141, "new"],
+          ["bring", "function", "+", 145, 177, "new"]
+        ]
+      },
+      {
+        "file": "guide/__init__.py",
+        "name": "__init__.py",
+        "kind": "module",
+        "line": 19,
+        "end": 69,
+        "change": "changed",
+        "ctx": false,
+        "test": false,
+        "members": [
+          ["read", "function", "+", 19, 21, "same"],
+          ["parts", "function", "+", 24, 27, "same"],
+          ["request_text", "function", "+", 30, 50, "changed"],
+          ["sections", "function", "+", 53, 57, "changed"],
+          ["text", "function", "+", 60, 69, "changed"]
+        ]
+      },
+      {
+        "file": "store/refresh.py",
+        "name": "refresh.py",
+        "kind": "module",
+        "line": 23,
+        "end": 221,
+        "change": "changed",
+        "ctx": false,
+        "test": false,
+        "members": [
+          ["base_of", "function", "+", 23, 42, "same"],
+          ["same_code", "function", "+", 45, 60, "same"],
+          ["snapshot", "function", "+", 63, 67, "same"],
+          ["read_code", "function", "+", 70, 78, "same"],
+          ["has_changed", "function", "+", 81, 84, "same"],
+          ["settle", "function", "+", 87, 96, "same"],
+          ["refresh", "function", "+", 99, 134, "same"],
+          ["measured", "function", "+", 137, 141, "same"],
+          ["joined", "function", "+", 144, 163, "changed"],
+          ["update", "function", "+", 166, 210, "changed"],
+          ["read_both", "function", "+", 213, 221, "changed"]
+        ]
+      },
+      {
+        "file": "store/requests.py",
+        "name": "requests.py",
+        "kind": "module",
+        "line": 20,
+        "end": 214,
+        "change": "changed",
+        "ctx": false,
+        "test": false,
+        "members": [
+          ["check_id", "function", "+", 20, 22, "same"],
+          ["read", "function", "+", 25, 29, "same"],
+          ["open_request", "function", "+", 32, 41, "changed"],
+          ["waiting", "function", "+", 44, 51, "same"],
+          ["updates_of", "function", "+", 54, 58, "new"],
+          ["answered", "function", "+", 61, 65, "new"],
+          ["forget", "function", "+", 68, 71, "new"],
+          ["check_save", "function", "+", 74, 81, "new"],
+          ["target_of", "function", "+", 84, 92, "same"],
+          ["prune", "function", "+", 95, 97, "same"],
+          ["write", "function", "+", 100, 109, "same"],
+          ["start", "function", "+", 112, 125, "changed"],
+          ["add", "function", "+", 128, 133, "changed"],
+          ["start_update", "function", "+", 136, 154, "changed"],
+          ["change", "function", "+", 157, 161, "same"],
+          ["finish", "function", "+", 164, 169, "same"],
+          ["end", "function", "+", 172, 174, "changed"],
+          ["dismiss", "function", "+", 177, 179, "same"],
+          ["apply", "function", "+", 190, 200, "same"],
+          ["link", "function", "+", 203, 214, "same"]
+        ]
+      },
+      {
+        "file": "store/rounds.py",
+        "name": "Taking",
+        "kind": "class",
+        "line": 38,
+        "end": 181,
+        "change": "same",
+        "ctx": false,
+        "test": false,
+        "members": [
+          ["__init__", "method", "#", 41, 47, "same"],
+          ["comments", "method", "+", 49, 60, "same"],
+          ["new_comment", "method", "+", 62, 75, "same"],
+          ["overall", "method", "+", 77, 79, "same"],
+          ["tests", "method", "+", 81, 107, "same"],
+          ["range_now", "method", "+", 109, 120, "same"],
+          ["ranges", "method", "+", 122, 142, "same"],
+          ["keep_earlier", "method", "+", 144, 147, "same"],
+          ["steps", "method", "+", 149, 166, "same"],
+          ["versions", "method", "+", 168, 181, "same"]
+        ]
+      },
+      {
+        "file": "store/rounds.py",
+        "name": "rounds.py",
+        "kind": "module",
+        "line": 15,
+        "end": 245,
+        "change": "changed",
+        "ctx": false,
+        "test": false,
+        "members": [
+          ["note_page", "function", "+", 15, 22, "same"],
+          ["last", "function", "+", 25, 35, "same"],
+          ["split", "function", "+", 184, 187, "same"],
+          ["text_of", "function", "+", 190, 202, "same"],
+          ["take", "function", "+", 205, 245, "changed"]
+        ]
+      },
+      {
+        "file": "store/storage.py",
+        "name": "storage.py",
+        "kind": "module",
+        "line": 55,
+        "end": 633,
+        "change": "changed",
+        "ctx": false,
+        "test": false,
+        "members": [
+          ["store", "function", "+", 55, 61, "same"],
+          ["database", "function", "+", 64, 65, "same"],
+          ["failure", "function", "+", 68, 73, "same"],
+          ["check_format", "function", "+", 76, 86, "changed"],
+          ["connect", "function", "+", 89, 117, "same"],
+          ["disconnect", "function", "+", 120, 124, "same"],
+          ["transaction", "function", "+", 128, 138, "same"],
+          ["writing", "function", "+", 142, 154, "changed"],
+          ["reading", "function", "+", 158, 165, "same"],
+          ["query", "function", "+", 168, 179, "same"],
+          ["execute", "function", "+", 182, 184, "same"],
+          ["changed", "function", "+", 187, 190, "same"],
+          ["token", "function", "+", 193, 194, "same"],
+          ["now", "function", "+", 197, 200, "same"],
+          ["dumps", "function", "+", 203, 206, "same"],
+          ["parse", "function", "+", 209, 219, "same"],
+          ["empty_feedback", "function", "+", 222, 235, "same"],
+          ["compact", "function", "+", 238, 241, "same"],
+          ["is_row", "function", "+", 244, 246, "same"],
+          ["is_comment", "function", "+", 249, 260, "same"],
+          ["is_send", "function", "+", 263, 268, "same"],
+          ["is_range", "function", "+", 271, 277, "same"],
+          ["is_reply", "function", "+", 280, 285, "same"],
+          ["is_round", "function", "+", 288, 293, "same"],
+          ["is_page", "function", "+", 296, 297, "same"],
+          ["parse_feedback", "function", "+", 311, 332, "same"],
+          ["field", "function", "+", 335, 347, "same"],
+          ["check", "function", "+", 350, 352, "same"],
+          ["read_review", "function", "+", 355, 356, "same"],
+          ["read_feedback", "function", "+", 359, 360, "same"],
+          ["write_feedback", "function", "+", 363, 365, "same"],
+          ["pack_diff", "function", "+", 368, 391, "same"],
+          ["write_diff", "function", "+", 394, 411, "same"],
+          ["read_files", "function", "+", 414, 417, "same"],
+          ["read_rows", "function", "+", 420, 428, "same"],
+          ["next_review_id", "function", "+", 431, 439, "new"],
+          ["create", "function", "+", 442, 465, "changed"],
+          ["replace", "function", "+", 468, 498, "changed"],
+          ["drop_diffs", "function", "+", 501, 522, "changed"],
+          ["flag", "function", "+", 525, 530, "same"],
+          ["mark_seen", "function", "+", 533, 537, "same"],
+          ["is_archived", "function", "+", 540, 541, "same"],
+          ["set_archived", "function", "+", 544, 549, "same"],
+          ["bring_back", "function", "+", 552, 554, "same"],
+          ["delete", "function", "+", 557, 565, "same"],
+          ["read_whole", "function", "+", 568, 572, "same"],
+          ["read_open", "function", "+", 575, 599, "same"],
+          ["read_all", "function", "+", 602, 619, "changed"],
+          ["state", "function", "+", 622, 633, "same"]
+        ]
+      },
+      {
+        "file": "store/todo.py",
+        "name": "todo.py",
+        "kind": "module",
+        "line": 19,
+        "end": 158,
+        "change": "new",
+        "ctx": false,
+        "test": false,
+        "members": [
+          ["read", "function", "+", 19, 45, "new"],
+          ["split", "function", "+", 48, 66, "new"],
+          ["new_rows", "function", "+", 69, 80, "new"],
+          ["earlier", "function", "+", 83, 91, "new"],
+          ["changed_files", "function", "+", 94, 112, "new"],
+          ["same", "function", "+", 115, 122, "new"],
+          ["moved_lines", "function", "+", 125, 135, "new"],
+          ["edits", "function", "+", 138, 158, "new"]
+        ]
+      },
+      {
+        "file": "tests/command/test_guide.py",
+        "name": "Guide",
+        "kind": "class",
+        "line": 23,
+        "end": 112,
+        "change": "changed",
+        "ctx": false,
+        "test": true,
+        "members": [
+          [
+            "test_it_names_the_command_by_the_launcher_else_by_its_own_path_and_holds_the_format",
+            "method",
+            "+",
+            24,
+            31,
+            "same"
+          ],
+          [
+            "test_it_shortens_the_home_folder_and_quotes_a_path_the_shell_would_split",
+            "method",
+            "+",
+            33,
+            36,
+            "same"
+          ],
+          ["test_every_command_and_option_it_names_exists", "method", "+", 38, 46, "same"],
+          [
+            "test_it_is_for_orca_unless_the_page_is_asked_for_and_each_names_its_own_frontend",
+            "method",
+            "+",
+            48,
+            57,
+            "same"
+          ],
+          [
+            "test_the_one_for_the_page_names_the_command_by_its_own_path_whatever_launcher_there_is",
+            "method",
+            "+",
+            59,
+            66,
+            "same"
+          ],
+          [
+            "test_show_source_answers_what_save_takes_and_saving_it_changes_nothing",
+            "method",
+            "+",
+            68,
+            82,
+            "same"
+          ],
+          [
+            "test_show_source_has_a_line_for_each_step_and_prints_the_parts_asked_for",
+            "method",
+            "+",
+            84,
+            112,
+            "new"
+          ]
+        ]
+      },
+      {
+        "file": "tests/command/test_guide.py",
+        "name": "test_guide.py",
+        "kind": "module",
+        "line": 15,
+        "end": 20,
+        "change": "same",
+        "ctx": false,
+        "test": true,
+        "members": [["with_launcher", "function", "+", 15, 20, "same"]]
+      },
+      {
+        "file": "tests/command/test_paste.py",
+        "name": "Paste",
+        "kind": "class",
+        "line": 16,
+        "end": 138,
+        "change": "changed",
+        "ctx": false,
+        "test": true,
+        "members": [
+          ["setUp", "method", "+", 17, 55, "changed"],
+          [
+            "test_a_page_of_another_review_with_the_same_id_is_refused_and_changes_nothing",
+            "method",
+            "+",
+            57,
+            66,
+            "new"
+          ],
+          [
+            "test_a_file_with_a_byte_order_mark_is_read_and_one_that_is_not_text_or_not_there_is_refused",
+            "method",
+            "+",
+            68,
+            86,
+            "same"
+          ],
+          [
+            "test_a_paste_that_is_no_page_prompt_or_a_changed_one_stores_nothing",
+            "method",
+            "+",
+            88,
+            138,
+            "same"
+          ]
+        ]
+      },
+      {
+        "file": "tests/command/test_paste.py",
+        "name": "test_paste.py",
+        "kind": "module",
+        "line": 12,
+        "end": 13,
+        "change": "same",
+        "ctx": false,
+        "test": true,
+        "members": [["prompt_of", "function", "+", 12, 13, "same"]]
+      },
+      {
+        "file": "tests/command/test_store.py",
+        "name": "Stopped",
+        "kind": "class",
+        "line": 33,
+        "end": 34,
+        "change": "same",
+        "ctx": false,
+        "test": true,
+        "members": []
+      },
+      {
+        "file": "tests/command/test_store.py",
+        "name": "Store",
+        "kind": "class",
+        "line": 56,
+        "end": 412,
+        "change": "changed",
+        "ctx": false,
+        "test": true,
+        "members": [
+          ["setUp", "method", "+", 57, 76, "same"],
+          ["run_all", "method", "+", 78, 80, "same"],
+          ["comment", "method", "+", 82, 84, "same"],
+          ["send", "method", "+", 86, 88, "same"],
+          ["request", "method", "+", 90, 91, "same"],
+          ["writes", "method", "+", 93, 101, "same"],
+          ["copy", "method", "+", 103, 104, "same"],
+          ["run_watched", "method", "+", 106, 109, "same"],
+          [
+            "test_a_write_that_stops_at_any_statement_leaves_the_store_as_it_was",
+            "method",
+            "+",
+            111,
+            125,
+            "same"
+          ],
+          ["stop_at", "method", "+", 127, 148, "same"],
+          [
+            "test_an_update_is_refused_when_the_feedback_cannot_be_read_from_the_database",
+            "method",
+            "+",
+            150,
+            160,
+            "new"
+          ],
+          [
+            "test_a_request_that_cannot_be_read_from_the_database_keeps_the_review_and_stays_open",
+            "method",
+            "+",
+            162,
+            188,
+            "new"
+          ],
+          [
+            "test_a_change_that_lands_while_a_command_waits_for_its_turn_stays",
+            "method",
+            "+",
+            190,
+            207,
+            "same"
+          ],
+          [
+            "test_a_store_of_an_earlier_version_is_refused_and_left_as_it_is",
+            "method",
+            "+",
+            209,
+            222,
+            "new"
+          ],
+          ["test_reviews_saved_at_once_get_ids_of_their_own", "method", "+", 224, 238, "new"],
+          [
+            "test_an_id_is_never_given_again_and_a_refused_save_takes_none",
+            "method",
+            "+",
+            240,
+            251,
+            "new"
+          ],
+          ["test_every_command_takes_an_id_in_any_case", "method", "+", 253, 279, "new"],
+          ["test_a_write_waits_for_the_one_under_way", "method", "+", 281, 299, "same"],
+          [
+            "test_a_write_that_waited_too_long_says_so_and_changes_nothing",
+            "method",
+            "+",
+            301,
+            309,
+            "same"
+          ],
+          ["test_a_commit_is_on_disk_when_the_command_answers", "method", "+", 311, 315, "same"],
+          ["test_the_files_of_the_store_are_the_users_alone", "method", "+", 317, 331, "same"],
+          [
+            "test_a_change_gives_a_new_value_to_the_stamp_or_the_notes_each_only_for_its_own_kind",
+            "method",
+            "+",
+            333,
+            365,
+            "same"
+          ],
+          [
+            "test_reading_leaves_the_file_of_the_database_as_it_is",
+            "method",
+            "+",
+            367,
+            392,
+            "same"
+          ],
+          [
+            "test_a_review_opens_with_the_rows_that_fit_those_of_its_flows_first",
+            "method",
+            "+",
+            394,
+            412,
+            "same"
+          ]
+        ]
+      },
+      {
+        "file": "tests/command/test_store.py",
+        "name": "test_store.py",
+        "kind": "module",
+        "line": 37,
+        "end": 53,
+        "change": "same",
+        "ctx": false,
+        "test": true,
+        "members": [
+          ["spec", "function", "+", 37, 38, "same"],
+          ["watching", "function", "+", 41, 53, "same"]
+        ]
+      },
+      {
+        "file": "tests/command/test_update.py",
+        "name": "Update",
+        "kind": "class",
+        "line": 40,
+        "end": 208,
+        "change": "new",
+        "ctx": false,
+        "test": true,
+        "members": [
+          ["setUp", "method", "+", 41, 43, "new"],
+          ["start", "method", "+", 45, 47, "new"],
+          ["step", "method", "+", 49, 50, "new"],
+          ["waiting", "method", "+", 52, 53, "new"],
+          ["todo", "method", "+", 55, 56, "new"],
+          ["change", "method", "+", 58, 61, "new"],
+          ["test_todo_lists_only_what_the_later_code_changed", "method", "+", 63, 75, "new"],
+          [
+            "test_todo_names_the_steps_of_a_changed_file_the_lines_removed_and_a_file_that_left_the_change",
+            "method",
+            "+",
+            77,
+            84,
+            "new"
+          ],
+          [
+            "test_lines_left_out_when_the_review_was_written_are_no_work_in_a_file_that_did_not_change",
+            "method",
+            "+",
+            86,
+            96,
+            "new"
+          ],
+          [
+            "test_the_code_the_review_was_written_for_stays_through_refreshes_and_an_update_moves_it_on",
+            "method",
+            "+",
+            98,
+            111,
+            "new"
+          ],
+          [
+            "test_the_save_with_the_request_updates_the_review_and_keeps_the_reviewers_part",
+            "method",
+            "+",
+            113,
+            137,
+            "new"
+          ],
+          [
+            "test_feedback_that_is_malformed_stops_no_update_and_stays_as_it_is",
+            "method",
+            "+",
+            139,
+            150,
+            "new"
+          ],
+          [
+            "test_a_review_takes_one_update_at_a_time_and_another_after_one_that_ended",
+            "method",
+            "+",
+            152,
+            157,
+            "new"
+          ],
+          ["test_a_request_for_an_update_saves_nothing_else", "method", "+", 159, 166, "new"],
+          ["test_a_wrong_update_is_refused", "method", "+", 168, 172, "new"],
+          [
+            "test_an_archived_review_comes_back_with_the_update_and_a_deleted_one_takes_it_along",
+            "method",
+            "+",
+            174,
+            190,
+            "new"
+          ],
+          [
+            "test_the_guide_of_an_update_holds_only_its_parts_and_names_no_other",
+            "method",
+            "+",
+            192,
+            208,
+            "new"
+          ]
+        ]
+      },
+      {
+        "file": "tests/command/test_update.py",
+        "name": "LeftOut",
+        "kind": "class",
+        "line": 211,
+        "end": 299,
+        "change": "new",
+        "ctx": false,
+        "test": true,
+        "members": [
+          ["setUp", "method", "+", 214, 222, "new"],
+          ["edit", "method", "+", 224, 225, "new"],
+          ["both", "method", "+", 227, 235, "new"],
+          [
+            "test_the_first_save_lists_every_line_and_todo_lists_them_all_when_asked",
+            "method",
+            "+",
+            237,
+            248,
+            "new"
+          ],
+          [
+            "test_lines_left_out_are_counted_and_a_range_is_cut_to_what_is_new",
+            "method",
+            "+",
+            250,
+            257,
+            "new"
+          ],
+          [
+            "test_a_line_edited_again_is_listed_and_the_line_it_replaced_is_not",
+            "method",
+            "+",
+            259,
+            261,
+            "new"
+          ],
+          ["test_a_deleted_line_is_listed_by_its_old_number", "method", "+", 263, 265, "new"],
+          ["test_lines_that_only_moved_are_not_new", "method", "+", 267, 269, "new"],
+          ["test_a_file_new_to_the_change_is_listed_whole", "method", "+", 271, 273, "new"],
+          ["test_a_renamed_file_is_compared_with_what_it_was", "method", "+", 275, 280, "new"],
+          [
+            "test_lines_between_edits_are_known_also_in_a_large_file_that_repeats_them",
+            "method",
+            "+",
+            282,
+            293,
+            "new"
+          ],
+          [
+            "test_a_line_that_an_update_takes_out_of_its_flow_is_counted",
+            "method",
+            "+",
+            295,
+            299,
+            "new"
+          ]
+        ]
+      },
+      {
+        "file": "tests/command/test_update.py",
+        "name": "Part",
+        "kind": "class",
+        "line": 302,
+        "end": 429,
+        "change": "new",
+        "ctx": false,
+        "test": true,
+        "members": [
+          ["setUp", "method", "+", 305, 318, "new"],
+          ["source", "method", "+", 320, 321, "new"],
+          ["part", "method", "+", 323, 325, "new"],
+          [
+            "test_what_the_file_holds_is_replaced_or_added_and_the_rest_stays_as_it_is",
+            "method",
+            "+",
+            327,
+            344,
+            "new"
+          ],
+          [
+            "test_an_empty_part_says_that_the_review_fits_the_code_whose_lines_moved",
+            "method",
+            "+",
+            346,
+            360,
+            "new"
+          ],
+          ["test_marks_comments_and_results_stay", "method", "+", 362, 377, "new"],
+          [
+            "test_a_part_that_does_not_fit_the_whole_is_refused_and_nothing_is_saved",
+            "method",
+            "+",
+            379,
+            404,
+            "new"
+          ],
+          [
+            "test_a_review_that_changes_while_a_part_is_saved_keeps_both_changes",
+            "method",
+            "+",
+            406,
+            429,
+            "new"
+          ]
+        ]
+      },
+      {
+        "file": "tests/command/test_update.py",
+        "name": "test_update.py",
+        "kind": "module",
+        "line": 18,
+        "end": 37,
+        "change": "new",
+        "ctx": false,
+        "test": true,
+        "members": [
+          ["steps", "function", "+", 18, 25, "new"],
+          ["in_no_flow", "function", "+", 31, 37, "new"]
+        ]
+      },
+      {
+        "file": "tests/support/case.py",
+        "name": "Case",
+        "kind": "class",
+        "line": 152,
+        "end": 192,
+        "change": "same",
+        "ctx": true,
+        "test": true,
+        "members": []
+      },
+      {
+        "file": "tests/support/reviewed.py",
+        "name": "Reviewed",
+        "kind": "class",
+        "line": 18,
+        "end": 74,
+        "change": "same",
+        "ctx": true,
+        "test": true,
+        "members": []
+      }
+    ],
+    "edges": [
+      [0, 1, "uses"],
+      [0, 28, "uses"],
+      [0, 26, "uses"],
+      [0, 5, "uses"],
+      [0, 30, "uses"],
+      [0, 2, "uses"],
+      [0, 29, "uses"],
+      [0, 6, "uses"],
+      [0, 25, "uses"],
+      [5, 4, "uses"],
+      [5, 1, "uses"],
+      [6, 1, "uses"],
+      [6, 5, "uses"],
+      [6, 29, "uses"],
+      [9, 20, "uses"],
+      [9, 10, "uses"],
+      [11, 9, "uses"],
+      [11, 7, "uses"],
+      [11, 20, "uses"],
+      [14, 23, "uses"],
+      [14, 20, "uses"],
+      [15, 16, "tests"],
+      [16, 20, "uses"],
+      [17, 10, "uses"],
+      [17, 20, "uses"],
+      [17, 29, "uses"],
+      [17, 15, "uses"],
+      [19, 43, "uses"],
+      [19, 16, "uses"],
+      [20, 13, "uses"],
+      [20, 16, "uses"],
+      [20, 18, "uses"],
+      [20, 21, "uses"],
+      [20, 12, "uses"],
+      [25, 3, "uses"],
+      [25, 1, "uses"],
+      [25, 5, "uses"],
+      [25, 30, "uses"],
+      [25, 29, "uses"],
+      [26, 1, "uses"],
+      [26, 29, "uses"],
+      [27, 29, "uses"],
+      [28, 27, "uses"],
+      [28, 1, "uses"],
+      [28, 29, "uses"],
+      [28, 2, "uses"],
+      [29, 1, "uses"],
+      [30, 3, "uses"],
+      [30, 1, "uses"],
+      [30, 29, "uses"],
+      [31, 42, "ext"],
+      [31, 32, "tests"],
+      [33, 42, "ext"],
+      [33, 34, "tests"],
+      [36, 42, "ext"],
+      [36, 35, "tests"],
+      [36, 37, "tests"],
+      [36, 0, "tests"],
+      [36, 24, "tests"],
+      [36, 29, "tests"],
+      [38, 43, "ext"],
+      [38, 24, "tests"],
+      [38, 41, "tests"],
+      [39, 43, "ext"],
+      [39, 24, "tests"],
+      [39, 41, "tests"],
+      [40, 43, "ext"],
+      [40, 0, "tests"],
+      [40, 41, "tests"],
+      [40, 25, "tests"]
+    ]
+  }
+}

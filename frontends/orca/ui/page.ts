@@ -2,7 +2,9 @@
 // the worker while the page is in view.
 import type { FeedbackPost, ShownPost, StepRange, WhoPost } from '../src/protocol'
 import type { Follower } from './follow'
+import type { MenuSpec } from './menu'
 import { trapTab } from './modal'
+import { count } from './model'
 import { countText, doneOf, marking, rangeName, stepMarks } from './ranges'
 import { patient } from './session'
 import { ICON } from './view'
@@ -79,7 +81,7 @@ const NAMED = [
   'view',
   'at',
   'more',
-  'scope',
+  'tests',
 ] as const
 /** Runs `draw`, which replaces markup. The control that had the focus gives it to the one that took
  * its place. */
@@ -145,6 +147,26 @@ export function walkKey(e: KeyboardEvent, at: Follower): boolean {
     at.selectFlow(v.id)
   }
   return true
+}
+
+/** The menu that picks a flow, on both pages. */
+export function flowMenu(at: Follower | null): MenuSpec | null {
+  const views = at?.views ?? []
+  if (!at || !views.length) return null
+  return {
+    label: 'Flows of this review',
+    current: at.where.flow,
+    pick: (id) => at.selectFlow(id),
+    groups: [
+      {
+        items: views.map((v, i) => ({
+          value: v.id,
+          label: v.leftOut ? v.name : `${i + 1}. ${v.name}`,
+          detail: count(v.steps.length, v.leftOut ? 'file' : 'step'),
+        })),
+      },
+    ],
+  }
 }
 
 /** Asks the worker what is new while the page is in view, and hears what the other page chose.

@@ -172,16 +172,23 @@ export function createChartBox(frame: HTMLElement, box: HTMLElement, tools: HTML
       settle()
     },
     settle,
-    /** Brings `selector`, the selected step unless told otherwise, into view, clear of the buttons. False
-     * while nothing is in view. */
+    /** Brings what `selector` finds, the selected step unless told otherwise, into view, clear of the
+     * buttons. False while nothing is in view. */
     reveal(glide = true, selector = '.node[aria-pressed="true"]'): boolean {
       settle()
-      const node = box.querySelector<HTMLElement>(selector)
-      if (!node || !place || !last) return false
+      const found = [...box.querySelectorAll<HTMLElement>(selector)].map((el) => {
+        const { x, y } = cornerOf(el)
+        return { x, y, right: x + el.offsetWidth, bottom: y + el.offsetHeight }
+      })
+      if (!found.length || !place || !last) return false
+      const x = Math.min(...found.map((r) => r.x))
+      const y = Math.min(...found.map((r) => r.y))
+      const width = Math.max(...found.map((r) => r.right)) - x
       const next = bring(last, place, {
-        ...cornerOf(node),
-        width: node.offsetWidth,
-        height: node.offsetHeight,
+        x,
+        y,
+        width,
+        height: Math.max(...found.map((r) => r.bottom)) - y,
       })
       if (next.x !== place.x || next.y !== place.y) show(next, glide)
       return true

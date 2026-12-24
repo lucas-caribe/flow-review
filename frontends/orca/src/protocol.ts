@@ -193,17 +193,6 @@ export type DeleteResult = { deleted: true }
 export type OpenFileInput = { root: string; id: string; path: string; line: number }
 export type OpenFileResult = { opened: true }
 
-/** `review.openClass` opens in Orca's editor a class that the change does not touch, which the class graph
- * of review `id` shows, or its member `member`. A class that is not in the graph is refused, and so is one
- * whose file does not have it at its line any more. */
-export type OpenClassInput = {
-  root: string
-  id: string
-  file: string
-  name: string
-  member?: string
-}
-
 /* Agents in Orca: where a prompt can go (frontends/orca/src/send.ts, frontends/orca/src/deliver.ts). */
 
 /** What a new agent starts as. */
