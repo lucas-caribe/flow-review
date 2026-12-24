@@ -20,13 +20,17 @@ Review code by the flows it changes, not file by file. Flow Review is an Orca pl
 
 ## Install
 
+In a terminal inside Orca:
+
 ```sh
 orca plugin install lucas-caribe/flow-review
 ```
 
-Orca lists the access the plugin asks for and prints the command that approves it. Approving lets the plugin run with your user's access, so it can read your diffs, keep your reviews and hand them to your agents. It needs Orca 1.4.291 or later with plugins turned on (**Settings → Plugins**), `git`, and Python 3.9 or later on your `PATH` as `python3`. It works on local workspaces, not on a remote host.
+In other terminals on Linux the command is `orca-ide`. Orca lists the access the plugin asks for and prints the command that approves it. Approving lets the plugin run with your user's access, so it can read your diffs, keep your reviews and hand them to your agents. It needs Orca 1.4.291 or later with plugins turned on (**Settings → Plugins**), `git`, and Python 3.9 or later on your `PATH` as `python3`. It works on local workspaces, not on a remote host.
 
 Then open the **Flow Review** panel in the right sidebar and press **Turn on** under **Let agents write reviews**. That adds a small skill for Claude Code and other agents that read skills. The switch at the bottom of the panel removes it.
+
+To update the plugin, run `orca plugin update lucas-caribe.flow-review`. To remove it, turn the switch off first, then run `orca plugin uninstall lucas-caribe.flow-review`. Your reviews stay either way.
 
 ## Your data
 
