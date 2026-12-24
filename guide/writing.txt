@@ -16,6 +16,8 @@ the review: say it in the step's `note` or ask about it in its `check`.
    the ranges to reference. Read the diff against the base commit it prints, the new files, and enough of
    the code around them to know what calls the change and what it calls. With `--head`, read the files with
    `git show <head>:<file>`: what is checked out can be other code, with other line numbers.
+   Try a command out in a copy of that code, never by changing what the user has checked out, and let the
+   `setup` of each manual test say to check it out.
 3. **Find what it was meant to do:** a story, acceptance criteria, a spec, a pull request, or the user's
    request. Look at the ticket key in the branch name, specs and plans in the repository, commit messages,
    and a tracker when you have one. When you find none, say so in `source`, leave `requirements` empty,
