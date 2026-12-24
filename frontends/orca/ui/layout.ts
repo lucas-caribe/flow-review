@@ -2,15 +2,20 @@
 // an earlier step (a loop) runs along the right side, and so does one that goes around steps. The
 // labels of those lines sit right of them, where they cover no step and no other label. An edge that
 // runs between the steps of the rows it passes has its label on it, in the space between two rows.
+// Labels of lines between the same two rows sit on the middle of their line, or are spread along the
+// lines where they would cover each other.
 import type { Edge, Flow } from '../src/protocol'
 
 export const NODE = { width: 160, height: 56, gapX: 20, gapY: 44 }
+/** Between the end of a line and the step below, for the arrow's tip. */
+const ARROW = 2
 /** Room on the right for the edges that go back. */
 const LOOP = 36
 
 export type Point = { x: number; y: number }
 /** `at` is the middle of the label. A line along the right side has `side`, the size of its label's
- * box, and `at` is then the middle of the box's left edge. */
+ * box, and `at` is then the middle of the box's left edge. `max` is the widest a label on its line
+ * gets, where it has less room than usual. */
 export type Line = {
   from: string
   to: string
@@ -18,6 +23,7 @@ export type Line = {
   label: string
   at: Point
   side?: Size
+  max?: number
 }
 export type Size = { width: number; height: number }
 export type Chart = {
@@ -41,6 +47,20 @@ const LINE = 14
 const ON_LINE = { max: 120, height: 18 }
 /** Between a label and its line, or what it has to stay clear of. */
 const CLEAR = 4
+/** The least of that between labels spread along their lines. */
+const TIGHT = 2
+/** The narrowest a label on its line gets. */
+const NARROWEST = 48
+/** How labels are spread, in the order tried: the space around them and the widest they get. */
+const SPREADS = [
+  { gap: CLEAR, max: ON_LINE.max },
+  { gap: TIGHT, max: ON_LINE.max },
+  ...[96, 72, NARROWEST].map((max) => ({ gap: TIGHT, max })),
+]
+/** How many of the best ways to place the labels so far are kept for each place of the last one. */
+const KEPT = 4
+/** Between the places tried for a label along its line, in height. */
+const STRIDE = 3
 
 /** A character's width in a label, rounded up from the font's, so that the box estimated from it is
  * never too small. */
@@ -121,29 +141,33 @@ function pointsOf(path: string): Point[] {
 
 type Box = Point & Size
 
+/** Whether two boxes are less than `gap` apart. */
+const meet = (a: Box, b: Box, gap: number) =>
+  b.x < a.x + a.width + gap &&
+  b.x + b.width + gap > a.x &&
+  b.y < a.y + a.height + gap &&
+  b.y + b.height + gap > a.y
+
 /** Whether `box`, with the space around a label, meets one of `taken`. */
-const covers = (box: Box, taken: readonly Box[]) =>
-  taken.some(
-    (b) =>
-      b.x < box.x + box.width + CLEAR &&
-      b.x + b.width + CLEAR > box.x &&
-      b.y < box.y + box.height + CLEAR &&
-      b.y + b.height + CLEAR > box.y,
-  )
+const covers = (box: Box, taken: readonly Box[], gap = CLEAR) =>
+  taken.some((b) => meet(box, b, gap))
 
 /** The height of a band of `Traces`. */
-const BAND = 16
+const BAND = 4
 
 /** The points of all lines. They are kept in bands by their height, so that a box is compared only
  * with those near it. */
 class Traces {
   readonly of: Point[][]
-  private readonly bands: (Point & { line: number })[][] = []
+  /** The points in each band as plain numbers, which are quick to go through: x, y and the line. */
+  private readonly bands: number[][] = []
+  /** What `free` found. */
+  private readonly known = new Map<Point, number>()
 
   constructor(lines: readonly Line[]) {
     this.of = lines.map((l) => pointsOf(l.path))
     this.of.forEach((points, line) => {
-      for (const { x, y } of points) (this.bands[this.band(y)] ??= []).push({ x, y, line })
+      for (const { x, y } of points) (this.bands[this.band(y)] ??= []).push(x, y, line)
     })
   }
 
@@ -151,24 +175,51 @@ class Traces {
     return Math.max(0, Math.floor(y / BAND))
   }
 
+  /** How far from `x` the nearest point of a line other than `own` is, between two heights. One
+   * nearer than `enough` ends the search. */
+  private nearest(x: number, top: number, bottom: number, own: number, enough: number): number {
+    let least = Infinity
+    const end = this.band(bottom)
+    for (let i = this.band(top); i <= end; i++) {
+      const band = this.bands[i] ?? []
+      for (let n = 0; n < band.length; n += 3) {
+        const off = Math.abs(band[n] - x)
+        if (off < least && band[n + 1] >= top && band[n + 1] <= bottom && band[n + 2] !== own) {
+          if (off < enough) return off
+          least = off
+        }
+      }
+    }
+    return least
+  }
+
   /** Whether a line other than `own` runs through the box. */
   cross(box: Box, own: number): boolean {
-    const right = box.x + box.width
-    const bottom = box.y + box.height
-    for (let i = this.band(box.y); i <= this.band(bottom); i++)
-      for (const p of this.bands[i] ?? [])
-        if (p.line !== own && p.y >= box.y && p.y <= bottom && p.x > box.x && p.x < right)
-          return true
-    return false
+    const half = box.width / 2
+    return this.nearest(box.x + half, box.y, box.y + box.height, own, half) < half
+  }
+
+  /** The width past which a label at `at`, a point of its line `own`, has another line through it. It
+   * is kept, and only exact from `least` on, the narrowest the label gets. */
+  free(at: Point, own: number, least: number): number {
+    let free = this.known.get(at)
+    if (free === undefined) {
+      const half = ON_LINE.height / 2
+      free = 2 * this.nearest(at.x, at.y - half, at.y + half, own, least / 2)
+      this.known.set(at, free)
+    }
+    return free
   }
 }
 
 /** What a label that another line runs through costs, more than any distance from the middle. */
 const CROSSED = 100_000
 
-/** The box of a label centered on its line at `p`. */
-function boxOn(label: string, p: Point): Box {
-  const width = Math.min(ON_LINE.max, Math.ceil(widthOf(label)) + 2 * CLEAR)
+/** The width of a label centered on its line. */
+const widthOn = (label: string) => Math.min(ON_LINE.max, Math.ceil(widthOf(label)) + 2 * CLEAR)
+
+/** The box of a label `width` wide centered on its line at `p`. */
+function boxOn(width: number, p: Point): Box {
   const height = ON_LINE.height
   return { x: p.x - width / 2, y: p.y - height / 2, width, height }
 }
@@ -178,11 +229,12 @@ function boxOn(label: string, p: Point): Box {
  * clear nowhere. */
 function placeOn(line: Line, k: number, traces: Traces, taken: Box[]): boolean {
   const middle = line.at.y
+  const width = widthOn(line.label)
   let best: { cost: number; at: Point; box: Box } | null = null
   for (const at of [line.at, ...traces.of[k]]) {
     const off = Math.abs(at.y - middle)
     if (best && off >= best.cost) continue
-    const box = boxOn(line.label, at)
+    const box = boxOn(width, at)
     if (covers(box, taken)) continue
     const cost = off + (traces.cross(box, k) ? CROSSED : 0)
     if (!best || cost < best.cost) best = { cost, at, box }
@@ -190,6 +242,114 @@ function placeOn(line: Line, k: number, traces: Traces, taken: Box[]): boolean {
   if (!best) return false
   line.at = best.at
   taken.push(best.box)
+  return true
+}
+
+/** A label on the middle of a line between two neighboring rows: its line, the line's place among all
+ * of them, and its box. */
+type Middle = { line: Line; k: number; box: Box }
+
+/** Moves the labels in `middles` that cover each other along their lines, and leaves the others.
+ * `taken` holds the boxes of all labels. */
+function spread(middles: readonly Middle[], traces: Traces, taken: readonly Box[]): void {
+  const gaps = new Map<number, Middle[]>()
+  for (const m of middles) {
+    const covered = middles.some((o) => o !== m && meet(m.box, o.box, 0))
+    if (covered) gaps.set(m.line.at.y, [...(gaps.get(m.line.at.y) ?? []), m])
+  }
+  if (!gaps.size) return
+  const moved = new Set([...gaps.values()].flat().map((m) => m.box))
+  const still = taken.filter((b) => !moved.has(b))
+  for (const [y, group] of gaps) {
+    group.sort((a, b) => a.line.at.x - b.line.at.x)
+    const near = still.filter((b) => Math.abs(b.y + b.height / 2 - y) < b.height / 2 + NODE.gapY)
+    for (const { gap, max } of SPREADS) if (spreadIn(group, traces, near, gap, max)) break
+  }
+}
+
+/** How far a label's middle can be, in height, from the middle between its two rows. */
+const reachOf = (gap: number) => (NODE.gapY - ON_LINE.height) / 2 - gap
+
+/** Whether the labels of `group` are too wide for the space their lines have, wherever they go. */
+function tooWide(group: readonly Middle[], traces: Traces, gap: number, max: number): boolean {
+  const ends = group.flatMap(({ k }) => [traces.of[k][0].x, traces.of[k].at(-1)!.x])
+  const room = Math.max(...ends) - Math.min(...ends) + max + gap
+  const stacked = 1 + Math.floor((2 * reachOf(gap)) / (ON_LINE.height + gap))
+  return group.reduce((sum, m) => sum + Math.min(max, m.box.width) + gap, 0) > stacked * room
+}
+
+/** Places the labels of `group`, from left to right, at most `max` wide and `gap` from each other
+ * and from `still`, with the fewest other lines through them and then the nearest to the middle of
+ * their lines. Where there is room, a label is then wider. False when that needs narrower ones. */
+function spreadIn(
+  group: readonly Middle[],
+  traces: Traces,
+  still: readonly Box[],
+  gap: number,
+  max: number,
+): boolean {
+  if (max > NARROWEST && tooWide(group, traces, gap, max)) return false
+  type Spot = { at: Point; box: Box }
+  /** The places of the labels so far: the last one's, and those before it. */
+  type Way = { cost: number; spot: Spot; before: Way | null }
+  let ways: (Way | null)[] = [null]
+  // The middle between the rows is ARROW / 2 below that of a line.
+  const reach = reachOf(gap)
+  for (const { line, k, box: full } of group) {
+    const width = Math.min(max, full.width)
+    const least = Math.min(NARROWEST, full.width)
+    const clear = [line.at, ...traces.of[k]].filter(
+      (at) =>
+        Math.abs(at.y - line.at.y - ARROW / 2) <= reach && !covers(boxOn(width, at), still, gap),
+    )
+    // The middle, the first and the last of the clear places, and some between those.
+    let last = -Infinity
+    const some = clear.filter((at, i) => {
+      if (at === line.at) return true
+      if (at.y < last + STRIDE && i < clear.length - 1) return false
+      last = at.y
+      return true
+    })
+    const next: Way[] = []
+    for (const at of some) {
+      const box = boxOn(width, at)
+      const off = at.y - line.at.y
+      const own = off * off + (traces.free(at, k, least) < width ? CROSSED : 0)
+      const spot = { at, box }
+      // The ways come cheapest first, so the first that leave the place clear are the best for it.
+      let kept = 0
+      for (const before of ways) {
+        let way = before
+        while (way && !meet(box, way.spot.box, gap)) way = way.before
+        if (way) continue
+        next.push({ cost: own + (before?.cost ?? 0), spot, before })
+        if (++kept === KEPT) break
+      }
+    }
+    if (!next.length) {
+      if (max > NARROWEST) return false
+      // No way has room for it: it stays on the middle, so that the others can still move apart.
+      const [before] = ways
+      const spot = { at: line.at, box: boxOn(width, line.at) }
+      next.push({ cost: before?.cost ?? 0, spot, before })
+    }
+    ways = next.sort((a, b) => a.cost - b.cost)
+  }
+  const spots: Spot[] = []
+  for (let way = ways[0]; way; way = way.before) spots.unshift(way.spot)
+  const boxes = spots.map((s) => s.box)
+  group.forEach(({ line, k, box: full }, i) => {
+    line.at = spots[i].at
+    const others = [...still, ...boxes.filter((_, j) => j !== i)]
+    const free = traces.free(line.at, k, Math.min(NARROWEST, full.width))
+    const crossed = free < boxes[i].width
+    for (let width = max + CLEAR; boxes[i].width < full.width; width += CLEAR) {
+      const box = boxOn(Math.min(width, full.width), line.at)
+      if (covers(box, others, gap) || (!crossed && free < box.width)) break
+      boxes[i] = box
+    }
+    if (boxes[i].width < full.width) line.max = boxes[i].width
+  })
   return true
 }
 
@@ -365,6 +525,7 @@ function place(
       at.set(id, { x: across / 2 + slot.get(id)! * (W + gapX) - W / 2, y: r * (H + gapY) })
   })
 
+  const placed = [...at]
   const sides = new Set<Line>()
   const beside = (line: Line): Line => (sides.add(line), line)
   // The lines that run between the steps of the rows they pass, each with the one that goes around.
@@ -385,11 +546,9 @@ function place(
         at: { x: Math.max(x1, x2), y: (y1 + y2) / 2 },
       })
     }
-    const [x1, y1, x2, y2] = [a.x + W / 2, a.y + H, b.x + W / 2, b.y - 2]
+    const [x1, y1, x2, y2] = [a.x + W / 2, a.y + H, b.x + W / 2, b.y - ARROW]
     // An edge past other rows goes around the steps between its ends.
-    const between = [...at.entries()].filter(
-      ([id, p]) => id !== from && id !== to && p.y > a.y && p.y < b.y,
-    )
+    const between = placed.filter(([id, p]) => id !== from && id !== to && p.y > a.y && p.y < b.y)
     const straight = (y: number) => x1 + ((x2 - x1) * (y - y1)) / (y2 - y1)
     const blocked = between.some(([, p]) => {
       const x = straight(p.y + H / 2)
@@ -433,8 +592,13 @@ function place(
   if (widthNow() > room || lines.some((l) => least(l) > room)) return null
 
   const taken: Box[] = [...at.values()].map((p) => ({ ...p, width: W, height: H }))
-  for (const l of lines)
-    if (l.label && !sides.has(l) && !through.has(l)) taken.push(boxOn(l.label, l.at))
+  const middles: Middle[] = []
+  lines.forEach((line, k) => {
+    if (!line.label || sides.has(line) || through.has(line)) return
+    const box = boxOn(widthOn(line.label), line.at)
+    middles.push({ line, k, box })
+    taken.push(box)
+  })
   let traces = new Traces(lines)
   let turned = false
   lines.forEach((l, k) => {
@@ -448,5 +612,6 @@ function place(
   if (!placeBeside(lines, sides, traces, taken, labelMax, room)) return null
   const width = widthNow()
   if (width > room) return null
+  spread(middles, traces, taken.slice(at.size))
   return { width, height: layers.length * (H + gapY) - gapY, node: W, at, lines }
 }
