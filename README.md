@@ -30,7 +30,7 @@ In other terminals on Linux the command is `orca-ide`. Orca lists the access the
 
 Then open the **Flow Review** panel in the right sidebar and press **Turn on** under **Let agents write reviews**. That adds a small skill for Claude Code and other agents that read skills. The switch at the bottom of the panel removes it.
 
-To update the plugin, run `orca plugin update lucas-caribe.flow-review`. To remove it, turn the switch off first, then run `orca plugin uninstall lucas-caribe.flow-review`. Your reviews stay either way.
+To update the plugin, run `orca plugin update lucas-caribe.flow-review`. To remove it, turn the switch off first, then run `orca plugin uninstall lucas-caribe.flow-review`. Your reviews stay either way. To delete them too, run `rm -r ~/.local/share/flow-review` after uninstalling.
 
 ## Your data
 
