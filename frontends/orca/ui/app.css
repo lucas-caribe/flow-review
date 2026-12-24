@@ -3397,7 +3397,7 @@ button.fold:hover {
   visibility: hidden;
 }
 
-.chart-frame:has(.node:is(:hover, :focus-visible)) .chart-hint,
+.chart-frame:not(.is-known):has(.node:is(:hover, :focus-visible)) .chart-hint,
 .chart-frame.is-opening .chart-hint {
   visibility: visible;
 }
