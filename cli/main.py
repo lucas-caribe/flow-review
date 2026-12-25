@@ -7,7 +7,7 @@ import os
 import sys
 
 import guide
-from core import classes, coverage, feedback, gitdiff, repos, spec
+from core import classes, coverage, feedback, gitdiff, repos, shell, spec
 from core.errors import Refused
 from frontends.html import page, pasted
 from store import marks, refresh, replies, requests, rounds, sends, storage, todo
@@ -126,10 +126,10 @@ def print_change(about):
 
 def cmd_guide(args):
     request = None if args.request is None else requests.open_request(args.request)
-    ahead = guide.request_text(request, command()) if request else ""
+    ahead = guide.request_text(request, command(), shell.path_word, shell.word) if request else ""
     cmd = command() if args.frontend == "orca" else own_command()
     only = guide.UPDATING if args.update or (request and "update" in request) else None
-    print(ahead + guide.text(args.frontend, FORMAT, cmd, only), end="")
+    print(ahead + guide.text(args.frontend, FORMAT, cmd, only, shell.WINDOWS), end="")
     return 0
 
 
@@ -266,9 +266,13 @@ def print_left_out(heading, refs, others, review_id):
         ranges = [ranged(r["side"], r["lines"]) for r in refs if r["file"] == path]
         print(f"  {shown(path)}: {', '.join(ranges)}")
     if others:
+        try:
+            cmd = command()
+        except Refused:  # its path cannot go in a command, and the review is saved by now
+            cmd = "flow-review"
         print(
             f"\n{count(others, 'other changed line')} in no flow, unchanged since the review was last"
-            f" written; `{command()} todo {review_id} --all` lists every line in no flow"
+            f" written; `{cmd} todo {review_id} --all` lists every line in no flow"
         )
 
 
@@ -329,7 +333,8 @@ def roots_of(args):
     """The repositories a `list` or `requests` is of: those given with --root, else those of the
     workspace at --repo, whose own comes first."""
     if args.root:
-        return args.root
+        # As the store has them: on Windows a path can be written in other ways.
+        return [os.path.realpath(root) for root in args.root]
     own = workspace_root(args.repo)
     return [own, *(r["path"] for r in repos.find(args.repo) if r["path"] != own)]
 

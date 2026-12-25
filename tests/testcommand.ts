@@ -37,18 +37,53 @@ let at = 0
 let test = ''
 let names: [string, string][] = []
 
-/** `value` with the test's folders under the names they have in the file, or back. */
-function renamed<T>(value: T, pairs: [string, string][]): T {
-  if (value === undefined) return value
-  let json = JSON.stringify(value)
-  for (const [from, to] of pairs) json = json.replaceAll(from, to)
-  return JSON.parse(json)
+const WINDOWS = process.platform === 'win32'
+
+/** `value` with `change` made to each text in it. */
+function deep(value: unknown, change: (text: string) => string): unknown {
+  if (typeof value === 'string') return change(value)
+  if (Array.isArray(value)) return value.map((v) => deep(v, change))
+  if (!value || typeof value !== 'object') return value
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [change(k), deep(v, change)]))
 }
-const here = <T>(value: T): T =>
-  renamed(
-    value,
-    names.map(([folder, name]) => [name, folder]),
+const swapped = (pairs: [string, string][]) => (text: string) =>
+  pairs.reduce((all, [from, to]) => all.replaceAll(from, to), text)
+
+/** On Windows: what can part two names of a path, in a text or in JSON, and what comes below a folder. */
+const PARTED = String.raw`(?:/|\\\\?)`
+const BELOW = String.raw`((?:${PARTED}(?:it's a store|[\w.-]+))*)`
+/** `text` as a pattern that finds it. */
+const escaped = (text: string) => text.replace(/[^\w]/g, '\\$&')
+/** A text of Windows with the folders by name and each path as it is on Linux. */
+const linux = (text: string): string =>
+  names.reduce((all, [folder, name]) => {
+    // A text that is a path as a whole can hold any character.
+    const whole = /^(?:--[a-z]+=)?/.exec(all)![0]
+    if (all.startsWith(folder, whole.length) && !/["\n]/.test(all))
+      return whole + name + all.slice(whole.length + folder.length).replaceAll('\\', '/')
+    const spelled = folder.split('\\').map(escaped)
+    return all.replace(
+      new RegExp(spelled.join(PARTED) + BELOW, 'g'),
+      (_, below: string) => name + below.replace(new RegExp(PARTED, 'g'), '/'),
+    )
+  }, text)
+/** A text of the file as the command writes it on Windows. */
+const windows = (text: string): string => {
+  const part = /^[[{]/.test(text) ? '\\\\' : '\\'
+  return names.reduce(
+    (all, [folder, name]) =>
+      all.replace(
+        new RegExp(escaped(name) + BELOW, 'g'),
+        (_, below: string) => folder.split('\\').join(part) + below.replaceAll('/', part),
+      ),
+    text,
   )
+}
+
+/** `value` with the test's folders under the names they have in the file, and back. */
+const named = (value: unknown): unknown => deep(value, WINDOWS ? linux : swapped(names))
+const here = (value: unknown): unknown =>
+  deep(value, WINDOWS ? windows : swapped(names.map(([folder, name]) => [name, folder])))
 
 /** The commands that change nothing. */
 const READS = ['branches', 'changes', 'compare', 'feedback', 'guide', 'list', 'place', 'ranges']
@@ -131,12 +166,13 @@ const missing = (asked: unknown) =>
 
 /** What the command, git or the store answers to `asked`, at this point of the test. */
 export function take(asked: object): unknown {
-  const wanted = renamed(asked, names)
+  const wanted = named(asked)
   if (isRead(asked)) return here(record ? readNow(wanted) : unpacked(readSaved(wanted)))
   if (record) change(wanted)
   else if (!steps[at + 1] || !same(steps[at + 1].do, wanted)) throw missing(wanted)
   at++
-  for (const [store, count] of Object.entries(here(steps[at].marks ?? {}))) mark(store, count)
+  for (const [store, count] of Object.entries(here(steps[at].marks ?? {}) as Marks))
+    mark(store, count)
   return here(record ? steps[at].got : unpacked(steps[at].got))
 }
 

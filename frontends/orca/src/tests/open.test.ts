@@ -1,6 +1,7 @@
 // Opening a review's file in Orca (frontends/orca/src/open.ts), with a stand-in for Orca's command-line tool.
-import { answerFor, Repo, temp, test } from '../../../../tests/testenv'
-import { join } from 'node:path'
+import { answerFor, CLI, Repo, temp, test, WINDOWS } from '../../../../tests/testenv'
+import { rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { assert, mockHost, mountWorker } from 'orca/testing'
 import activate from '../worker'
 import { pluginKey } from '../open'
@@ -29,10 +30,17 @@ async function opening(fails = '') {
   repo.write('dir/with space.txt', 'two\n').write('-dash.txt', 'two\n')
   repo.write('removed later.txt', 'y\n')
   repo.remove('gone.txt').link('/etc/hostname', 'link').link('dir/with space.txt', 'inside')
+  if (WINDOWS) {
+    // It has no such file, and a link to nothing leads nowhere. A folder of its own would give those made
+    // after it other names than the saved answers have.
+    const secret = join(dirname(bin), 'secret')
+    writeFileSync(secret, '')
+    rmSync(join(repo.dir, 'link'))
+    symlinkSync(secret, join(repo.dir, 'link'))
+  }
   const id = save(store, repo.dir, reviewOf([{ file: '-dash.txt', lines: [1, 1] }]))
-  const cli = new URL('../../../../cli/flow-review', import.meta.url).pathname
   const worker = await mountWorker(
-    { default: (orca) => activate(orca, cli, () => bin) },
+    { default: (orca) => activate(orca, CLI, () => bin) },
     { host: mockHost() },
   )
   const ran = () => last
@@ -106,6 +114,27 @@ test("Orca's command is found where Orca puts it, never the screen reader", () =
     findOrcaCli({}, '/home/me', 'linux', () => false),
     null,
   )
+})
+
+test("on Windows Orca's command is the program of the running Orca, never a script", () => {
+  const app = 'C:\\Programs\\Orca\\resources\\bin\\orca.exe'
+  const orca = 'C:\\Programs\\Orca\\Orca.exe'
+  const find = (env: Record<string, string>, usable = (_: string) => true, runs = orca) =>
+    findOrcaCli(env, 'C:\\Users\\me', 'win32', usable, runs)
+  assert.equal(find({}), app)
+  const runtime = 'C:\\Programs\\Orca\\resources\\runtime\\bun-aot\\orca-runtime.exe'
+  assert.equal(
+    find({}, (p) => p === app, runtime),
+    app,
+  )
+  assert.equal(
+    find({}, () => false),
+    null,
+  )
+  assert.equal(find({ ORCA_CLI_COMMAND: 'D:\\o\\orca.exe' }), 'D:\\o\\orca.exe')
+  assert.equal(find({ ORCA_CLI_COMMAND: 'D:\\o\\orca.cmd' }), app)
+  assert.equal(find({ ORCA_CLI_COMMAND: 'orca.exe' }), app)
+  assert.equal(find({ ORCA_CLI_BIN_DIR: 'D:\\bin' }), 'D:\\bin\\orca.exe')
 })
 
 test('the review panel opens by the key of this copy, and a failure shows why', async () => {

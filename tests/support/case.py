@@ -45,10 +45,13 @@ main.parser = functools.lru_cache(maxsize=None)(main.parser)
 
 WINDOWS = os.name == "nt"
 no_modes = unittest.skipIf(WINDOWS, "Windows keeps no POSIX modes")
-names_command = unittest.skipIf(
-    WINDOWS,
-    "agents get a command to type from the launcher, a shell script that Windows cannot run",
-)
+# The launcher the plugin writes, by its name in the store.
+LAUNCHER = "flow-review.py" if WINDOWS else "flow-review"
+
+
+def typed(path, python="python"):
+    """The command at `path`, outside the home folder, as an agent types it. `path` is of one word."""
+    return f"{python} -I {standin.slashed(path)}" if WINDOWS else path
 
 
 class Ran(NamedTuple):
@@ -255,6 +258,7 @@ STARTS = (
 __all__ = [
     "CLI",
     "Case",
+    "LAUNCHER",
     "Ran",
     "Repo",
     "WINDOWS",
@@ -264,8 +268,7 @@ __all__ = [
     "diffs_of",
     "fixed",
     "inside",
-    "names_command",
     "no_modes",
     "numbered",
 ]
-__all__ += ["raises_on_start", "ref", "review_of", "rewrite", "temp", "text"]
+__all__ += ["raises_on_start", "ref", "review_of", "rewrite", "temp", "text", "typed"]

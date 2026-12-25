@@ -1,6 +1,6 @@
 // The skill for agents (frontends/orca/src/agents.ts): what the worker writes in the skills folders and removes from
 // them, in temporary home folders. No test reaches the user's own ~/.claude or ~/.agents.
-import { CLI, temp, test } from '../../../../tests/testenv'
+import { CLI, NO_MODES, setHome, temp, test, typed, WINDOWS } from '../../../../tests/testenv'
 import { createHash } from 'node:crypto'
 import {
   chmodSync,
@@ -32,14 +32,14 @@ function sandbox(claude = true) {
   const store = join(top, 'store')
   mkdirSync(home)
   if (claude) mkdirSync(join(home, '.claude'))
-  process.env.HOME = home
+  setHome(home)
   process.env.FLOW_REVIEW_HOME = store
   assert.equal(homedir(), home)
   const at = (dir: string) => join(home, dir, 'skills', NAME, 'SKILL.md')
   return {
     top,
     home,
-    text: skillText(launcherPath(store)),
+    text: skillText(typed(launcherPath(store))),
     claude: at('.claude'),
     shared: at('.agents'),
   }
@@ -80,7 +80,7 @@ test('the skill sends agents to the guide, by the path of the launcher', async (
   // The longest description the skill format takes.
   assert.ok(SKILL_DESCRIPTION.length <= 1024)
   const launcher = launcherPath(join(s.top, 'store'))
-  assert.deepEqual(/Run `(\S+) (\w+)`/.exec(text)!.slice(1), [launcher, 'guide'])
+  assert.deepEqual(/Run `(.+) (\w+)`/.exec(text)!.slice(1), [typed(launcher), 'guide'])
   assert.ok(existsSync(launcher))
   await worker.deactivate()
 })
@@ -260,13 +260,17 @@ test('a copy agents still read out of reach is named, and left alone', async () 
   assert.equal(readFileSync(copy, 'utf8'), older(s.text))
   await worker.deactivate()
 
-  // A link to the copy the plugin keeps is no such copy.
-  const linked = sandbox()
-  mkdirSync(dirname(dirname(linked.claude)))
-  symlinkSync(dirname(linked.shared), dirname(linked.claude))
-  const b = await start('on')
-  assert.deepEqual(b.first, ON)
-  await b.worker.deactivate()
+  // A link to the copy the plugin keeps is no such copy. Windows has two kinds of link to a folder, and
+  // would make one to a file here, since the folder is not there yet.
+  for (const kind of ['dir', 'junction'] as const) {
+    const linked = sandbox()
+    mkdirSync(dirname(dirname(linked.claude)))
+    symlinkSync(dirname(linked.shared), dirname(linked.claude), kind)
+    const b = await start('on')
+    assert.deepEqual(b.first, ON, kind)
+    assert.equal(readFileSync(linked.claude, 'utf8'), linked.text, kind)
+    await b.worker.deactivate()
+  }
 })
 
 test('with no folder to write in, turning on is refused and nothing is stored', async () => {
@@ -281,27 +285,37 @@ test('with no folder to write in, turning on is refused and nothing is stored', 
   await worker.deactivate()
 })
 
-test('a folder that cannot be written is reported, and the other still gets the skill', async () => {
-  if (process.getuid?.() === 0) return
-  const s = sandbox()
-  mkdirSync(join(s.home, '.agents'), { mode: 0o555 })
-  const { host, set, state, worker } = await start()
-  await assert.rejects(() => set({ on: true }), /EACCES/)
-  assert.equal(host.data().storage[AGENTS_KEY], 'on')
-  assert.equal(readFileSync(s.claude, 'utf8'), s.text)
-  const gap = `Not written for ${OTHERS}: ~/.agents/skills could not be written (EACCES)`
-  assert.deepEqual(await state(), { ...ON, gap })
-  chmodSync(join(s.home, '.agents'), 0o755)
-  assert.deepEqual(await set({ on: true }), ON)
-  await worker.deactivate()
-  rmSync(s.top, { recursive: true })
-})
+test(
+  'a folder that cannot be written is reported, and the other still gets the skill',
+  async () => {
+    if (process.getuid?.() === 0) return
+    const s = sandbox()
+    mkdirSync(join(s.home, '.agents'), { mode: 0o555 })
+    const { host, set, state, worker } = await start()
+    await assert.rejects(() => set({ on: true }), /EACCES/)
+    assert.equal(host.data().storage[AGENTS_KEY], 'on')
+    assert.equal(readFileSync(s.claude, 'utf8'), s.text)
+    const gap = `Not written for ${OTHERS}: ~/.agents/skills could not be written (EACCES)`
+    assert.deepEqual(await state(), { ...ON, gap })
+    chmodSync(join(s.home, '.agents'), 0o755)
+    assert.deepEqual(await set({ on: true }), ON)
+    await worker.deactivate()
+    rmSync(s.top, { recursive: true })
+  },
+  NO_MODES,
+)
 
 test('the skill names the CLI itself when the launcher could not be written', async () => {
   const s = sandbox()
   writeFileSync(join(s.top, 'store'), 'a file')
   const { set, worker } = await start()
-  await set({ on: true })
-  assert.equal(readFileSync(s.claude, 'utf8'), skillText(CLI))
+  if (WINDOWS) {
+    // Only the launcher tells the CLI of a store that is not the default there.
+    await assert.rejects(() => set({ on: true }), /launcher .* could not be written/)
+    assert.ok(!existsSync(s.claude))
+  } else {
+    await set({ on: true })
+    assert.equal(readFileSync(s.claude, 'utf8'), skillText(CLI))
+  }
   await worker.deactivate()
 })

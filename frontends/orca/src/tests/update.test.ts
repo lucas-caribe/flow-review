@@ -58,10 +58,7 @@ test('an update goes to the chat that wrote the review, and its save takes the r
   const t = await open()
   const { draft, picker } = t.requester.state!
   assert.equal(picker!.choice, `chat:${WROTE}`)
-  assert.match(
-    draft!.prompt,
-    /^Flow review request r-\w+: run \S+ guide --request r-\w+ and update/,
-  )
+  assert.match(draft!.prompt, /^Flow review request r-\w+: run .+ guide --request r-\w+ and update/)
   assert.equal(await t.requester.send(), true)
   const [run] = t.orca.prompts()
   assert.equal(run.a[run.a.indexOf('--text') + 1], draft!.prompt)

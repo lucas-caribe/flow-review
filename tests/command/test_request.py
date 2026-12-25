@@ -1,13 +1,17 @@
 """The command's part of a new review: the branches and files it offers, a request from its start to the
 review saved with it, and the mark of a review no page has shown."""
 
-import shlex
+import os
+import re
 
+from core import shell
 from store import requests, storage
 from tests.support.case import Case, Repo, cli, inside, ref, review_of, temp
 
 ID = "r-0123456789abcdef"
 LATER = "r-1111111111111111"
+# A branch as the command prints it for an agent.
+ITS = '"it\'s"' if shell.WINDOWS else """'it'"'"'s'"""
 SMALL = review_of([ref("a.txt", 1)])
 
 
@@ -81,9 +85,11 @@ class Request(Case):
         self.repo.branch("it's")
         self.assertEqual(self.start(base="it's").code, 0)
         guide = self.ok(self.store, ["guide", "--request", ID])
-        self.assertRegex(guide, r"""changes --repo \S+ --base 'it'"'"'s'\n""")
+        self.assertRegex(guide, rf"changes --repo \S+ --base {re.escape(ITS)}\n")
         self.assertRegex(guide, rf"save review\.json .* --request {ID}\n")
-        self.assertIn(f"in the repository {shlex.quote(self.repo.dir)}, which need not be", guide)
+        self.assertIn(
+            f"in the repository {shell.path_word(self.repo.dir)}, which need not be", guide
+        )
         self.assertEqual(len(self.listed("requests")), 1)
         self.save(self.store, self.repo.dir, SMALL, "--request", ID)
         self.assertEqual(self.listed("requests"), [])
@@ -103,10 +109,12 @@ class Request(Case):
         self.step(do="start", **about)
         self.assertEqual(self.listed("requests", repo)[0]["head"], "it's")
         guide = self.ok(self.store, ["guide", "--request", ID])
-        end = r"""--base main --head 'it'"'"'s'"""
+        end = f"--base main --head {re.escape(ITS)}"
         self.assertRegex(guide, rf"changes --repo \S+ {end}\n")
         self.assertRegex(guide, rf"save review\.json --repo \S+ {end} --request {ID}\n")
-        self.assertRegex(guide, r"git -C \S+ show 'it'")
+        self.assertRegex(
+            guide, r"git -C \S+ show " + (r"\"it's:<file>\"`" if shell.WINDOWS else "'it'")
+        )
         spec = review_of([ref("a.txt", 1)])
         given = ("--base", "main", "--head", "it's", "--request", ID)
         review_id = self.save(self.store, repo.dir, spec, *given)
@@ -135,6 +143,27 @@ class Request(Case):
             about = {"id": ID, "do": "start", "root": self.repo.dir, "to": {"kind": "chat"}}
             self.refused(said, self.store, ["request"], {**about, **refs})
         self.assertEqual(self.listed("requests"), [])
+
+    def test_a_request_that_no_shell_of_windows_could_be_given_is_refused_before_it_is_stored(self):
+        self.patch(shell, "WINDOWS", True)
+        # Where the test runs, a path need not be one of Windows.
+        self.patch(shell, "windows_path", lambda path: path)
+        for name in ("a&b", "$(id)", "%OS%"):
+            for refs in ({"base": name}, {"base": "main", "head": name}):
+                about = {"id": ID, "do": "start", "root": self.repo.dir, "to": {"kind": "chat"}}
+                self.refused("cannot go in a command", self.store, ["request"], {**about, **refs})
+        self.assertEqual(self.listed("requests"), [])
+
+    def test_the_requests_and_reviews_of_a_repository_are_found_by_any_spelling_of_its_path(self):
+        self.start()
+        self.save(self.store, self.repo.dir, SMALL)
+        spelled = [f"{self.repo.dir}{os.sep}", os.path.join(self.repo.dir, ".")]
+        if shell.WINDOWS:
+            spelled += [self.repo.dir.replace("\\", "/"), self.repo.dir.lower()]
+        for path in spelled:
+            for what in ("list", "requests"):
+                found = self.data(self.store, [what, "--root", path, "--json"])
+                self.assertEqual([x["root"] for x in found], [self.repo.dir], path)
 
     def test_a_wrong_or_used_request_keeps_the_review_and_warns(self):
         other = changed()

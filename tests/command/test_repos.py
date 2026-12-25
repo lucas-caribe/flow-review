@@ -3,6 +3,7 @@
 import os
 import shlex
 
+from core import shell
 from tests.support.case import Case, Repo, temp
 
 
@@ -57,7 +58,7 @@ class Repos(Case):
         """The agent works in the workspace's folder."""
         name, to = "r-0123456789abcdef", {"kind": "chat", "chat": "c"}
         root = self.linked.dir
-        typed = shlex.quote(root)
+        typed = shell.path_word(root)
         asked = {"do": "start", "id": name, "root": root, "base": "HEAD", "to": to}
         self.ok(self.store, ["request"], asked)
         guide = self.ok(self.store, ["guide", "--request", name], cwd=self.dir)
@@ -67,8 +68,10 @@ class Repos(Case):
             for line in guide.split("\n")
             if line.startswith("    ") and f"--repo {typed} " in line
         ]
-        self.assertEqual([words[1] for words in commands[:2]], ["changes", "save"])
-        changes, save = (words[1:] for words in commands[:2])
+        # On Windows the command is a program with its arguments.
+        named = [[w for w in words if w in ("changes", "save")] for words in commands[:2]]
+        self.assertEqual(named, [["changes"], ["save"]])
+        changes, save = (words[words.index(n) :] for words, [n] in zip(commands, named))
         self.assertIn("a.py", self.ok(self.store, changes, cwd=self.dir))
         with open(os.path.join(self.dir, "review.json"), "w", encoding="utf-8") as f:
             f.write('{"title": "T", "flows": [{"id": "f", "name": "F", "steps": [{"id": "s",')

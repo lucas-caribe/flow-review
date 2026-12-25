@@ -333,6 +333,15 @@ class Store(Case):
             os.umask(was)
         self.assertEqual(stat.S_IMODE(os.stat(store).st_mode), 0o700)
 
+    def test_on_windows_the_folder_of_the_store_takes_the_access_of_the_one_it_is_in(self):
+        self.patch(storage.shell, "WINDOWS", True)
+        store = os.path.join(temp(), "store")
+        with mock.patch.object(os, "makedirs", wraps=os.makedirs) as made:
+            with inside(store), storage.writing():
+                storage.changed("reviews")
+        # Python takes 0700, and no other mode, as a folder for its owner alone.
+        self.assertEqual([call.kwargs["mode"] for call in made.call_args_list], [0o777])
+
     def test_a_change_gives_a_new_value_to_the_stamp_or_the_notes_each_only_for_its_own_kind(self):
         def state():
             now = self.data(self.store, ["state"])

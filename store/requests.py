@@ -6,7 +6,7 @@ import datetime
 import os
 import re
 
-from core import gitdiff
+from core import gitdiff, shell
 from core.errors import Refused
 
 from . import storage
@@ -135,6 +135,10 @@ def start(request_id, asked):
         root = gitdiff.root_of(root)
     except Refused:
         root = os.path.realpath(root)
+    # What the guide could not print is refused here, before an agent is sent to it.
+    shell.path_word(root)
+    for ref in filter(None, (base, head)):
+        shell.word(ref)
     add(request_id, {"root": root, "base": base, **({"head": head} if head else {})}, to)
 
 
@@ -160,6 +164,7 @@ def start_update(request_id, asked):
         if not other.get("ended"):
             raise Refused(f"an agent is already updating review {review_id}")
         storage.execute("DELETE FROM requests WHERE id = ?", other["id"])
+    shell.path_word(review["root"])
     head = {"head": review["headRef"]} if review.get("headRef") else {}
     about = {"root": review["root"], "base": review["base"]["ref"], **head, "update": review_id}
     add(request_id, about, to)

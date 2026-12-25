@@ -5,7 +5,6 @@ of that name."""
 
 import os
 import re
-import shlex
 
 FOLDER = os.path.dirname(os.path.realpath(__file__))
 # Each has a file here. The first is the one `flow-review guide` prints when none is named.
@@ -14,6 +13,13 @@ PART = re.compile(r"^=== ([a-z]+)\n", re.M)
 HEADING = re.compile(r"^##+ (.+)\n", re.M)
 # The sections that an update of a review takes.
 UPDATING = ("Update a review", "The text", "The format")
+# How a commit's files are copied into a folder. PowerShell garbles what one program pipes to another, and Git
+# Bash's tar takes the drive of a path for the name of a host.
+COPY = "`git archive <head> | tar -x -C <folder>`, which leaves"
+WINDOWS_COPY = (
+    "`git archive -o <folder>/code.tar <head>`, and unpack it with `tar -x -f code.tar` in that folder. It"
+    " leaves"
+)
 
 
 def read(name):
@@ -27,25 +33,28 @@ def parts(frontend):
     return {name: text.rstrip("\n") for name, text in zip(pieces[1::2], pieces[2::2])}
 
 
-def request_text(request, command):
-    """What a request for a review or an update asks, to print before the guide."""
+def request_text(request, command, path_word, word):
+    """What a request for a review or an update asks, to print before the guide. `path_word` and `word` make
+    one word of a path, and of a branch or commit, for the shell of the agent."""
     if "update" in request:
         return read("update.txt").format(
             review=request["update"],
-            root=shlex.quote(request["root"]),
+            root=path_word(request["root"]),
             cmd=command,
             id=request["id"],
         )
-    root, base = shlex.quote(request["root"]), shlex.quote(request["base"])
+    root, base = path_word(request["root"]), word(request["base"])
     head = request.get("head")
     what = "the uncommitted changes" if base == "HEAD" else f"this branch against {base}"
     only = ""
     if head:
-        head = shlex.quote(head)
+        head = word(head)
+        # PowerShell ends a word where its double quotes end.
+        file = f'{head[:-1]}:<file>"' if head.endswith('"') else f"{head}:<file>"
         what = f"the commits from {base} up to {head}"
         only = (
             "\nOnly the commits are read, and the working tree can hold other code: read a file with\n"
-            f"`git -C {root} show {head}:<file>`.\n"
+            f"`git -C {root} show {file}`.\n"
         )
     return read("request.txt").format(
         what=what,
@@ -65,10 +74,12 @@ def sections(whole):
     return {title: whole[start:end] for (title, start), end in zip(starts, ends)}
 
 
-def text(frontend, form, command, only=None):
+def text(frontend, form, command, only=None, windows=False):
     """The guide for a frontend, or the sections `only` of it. `form` is the review's format, `command` the
-    command as typed."""
+    command as typed. `windows`: the agent's shell is one of Windows."""
     whole = read("writing.txt")
+    if windows:
+        whole = whole.replace(COPY, WINDOWS_COPY)
     for name, part in {**parts(frontend), "format": form, "cmd": command}.items():
         whole = whole.replace("{%s}" % name, part)
     if only:

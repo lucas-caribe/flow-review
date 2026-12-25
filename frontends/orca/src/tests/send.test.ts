@@ -1,14 +1,25 @@
 // Sending a review's comments to an agent, through the real worker on the saved
 // answers of the command, with a stand-in Orca
 // (tests/testsend.ts), and the pure functions of frontends/orca/src/send.ts and frontends/orca/src/live.ts.
-import { test } from '../../../../tests/testenv'
+import { ROOT, test, typed } from '../../../../tests/testenv'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { assert } from 'orca/testing'
 import { COOLDOWN, ORCA_TIMEOUTS } from '../deliver'
-import { orcaEnv, withoutSession } from '../env'
+import { orcaEnv, withoutSession, withPath } from '../env'
 import { launcherPath } from '../launcher'
 import { chatState, terminalState } from '../live'
 import type { AgentPost } from '../protocol'
-import { EXTRA_MAX, parseLaunch, promptPath, withExtra, worktreeSelector } from '../send'
+import {
+  EXTRA_MAX,
+  inWorkspace,
+  parseLaunch,
+  promptPath,
+  windowsCommand,
+  windowsPath,
+  withExtra,
+  worktreeSelector,
+} from '../send'
 import { chatOf } from '../../../../tests/testorca'
 import { NEW, setup, toChat, WROTE } from '../../../../tests/testsend'
 
@@ -18,7 +29,7 @@ test('a send to an open chat hands it one line that names the send, whose text i
   const s = await setup()
   s.orca.change({ chats: [chatOf('one')] })
   const seen = await s.preview()
-  const command = launcherPath(s.store)
+  const command = typed(launcherPath(s.store))
   assert.equal(
     seen.prompt,
     `Flow review ${s.id}: run ${command} feedback ${s.id} --send ${seen.send} and work through what it prints, as "Work through the comments" in ${command} guide says.`,
@@ -413,10 +424,33 @@ test('the prompt takes added words as one line, and only paths of one word', () 
     assert.throws(() => promptPath(path, '/home/me'), /cannot carry as one word/)
 })
 
+test('on Windows a path goes in a command bare or in double quotes, and is refused when a shell could split or run it', () => {
+  // The command is held to the same cases (tests/command/test_shell.py).
+  const file = join(ROOT, 'tests', 'windows', 'words.json')
+  const { paths } = JSON.parse(readFileSync(file, 'utf8')) as { paths: [string, string | null][] }
+  for (const [path, want] of paths)
+    if (want === null) assert.throws(() => windowsPath(path), /cannot go in a command/)
+    else assert.equal(windowsPath(path), want)
+  assert.equal(windowsCommand('py', 'C:\\a b\\x.py'), 'py -I "C:/a b/x.py"')
+})
+
+test('a chat of the workspace is known by its path, which Windows writes in several ways', () => {
+  const ws = { id: 'w', name: 'w', path: 'C:\\Dev\\Repo' }
+  const at = (path: string, platform: string) => inWorkspace(`1a::${path}`, ws, platform)
+  for (const path of ['C:\\Dev\\Repo', 'c:/dev/repo', 'C:/Dev/Repo/', 'C:\\Dev\\Repo\\'])
+    assert.ok(at(path, 'win32'), path)
+  assert.ok(!at('C:\\Dev\\Repo2', 'win32'))
+  assert.ok(at('C:\\Dev\\Repo', 'linux'))
+  assert.ok(!at('c:/dev/repo', 'linux'))
+  assert.ok(!inWorkspace(null, ws) && inWorkspace('w', ws))
+})
+
 test('a workspace is named to Orca exactly or not at all', () => {
+  for (const path of ['C:\\my repo', 'C:/repo', '\\\\server\\share'])
+    assert.equal(worktreeSelector(`1a-2b::${path}`), `id:1a-2b::${path}`)
   assert.equal(worktreeSelector('identity:abc'), 'identity:abc')
   assert.equal(worktreeSelector('1a-2b::/w/my repo'), 'id:1a-2b::/w/my repo')
-  for (const id of ['', 'active', '/w/repo', ' folder:x', 'folder:x\n'])
+  for (const id of ['', 'active', '/w/repo', ' folder:x', 'folder:x\n', '1a::C:repo', '1a::repo'])
     assert.throws(() => worktreeSelector(id), /cannot name workspace/)
 })
 
@@ -432,6 +466,14 @@ test('a launch that fails with a code and no operation started nothing', () => {
   assert.equal(failure({ ok: false }).unknownOutcome, true)
   assert.equal(failure(null).unknownOutcome, true)
   assert.equal(failure({ ok: true, result: {} }).unknownOutcome, true)
+})
+
+test('a program gets one PATH, and the folders of a desktop start only where they exist', () => {
+  const two = { Path: 'C:\\a', X: '1' }
+  assert.deepEqual(withPath(two, 'win32'), { X: '1', PATH: 'C:\\a' })
+  assert.deepEqual(withPath({ ...two, PATH: 'C:\\b' }, 'win32'), { X: '1', PATH: 'C:\\b' })
+  const more = ':/opt/homebrew/bin:/usr/local/bin:/usr/bin'
+  assert.deepEqual(withPath({ PATH: '/bin' }, 'linux'), { PATH: `/bin${more}` })
 })
 
 test("the worker's runs name no session, and reach this machine's Orca", () => {

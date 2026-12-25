@@ -62,7 +62,8 @@ jobs:
             - security problems. The worker runs in Node with the user's access. Watch for text from outside
               the plugin (code, paths, branches, what agents and reviewers wrote) that reaches a page without
               `esc`, or a shell or git as an option; a path from a page used without checking that it belongs
-              to the workspace; and a write that follows a symlink
+              to the workspace; a write that follows a symlink; and a path, branch or other value in a
+              command printed for an agent that did not go through core/shell.py
             - what reaches an agent: a prompt is one line that names a command, never a text of the review,
               and only the words the user adds in the dialog go after it, flattened to the same line;
               nothing is typed into an agent already running in a terminal, and a send that may have arrived

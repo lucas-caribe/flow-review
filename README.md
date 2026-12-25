@@ -28,9 +28,9 @@ In a terminal inside Orca:
 orca plugin install lucas-caribe/flow-review
 ```
 
-In other terminals on Linux the command is `orca-ide`. Orca lists the access the plugin asks for and prints the command that approves it. Approving lets the plugin run with your user's access, so it can read your diffs, keep your reviews and hand them to your agents. It needs Orca 1.4.291 or later with plugins turned on (**Settings → Plugins**), `git`, and Python 3.9 or later on your `PATH` as `python3`. It works on local workspaces, not on a remote host.
+In other terminals on Linux the command is `orca-ide`. Orca lists the access the plugin asks for and prints the command that approves it. Approving lets the plugin run with your user's access, so it can read your diffs, keep your reviews and hand them to your agents. It needs Orca 1.4.291 or later with plugins turned on (**Settings → Plugins**), `git`, and Python 3.9 or later on your `PATH`: as `python3`, or on Windows as `python`, `py` or `python3`. It works on local workspaces, not on a remote host.
 
-To update the plugin, run `orca plugin update lucas-caribe.flow-review`. To remove it, turn [the skill](#get-started) off first, then run `orca plugin uninstall lucas-caribe.flow-review`. Your reviews stay either way. To delete them too, run `rm -r ~/.local/share/flow-review ~/.cache/flow-review` after uninstalling.
+To update the plugin, run `orca plugin update lucas-caribe.flow-review`. To remove it, turn [the skill](#get-started) off first, then run `orca plugin uninstall lucas-caribe.flow-review`. Your reviews stay either way. To delete them too, run `rm -r ~/.local/share/flow-review ~/.cache/flow-review` after uninstalling. In PowerShell that is `Remove-Item -Recurse ~/.local/share/flow-review, ~/.cache/flow-review`.
 
 ## Get started
 

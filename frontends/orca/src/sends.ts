@@ -46,7 +46,7 @@ export function createSends(
   host: {
     entryAt: (root: string) => Promise<Ws>
     /** The command as the prompt names it. */
-    command: () => string
+    command: () => Promise<string>
   },
 ) {
   const known = new Map<string, AgentInput & { at: number; to: SentTo }>()
@@ -154,9 +154,10 @@ export function createSends(
       const { root, id } = (input ?? {}) as { root?: unknown; id?: unknown }
       const review = reviewId(id)
       if ((input as { part?: unknown })?.part === 0) await reviewAt({ root, id })
+      const command = await host.command()
       return reads.sendPreview(review, input, () => {
         const send = `s-${randomBytes(8).toString('hex')}`
-        return { send, prompt: sendPrompt(host.command(), review, send) }
+        return { send, prompt: sendPrompt(command, review, send) }
       })
     },
 
@@ -206,7 +207,7 @@ export function createSends(
       const { send, scope, key } = asked
       if (typeof send !== 'string' || !SEND_ID.test(send)) throw refuse('Invalid send id')
       const { root, id } = await reviewAt(input)
-      const text = withExtra(sendPrompt(host.command(), id, send), asked.extra)
+      const text = withExtra(sendPrompt(await host.command(), id, send), asked.extra)
       const workspace = await host.entryAt(root)
       if (sending.has(id))
         throw new Error('Another send of this review is on its way. Nothing was sent.')

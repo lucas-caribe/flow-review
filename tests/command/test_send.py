@@ -1,11 +1,20 @@
 """`flow-review send` and `feedback --send`: what a send holds, what it is kept as, and what counts as
 sent. And the session `save` records, by which the chat that wrote a review is found."""
 
-import shlex
+from core import feedback, shell
+from tests.support.case import (
+    CLI,
+    Case,
+    Repo,
+    contents,
+    ref,
+    review_of,
+    rewrite,
+    temp,
+    typed,
+)
 
-from tests.support.case import CLI, Case, Repo, contents, ref, review_of, rewrite, temp
-
-TYPED = shlex.quote(CLI)
+TYPED = typed(CLI)
 A = "s-aaaaaaaa"
 B = "s-bbbbbbbb"
 CODE = "alpha one\nBETA TWO two\ngamma three\n"
@@ -55,6 +64,15 @@ class Send(Case):
     def sends(self):
         return self.show(self.store, self.review_id)["feedback"]["sends"]
 
+    def test_comments_on_a_repository_no_windows_command_can_name_still_print(self):
+        self.patch(shell, "WINDOWS", True)
+        for root, named in (
+            (r"C:\work\my app", '"C:/work/my app"'),
+            (r"C:\work\Projects [old]\app", r"`C:\work\Projects [old]\app`"),
+        ):
+            note = feedback.update_note({"id": "fr-1", "root": root}, "flow-review")
+            self.assertIn(f"The repository of this review is {named}, which", note)
+
     def test_a_send_prints_what_its_preview_held_whatever_changed_since(self):
         self.comment("c1", [1, 2], "Why $(touch /tmp/x) upper case?")
         self.comment("c2", [4, 5], "And here?")
@@ -66,7 +84,7 @@ class Send(Case):
         text = seen["all"]["text"]
         self.assertIn(f"{TYPED} reply {self.review_id} <file> --send {A}`", text)
         self.assertIn("Why $(touch /tmp/x) upper case?", text)
-        self.assertIn(f"The repository of this review is {shlex.quote(self.repo.dir)},", text)
+        self.assertIn(f"The repository of this review is {shell.path_word(self.repo.dir)},", text)
         self.assertIn(f"update review {self.review_id}: `{TYPED} guide --update`", text)
         self.assertEqual(self.start(A, "new", seen["new"]["key"]), "saved\n")
         self.finish(A, "delivered")

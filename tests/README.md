@@ -31,7 +31,13 @@ The helpers of the TypeScript tests:
 
 ## On Windows
 
-The Python tests run on Windows too, with `python -m unittest discover -s tests/command -t .` and the same for `tests/git`. A test is skipped there only when Windows cannot do what it looks at, and its reason says what that is: `no_modes` and `names_command` in `tests/support/case.py`, and `NOT_ON_WINDOWS` in `tests/git/test_diff.py`. A path in what the command prints has `\` there, so a test quotes it as the command does (`shlex.quote`) and escapes it in a pattern (`re.escape`).
+The Python tests run on Windows too, with `python -m unittest discover -s tests/command -t .` and the same for `tests/git`. A test is skipped there only when Windows cannot do what it looks at, and its reason says what that is: `no_modes` in `tests/support/case.py`, and `NOT_ON_WINDOWS` in `tests/git/test_diff.py`. A path in what the command prints has `\` there, so a test escapes it in a pattern (`re.escape`). A path in a command an agent types has `/`: `typed` in `tests/support/case.py` writes such a command.
+
+`tests/git/test_shells.py` runs only there. It types the commands the guide prints into Windows PowerShell, PowerShell 7, CMD and Git Bash, with a repository in a folder with spaces, and checks the exit codes and the words that arrive.
+
+`orca plugin test .` runs the TypeScript tests on Windows, over the same saved answers: `testenv.ts` puts a stand-in for Python on the PATH. A test that mounts the worker takes `mountWorker` from there, which waits until the worker has found it. `NO_MODES` is the reason of a test that looks at POSIX modes.
+
+`tests/windows/` holds what is the same in both languages, and is tested on every system: `words.json`, each value as a word of a command or the refusal, and `launcher.txt`, the launcher as the plugin writes it.
 
 ## Saved answers
 

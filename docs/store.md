@@ -65,7 +65,7 @@ In a stored review a reference can be outdated: it has a `diff`, the id of the s
 ```
 <store>/
   reviews.db          the SQLite database, with everything of the reviews
-  bin/flow-review     the launcher, written by the plugin's worker when it starts
+  bin/flow-review     the launcher, written by the plugin's worker when it starts; on Windows bin/flow-review.py
 ```
 
 Only `store/storage.py` opens the database. While a write is under way SQLite keeps `reviews.db-journal` beside it. The command makes the store with the first write; reading one that is not there answers that there is nothing.
@@ -392,7 +392,7 @@ A request is what Flow Review sends an agent to get a new review, or an update o
 
 | `do` | Fields | What it does |
 | --- | --- | --- |
-| `start` | `root`, `base`, `head`?, `to` | Stores the request before its prompt goes. A `base` or `head` that starts with a dash is refused. |
+| `start` | `root`, `base`, `head`?, `to` | Stores the request before its prompt goes. A `base` or `head` that starts with a dash is refused. On Windows so is a `root`, `base` or `head` that [cannot go in a command](internals.md#what-agents-are-told) there. |
 | `start` | `update`, `to` | The same for an update. A review has one at a time: it is refused while another waits, and takes the place of one that `ended`. |
 | `finish` | `to`, or `failed` | Records who took it. With `failed` nothing went, and the request is removed. |
 | `end` | none | Sets `ended`. |
@@ -409,7 +409,7 @@ Every reader goes through the command:
 | Command | Answers |
 | --- | --- |
 | `flow-review repos --repo <folder>` | As JSON, the repositories of a workspace, its own first: `path` (the real folder), `at` (as reached from the workspace), `name` (the folder's name for its own, else the path from the workspace) and `own`. |
-| `flow-review list --repo <folder> --json` | The reviews of a workspace's repositories, last updated first: `id`, `title`, `root`, `branch`, `base`, `head`, `created`, `updated`, `diff`, `changed`, `inFlows`, the numbers `comments` and `failedTests`, `new`, `finished` (true, absent when it is not), and `send` (`id`, `at`, `to` of the last send, absent without one). `--all` for every workspace, `--finished` for the finished ones too. `--root <repository>`, repeated, names the repositories without a search. |
+| `flow-review list --repo <folder> --json` | The reviews of a workspace's repositories, last updated first: `id`, `title`, `root`, `branch`, `base`, `head`, `created`, `updated`, `diff`, `changed`, `inFlows`, the numbers `comments` and `failedTests`, `new`, `finished` (true, absent when it is not), and `send` (`id`, `at`, `to` of the last send, absent without one). `--all` for every workspace, `--finished` for the finished ones too. `--root <repository>`, repeated, names the repositories without a search, in any spelling of their path. |
 | `flow-review requests --repo <folder> --json` | The requests of a workspace's repositories that have nothing saved yet, newest first. Takes `--root` as `list` does. |
 | `flow-review branches --repo <folder>` | As JSON: `current` (null on a detached HEAD), `default` (what `origin/HEAD` names, else `main` or `master`) and `branches`, the default first, then by last commit: the local ones, and each remote one unless the local branch of its name is at the same commit, 500 at most. For the default, `origin/<name>` is picked over the local branch when that one is behind it, has diverged from it or does not exist. |
 | `flow-review compare --repo <folder> --base <base>` | As JSON: `files`, how many files a review against that base would hold. With `--head <ref>`, a review of the commits up to it. |

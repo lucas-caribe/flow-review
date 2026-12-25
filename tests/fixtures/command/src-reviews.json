@@ -154,23 +154,7 @@
   ],
   "rows an update removed are what a page had read, and a conflict to a new worker, so the page reads the review again": [
    {
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -179,23 +163,7 @@
      "args": []
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -207,23 +175,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -232,23 +184,7 @@
      "args": []
     },
     "got": "e358df0cb45f9c009da94cdcfa786a4828422387",
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -260,23 +196,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -544,23 +464,7 @@
   ],
   "ids, names and parts from a page are checked, and nothing outside the store is read": [
    {
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -569,23 +473,7 @@
      "args": []
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -597,23 +485,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -622,23 +494,7 @@
      "args": []
     },
     "got": "e358df0cb45f9c009da94cdcfa786a4828422387",
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -650,23 +506,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -723,13 +563,7 @@
        "out": 1,
        "err": 10
       }
-     ]
-    ]
-   }
-  ],
-  "the stamp changes when a review is saved or updated, and reading leaves it": [
-   {
-    "reads": [
+     ],
      [
       {
        "store": "{tmp}/t1",
@@ -741,11 +575,16 @@
       },
       {
        "code": 0,
-       "out": 0,
+       "out": 4,
        "err": 1
       }
      ]
     ]
+   }
+  ],
+  "the stamp changes when a review is saved or updated, and reading leaves it": [
+   {
+    "reads": []
    },
    {
     "do": {
@@ -754,23 +593,7 @@
      "args": []
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -782,23 +605,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -807,23 +614,7 @@
      "args": []
     },
     "got": "e358df0cb45f9c009da94cdcfa786a4828422387",
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {

@@ -1,5 +1,5 @@
 // The launcher the worker writes when it starts (frontends/orca/src/launcher.ts), in temporary stores.
-import { CLI, temp, test, TEST_HOME } from '../../../../tests/testenv'
+import { CLI, NO_MODES, ROOT, temp, test, TEST_HOME, WINDOWS } from '../../../../tests/testenv'
 import {
   chmodSync,
   existsSync,
@@ -10,10 +10,15 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { assert, mockHost, mountWorker } from 'orca/testing'
-import { launcherPath, launcherText, writeLauncher } from '../launcher'
+import { launcherPath, launcherText, pythonLauncherText, writeLauncher } from '../launcher'
 import * as main from '../worker'
+
+/** What the worker writes, and the name it gives `writeLauncher` for that. */
+const textFor = (cli: string, store?: string): string =>
+  WINDOWS ? pythonLauncherText(cli, 'python', store) : launcherText(cli, store)
+const name = WINDOWS ? 'python' : undefined
 
 const mode = (p: string) => statSync(p).mode & 0o777
 
@@ -62,9 +67,9 @@ test('the worker writes a private launcher that runs its own CLI on its own stor
   const store = join(temp(), "it's a store")
   await start(store)
   const file = launcherPath(store)
-  assert.equal(file, join(store, 'bin', 'flow-review'))
-  assert.equal(readFileSync(file, 'utf8'), launcherText(CLI, store))
-  assert.deepEqual([store, join(store, 'bin'), file].map(mode), [0o700, 0o700, 0o700])
+  assert.equal(file, join(store, 'bin', WINDOWS ? 'flow-review.py' : 'flow-review'))
+  assert.equal(readFileSync(file, 'utf8'), textFor(CLI, store))
+  if (!WINDOWS) assert.deepEqual([store, join(store, 'bin'), file].map(mode), [0o700, 0o700, 0o700])
 })
 
 test('the text of the launcher: the command and the store are named as one word of the shell', () => {
@@ -88,38 +93,53 @@ exec python3 -I "$cli" "$@"
   )
 })
 
+test('the launcher of Windows is a Python file, whose texts are JSON strings', () => {
+  // The same file is run by tests/git/test_entry.py.
+  const file = join(ROOT, 'tests', 'windows', 'launcher.txt')
+  assert.equal(pythonLauncherText('{cli}', '{python}', '{store}'), readFileSync(file, 'utf8'))
+  const text = pythonLauncherText('C:\\a "b"\\cli', 'py')
+  assert.ok(text.includes('PYTHON = "py"\nCLI = "C:\\\\a \\"b\\"\\\\cli"\n'))
+  assert.ok(!text.includes('FLOW_REVIEW_HOME'))
+})
+
 test('the launcher of the default store names no store', async () => {
   await start(undefined)
   const file = launcherPath(join(TEST_HOME, '.local', 'share', 'flow-review'))
-  assert.equal(readFileSync(file, 'utf8'), launcherText(CLI))
-  assert.ok(!launcherText(CLI).includes('FLOW_REVIEW_HOME'))
+  assert.equal(readFileSync(file, 'utf8'), textFor(CLI))
+  assert.ok(!textFor(CLI).includes('FLOW_REVIEW_HOME'))
 })
 
 test('a launcher is replaced on a new start, and nothing is left beside it', () => {
   const store = temp()
-  writeLauncher(store, '/gone/flow-review', false)
-  const file = writeLauncher(store, CLI, false)
-  assert.equal(readFileSync(file, 'utf8'), launcherText(CLI, store))
-  assert.deepEqual(readdirSync(join(store, 'bin')), ['flow-review'])
+  writeLauncher(store, '/gone/flow-review', false, name)
+  const file = writeLauncher(store, CLI, false, name)
+  assert.equal(readFileSync(file, 'utf8'), textFor(CLI, store))
+  assert.deepEqual(readdirSync(join(store, 'bin')), [basename(file)])
 })
 
-test('a launcher is written neither through a symlink nor into a folder others can write', () => {
+test(
+  'a launcher is not written into a folder others can write',
+  () => {
+    const open = temp()
+    mkdirSync(join(open, 'bin'))
+    chmodSync(join(open, 'bin'), 0o777)
+    assert.throws(() => writeLauncher(open, CLI, false), /can be written by others/)
+  },
+  NO_MODES,
+)
+
+test('a launcher is not written through a symlink', () => {
   const store = temp()
   const outside = temp()
   symlinkSync(outside, join(store, 'bin'))
-  assert.throws(() => writeLauncher(store, CLI, false), /is a symlink/)
+  assert.throws(() => writeLauncher(store, CLI, false, name), /is a symlink/)
   assert.deepEqual(readdirSync(outside), [])
-
-  const open = temp()
-  mkdirSync(join(open, 'bin'))
-  chmodSync(join(open, 'bin'), 0o777)
-  assert.throws(() => writeLauncher(open, CLI, false), /can be written by others/)
 
   const linked = temp()
   mkdirSync(join(linked, 'bin'), { mode: 0o700 })
   writeFileSync(join(outside, 'mine'), 'keep')
   symlinkSync(join(outside, 'mine'), launcherPath(linked))
-  writeLauncher(linked, CLI, false)
+  writeLauncher(linked, CLI, false, name)
   assert.equal(readFileSync(join(outside, 'mine'), 'utf8'), 'keep')
 })
 

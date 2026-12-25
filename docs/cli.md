@@ -2,6 +2,10 @@
 
 Agents write and read reviews with one command. The Orca plugin puts it at `~/.local/share/flow-review/bin/flow-review`; in a clone of this repository it is `cli/flow-review`, as below. It needs `git` and `python3` 3.9 or later (standard library only).
 
+On Windows the plugin puts `flow-review.py` in that folder, and Python runs it, in PowerShell, CMD and Git Bash alike: `python -I C:/Users/you/.local/share/flow-review/bin/flow-review.py`. In a clone it is `python -I cli/flow-review`. The Python can also be there as `py` or `python3`.
+
+What agents are given on Windows holds the repository's folder and the branches of the review. A folder or a branch with a character that a shell there could act on, such as `&`, `%`, `$`, `^`, `!`, `"` or a backtick, is refused with a message that names it when a review is asked for. Comments on a review of such a folder can still be sent. Spaces, `'`, `(`, `)`, `,`, `#` and `@` are fine.
+
 ## Commands
 
 `cli/flow-review -h` lists every command, also those that only the plugin runs, and `-h` after a command explains its options.

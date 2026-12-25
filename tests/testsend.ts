@@ -1,7 +1,7 @@
 // What the tests of sending share (frontends/orca/src/tests/send.test.ts, frontends/orca/ui/tests/send.test.ts): a stored review with feedback,
 // and the real worker over the stand-in Orca of tests/testorca.ts.
-import { CLI, Repo, temp } from './testenv'
-import { assert, mountWorker } from 'orca/testing'
+import { CLI, mountWorker, Repo, temp } from './testenv'
+import { assert } from 'orca/testing'
 import type {
   SendDocument,
   SendInput,
