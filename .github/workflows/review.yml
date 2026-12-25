@@ -48,8 +48,11 @@ jobs:
             HEAD COMMIT: ${{ github.event.pull_request.head.sha }}
 
             Review this pull request. Its merge with the base branch is checked out in the working
-            directory. Read AGENTS.md first: it describes the project and its conventions.
-            Read docs/store.md too when the change touches the store, the command or what reads them.
+            directory. Read AGENTS.md first: it describes the project and the rules of every change.
+            Its table "Read before you change" names the page with the conventions of each part, such as
+            docs/internals.md, docs/visual-style.md, tests/README.md and
+            frontends/orca/scripts/preview/README.md. Read what it names for each part this change touches,
+            and docs/store.md when the change touches the store, the command or what reads them.
 
             Read the diff with `gh pr diff`, then the code around each change: its callers, the state
             it touches and its tests. Follow each changed path through its failure and retry
@@ -60,7 +63,8 @@ jobs:
               the plugin (code, paths, branches, what agents and reviewers wrote) that reaches a page without
               `esc`, or a shell or git as an option; a path from a page used without checking that it belongs
               to the workspace; and a write that follows a symlink
-            - what reaches an agent: a prompt is one line that names a command, never the reviewer's text,
+            - what reaches an agent: a prompt is one line that names a command, never a text of the review,
+              and only the words the user adds in the dialog go after it, flattened to the same line;
               nothing is typed into an agent already running in a terminal, and a send that may have arrived
               is never recorded as sent for certain, nor as failed
             - lost or damaged reviews: a change to the store made outside one transaction, or from a read
@@ -74,7 +78,7 @@ jobs:
               another: they are shared, core/ imports none of the other folders and names no frontend
             - Python in those folders that needs more than the standard library or a version above 3.9
             - new behavior without a test, and tests that would still pass with the bug in place
-            - breaks of the conventions in AGENTS.md
+            - breaks of the conventions in AGENTS.md and in the pages its table names for the changed parts
 
             Report only problems worth fixing. Each finding states the defect and a concrete failure
             scenario. Leave out praise, summaries of the change and style points that ESLint, Prettier
