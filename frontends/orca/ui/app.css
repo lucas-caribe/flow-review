@@ -302,6 +302,97 @@ svg.i {
   stroke-linejoin: round;
 }
 
+/* An icon beside a text is centered on its capitals, not on its line box. The box of a line is
+   centered like the icon, but Chromium rounds Geist's ascent (1.005em) and descent (0.295em) to
+   whole pixels and puts the half of the line's leading above them, rounded down, so the capitals
+   (0.71em) end up off the middle of the box. The shift is the distance between the two middles,
+   worked out from the icon's own font size and line height, which are those of its text. */
+svg.i,
+.spinner,
+.tick,
+.toggle-track,
+.switch {
+  translate: 0
+    calc(
+      round(nearest, 1.005em, 1px) +
+        round(down, (1lh - round(nearest, 1.005em, 1px) - round(nearest, 0.295em, 1px)) / 2, 1px) -
+        0.355em - 0.5lh
+    );
+}
+
+/* The flow's number, or its warning, goes on the capitals of the flow's name as an icon does: by
+   the shift of the name's font, which the badge's own font does not tell. */
+@property --on-caps {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+.picker,
+.flow-picker,
+.menu-item {
+  --on-caps: calc(
+    round(nearest, 1.005em, 1px) +
+      round(down, (1lh - round(nearest, 1.005em, 1px) - round(nearest, 0.295em, 1px)) / 2, 1px) -
+      0.355em - 0.5lh
+  );
+}
+
+:is(.picker, .flow-picker, .menu-icon) > .flow-num {
+  translate: 0 var(--on-caps);
+}
+
+/* An icon beside a text that can wrap goes with its first line. Its margins take it from the top of
+   that line to the line's middle, and add nothing to the height of the row. --icon is its height. */
+:is(.error, .req-note, .new-count, .sent, .note-file, .from-repo, .save-failed) > svg.i,
+.foot-agents > svg.i,
+:is(.left-out, .target) > svg.i:first-child,
+:is(.menu-item:has(.menu-detail), .menu.is-wide .menu-item) > :is(.menu-icon, .menu-check) {
+  align-self: flex-start;
+  margin-block: calc((1lh - var(--icon, 16px)) / 2);
+}
+
+:is(.error, .req-note, .new-count, .sent, .save-failed, .left-out, .target) > svg.i,
+.menu-item > :is(.menu-icon, .menu-check) {
+  --icon: 14px;
+}
+
+.foot-agents > svg.i {
+  --icon: 12px;
+}
+
+.menu-item > .menu-icon:has(.flow-num) {
+  --icon: 18px;
+}
+
+/* The same font as the text the icon stands beside: the shift of the icon goes by it. */
+.node-kind svg.i {
+  font-size: 11.5px;
+  line-height: 14px;
+}
+
+.ref > .tick,
+.ref > .icon-btn {
+  font: 11px var(--mono);
+}
+
+.class-node > .tick {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.target > svg.i,
+.search svg.i {
+  font-size: 12.5px;
+}
+
+/* A row of a least height around such a text: its line stays in the middle of the row. */
+.left-out,
+.target {
+  flex-wrap: wrap;
+  align-content: center;
+}
+
 ::-webkit-scrollbar {
   width: var(--scrollbar);
   height: var(--scrollbar);
@@ -588,7 +679,7 @@ kbd {
   text-align: center;
 }
 
-.empty svg.i {
+.empty > svg.i {
   width: 22px;
   height: 22px;
   margin-bottom: 4px;
@@ -683,7 +774,6 @@ kbd {
 .error svg.i {
   width: 14px;
   height: 14px;
-  translate: 0 2px;
 }
 
 .error-text {
@@ -697,6 +787,12 @@ kbd {
 .error .link-btn {
   margin: -4px -4px -4px 0;
   color: inherit;
+}
+
+/* The middle of the button that closes it is that of the first line. */
+.error > .icon-btn {
+  align-self: flex-start;
+  margin-top: calc((1lh - 24px) / 2);
 }
 
 .sk {
@@ -1123,6 +1219,11 @@ kbd {
   font-size: 11px;
 }
 
+/* A check beside a tail stands on the tail's line, which is in a smaller font than the label. */
+.menu.is-wide .menu-tail + .menu-check {
+  font-size: 11px;
+}
+
 .menu.is-wide .menu-icon,
 .menu.is-wide .menu-tail,
 .menu.is-wide .menu-check {
@@ -1413,6 +1514,13 @@ html.dark .dialog-backdrop {
   align-self: flex-start;
 }
 
+/* The middle of the title's first line, 21px high, is that of the 24px button beside it. The title
+   keeps the room it takes. */
+.is-wide .dlg-head > .dlg-title {
+  align-self: flex-start;
+  margin-block: calc((24px - 1lh) / 2) calc((1lh - 24px) / 2);
+}
+
 .is-wide .dlg-title {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -1427,6 +1535,11 @@ html.dark .dialog-backdrop {
   font-weight: 600;
   line-height: 1.4;
   letter-spacing: -0.01em;
+}
+
+.dlg-head > .icon-btn svg.i {
+  font-size: 15px;
+  line-height: 21px;
 }
 
 .dlg-body {
@@ -1567,6 +1680,26 @@ main#reviews {
   padding: 0 12px;
 }
 
+/* The list's header is one line: the icons of its buttons go by the title's font, and beside a
+   button with a name by the name's, as every icon does. */
+.surface-sidebar .app:not(.has-review) > .head > .back svg.i,
+.surface-sidebar
+  .app:not(.has-review)
+  > .head
+  > .head-actions:not(:has(> .btn:not([hidden])))
+  > .icon-btn
+  svg.i {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* With a review the header has the id under the title, and its buttons are centered on both: an
+   icon alone in one stays in the middle of its button. */
+.has-review > .head > .back svg.i,
+.has-review > .head .head-actions > .icon-btn :is(svg.i, .spinner) {
+  translate: none;
+}
+
 /* In a narrow sidebar the title needs the room of the button's name. */
 @media (max-width: 360px) {
   .has-review #open-name {
@@ -1575,6 +1708,11 @@ main#reviews {
 
   .has-review #open-tab {
     padding: 0 8px;
+  }
+
+  /* Without its name, the icon is alone in its button. */
+  .has-review #open-tab :is(svg.i, .spinner) {
+    translate: none;
   }
 }
 
@@ -1628,10 +1766,6 @@ main#reviews {
 .sent.is-finished > svg.i {
   flex: none;
   color: var(--st-done);
-}
-
-.sent.undo > svg.i {
-  translate: none;
 }
 
 .sent.is-finished {
@@ -1974,7 +2108,6 @@ main#reviews {
   flex: none;
   width: 14px;
   height: 14px;
-  translate: 0 2px;
 }
 
 /* The card that offers the skill for agents, until the user chooses. */
@@ -2076,7 +2209,6 @@ main#reviews {
 .foot-agents .i {
   width: 12px;
   height: 12px;
-  margin-top: 2px;
   color: var(--st-done);
 }
 
@@ -3263,6 +3395,12 @@ button.fold:hover {
     position: relative;
   }
 
+  /* Without its name, the icon stands beside the line's title. */
+  .fold[aria-expanded='false'] .status svg.i {
+    font-size: 12.5px;
+    line-height: 18px;
+  }
+
   .fold[aria-expanded='false'] .status-name {
     position: absolute;
     width: 1px;
@@ -3285,7 +3423,6 @@ button.fold:hover {
   width: 14px;
   height: 14px;
   color: color-mix(in srgb, var(--st-progress) 85%, var(--fg));
-  translate: 0 2px;
 }
 
 .example {
@@ -4041,7 +4178,8 @@ button.fold:hover {
 
 .class-node > .tick {
   position: absolute;
-  top: 2px;
+  /* The middle of the check is that of the name's line. */
+  top: 3px;
   right: 2px;
 }
 
@@ -4764,6 +4902,11 @@ button.note-goto:hover .note-where {
   box-shadow: none;
 }
 
+/* The middle of the button that copies is that of the command's first line, under its padding. */
+.cmd > .icon-btn {
+  margin-block: calc(4px + (1lh - 24px) / 2);
+}
+
 .cmd .icon-btn[data-copied] {
   color: var(--fg);
 }
@@ -5224,7 +5367,6 @@ button.target:hover:not(:disabled),
   width: 14px;
   height: 14px;
   color: var(--st-done);
-  translate: 0 2px;
 }
 
 .sent.is-warn > svg.i {

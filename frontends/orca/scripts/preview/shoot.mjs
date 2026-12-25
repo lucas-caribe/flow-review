@@ -1,5 +1,5 @@
 // Builds the preview pages and shoots them with one Chromium driven by Playwright core. Each shot's
-// path is printed, then its layout problems (frontends/orca/scripts/preview/layout.ts) and its contrast problems
+// path is printed, then its layout and icon problems (frontends/orca/scripts/preview/layout.ts) and its contrast problems
 // (frontends/orca/scripts/preview/contrast.ts), then a summary line. Exits 1 when a page has a problem, 0 otherwise.
 // Usage: node --experimental-strip-types --no-warnings --import ./register.mjs shoot.mjs <out-dir> <chromium> [name-filter]
 // The shots go to <out-dir>; the pages they are shot from go to <out-dir>/pages.
@@ -21,7 +21,16 @@ import {
   MARKS_BY_DESIGN,
   runAxe,
 } from './contrast.ts'
-import { collect, FULL_WIDTH, layoutProblems, SIDEWAYS_SCROLLERS } from './layout.ts'
+import {
+  collect,
+  collectIcons,
+  FULL_WIDTH,
+  iconProblems,
+  ICONS,
+  layoutProblems,
+  OFF_CENTER,
+  SIDEWAYS_SCROLLERS,
+} from './layout.ts'
 import { renderPages } from './pages.ts'
 
 const [out, executablePath, filter = ''] = process.argv.slice(2)
@@ -76,6 +85,10 @@ async function shoot(p) {
       sideways: SIDEWAYS_SCROLLERS.map((s) => s.selector),
       full: FULL_WIDTH.map((s) => s.selector),
     })
+    const icons = await page.evaluate(collectIcons, {
+      icons: ICONS,
+      exceptions: OFF_CENTER.map((s) => s.selector),
+    })
     await page.addScriptTag({ path: axePath })
     const axe = await page.evaluate(runAxe, {
       byDesign: CONTRAST_BY_DESIGN.map((s) => s.selector),
@@ -89,7 +102,7 @@ async function shoot(p) {
     })
     return {
       file,
-      layout: layoutProblems(measured),
+      layout: [...layoutProblems(measured), ...iconProblems(icons)],
       contrast: [...contrastProblems(axe), ...markProblems(marks)],
     }
   } finally {

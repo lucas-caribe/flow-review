@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Renders every page state with the real markup and stylesheet, shoots each one with a single Chromium
-# driven by Playwright core, and checks its layout (frontends/orca/scripts/preview/layout.ts) and its contrast
+# driven by Playwright core, and checks its layout, with each icon against the capitals of the text
+# beside it (frontends/orca/scripts/preview/layout.ts), and its contrast
 # (frontends/orca/scripts/preview/contrast.ts): text with axe-core, and icons, switches, pressed toggles, focus
 # rings and placeholders by measure (not text field borders: each field is known by its label,
 # placeholder, icon or button, so its border is decoration under WCAG 1.4.11).
