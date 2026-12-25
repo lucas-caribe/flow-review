@@ -11,6 +11,7 @@ import re
 import sqlite3
 import zlib
 
+from core import shell
 from core.errors import Refused
 
 # The format of the documents in the store, and that of its tables.
@@ -94,7 +95,9 @@ def connect(create=False):
     if not os.path.isfile(path):
         if not create:
             return None
-        os.makedirs(store(), mode=0o700, exist_ok=True)
+        # On Windows Python makes a folder of mode 0700 its owner's alone, and that is the administrators when an
+        # administrator's terminal makes it: the user's own programs could not open it.
+        os.makedirs(store(), mode=0o777 if shell.WINDOWS else 0o700, exist_ok=True)
         # SQLite gives the files it keeps beside the database the mode of the database.
         os.close(os.open(path, os.O_RDWR | os.O_CREAT, 0o600))
     db = None

@@ -116,11 +116,17 @@ test("Orca's command is found where Orca puts it, never the screen reader", () =
   )
 })
 
-test("on Windows Orca's command is the program beside the running Orca, never a script", () => {
+test("on Windows Orca's command is the program of the running Orca, never a script", () => {
   const app = 'C:\\Programs\\Orca\\resources\\bin\\orca.exe'
-  const find = (env: Record<string, string>, usable = (_: string) => true) =>
-    findOrcaCli(env, 'C:\\Users\\me', 'win32', usable, 'C:\\Programs\\Orca\\Orca.exe')
+  const orca = 'C:\\Programs\\Orca\\Orca.exe'
+  const find = (env: Record<string, string>, usable = (_: string) => true, runs = orca) =>
+    findOrcaCli(env, 'C:\\Users\\me', 'win32', usable, runs)
   assert.equal(find({}), app)
+  const runtime = 'C:\\Programs\\Orca\\resources\\runtime\\bun-aot\\orca-runtime.exe'
+  assert.equal(
+    find({}, (p) => p === app, runtime),
+    app,
+  )
   assert.equal(
     find({}, () => false),
     null,
