@@ -6,6 +6,7 @@ import shlex
 import sys
 
 from core import shell
+from core.errors import Refused
 
 from . import storage
 
@@ -26,8 +27,12 @@ def command():
 
 
 def own_command():
-    """This copy of the command as an agent types it."""
-    return typed(os.path.abspath(sys.argv[0]))
+    """This copy of the command as an agent types it, or only its name where no command can hold its path:
+    what prints it, the HTML page among others, works without."""
+    try:
+        return typed(os.path.abspath(sys.argv[0]))
+    except Refused:
+        return "flow-review"
 
 
 def typed(path):

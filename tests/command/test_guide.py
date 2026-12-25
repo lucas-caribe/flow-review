@@ -74,6 +74,17 @@ class Guide(Case):
                     f.write(f'import sys\n\nPYTHON = "{said}"\nCLI = "x"\n')
                 self.assertEqual(launcher.python_name(), name)
 
+    def test_a_copy_in_a_folder_no_windows_command_can_name_goes_by_its_name(self):
+        self.patch(launcher.shell, "WINDOWS", True)
+        for path, named in (
+            (r"C:\my tools\flow-review", ' -I "C:/my tools/flow-review"'),
+            (r"C:\Tom&Jerry\flow-review", "flow-review"),
+        ):
+            self.patch(launcher.os.path, "abspath", lambda _, path=path: path)
+            self.patch(launcher.os.path, "normpath", lambda path: path)
+            self.assertTrue(launcher.own_command().endswith(named))
+        self.assertEqual(launcher.own_command(), "flow-review")
+
     def test_the_guide_for_windows_has_no_pipe_between_two_programs(self):
         for frontend in guide.FRONTENDS:
             plain, windows = (guide.text(frontend, "", "c", None, on) for on in (False, True))
