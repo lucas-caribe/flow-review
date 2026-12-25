@@ -43,3 +43,34 @@ class OddDiffs(oddcases.Odd, RealGit):
 
 class Diffs(RealGit, test_diff.Diffs):
     modules = (test_diff,)
+
+
+class Programs(RealGit):
+    modules = ()
+
+    def test_no_program_of_the_repository_starts(self):
+        repo = Repo()
+        repo.write("a.txt", "one\n")
+        repo.commit()
+        ran = os.path.join(repo.dir, ".git", "ran")
+        for name in ("monitor", "post-index-change"):
+            program = os.path.join(repo.dir, ".git", "hooks", name)
+            os.makedirs(os.path.dirname(program), exist_ok=True)
+            with open(program, "w", encoding="utf-8") as f:
+                f.write(f"#!/bin/sh\necho {name} >> '{ran}'\n")
+            os.chmod(program, 0o755)
+        monitor = os.path.join(repo.dir, ".git", "hooks", "monitor")
+        repo.git("config", "core.fsmonitor", monitor)
+        for name in ("diff.external", "diff.x.command", "diff.x.textconv"):
+            repo.git("config", name, f"echo {name} >> '{ran}'; true")
+        repo.write(".gitattributes", "*.txt diff=x\n")
+        repo.write("a.txt", "two\n")
+        repo.write("new.txt", "new\n")
+        if os.path.exists(ran):
+            os.unlink(ran)
+        _, head, commit = gitdiff.resolve(repo.dir, "HEAD")
+        files, _ = gitdiff.collect(repo.dir, commit)
+        self.assertEqual(sorted(files), [".gitattributes", "a.txt", "new.txt"])
+        gitdiff.branches(repo.dir)
+        self.assertEqual(gitdiff.count_changed(repo.dir, "HEAD"), 3)
+        self.assertFalse(os.path.exists(ran), "a program of the repository ran")
