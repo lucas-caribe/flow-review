@@ -59,14 +59,6 @@ class Classes(Case):
         self.assertEqual(extra, ["src/Base/Gateway.php", "src/Pay/Refunds.php"])
         self.assertEqual(files, ["src/Pay/Card.php"])
 
-    def test_a_range_reads_the_untouched_classes_from_its_end_not_from_the_working_tree(self):
-        repo = php().switch("feature", new=True)
-        repo.write("src/Pay/Card.php", card(PAY + REFUND)).commit()
-        repo.switch("main")
-        repo.remove("src/Pay/Card.php", "src/Pay/Refunds.php", "src/Base/Gateway.php")
-        _, edges, _, _ = self.graph(repo, "main", "feature")
-        self.assertEqual(edges, ["Card ext Gateway", "Card impl Refunds"])
-
     def test_python_and_typescript_classes_modules_of_functions_and_what_tests_them(self):
         repo = Repo().write("readme.txt", "x\n")
         repo.commit()
@@ -128,7 +120,7 @@ class Command(Case):
         repo = php().switch("feature", new=True)
         repo.write("src/Pay/Card.php", card(PAY + REFUND)).commit()
         repo.switch("main")
-        repo.remove("src/Pay/Refunds.php", "src/Base/Gateway.php")
+        repo.remove("src/Pay/Card.php", "src/Pay/Refunds.php", "src/Base/Gateway.php")
         store, review = self.stored(repo, "src/Pay/Card.php", "--base", "main", "--head", "feature")
         _, _, edges = self.read(store, review)
         self.assertEqual(edges, ["Card ext Gateway", "Card impl Refunds"])

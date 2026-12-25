@@ -108,6 +108,7 @@ test('a second send offers New and All, and the marks agree with what the comman
   await p.sender.open()
   const { doc } = p.sender.state!
   assert.deepEqual([doc!.new.comments, doc!.new.tests], [1, 0])
+  assert.deepEqual([doc!.all.comments, doc!.all.tests], [2, 1])
   assert.ok(html(p).includes('And &lt;this&gt;?') && !html(p).includes('<this>'))
   assert.ok(!html(p).includes('upper case'))
   p.sender.scope('all')
@@ -117,6 +118,7 @@ test('a second send offers New and All, and the marks agree with what the comman
   p.sender.close()
   await p.feedback.reload()
   assert.deepEqual(sent(), [true, true])
+  assert.equal((await p.preview()).new.key, '')
 
   // An edit makes it new, also before the store has it.
   const [first] = p.feedback.data!.comments
@@ -145,6 +147,7 @@ test('what was typed or changed since is shown before it goes', async () => {
   assert.equal(viewOf(state)!.comments, 2)
   assert.deepEqual([state.extra, state.picker!.choice], ['Keep me', choice])
   assert.equal(p.orca.prompts().length, 0)
+  assert.deepEqual(p.sends(), [])
   assert.equal(await p.sender.send(), true)
   await p.stop()
 })

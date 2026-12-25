@@ -11,6 +11,15 @@ from tests.support.player import Player
 FOLDER = os.path.join(ROOT, "tests", "fixtures", "command")
 
 
+def written(kept):
+    """A text as the command writes it; one that is JSON is kept as its value (`Text` in tests/testcommand.ts)."""
+    if isinstance(kept, str):
+        return kept
+    if "lines" in kept:
+        return json.dumps(kept["lines"], ensure_ascii=False, indent=2) + "\n"
+    return json.dumps(kept["line"], ensure_ascii=False, separators=(",", ":")) + "\n"
+
+
 def whole(told, texts):
     """An answer with its texts, which are kept apart since many answers have the same."""
     if isinstance(told, dict) and "code" in told:
@@ -31,10 +40,10 @@ class Recorded(Case):
                 saved = json.load(f)
             for title, steps in saved["tests"].items():
                 with self.subTest(file=name, test=title), Player() as player:
-                    self.follow(player, steps, saved["texts"])
+                    self.follow(player, steps, [written(t) for t in saved["texts"]])
 
     def follow(self, player, steps, texts):
-        marks = {}
+        marks, reads = {}, {}
         if WINDOWS and any(map(is_refused, steps)):
             self.skipTest("Windows takes no file with such a name")
         for step in steps:
@@ -43,5 +52,9 @@ class Recorded(Case):
                 self.assertEqual(got, whole(step.get("got"), texts), step["do"])
                 marks.update(step.get("marks", {}))
                 self.assertEqual(player.marks(), marks)
-            for asked, told in step.get("reads", []):
+            # A step holds the answers that are others from there on.
+            reads.update(
+                (json.dumps(asked), (asked, told)) for asked, told in step.get("reads", [])
+            )
+            for asked, told in reads.values():
                 self.assertEqual(player.run(asked), whole(told, texts), asked)

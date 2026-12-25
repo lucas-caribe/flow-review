@@ -97,33 +97,6 @@ test('a new agent takes the prompt as a chat, or in a terminal', async () => {
   await s.stop()
 })
 
-test('the second send holds only what is new or edited, and All everything', async () => {
-  const s = await setup()
-  s.orca.change({ chats: [chatOf('one')] })
-  await s.send(await s.preview(), toChat('one'))
-  s.comment('c2', [3, 3], 'A second one')
-  const seen = await s.preview()
-  assert.deepEqual([seen.new.comments, seen.new.tests], [1, 0])
-  assert.deepEqual([seen.all.comments, seen.all.tests], [2, 1])
-  await s.send(seen, toChat('one'))
-  assert.equal(s.reads(seen.send), seen.new.text)
-  assert.equal((await s.preview()).new.key, '')
-  await s.stop()
-})
-
-test('feedback that changed after the preview is not sent', async () => {
-  const s = await setup()
-  s.orca.change({ chats: [chatOf('one')] })
-  const seen = await s.preview()
-  s.answer({ do: 'comment-edit', id: 'c1', text: 'Edited' })
-  assert.deepEqual(await s.send(seen, toChat('one')), { changed: true })
-  assert.deepEqual(s.orca.prompts(), [])
-  assert.deepEqual(s.sends(), [])
-  // The target takes the new preview at once.
-  assert.ok(!(await s.send(await s.preview(), toChat('one'))).changed)
-  await s.stop()
-})
-
 test('a send Orca refused marks nothing and says that nothing was sent', async () => {
   const s = await setup()
   s.orca.change({ chats: [chatOf('one')] })

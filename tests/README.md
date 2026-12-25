@@ -43,6 +43,8 @@ The Python tests run on Windows too, with `python -m unittest discover -s tests/
 
 The repositories of a TypeScript test and its runs of the command are steps, saved in `tests/fixtures/command/` with the command's answers. `tests/command/test_recorded.py` takes the same steps with the command itself and compares the answers.
 
+A file has a line for each text, step and answer. A text that is JSON is kept as its value, and a step holds only the answers that differ from the step before, so a change shows as the few lines it touches. `tests/testcommand.ts` writes the files, and `test_recorded.py` reads them too: a change of their format goes in both.
+
 A change of such a test, or of what the command answers, needs `npm run fixtures`, which runs git and the command. Read the diff of the fixtures as a part of the change.
 
 ## Some of the tests alone

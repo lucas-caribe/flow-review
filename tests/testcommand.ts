@@ -1,6 +1,7 @@
 // The answers of the `flow-review` command that these tests take, saved for each test in fixtures/command and
 // checked against the command by tests/command/test_recorded.py. A test's steps are the changes it makes, of a
-// repository or of the store, in their order. Between two of them, what is only read has one answer.
+// repository or of the store, in their order. Between two of them, what is only read has one answer, which is
+// saved at the first step and at each later one where it is another.
 // `npm run fixtures` writes them anew, with the command running.
 import { execFileSync, spawn } from 'node:child_process'
 import {
@@ -20,7 +21,9 @@ export const record = !!process.env.RECORD_FIXTURES
 
 type Marks = Record<string, number>
 type Step = { do?: unknown; got?: unknown; marks?: Marks; reads?: [unknown, unknown][] }
-type Saved = { texts: string[]; tests: Record<string, Step[]> }
+/** A text of an answer; one that is JSON is kept as its value. */
+type Text = string | { lines: unknown } | { line: unknown }
+type Saved = { texts: Text[]; tests: Record<string, Step[]> }
 
 const HERE = fileURLToPath(new URL('.', import.meta.url))
 /** The test file that runs: Node gives each a process of its own. */
@@ -34,6 +37,8 @@ const saved: Saved =
 
 let steps: Step[] = [{}]
 let at = 0
+/** What was read up to this step, with its last answer. */
+let told = new Map<string, unknown>()
 let test = ''
 let names: [string, string][] = []
 
@@ -103,13 +108,42 @@ const mapped = (told: unknown, text: (value: never) => unknown): unknown =>
         Object.entries(told).map(([k, v]) => [k, k === 'code' ? v : text(v as never)]),
       )
     : told
+const written = (kept: Text): string => {
+  if (typeof kept === 'string') return kept
+  return 'lines' in kept
+    ? `${JSON.stringify(kept.lines, null, 2)}\n`
+    : `${JSON.stringify(kept.line)}\n`
+}
+function keptAs(text: string): Text {
+  if (!/^[[{]/.test(text)) return text
+  try {
+    const value: unknown = JSON.parse(text)
+    return [{ lines: value }, { line: value }].find((kept) => written(kept) === text) ?? text
+  } catch {
+    return text
+  }
+}
 /** An answer as it is in the file, which holds each text once; and back. */
+const places = new Map<string, number>()
 const packed = (told: unknown) =>
   mapped(told, (text: string) => {
-    const known = saved.texts.indexOf(text)
-    return known < 0 ? saved.texts.push(text) - 1 : known
+    if (!places.has(text)) places.set(text, saved.texts.push(keptAs(text)) - 1)
+    return places.get(text)
   })
-const unpacked = (told: unknown) => mapped(told, (n: number) => saved.texts[n])
+const unpacked = (told: unknown) => mapped(told, (n: number) => written(saved.texts[n]))
+
+/** The file, with a line for each text, step and answer. */
+function fileText(): string {
+  const list = (items: string[]) => (items.length ? `[\n${items.join(',\n')}\n]` : '[]')
+  const step = ({ reads, ...rest }: Step) =>
+    reads!.length
+      ? `${text(rest).replace(/}$/, Object.keys(rest).length ? ',' : '')}"reads":${list(reads!.map(text))}}`
+      : text(rest)
+  const tests = Object.entries(saved.tests).map(
+    ([name, all]) => `${text(name)}: ${list(all.map(step))}`,
+  )
+  return `{"texts": ${list(saved.texts.map(text))},\n"tests": {\n${tests.join(',\n')}\n}}\n`
+}
 
 /** The command itself, asked one thing at a time. */
 let ask: ((request: unknown) => { got: unknown; marks: Marks }) | null = null
@@ -126,12 +160,17 @@ function connect() {
     player.kill()
     rmSync(folder, { recursive: true })
     if (!Object.keys(saved.tests).length) return
-    for (const step of Object.values(saved.tests).flat()) {
-      if ('got' in step) step.got = packed(step.got)
-      step.reads = step.reads!.map(([asked, got]) => [asked, packed(got)])
+    for (const all of Object.values(saved.tests)) {
+      const before = new Map<string, string>()
+      for (const step of all) {
+        if ('got' in step) step.got = packed(step.got)
+        const reads = step.reads!.map(([asked, got]): [unknown, unknown] => [asked, packed(got)])
+        step.reads = reads.filter(([asked, got]) => before.get(text(asked)) !== text(got))
+        for (const [asked, got] of step.reads) before.set(text(asked), text(got))
+      }
     }
     mkdirSync(dirname(FILE), { recursive: true })
-    writeFileSync(FILE, `${JSON.stringify(saved, null, 1)}\n`)
+    writeFileSync(FILE, fileText())
   })
   return (request: unknown) => {
     writeFileSync(pipes[0], JSON.stringify(request))
@@ -147,13 +186,15 @@ export function begin(name: string, folders: Record<string, string>): void {
   at = 0
   names = Object.entries(folders).map(([key, folder]) => [folder, key])
   steps = record ? [{ reads: [] }] : (saved.tests[name] ?? [{}])
-  if (!record) return
+  told = new Map()
+  if (!record) return reached()
   ask ??= connect()
   ask('begin')
 }
 
 export function finish(): void {
   if (!record || (steps.length === 1 && !steps[0].reads!.length)) return
+  readAgain()
   // In one order, whichever was asked first.
   for (const { reads } of steps) reads!.sort(([a], [b]) => (text(a) < text(b) ? -1 : 1))
   saved.tests[test] = steps
@@ -171,21 +212,25 @@ export function take(asked: object): unknown {
   if (record) change(wanted)
   else if (!steps[at + 1] || !same(steps[at + 1].do, wanted)) throw missing(wanted)
   at++
+  if (!record) reached()
   for (const [store, count] of Object.entries(here(steps[at].marks ?? {}) as Marks))
     mark(store, count)
   return here(record ? steps[at].got : unpacked(steps[at].got))
 }
 
 function change(wanted: unknown): void {
-  // A page may ask any of what it asked so far a moment sooner or later than it does now.
-  const asked = steps.flatMap((s) => (s.reads ?? []).map(([question]) => question))
-  for (const question of asked) readNow(question)
+  readAgain()
   const { got, marks } = ask!(wanted)
   const before: Marks = Object.assign({}, ...steps.map((s) => s.marks))
   const changed = Object.entries(marks).filter(([store, count]) => before[store] !== count)
   const step: Step = { do: wanted, got }
   if (changed.length) step.marks = Object.fromEntries(changed)
   steps.push({ ...step, reads: [] })
+}
+/** A page may ask any of what it asked so far a moment sooner or later than it does now. */
+function readAgain(): void {
+  const asked = steps.flatMap((s) => (s.reads ?? []).map(([question]) => question))
+  for (const question of asked) readNow(question)
 }
 function readNow(wanted: unknown): unknown {
   const reads = steps[at].reads!
@@ -195,10 +240,13 @@ function readNow(wanted: unknown): unknown {
   reads.push([wanted, got])
   return got
 }
+/** Takes over the answers that are others from this step on. */
+function reached(): void {
+  for (const [asked, got] of steps[at].reads ?? []) told.set(text(asked), got)
+}
 function readSaved(wanted: unknown): unknown {
-  const known = steps[at]?.reads?.find(([question]) => same(question, wanted))
-  if (!known) throw missing(wanted)
-  return known[1]
+  if (!told.has(text(wanted))) throw missing(wanted)
+  return told.get(text(wanted))
 }
 
 /** The database file, as far as the worker looks at it: SQLite counts the commits in bytes 24 to 27. */

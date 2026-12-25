@@ -136,29 +136,22 @@ class Answer(Case):
 
     def test_an_update_keeps_everything_the_reviewer_added(self):
         self.answer(self.comment("c", [0, 0]))
+        self.answer(self.comment("d", [0, 0]))
         self.answer(do="overall", text="Note")
         self.answer(do="test", test="t1", diff=self.diff, result="pass")
         self.answer(do="mark", flow="f", step="s", diff=self.diff)
         before = self.feedback()
+        self.assertEqual([c["id"] for c in before["comments"]], ["c", "d"])
+        self.assertEqual((before["overall"], before["tests"]["t1"]["result"]), ("Note", "pass"))
+        self.assertEqual(before["reviewed"]["f"]["s"]["diff"], self.diff)
         self.repo.write("a.py", "one\nother\nthree\n")
         self.save(self.store, self.repo.dir, spec(), "--update", self.review_id)
-        # The comment's line is still there; the step's code, which changed, keeps its mark as it was made.
-        before["comments"][0]["diff"] = self.show(self.store, self.review_id)["diff"]
+        # The line of the comments is still there; the step's code, which changed, keeps its mark as it was made.
+        for comment in before["comments"]:
+            comment["diff"] = self.show(self.store, self.review_id)["diff"]
         self.assertEqual(self.feedback(), before)
         # The diff the entries name stays, so a change on it still works.
         self.answer(self.comment("late", [0, 0]))
-
-    def test_changes_of_every_kind_after_one_another_all_stay(self):
-        for i in range(8):
-            self.answer(self.comment(f"c{i}", [0, 0]))
-        self.answer(do="overall", text="Note")
-        self.answer(do="test", test="t1", diff=self.diff, result="pass")
-        self.answer(do="mark", flow="f", step="s", diff=self.diff)
-        got = self.feedback()
-        self.assertEqual(len(got["comments"]), 8)
-        self.assertEqual(got["overall"], "Note")
-        self.assertEqual(got["tests"]["t1"]["result"], "pass")
-        self.assertEqual(got["reviewed"]["f"]["s"]["diff"], self.diff)
 
     def test_an_answer_to_a_review_that_is_not_there_is_refused(self):
         self.assertEqual(cli(self.store, ["answer", "fr-404"], {"do": "overall"}).code, 1)
