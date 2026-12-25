@@ -9,6 +9,7 @@
     "url": "https://github.com/lucas-caribe"
   },
   "repository": "https://github.com/lucas-caribe/flow-review",
+  "icon": "images/icon.png",
   "cover": {
     "path": "images/cover.webp",
     "alt": "The Flow Review icon, name and tagline \"Review code by the flows it changes, not file by file\", beside the sidebar with a flow chart and its selected step"

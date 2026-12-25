@@ -28,6 +28,12 @@ const MANIFEST = JSON.parse(
   readFileSync(new URL('../../../../orca-plugin.json', import.meta.url), 'utf8'),
 )
 const GLYPH: string = MANIFEST.contributes.panels[0].icon.path
+
+/** The plugin's icon, a square of ICON_SIZE pixels. Orca rounds its corners. */
+export const ICON_SIZE = 256
+export const iconHtml = () =>
+  `<!doctype html><html lang="en" style="--frame-w:${ICON_SIZE}px;--frame-h:${ICON_SIZE}px"><head><meta charset="utf-8"><title>icon</title><link rel="stylesheet" href="${FRAME_CSS}"></head><body class="icon"><svg viewBox="0 0 24 24"><path d="${esc(GLYPH)}"/></svg></body></html>`
+
 /** A picture shows a page at rest, so no menu or dialog is caught part way through its fade. */
 const STILL =
   '<style>*,::before,::after{animation:none!important;transition:none!important}</style>'

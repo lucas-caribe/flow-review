@@ -64,6 +64,6 @@ Most states of the sidebar are shot at 280, 440 and 600px wide, and those of the
 
 ## The images of the README
 
-`npm run store-images [name]` draws `images/<name>.webp` (1600x1000), which the README and the plugin's page in Orca show, from the same pages over the demo review. `../store-images.sh` runs it. In `../store-images/`, `frames.ts` has one frame for each image and `shoot.mjs` shoots them; `tests/frames.test.ts` keeps them in step with the manifest and the README.
+`npm run store-images [name]` draws `images/<name>.webp` (1600x1000), which the README and the plugin's page in Orca show, from the same pages over the demo review. It also draws the plugin's icon, `images/icon.png` (256x256), from the panel's icon in the manifest. `../store-images.sh` runs it. In `../store-images/`, `frames.ts` has one frame for each image and `shoot.mjs` shoots them; `tests/frames.test.ts` keeps them in step with the manifest and the README.
 
 Run it after a change to a page that the images show, look at them, and commit them. It needs ImageMagick's `convert` with WebP support. A new image needs a frame in `frames.ts`, an entry in the manifest, and its line in the README with the manifest's alt text.
