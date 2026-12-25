@@ -812,7 +812,7 @@ def parser():
         "--update",
         metavar="ID",
         type=str.lower,
-        help="replace this review's content and diff; comments, test results and marks stay, and an"
+        help="replace this review's content and diff; comments, test results and marks stay, and a"
         " finished review is open again",
     )
     p.add_argument(
