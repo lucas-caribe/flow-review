@@ -81,6 +81,7 @@ npm run format           # Prettier and ruff format, in place
 npm run lint:fix         # ESLint and ruff, with fixes
 npm run preview [name]   # every page state, as PNGs in .preview/ (gitignored), with its layout and contrast problems
 npm run store-images [name]  # draws images/ again
+npm run theme:drift [-- path]  # whether theme.css is the same as Agent Kanban's copy ("The theme" in docs/visual-style.md)
 orca plugin validate . && orca plugin check .
 ```
 

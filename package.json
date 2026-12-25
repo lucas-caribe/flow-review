@@ -20,6 +20,7 @@
     "check": "npm run lint && npm run format:check && npm run types && npm run shellcheck && npm run test",
     "preview": "frontends/orca/scripts/preview.sh",
     "store-images": "frontends/orca/scripts/store-images.sh",
+    "theme:drift": "node frontends/orca/scripts/theme-drift.mjs frontends/orca/ui/theme.css https://raw.githubusercontent.com/lucas-caribe/agent-kanban/main/ui/theme.css",
     "lint": "eslint . && ruff check",
     "lint:fix": "eslint . --fix && ruff check --fix",
     "format": "prettier --write . && ruff format",

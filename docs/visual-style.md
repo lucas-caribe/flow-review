@@ -31,6 +31,11 @@ overrides another goes in a stylesheet after it, and moving one can change the l
 
 - It holds what both plugins need, and names neither. What one of them has goes in its own stylesheets, `--card` too:
   each plugin defines its own.
+- A change to it takes a pull request in each repository. `npm run theme:drift` compares it with the copy on the other
+  one's `main`, and `npm run theme:drift -- <path>` with a local file. It fails with 1 when they differ, 2 when the other
+  side has no copy, and 3 when one cannot be read. It is not part of `npm run check` or CI, since the first of the two
+  pull requests always differs. The script, `frontends/orca/scripts/theme-drift.mjs`, is the same in both
+  repositories: `package.json` gives it the two files.
 
 ## Variables
 
