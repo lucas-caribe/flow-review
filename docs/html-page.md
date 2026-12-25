@@ -2,7 +2,7 @@
 
 The reviews in the store can also be written as one self-contained HTML file that looks like VS Code, for use without Orca. The page comes from [Hercilio1/flow-review](https://github.com/Hercilio1/flow-review). It needs `git`, `python3` 3.9 or later and a browser.
 
-![Flows tab of the HTML page: the chart on the right, the code behind the selected step on the left](flows.png)
+![Flows tab of the HTML page: the chart on the right, the code behind the selected step on the left](flows.webp)
 
 ## Install
 
@@ -48,11 +48,11 @@ Around the tabs:
 - A **"Not in any flow"** list catches changed lines no flow explains, so nothing slips by.
 - **Reviewed marks per range:** each step lists the line ranges it covers, each with its own ✓. Check them one by one (or press `v`), and the step is reviewed when all are. Marking the step reviewed (`r`) checks them all.
 
-![Classes view: the flow's classes and modules, with untouched ones in gray](classes.png)
+![Classes view: the flow's classes and modules, with untouched ones in gray](classes.webp)
 
 | Overview | Tests | Review |
 | --- | --- | --- |
-| ![Overview](overview.png) | ![Tests](tests.png) | ![Review](review.png) |
+| ![Overview](overview.webp) | ![Tests](tests.webp) | ![Review](review.webp) |
 
 The page is plain HTML, CSS and JS: no CDN, no network, and it works offline.
 
@@ -93,7 +93,7 @@ Paste it to your agent. It fixes or replies to each comment by number. The block
 
 Send the review, let the agent fix things, ask for the page again. **What you already reviewed stays reviewed** unless its code changed.
 
-![Round 2: the steps whose code changed show ↻, the rest keep their ✓](rounds.png)
+![Round 2: the steps whose code changed show ↻, the rest keep their ✓](rounds.webp)
 
 - **A ✓ is tied to the code, not the line numbers.** A step stays reviewed while its code is the same, even if it moved. If the code changed, the step shows ↻ "Changed since you reviewed it". Steps new this round show +.
 - **Comments come back answered.** Last round's comments show with the agent's reply (fixed, replied or question), inline when the code is still there. Click **follow up** to answer on the same lines.

@@ -1,337 +1,74 @@
-{
- "texts": [
-  "{\n  \"database\": \"{tmp}/t1/store/reviews.db\",\n  \"stamp\": \"\",\n  \"notes\": \"\",\n  \"reviews\": [],\n  \"updates\": []\n}\n",
-  "",
-  "{\n  \"database\": \"{tmp}/t2/store/reviews.db\",\n  \"stamp\": \"\",\n  \"notes\": \"\",\n  \"reviews\": [],\n  \"updates\": []\n}\n",
-  "{\n  \"database\": \"{tmp}/t3/store/reviews.db\",\n  \"stamp\": \"\",\n  \"notes\": \"\",\n  \"reviews\": [],\n  \"updates\": []\n}\n"
- ],
- "tests": {
-  "the skill sends agents to the guide, by the path of the launcher": [
-   {
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1/store",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
-   }
-  ],
-  "nothing is written until the user turns it on, and Not now is remembered": [
-   {
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1/store",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
-   }
-  ],
-  "on and off add and remove only the plugin's own files, beside the standalone skill": [
-   {
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1/store",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
-   }
-  ],
-  "turning off leaves other files in the skill folder": [
-   {
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1/store",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
-   }
-  ],
-  "a start refreshes an older copy only while the choice is on, and never a newer one": [
-   {
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1/store",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
-   }
-  ],
-  "an edited copy is kept by a start, and turning off asks before deleting it": [
-   {
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1/store",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
-   }
-  ],
-  "a skill of the same name that is not the plugin's is never written over or removed": [
-   {
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1/store",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ],
-     [
-      {
-       "store": "{tmp}/t2/store",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 2,
-       "err": 1
-      }
-     ],
-     [
-      {
-       "store": "{tmp}/t3/store",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 3,
-       "err": 1
-      }
-     ]
-    ]
-   }
-  ],
-  "~/.claude is not made, and nothing is written outside the home folder": [
-   {
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1/store",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ],
-     [
-      {
-       "store": "{tmp}/t2/store",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 2,
-       "err": 1
-      }
-     ],
-     [
-      {
-       "store": "{tmp}/t3/store",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 3,
-       "err": 1
-      }
-     ]
-    ]
-   }
-  ],
-  "a copy agents still read out of reach is named, and left alone": [
-   {
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1/store",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ],
-     [
-      {
-       "store": "{tmp}/t2/store",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 2,
-       "err": 1
-      }
-     ]
-    ]
-   }
-  ],
-  "with no folder to write in, turning on is refused and nothing is stored": [
-   {
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1/store",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
-   }
-  ],
-  "a folder that cannot be written is reported, and the other still gets the skill": [
-   {
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1/store",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
-   }
-  ],
-  "the skill names the CLI itself when the launcher could not be written": [
-   {
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1/store",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
-   }
-  ]
- }
-}
+{"texts": [
+{"lines":{"database":"{tmp}/t1/store/reviews.db","stamp":"","notes":"","reviews":[],"updates":[]}},
+"",
+{"lines":{"database":"{tmp}/t2/store/reviews.db","stamp":"","notes":"","reviews":[],"updates":[]}},
+{"lines":{"database":"{tmp}/t3/store/reviews.db","stamp":"","notes":"","reviews":[],"updates":[]}}
+],
+"tests": {
+"the skill sends agents to the guide, by the path of the launcher": [
+{"reads":[
+[{"store":"{tmp}/t1/store","args":["state"],"given":"","env":{}},{"code":0,"out":0,"err":1}]
+]}
+],
+"nothing is written until the user turns it on, and Not now is remembered": [
+{"reads":[
+[{"store":"{tmp}/t1/store","args":["state"],"given":"","env":{}},{"code":0,"out":0,"err":1}]
+]}
+],
+"on and off add and remove only the plugin's own files, beside the standalone skill": [
+{"reads":[
+[{"store":"{tmp}/t1/store","args":["state"],"given":"","env":{}},{"code":0,"out":0,"err":1}]
+]}
+],
+"turning off leaves other files in the skill folder": [
+{"reads":[
+[{"store":"{tmp}/t1/store","args":["state"],"given":"","env":{}},{"code":0,"out":0,"err":1}]
+]}
+],
+"a start refreshes an older copy only while the choice is on, and never a newer one": [
+{"reads":[
+[{"store":"{tmp}/t1/store","args":["state"],"given":"","env":{}},{"code":0,"out":0,"err":1}]
+]}
+],
+"an edited copy is kept by a start, and turning off asks before deleting it": [
+{"reads":[
+[{"store":"{tmp}/t1/store","args":["state"],"given":"","env":{}},{"code":0,"out":0,"err":1}]
+]}
+],
+"a skill of the same name that is not the plugin's is never written over or removed": [
+{"reads":[
+[{"store":"{tmp}/t1/store","args":["state"],"given":"","env":{}},{"code":0,"out":0,"err":1}],
+[{"store":"{tmp}/t2/store","args":["state"],"given":"","env":{}},{"code":0,"out":2,"err":1}],
+[{"store":"{tmp}/t3/store","args":["state"],"given":"","env":{}},{"code":0,"out":3,"err":1}]
+]}
+],
+"~/.claude is not made, and nothing is written outside the home folder": [
+{"reads":[
+[{"store":"{tmp}/t1/store","args":["state"],"given":"","env":{}},{"code":0,"out":0,"err":1}],
+[{"store":"{tmp}/t2/store","args":["state"],"given":"","env":{}},{"code":0,"out":2,"err":1}],
+[{"store":"{tmp}/t3/store","args":["state"],"given":"","env":{}},{"code":0,"out":3,"err":1}]
+]}
+],
+"a copy agents still read out of reach is named, and left alone": [
+{"reads":[
+[{"store":"{tmp}/t1/store","args":["state"],"given":"","env":{}},{"code":0,"out":0,"err":1}],
+[{"store":"{tmp}/t2/store","args":["state"],"given":"","env":{}},{"code":0,"out":2,"err":1}],
+[{"store":"{tmp}/t3/store","args":["state"],"given":"","env":{}},{"code":0,"out":3,"err":1}]
+]}
+],
+"with no folder to write in, turning on is refused and nothing is stored": [
+{"reads":[
+[{"store":"{tmp}/t1/store","args":["state"],"given":"","env":{}},{"code":0,"out":0,"err":1}]
+]}
+],
+"a folder that cannot be written is reported, and the other still gets the skill": [
+{"reads":[
+[{"store":"{tmp}/t1/store","args":["state"],"given":"","env":{}},{"code":0,"out":0,"err":1}]
+]}
+],
+"the skill names the CLI itself when the launcher could not be written": [
+{"reads":[
+[{"store":"{tmp}/t1/store","args":["state"],"given":"","env":{}},{"code":0,"out":0,"err":1}]
+]}
+]
+}}

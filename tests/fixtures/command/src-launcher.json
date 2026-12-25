@@ -1,67 +1,19 @@
-{
- "texts": [
-  "{\n  \"database\": \"{tmp}/t1/it's a store/reviews.db\",\n  \"stamp\": \"\",\n  \"notes\": \"\",\n  \"reviews\": [],\n  \"updates\": []\n}\n",
-  "",
-  "flow-review: FLOW_REVIEW_HOME must be an absolute path, not relative/store\n",
-  "{\n  \"database\": \"{tmp}/t1/file/reviews.db\",\n  \"stamp\": \"\",\n  \"notes\": \"\",\n  \"reviews\": [],\n  \"updates\": []\n}\n"
- ],
- "tests": {
-  "the worker writes a private launcher that runs its own CLI on its own store": [
-   {
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1/it's a store",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
-   }
-  ],
-  "a launcher that cannot be written is logged, and the tab still opens": [
-   {
-    "reads": [
-     [
-      {
-       "store": "relative/store",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 1,
-       "out": 1,
-       "err": 2
-      }
-     ],
-     [
-      {
-       "store": "{tmp}/t1/file",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 3,
-       "err": 1
-      }
-     ]
-    ]
-   }
-  ]
- }
-}
+{"texts": [
+{"lines":{"database":"{tmp}/t1/it's a store/reviews.db","stamp":"","notes":"","reviews":[],"updates":[]}},
+"",
+"flow-review: FLOW_REVIEW_HOME must be an absolute path, not relative/store\n",
+{"lines":{"database":"{tmp}/t1/file/reviews.db","stamp":"","notes":"","reviews":[],"updates":[]}}
+],
+"tests": {
+"the worker writes a private launcher that runs its own CLI on its own store": [
+{"reads":[
+[{"store":"{tmp}/t1/it's a store","args":["state"],"given":"","env":{}},{"code":0,"out":0,"err":1}]
+]}
+],
+"a launcher that cannot be written is logged, and the tab still opens": [
+{"reads":[
+[{"store":"relative/store","args":["state"],"given":"","env":{}},{"code":1,"out":1,"err":2}],
+[{"store":"{tmp}/t1/file","args":["state"],"given":"","env":{}},{"code":0,"out":3,"err":1}]
+]}
+]
+}}

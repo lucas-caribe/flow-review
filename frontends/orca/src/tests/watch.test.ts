@@ -167,6 +167,7 @@ test('an agent that ends its turn without a review says so, and the row is dismi
   const { requester, list, board } = await dialog(t)
   const { request } = requester.state!.draft!
   await requester.send()
+  assert.equal((await list()).requests[0].ended, undefined)
   t.set({ updatedAt: 5, lastAssistantMessage: 'I cannot' })
   for (let left = 200; left && !(await list()).requests[0].ended; left--) await later()
   assert.equal((await board()).requests[request], 'ended')

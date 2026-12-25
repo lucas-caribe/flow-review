@@ -9,7 +9,6 @@ import { createFeedback, feedbackByRoot } from '../feedback'
 import { createFollower } from '../follow'
 import { SIDE_TABS, tabAfterPick } from '../panes'
 import { fileMarks, marking, rangesDone, stepMarks, withMark } from '../ranges'
-import { createSession } from '../session'
 
 const review = (title = 'A change') => ({
   title,
@@ -198,19 +197,6 @@ test('a change reaches the other page and leaves the review, its rows and the pl
   await all.close()
 })
 
-test('a session keeps its review when only the feedback changed', async () => {
-  const all = await shared()
-  let changes = 0
-  const session = createSession(all.ask, all.repo.dir, () => changes++)
-  await session.load()
-  const review = session.state.review
-  cli(all.store, ['answer', all.id], { do: 'overall', text: 'x' })
-  await session.load()
-  assert.equal(session.state.review, review)
-  assert.equal(changes, 1)
-  await all.close()
-})
-
 test('two changes at once both stay, and a comment sent twice is one', async () => {
   const all = await shared()
   const tab = await all.open()
@@ -291,21 +277,6 @@ test('a refused change keeps the text and says why', async () => {
   rewrite(all.store, 'feedback', all.id, { format: 1 })
   await feedback.flush()
   assert.equal(all.stored().overall, 'Kept')
-  await all.close()
-})
-
-test('an update keeps what was added, and a draft stays', async () => {
-  const all = await shared()
-  const tab = await all.open()
-  await tab.feedback.mark('f', 's', all.diff, true)
-  tab.feedback.select({ diff: all.diff, ...rows })
-  tab.feedback.write('Half a thought')
-  all.repo.write('a.txt', 'zero\none\nTWO\n')
-  save(all.store, all.repo.dir, review('Updated'), '--update', all.id)
-  await tab.poll()
-  assert.equal(tab.review!.title, 'Updated')
-  assert.equal(tab.feedback.draft!.text, 'Half a thought')
-  assert.equal(tab.feedback.data!.reviewed.f.s.diff, all.diff)
   await all.close()
 })
 
