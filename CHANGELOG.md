@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/lucas-caribe/flow-review/compare/v0.2.0...v0.2.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* Make the plugin smaller to download ([#34](https://github.com/lucas-caribe/flow-review/issues/34)) ([edb72d5](https://github.com/lucas-caribe/flow-review/commit/edb72d5f6c3862d0c7a27488de9f54b707086049))
+
 ## [0.2.0](https://github.com/lucas-caribe/flow-review/compare/v0.1.0...v0.2.0) (2026-12-25)
 
 
