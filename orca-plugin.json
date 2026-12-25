@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "flow-review",
   "name": "Flow Review",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Review code by the flows it changes, not file by file. An agent maps your diff to flow charts, and each step opens the code behind it.",
   "author": {
     "name": "Lucas Caribé",
