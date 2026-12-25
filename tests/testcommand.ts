@@ -52,6 +52,8 @@ const swapped = (pairs: [string, string][]) => (text: string) =>
 /** On Windows: what can part two names of a path, in a text or in JSON, and what comes below a folder. */
 const PARTED = String.raw`(?:/|\\\\?)`
 const BELOW = String.raw`((?:${PARTED}(?:it's a store|[\w.-]+))*)`
+/** `text` as a pattern that finds it. */
+const escaped = (text: string) => text.replace(/[^\w]/g, '\\$&')
 /** A text of Windows with the folders by name and each path as it is on Linux. */
 const linux = (text: string): string =>
   names.reduce((all, [folder, name]) => {
@@ -59,7 +61,7 @@ const linux = (text: string): string =>
     const whole = /^(?:--[a-z]+=)?/.exec(all)![0]
     if (all.startsWith(folder, whole.length) && !/["\n]/.test(all))
       return whole + name + all.slice(whole.length + folder.length).replaceAll('\\', '/')
-    const spelled = folder.split('\\').map((part) => part.replace(/[^\w]/g, '\\$&'))
+    const spelled = folder.split('\\').map(escaped)
     return all.replace(
       new RegExp(spelled.join(PARTED) + BELOW, 'g'),
       (_, below: string) => name + below.replace(new RegExp(PARTED, 'g'), '/'),
@@ -71,7 +73,7 @@ const windows = (text: string): string => {
   return names.reduce(
     (all, [folder, name]) =>
       all.replace(
-        new RegExp(name.replace(/[{}]/g, '\\$&') + BELOW, 'g'),
+        new RegExp(escaped(name) + BELOW, 'g'),
         (_, below: string) => folder.split('\\').join(part) + below.replaceAll('/', part),
       ),
     text,
