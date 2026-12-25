@@ -1,0 +1,276 @@
+/* The classes and files of a flow, as a diagram, in the place of its chart. */
+.classes {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 112px;
+}
+
+.classes:has(.class-key) {
+  min-height: 136px;
+}
+
+.class-none:empty,
+.class-none:not(:empty) + .chart-frame {
+  display: none;
+}
+
+.class-none {
+  flex: 1 1 200px;
+  min-height: 0;
+  padding: 0 calc(var(--space-3) - var(--scrollbar)) 0 var(--space-3);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.class-wait {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-10) 0;
+  color: var(--fg-2);
+  font-size: var(--text-control);
+}
+
+.class-none .error {
+  margin-top: var(--space-3);
+}
+
+/* A line is faint, and stands out between two boxes of the selected step, or at the box pointed at. */
+.class-link {
+  stroke-width: 1.2;
+}
+
+.class-link.is-near {
+  stroke: var(--fg);
+  stroke-width: 2;
+}
+
+.class-tip,
+.class-arrow {
+  fill: var(--bg);
+  stroke: context-stroke;
+  stroke-width: 1.4;
+}
+
+.class-arrow {
+  fill: none;
+}
+
+.class-apart {
+  position: absolute;
+  color: var(--fg-2);
+  font-size: var(--text-hint);
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+/* Its height is set on it, and so is that of its head (frontends/orca/ui/classes.ts). */
+.class-node {
+  --box: var(--card);
+  --quiet: var(--fg-2);
+
+  position: absolute;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--box);
+  box-shadow: inset 0 0 0 1px var(--outline);
+}
+
+/* Letters set to whole pixels run into the dot of a file's name at this size. */
+.class-node,
+.class-node button {
+  text-rendering: geometricPrecision;
+}
+
+.class-node.is-touched {
+  --box: color-mix(in srgb, var(--flow) 14%, var(--bg));
+  --quiet: color-mix(in srgb, var(--fg-2) 88%, var(--fg));
+
+  box-shadow: inset 0 0 0 2px var(--flow);
+}
+
+.class-head {
+  display: grid;
+  align-content: center;
+  width: 100%;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-lg);
+  text-align: left;
+}
+
+.class-name,
+.class-place,
+.class-member,
+.class-words,
+.class-file span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Clear of the check. */
+.class-name {
+  margin-right: var(--space-4);
+  font-size: var(--text-control);
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.class-line {
+  display: flex;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--text-badge);
+  line-height: 14px;
+}
+
+.class-place {
+  flex: 1;
+  color: var(--quiet);
+}
+
+.class-change {
+  flex: none;
+  color: color-mix(in srgb, var(--change) 74%, var(--fg));
+  font-weight: 500;
+}
+
+.class-change.is-new {
+  --change: var(--st-done);
+}
+
+.class-change.is-changed {
+  --change: var(--st-note);
+}
+
+.class-change.is-removed {
+  --change: var(--st-blocked);
+}
+
+.class-node > .tick {
+  position: absolute;
+  /* The middle of the check is that of the name's line. */
+  top: 3px;
+  right: var(--space-hair);
+}
+
+.class-node .tick svg.i {
+  width: 14px;
+  height: 14px;
+}
+
+.class-list {
+  padding-bottom: var(--space-1);
+}
+
+.class-list::before,
+.class-file::before {
+  content: '';
+  display: block;
+  height: 1px;
+  margin: 0 var(--space-2) var(--space-1);
+  background: color-mix(in srgb, var(--fg) 16%, var(--box));
+}
+
+.class-member,
+.class-words {
+  display: block;
+  width: 100%;
+  height: 20px;
+  padding: 0 var(--space-2);
+  font-size: var(--text-hint);
+  line-height: 20px;
+  text-align: left;
+}
+
+.class-member {
+  font-family: var(--mono);
+  letter-spacing: 0;
+}
+
+.class-member,
+.class-words {
+  color: var(--quiet);
+}
+
+/* A function of the selected step. */
+.class-member.is-touched {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+/* The mark of a file with several boxes: on a line of its own, that names the file. */
+.class-file {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  height: 28px;
+  padding: 0 var(--space-2) 0 var(--space-hair);
+  color: var(--quiet);
+  font-size: var(--text-badge);
+}
+
+.class-file::before {
+  grid-column: 1 / -1;
+  margin: 0 0 0 var(--space-1);
+}
+
+.class-head:hover,
+.class-member:hover,
+.class-head[aria-current='true'],
+.class-member[aria-current='true'] {
+  --quiet: color-mix(in srgb, var(--fg-2) 50%, var(--fg));
+
+  background: var(--active);
+}
+
+.class-head:focus-visible,
+.class-member:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+
+/* What the tips of the lines mean. */
+.class-keys {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  color: var(--fg-2);
+  font-size: var(--text-hint);
+  line-height: 16px;
+}
+
+.class-keys:empty {
+  display: none;
+}
+
+.class-key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* Says that no box is of the selected step, in the corner of the diagram. */
+.class-unlit {
+  position: absolute;
+  bottom: var(--space-3);
+  left: var(--space-3);
+  /* Clear of the buttons in the other corner. */
+  max-width: calc(100% - 124px);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--float-border);
+  border-radius: var(--radius);
+  background: var(--float);
+  color: var(--fg);
+  font-size: var(--text-hint);
+  line-height: 16px;
+  pointer-events: none;
+}
+
+.class-unlit:empty {
+  display: none;
+}

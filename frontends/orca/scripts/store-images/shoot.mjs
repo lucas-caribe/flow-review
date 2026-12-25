@@ -8,7 +8,7 @@ import { chromium } from 'playwright-core'
 import { FRAMES, HEIGHT, WIDTH } from './frames.ts'
 
 const [out, executablePath, filter = ''] = process.argv.slice(2)
-const css = pathToFileURL(fileURLToPath(new URL('../../ui/app.css', import.meta.url))).href
+const ui = pathToFileURL(fileURLToPath(new URL('../../ui', import.meta.url))).href
 const names = Object.keys(FRAMES).filter((n) => n.includes(filter))
 if (!names.length) throw new Error(`no store image has "${filter}" in its name`)
 // Unhinted glyphs keep the letter spacing even at the pages' scales.
@@ -19,7 +19,7 @@ try {
     deviceScaleFactor: 2,
   })
   for (const name of names) {
-    const frame = FRAMES[name](css)
+    const frame = FRAMES[name](ui)
     for (const p of frame.pages) writeFileSync(join(out, p.file), p.html)
     writeFileSync(join(out, `${name}.html`), frame.html)
     await page.goto(pathToFileURL(resolve(out, `${name}.html`)).href, { waitUntil: 'load' })

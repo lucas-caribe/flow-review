@@ -1,0 +1,481 @@
+/* The review tab: its frame and header, the files, the line of the selected step and the head of a
+   file. */
+
+/* The tab: a header over a body that scrolls, on a 20px content edge. */
+.surface-tab {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.surface-tab .head {
+  flex: none;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+  background: var(--frame);
+}
+
+.surface-tab .head-title {
+  font-size: var(--text-heading);
+}
+
+main#reviews {
+  flex: 1;
+  min-height: 0;
+  padding: 0 calc(var(--space-5) - var(--scrollbar)) var(--space-4) var(--space-5);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.surface-tab > .notice {
+  flex: none;
+  padding: 0 var(--space-5);
+}
+
+.surface-tab .head {
+  justify-content: flex-start;
+}
+
+.surface-tab .head > :first-child {
+  max-width: 50%;
+}
+
+.head-change {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 80px;
+  color: var(--fg-2);
+  font-size: var(--text-control);
+}
+
+.head-change svg.i {
+  width: 14px;
+  height: 14px;
+}
+
+.head-change span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.head-time {
+  flex: none;
+  margin-left: auto;
+  color: var(--fg-2);
+  font-size: var(--text-hint);
+}
+
+.review {
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: clamp(180px, 20%, 280px) minmax(0, 1fr);
+  min-height: 0;
+  border-top: 1px solid var(--border);
+}
+
+/* The file list */
+.files {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--border);
+  background: var(--frame);
+}
+
+.files .pane-head {
+  padding-left: var(--space-5);
+}
+
+.hide-files .files {
+  display: none;
+}
+
+.hide-files {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tree {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-2) 0 var(--space-2) var(--scrollbar);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.tr {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 24px;
+  /* 28px starts a file under the name of its folder: 8px, and 20px for the chevron and its gap. */
+  padding: 0 var(--space-2) 0 calc(28px + var(--depth) * var(--space-3));
+  border-radius: var(--radius-md);
+  outline: none;
+  font-size: var(--text-item);
+  cursor: pointer;
+}
+
+.tr.is-folder {
+  padding-left: calc(var(--space-2) + var(--depth) * var(--space-3));
+  color: var(--fg);
+}
+
+.tr:hover {
+  background: var(--hover);
+}
+
+.tr[aria-selected='true'] {
+  background: var(--bg);
+}
+
+.tr[aria-selected='true']:not(:focus-visible) {
+  box-shadow: inset 0 0 0 1px var(--card-border);
+}
+
+.tr.is-off .tr-name {
+  color: var(--fg-2);
+}
+
+/* The check at its end has its own size. */
+.tr > svg.i {
+  width: 14px;
+  height: 14px;
+  margin-right: var(--space-hair);
+  color: var(--fg-3);
+}
+
+.tr-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tr-count {
+  flex: none;
+  color: var(--fg-2);
+  font-size: var(--text-badge);
+  font-variant-numeric: tabular-nums;
+}
+
+/* How many steps of the flow are in the file: filled when the selected one is. */
+.tr-steps {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-full);
+  box-shadow: inset 0 0 0 1px var(--flow);
+  font-size: var(--text-badge);
+  font-weight: 600;
+}
+
+.tr.is-chosen .tr-steps {
+  background: var(--flow);
+  color: var(--bg);
+}
+
+.tr-status {
+  flex: none;
+  width: 14px;
+  color: var(--fg-2);
+  font: 500 var(--text-badge)/1 var(--mono);
+  text-align: center;
+}
+
+.tr-status.is-added {
+  color: color-mix(in srgb, var(--diff-add) 85%, var(--fg));
+}
+
+.tr-status.is-deleted {
+  color: color-mix(in srgb, var(--diff-del) 85%, var(--fg));
+}
+
+.tr-check {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-right: calc(-1 * var(--space-1));
+}
+
+.tree-none {
+  padding: var(--space-2);
+  font-size: var(--text-control);
+}
+
+/* The line over the code: the selected flow and step */
+.walk {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  height: 40px;
+  padding: 0 var(--space-3);
+  border-bottom: 1px solid var(--border);
+  background: var(--frame);
+  box-shadow: inset 3px 0 0 var(--flow, transparent);
+}
+
+.walk .picker {
+  flex: 0 1 auto;
+  max-width: 45%;
+  margin: 0 var(--space-1) 0 0;
+  font-size: var(--text-item);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.walk .flow-num svg.i {
+  width: 12px;
+  height: 12px;
+  color: inherit;
+}
+
+.walk-step {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: var(--space-1);
+  overflow: hidden;
+  font-size: var(--text-item);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.walk-step.muted {
+  font-weight: 400;
+}
+
+.walk-at {
+  flex: none;
+  margin: 0 var(--space-2) 0 var(--space-1);
+  color: var(--fg-2);
+  font-size: var(--text-hint);
+}
+
+.walk-panel {
+  flex: none;
+  margin-left: auto;
+}
+
+/* The code, under the line of the step and the head of its file. */
+.diff {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.file-head {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* A path too long for its place loses its folders first. */
+.file-name {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  font: 500 var(--text-control)/1.45 var(--mono);
+  letter-spacing: 0;
+}
+
+.file-folder {
+  flex: 0 1000 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg-2);
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+
+.file-base {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.file-counts {
+  flex: none;
+  font-size: var(--text-hint);
+  font-variant-numeric: tabular-nums;
+}
+
+.file-notes {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg-2);
+  font-size: var(--text-hint);
+  text-overflow: ellipsis;
+}
+
+/* The path gives way to the button. */
+.file-head:has(.btn) {
+  align-items: center;
+}
+
+.btn.file-outdated {
+  flex: none;
+  height: 24px;
+  padding: 0 var(--space-2);
+  font-size: var(--text-hint);
+}
+
+.diff-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.diff-tools .toggle {
+  margin-left: var(--space-1);
+}
+
+.diff > .notice {
+  flex: none;
+  padding: 0 var(--space-3);
+}
+
+/* The tabs of the header: the code and the comments. */
+.views {
+  flex: none;
+  overflow: visible;
+}
+
+/* The reviewed mark, on the line that names the step. */
+.walk-mark {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* The step's name gives way before its mark. */
+.walk-mark {
+  flex: none;
+}
+
+.walk-mark .earlier span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.btn.file-mark {
+  height: 24px;
+  padding: 0 var(--space-2);
+  gap: var(--space-1);
+  margin-left: auto;
+  font-size: var(--text-hint);
+  font-variant-numeric: tabular-nums;
+}
+
+.file-outdated + .file-mark {
+  margin-left: 0;
+}
+
+/* The pages while the first review loads. */
+.tab-wait {
+  display: grid;
+  grid-template-columns: 20% minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.wait-files,
+.wait-panel {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+
+.wait-block {
+  height: 56px;
+}
+
+/* The way to an agent, at the right of the header: the state of the one the last send went to, and
+   the button. */
+.head-agent {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.head-time + .head-agent {
+  margin-left: 0;
+}
+
+@media (max-width: 900px) {
+  .walk-mark .earlier span {
+    display: none;
+  }
+}
+
+/* A narrow window: the files open over the code. */
+@media (max-width: 700px) {
+  .review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .files {
+    display: none;
+  }
+
+  .show-files .files {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 10;
+    display: flex;
+    width: min(280px, 80%);
+    box-shadow: var(--float-shadow);
+  }
+
+  .head-time {
+    display: none;
+  }
+
+  .head-time + .head-agent {
+    margin-left: auto;
+  }
+}
+
+/* Narrower still, only what names the code stays beside its controls. */
+@media (max-width: 560px) {
+  .file-counts,
+  .file-notes,
+  .walk-at,
+  .walk-mark .mark-name,
+  .send-name,
+  .head-change {
+    display: none;
+  }
+
+  .send-button {
+    gap: var(--space-1);
+    padding: 0 var(--space-2);
+  }
+
+  .surface-tab .head {
+    gap: var(--space-2);
+  }
+}

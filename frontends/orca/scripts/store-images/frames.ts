@@ -43,9 +43,9 @@ function image(
     tab: (s: Shown, box: Box, view: View) => string
   }) => string,
 ) {
-  return (cssUrl: string): Frame => {
+  return (uiUrl: string): Frame => {
     const pages: Frame['pages'] = []
-    const shell = shellOf(cssUrl)
+    const shell = shellOf(uiUrl)
     const panel = (html: string, box: Box, view: View) => {
       const file = `${name}-${pages.length + 1}.html`
       pages.push({ file, html: swap(html, '</head>', `${STILL}</head>`) })
@@ -192,7 +192,7 @@ function sending(): Sending {
   }
 }
 
-export const FRAMES: Record<string, (cssUrl: string) => Frame> = {
+export const FRAMES: Record<string, (uiUrl: string) => Frame> = {
   cover: image(
     'cover',
     ({ sidebar }) =>

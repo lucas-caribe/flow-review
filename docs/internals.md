@@ -133,7 +133,7 @@ A workspace can hold several repositories ([the search](store.md#repositories-of
 
 ## What the pages share
 
-The pages are in `frontends/orca/ui/`: the sidebar (`sidebar.html`, `sidebar.ts`) and the tab (`review.html`, `review.ts`), with `app.css` and the fonts. All modules but `review.ts`, `sidebar.ts`, `page.ts`, `asking.ts`, `cards.ts`, `chart.ts` and `divider.ts` run in Node, where the tests drive them.
+The pages are in `frontends/orca/ui/`: the sidebar (`sidebar.html`, `sidebar.ts`) and the tab (`review.html`, `review.ts`), with the stylesheets ([what each holds](visual-style.md#the-stylesheets)) and the fonts. All modules but `review.ts`, `sidebar.ts`, `page.ts`, `asking.ts`, `cards.ts`, `chart.ts` and `divider.ts` run in Node, where the tests drive them.
 
 | File in `frontends/orca/ui/` | Does |
 |---|---|
@@ -216,7 +216,7 @@ The Flows tab has two pictures of a flow, its steps and its classes (`Picture` i
 - A picture has no scroll of its own: `chart.ts` moves it with a transform. A redraw of the same flow keeps its zoom and position, and only a newly selected step, or Tab onto it, brings the step into view (`revealStep` in `sidebar.ts`).
 - A resize keeps a picture's zoom and place, except for one that its button fitted, which is fitted again (`chart.ts`).
 - The picture takes the height that the selected step leaves it. The step takes what it needs, up to 45%, until the reader drags the divider. From then on the step's height is kept for the workspace as the reader set it (`split` in `SidebarShows`), and `settle` in `divider.ts` shows as much of it as leaves both parts their least.
-- The least heights are in `app.css`: the picture's, and that of the step's text over its bar.
+- The least heights are in the stylesheets: the picture's in `chart.css` and `classes.css`, and that of the step's text over its bar in `sidebar.css`.
 - The class diagram is the same for every step of a flow: a box lists all that any of its steps touches, and a step only changes what stands out. The view moves only for a box of the step that is out of sight.
 - No line of the class diagram runs behind a box: one that passes a row of boxes has a place between them (`diagram.ts`). `frontends/orca/ui/tests/diagram.test.ts` holds it to that on the flows of a real review.
 - A file has one mark in the class diagram, however many boxes it has: on its own box, or on a line that names the file (`markBoxes` in `classes.ts`).

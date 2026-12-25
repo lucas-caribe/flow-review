@@ -1,0 +1,70 @@
+/* How a label and the icon beside it line up. It loads last: the height of an icon here goes over the
+   one its own rule gives it. */
+
+/* The labels beside an icon that theme.css does not center: the same cut to their capitals. */
+:where(
+  .head-change > span,
+  .agent-name,
+  .copy-id > span,
+  .rv-part > span,
+  .rv-finished-name,
+  .flow-name,
+  .flow-done > span,
+  .step-kind > span,
+  .status > span,
+  .step-bar > span,
+  .walk-step,
+  .walk-at,
+  .file-folder,
+  .file-base,
+  .file-counts,
+  .note-context,
+  .fold-title,
+  .tr-name,
+  .class-name,
+  .class-wait > span,
+  .chart-hint > span,
+  .note-where,
+  .note-file > span,
+  .earlier > span,
+  .save-state > span:not(.save-failed),
+  .save-failed > span,
+  .new-count > span,
+  .from-repo > span,
+  .left-out > span,
+  .target-name,
+  .req-note > span,
+  .undo .sent-text > span,
+  .undo > .link-btn > span
+) {
+  padding-block: calc((1lh - 1cap) / 2);
+  text-box: trim-both cap alphabetic;
+}
+
+/* An icon beside a text that can wrap is as high as a line, and drawn in the middle of it. */
+:is(.req-note, .new-count, .from-repo, .note-file, .save-failed, .foot-agents) > svg.i,
+:is(.left-out, .target) > svg.i:first-child,
+.menu-item:has(.menu-detail) > .menu-tail,
+.menu.is-wide .menu-item > :is(.menu-icon, .menu-check, .menu-tail) {
+  align-self: flex-start;
+  height: 1lh;
+}
+
+/* The line of a row that is higher than its text stays in the middle of the row. */
+.left-out,
+.target {
+  flex-wrap: wrap;
+  align-content: center;
+}
+
+/* In the middle of the command's first line, which has 4px over it. */
+.cmd > .icon-btn {
+  /* The button is 24px high. */
+  margin-top: calc(var(--space-1) + (1lh - 24px) / 2);
+}
+
+/* A title is as high as the button that closes the dialog, so their middles are the same. */
+.is-wide .dlg-head > .dlg-title:has(+ .icon-btn) {
+  /* The button is 24px high. */
+  padding-block: calc((24px - 1lh) / 2);
+}

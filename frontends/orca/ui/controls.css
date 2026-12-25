@@ -1,0 +1,690 @@
+/* The controls and the small parts that several parts of the pages use, over those of theme.css. */
+
+/* A tag, a badge or a state: its name in its tone, on a faint fill with an outline, as .menu-badge. */
+:is(.tag, .rv-new, .agent-state) {
+  --tone: var(--fg-2);
+
+  background: color-mix(in srgb, var(--tone) var(--tint), var(--bg));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 45%, var(--bg));
+  color: color-mix(in srgb, var(--tone) 72%, var(--fg));
+}
+
+/* Done, or new in the code. */
+:is(.tag.is-new, .tag.is-fixed, .agent-state[data-state='finished']) {
+  --tone: var(--st-done);
+}
+
+/* A fact. */
+:is(.tag.is-changed, .tag.is-sent) {
+  --tone: var(--st-note);
+}
+
+/* It asks for a look. */
+:is(
+  .tag.is-outdated,
+  .tag.is-question,
+  .agent-state[data-state='working'],
+  .agent-state[data-state='starting']
+) {
+  --tone: var(--st-progress);
+}
+
+:is(.tag.is-removed, .agent-state[data-state='needs-you']) {
+  --tone: var(--st-blocked);
+}
+
+/* From an agent. */
+:is(.tag.is-replied, .rv-new) {
+  --tone: var(--st-review);
+}
+
+.tag {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-badge);
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.tag.is-outdated {
+  flex: none;
+}
+
+.tag.is-sent {
+  flex: none;
+}
+
+/* A menu as wide as its button. Long texts wrap, and the one under the label takes the width past
+   it. */
+.menu.is-wide {
+  padding: var(--space-1) 0 var(--space-1) var(--scrollbar);
+  scrollbar-gutter: stable;
+}
+
+.menu.is-wide .menu-sep {
+  margin: var(--space-1) 0;
+}
+
+.menu.is-wide .menu-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2);
+}
+
+/* Rows from edge to edge with a line between them, or their texts would run into one another. */
+.menu.is-wide .menu-item {
+  border-radius: 0;
+}
+
+.menu.is-wide .menu-item + .menu-item {
+  border-top: 1px solid var(--border);
+}
+
+.menu.is-wide .menu-text {
+  display: contents;
+}
+
+.menu.is-wide :is(.menu-label, .menu-detail) {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.menu.is-wide .menu-detail {
+  grid-row: 2;
+  grid-column: 2 / -1;
+}
+
+.menu.is-wide .menu-icon {
+  width: auto;
+  height: auto;
+  color: inherit;
+}
+
+.menu-tail {
+  display: grid;
+  align-items: center;
+  color: var(--fg-2);
+}
+
+.menu.is-wide .menu-icon,
+.menu.is-wide .menu-tail,
+.menu.is-wide .menu-check {
+  align-self: start;
+}
+
+/* Over the list, and in place while it scrolls. */
+.menu-top {
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--border);
+}
+
+/* A list to read: wider, with its way out in the corner. */
+.dialog-box.is-wide {
+  width: min(720px, 100%);
+}
+
+.is-wide .dlg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.is-wide .dlg-head > .icon-btn {
+  align-self: flex-start;
+}
+
+.is-wide .dlg-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dlg-text.is-quiet {
+  color: var(--fg-2);
+}
+
+.gone-name {
+  color: var(--fg);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.sent-name {
+  color: var(--fg);
+  font-weight: 500;
+}
+
+/* The icon of Open tab, or a spinner in its place while the tab opens: no label to center. */
+.open-icon {
+  padding-block: 0;
+  text-box: normal;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+}
+
+.btn.outline.is-danger,
+.btn.outline.is-danger:hover:not(:disabled) {
+  border-color: var(--danger);
+  color: color-mix(in srgb, var(--danger) 70%, var(--fg));
+}
+
+.btn.mark {
+  flex: none;
+}
+
+.mark-part {
+  color: var(--fg-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.btn.mark:is([aria-pressed='true'], [aria-checked='true']),
+.btn.mark:is([aria-pressed='true'], [aria-checked='true']):hover:not(:disabled) {
+  border-color: var(--st-done);
+  background: color-mix(in srgb, var(--st-done) 12%, transparent);
+  color: var(--fg);
+}
+
+.btn.mark:not([aria-pressed='false'], [aria-checked='false']) svg.i {
+  color: var(--st-done);
+}
+
+.panel code,
+.menu code {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--border);
+  font: 0.92em var(--mono);
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-hint);
+  font-weight: 500;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--mark) 72%, var(--fg));
+}
+
+.status svg.i {
+  width: 14px;
+  height: 14px;
+  color: var(--mark);
+}
+
+.status.is-covered {
+  --mark: var(--st-done);
+}
+
+.status.is-partial {
+  --mark: var(--st-progress);
+}
+
+.status.is-missing {
+  --mark: var(--st-blocked);
+}
+
+.status.is-later {
+  --mark: var(--st-pending);
+}
+
+/* A box of lines that fold open: the requirements and the tests. */
+.folds:has(.fold) {
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  overflow: hidden;
+}
+
+.folds > * + * {
+  border-top: 1px solid var(--card-border);
+}
+
+/* An open line: its title in a band, and the color of its status down the edge. */
+:is(.fold[aria-expanded='true'], .fold-body) {
+  box-shadow: inset 3px 0 0 var(--edge, transparent);
+}
+
+.fold-line:has(.is-covered),
+.fold-line:has(.is-covered) + .fold-body {
+  --edge: var(--st-done);
+}
+
+.fold-line:has(.is-partial),
+.fold-line:has(.is-partial) + .fold-body {
+  --edge: var(--st-progress);
+}
+
+.fold-line:has(.is-missing),
+.fold-line:has(.is-missing) + .fold-body {
+  --edge: var(--st-blocked);
+}
+
+.fold[aria-expanded='true'] {
+  border-radius: 0;
+  background: var(--card-head);
+}
+
+.fold-line {
+  font: inherit;
+}
+
+.fold {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 0 var(--space-2);
+  width: 100%;
+  min-height: 36px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: calc(var(--radius-lg) - 1px);
+  font-size: var(--text-item);
+  line-height: 18px;
+}
+
+/* Beside a title of several lines, the rest sits on the first one. */
+.fold > :not(.fold-title, .fold-problem) {
+  align-self: flex-start;
+  min-height: 18px;
+}
+
+button.fold:hover {
+  background: var(--hover);
+}
+
+/* Inside the box, whose lines touch. */
+.fold:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+
+.fold > svg.i {
+  width: 16px;
+  height: 18px;
+  color: var(--fg-2);
+  transition: rotate 120ms;
+}
+
+.fold[aria-expanded='true'] > svg.i {
+  rotate: 90deg;
+}
+
+.fold-title {
+  flex: 1 1 0;
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.fold[aria-expanded='true'] .fold-title {
+  /* Beside a long id it takes the next line. */
+  min-width: 80px;
+  font-weight: 600;
+}
+
+.fold[aria-expanded='false'] :is(.fold-title, .req-id) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Under the titles, past the arrow. */
+.fold-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  /* 36px on the left is the arrow of a title: its 12px of padding, 16px and a gap of 8px. */
+  padding: var(--space-3) var(--space-3) var(--space-3) 36px;
+  font-size: var(--text-item);
+  overflow-wrap: anywhere;
+}
+
+.fold.is-plain {
+  /* As far in as a title with an arrow. */
+  padding-left: 36px;
+}
+
+.fold-state {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.fold-earlier {
+  display: flex;
+  position: relative;
+  color: var(--fg-2);
+}
+
+.fold-earlier svg.i {
+  width: 14px;
+  height: 14px;
+}
+
+/* A line of its own under the title. */
+.fold-problem {
+  display: flex;
+  flex: 0 0 100%;
+  align-items: center;
+  gap: var(--space-1);
+  padding-top: var(--space-1);
+  /* Past the arrow and the number: two of 16px, and a gap of 8px after each. */
+  padding-left: 48px;
+  color: color-mix(in srgb, var(--danger) 70%, var(--fg));
+  font-size: var(--text-hint);
+}
+
+.fold-problem svg.i {
+  width: 14px;
+  height: 14px;
+}
+
+:is(.fold-state, .fold-problem):empty {
+  display: none;
+}
+
+.req-id {
+  flex: none;
+  max-width: 40%;
+  color: var(--fg-2);
+  font: 500 var(--text-hint) var(--mono);
+  letter-spacing: 0;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+/* In a narrow sidebar a folded line keeps its room for the title. */
+@media (max-width: 380px) {
+  .fold[aria-expanded='false'] .status {
+    position: relative;
+  }
+
+  .fold[aria-expanded='false'] .status-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .fold-body {
+    padding-left: var(--space-3);
+  }
+}
+
+.flow-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.flow-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 24px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-control);
+}
+
+.flow-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.flow-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--flow);
+}
+
+.bar-done {
+  flex: none;
+  width: 48px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--fg) 16%, var(--bg));
+}
+
+.bar-done i {
+  display: block;
+  height: 100%;
+  background: var(--st-done);
+}
+
+.progress .bar-done {
+  flex: 1;
+}
+
+.flow-num,
+.node-num {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-full);
+  background: var(--flow);
+  color: var(--bg);
+  font-size: var(--text-badge);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.flow-num svg.i,
+.node-num svg.i {
+  width: 12px;
+  height: 12px;
+}
+
+.flow-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.flow-done {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--fg-2);
+  font-size: var(--text-hint);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.flow-done svg.i {
+  width: 14px;
+  height: 14px;
+  color: var(--st-done);
+}
+
+.float {
+  display: flex;
+  border: 1px solid var(--float-border);
+  border-radius: var(--radius);
+  background: var(--float);
+  box-shadow: var(--float-shadow);
+}
+
+.float .icon-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-md);
+  color: var(--fg);
+}
+
+.float .icon-btn:hover {
+  background: var(--float-hover);
+}
+
+.float .icon-btn[aria-disabled='true'] {
+  background: none;
+  color: color-mix(in srgb, var(--fg) 45%, var(--float));
+  cursor: default;
+}
+
+.refs {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+  gap: var(--space-1) var(--space-3);
+}
+
+.ref {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ref-code {
+  display: inline-flex;
+  gap: var(--space-2);
+  min-width: 0;
+  height: 24px;
+  padding: 0 var(--space-2);
+  align-items: center;
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  font: var(--text-hint) var(--mono);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.ref-code:hover {
+  background: var(--hover);
+}
+
+/* The file is the one in the tab. */
+.ref-code[aria-current='true'] {
+  background: var(--active);
+  box-shadow: inset 0 0 0 1px var(--fg-3);
+}
+
+.ref-code[aria-current='true'] .ref-lines {
+  color: var(--fg);
+}
+
+.ref-code:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+/* No button: its lines are not in the code any more. */
+.ref-code.is-outdated,
+.ref-code.is-outdated:hover {
+  background: none;
+  box-shadow: none;
+  color: var(--fg-2);
+}
+
+.ref-file {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ref-lines,
+.ref-note {
+  color: var(--fg-2);
+}
+
+.ref-note {
+  margin-left: var(--space-2);
+  font-size: var(--text-hint);
+}
+
+.earlier {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--fg-2);
+  font-size: var(--text-hint);
+}
+
+.earlier svg.i {
+  width: 14px;
+  height: 14px;
+}
+
+/* A block to paste somewhere, with its Copy button. */
+.cmd {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.cmd pre {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-1) 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.cmd pre code {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.cmd .icon-btn[data-copied] {
+  color: var(--fg);
+}
+
+/* The check on a range, or on the ranges of a file. */
+.tick {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
+  color: var(--fg-2);
+}
+
+.tick svg.i {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  color: inherit;
+}
+
+.tick:is(.is-yes, .is-part) {
+  color: var(--st-done);
+}
+
+.tick:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+
+.tick:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ring);
+}

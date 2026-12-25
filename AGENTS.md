@@ -35,7 +35,7 @@ touches, and read what it names before you edit.
 | Finishing or deleting a review | "Finished and deleted reviews" in `docs/internals.md` |
 | The chart, the class diagram or the divider | "The pictures of a flow" in `docs/internals.md` |
 | The diff in the tab | "The code in the tab" in `docs/internals.md` |
-| How a page looks: `app.css`, markup, icons | `docs/visual-style.md` |
+| How a page looks: the stylesheets, markup, icons | `docs/visual-style.md` |
 | Any state of a page, the preview, or what `images/` shows | `frontends/orca/scripts/preview/README.md` |
 | A test, or what the command answers | `tests/README.md` |
 | What the plugin asks Orca for (`capabilities` in `orca-plugin.json`) | "Access" in `docs/internals.md` |

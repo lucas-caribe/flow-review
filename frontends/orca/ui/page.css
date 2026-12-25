@@ -1,0 +1,278 @@
+/* What the sidebar and the tab share, over theme.css: the colors of cards, flows, the diff and the
+   code, and the parts of a page that both have. */
+
+:root {
+  /* A card lies on the page, with a band under its title. */
+  --card: color-mix(in srgb, var(--fg) 3%, var(--bg));
+  --card-head: color-mix(in srgb, var(--fg) 8%, var(--bg));
+  /* The outline of a box in a diagram: quieter than --fg-3, at 3:1. */
+  --outline: color-mix(in srgb, var(--fg-2) 78%, var(--bg));
+  /* The status color of a plain fact: changed, sent. */
+  --st-note: #2563c9;
+
+  /* The colors of the flows, given in order; --flow is the one of the flow an element belongs to. */
+  --flow-1: #1766c2;
+  --flow-2: #9333b8;
+  --flow-3: #8a5700;
+  --flow-4: #0b7265;
+  --flow-5: #bd3720;
+  --flow-6: #48700f;
+  --flow-7: #b32870;
+  --flow-8: #4b52c9;
+  --flow-none: var(--fg-2);
+
+  /* The diff: the color of a change, then the fills of its rows and of their line numbers. */
+  --diff-add: #23804a;
+  --diff-del: #c93a30;
+  --diff-add-fill: color-mix(in srgb, var(--diff-add) 11%, var(--bg));
+  --diff-del-fill: color-mix(in srgb, var(--diff-del) 9%, var(--bg));
+  --diff-add-gutter: color-mix(in srgb, var(--diff-add) 20%, var(--bg));
+  --diff-del-gutter: color-mix(in srgb, var(--diff-del) 20%, var(--bg));
+  /* How much of the flow's color tints the rows of the selected step. */
+  --step-tint: 8%;
+
+  /* Code. Each reaches 4.5:1 on every fill of a row, the step's tint included. */
+  --code-keyword: #6f35bd;
+  --code-string: #80450a;
+  --code-comment: #555c69;
+  --code-variable: #1a5596;
+  --code-number: #97291f;
+  --code-type: #0c5f52;
+  --code-function: #695000;
+  /* A line outside the selected step. */
+  --code-dim: var(--fg-2);
+
+  /* The diff's text, set from Orca's editor when it tells its font (frontends/orca/ui/typography.ts). */
+  --code-font: var(--mono);
+  --code-size: var(--text-control);
+  --code-weight: normal;
+  --code-line: 20px;
+  --code-ligatures: none;
+  --code-features: 'liga' 0, 'calt' 0;
+  --bar-line: 24px;
+}
+
+html.dark {
+  --card: color-mix(in srgb, var(--fg) 6%, var(--bg));
+  --card-head: color-mix(in srgb, var(--fg) 13%, var(--bg));
+  --outline: color-mix(in srgb, var(--fg-2) 58%, var(--bg));
+  --st-note: #6ba6ff;
+
+  --flow-1: #5ab0ff;
+  --flow-2: #d58cf0;
+  --flow-3: #f0b84a;
+  --flow-4: #4fd0b5;
+  --flow-5: #ff8f7a;
+  --flow-6: #a9d66a;
+  --flow-7: #f58fc4;
+  --flow-8: #9aa5ff;
+
+  --diff-add: #3fb56b;
+  --diff-del: #f0695e;
+  --diff-add-fill: color-mix(in srgb, var(--diff-add) 14%, var(--bg));
+  --diff-del-fill: color-mix(in srgb, var(--diff-del) 14%, var(--bg));
+  --diff-add-gutter: color-mix(in srgb, var(--diff-add) 26%, var(--bg));
+  --diff-del-gutter: color-mix(in srgb, var(--diff-del) 26%, var(--bg));
+  --step-tint: 10%;
+
+  --code-keyword: #c9a9f8;
+  --code-string: #eab676;
+  --code-comment: #a3a9b6;
+  --code-variable: #8ecbf0;
+  --code-number: #f5aaa2;
+  --code-type: #7fd6c2;
+  --code-function: #e2d68c;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Header */
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* The header title. Its padding reaches out of the content edge, so its icon sits on the edge. */
+.head-title {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  height: 28px;
+  margin-left: calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
+  font-size: var(--text-title);
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  white-space: nowrap;
+}
+
+.head-title svg.i {
+  width: 15px;
+  height: 15px;
+  color: var(--fg-3);
+}
+
+.toolbar {
+  margin: var(--space-3) 0 var(--space-1);
+}
+
+.toolbar:empty {
+  display: none;
+}
+
+/* The bar over a pane: the tabs, the files, the file on screen. */
+.pane-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  height: 40px;
+  padding: 0 var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.pane-title {
+  flex: 1;
+  font-size: var(--text-control);
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--fg-2);
+}
+
+.is-add {
+  color: color-mix(in srgb, var(--diff-add) 85%, var(--fg));
+}
+
+.is-del {
+  color: color-mix(in srgb, var(--diff-del) 85%, var(--fg));
+}
+
+/* The flow an element belongs to. */
+.flow-0 {
+  --flow: var(--flow-none);
+}
+
+.flow-1 {
+  --flow: var(--flow-1);
+}
+
+.flow-2 {
+  --flow: var(--flow-2);
+}
+
+.flow-3 {
+  --flow: var(--flow-3);
+}
+
+.flow-4 {
+  --flow: var(--flow-4);
+}
+
+.flow-5 {
+  --flow: var(--flow-5);
+}
+
+.flow-6 {
+  --flow: var(--flow-6);
+}
+
+.flow-7 {
+  --flow: var(--flow-7);
+}
+
+.flow-8 {
+  --flow: var(--flow-8);
+}
+
+.notice:empty {
+  display: none;
+}
+
+/* The code is not the one the review is about: a strip across the tab, under its header. */
+.stale {
+  flex: none;
+}
+
+.stale:empty {
+  display: none;
+}
+
+.stale-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-5);
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--st-progress) var(--tint), var(--bg));
+  font-size: var(--text-item);
+}
+
+/* It says what is going on, so it stays as clear as the text beside it. */
+.stale .btn:disabled {
+  opacity: 1;
+}
+
+.stale-text {
+  display: grid;
+  flex: 1 1 160px;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.stale-more {
+  overflow: hidden;
+  color: var(--fg-2);
+  font-size: var(--text-control);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stale-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* In the sidebar it is a notice. */
+.surface-sidebar .stale-in {
+  border-top: 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  box-shadow: inset 3px 0 0 var(--st-progress);
+  padding: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.stale-error {
+  color: color-mix(in srgb, var(--danger) 60%, var(--fg));
+  font-size: var(--text-control);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+}

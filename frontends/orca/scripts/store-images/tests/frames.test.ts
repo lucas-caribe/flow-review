@@ -25,7 +25,7 @@ test('the README shows every image, with the words of the manifest', () => {
 
 test('every frame shows a page, and no path of this machine', () => {
   for (const [name, make] of Object.entries(FRAMES)) {
-    const frame = make('file:///app.css')
+    const frame = make('file:///ui')
     assert.equal(frame.name, name)
     assert.ok(frame.pages.length > 0, `${name} shows no page`)
     for (const { html } of [frame, ...frame.pages]) {

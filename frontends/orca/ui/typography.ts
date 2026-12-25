@@ -8,7 +8,7 @@ export type Typography = {
   lineHeight: number
   fontLigatures: boolean
 }
-/** The CSS variables of frontends/orca/ui/app.css the diff's text takes, and the height of a row in px. */
+/** The CSS variables of frontends/orca/ui/page.css the diff's text takes, and the height of a row in px. */
 export type CodeStyle = { vars: Record<string, string>; rowHeight: number }
 
 /** The height of a row in the stylesheet's own font. */

@@ -1,6 +1,6 @@
 // Every state of the plugin's pages, built as static HTML from the real render functions in
 // frontends/orca/ui/view.ts and frontends/orca/ui/menu.ts and the real shells in frontends/orca/ui/*.html, plus a page that shows every control
-// of frontends/orca/ui/app.css. `npm run preview` photographs them; the test renders them without a browser.
+// of the stylesheets. `npm run preview` photographs them; the test renders them without a browser.
 import { readFileSync } from 'node:fs'
 import {
   menuFooterHtml,
@@ -84,7 +84,7 @@ const iconButtons = Object.values(v.ICON)
   )
   .join('')
 
-/** Every control of frontends/orca/ui/app.css, one block each. */
+/** Every control of theme.css and controls.css (frontends/orca/ui/), one block each. */
 const controls = () =>
   [
     `<header class="head"><h1 class="head-title">${v.ICON.file}Controls</h1><div class="head-actions"><button class="picker" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="picker-label">Picker</span>${v.ICON.chevron}</button><button class="icon-btn" type="button" aria-label="Search" aria-pressed="true">${v.ICON.search}</button><button class="icon-btn sm" type="button" aria-label="Close">${v.ICON.close}</button><button class="icon-btn" type="button" aria-label="Refresh" disabled>${v.ICON.refresh}</button></div></header>`,
@@ -110,16 +110,18 @@ const controls = () =>
     v.skeletonHtml('Loading'),
   ].join('')
 
-/** The markup of a page's shell in the dark theme, with its icons and without its script. */
-export const shellOf = (cssUrl: string) => (name: 'sidebar' | 'review') =>
+/** The markup of a page's shell in the dark theme, with its icons and without its script. `uiUrl` is the
+ *  folder of the stylesheets it links. */
+export const shellOf = (uiUrl: string) => (name: 'sidebar' | 'review') =>
   ui(`${name}.html`)
     .replace('<html lang="en">', '<html lang="en" class="dark">')
-    .replace('href="./app.css" />', () => `href="${cssUrl}" />${THEME}`)
+    .replace(/href="\.\/([\w-]+\.css)"/g, (_, file: string) => `href="${uiUrl}/${file}"`)
+    .replace('</head>', () => `${THEME}</head>`)
     .replace(/<script type="module"[^>]*><\/script>/, '')
     .replace(/<span data-icon="(\w+)"><\/span>/g, (_, k: keyof typeof v.ICON) => v.ICON[k])
 
-export function renderPages(cssUrl: string): Page[] {
-  const shell = shellOf(cssUrl)
+export function renderPages(uiUrl: string): Page[] {
+  const shell = shellOf(uiUrl)
 
   const blank = shell('sidebar').replace(
     /<main class="app"[^>]*>[\s\S]*<\/main>/,
