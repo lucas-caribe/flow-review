@@ -1488,7 +1488,8 @@ function reviewerStates(shell: string): TabState[] {
       'comment-long',
       'class="note-body"',
       { step: 'step', feedback: longComments(), panel: true },
-      small,
+      // The row at its lower edge clears the scrollbar, or its contrast cannot be measured.
+      { ...small, height: small.height + 24 },
       long(),
     ),
     tab('mark', 'aria-pressed="true"', { ...one, feedback: fb }),

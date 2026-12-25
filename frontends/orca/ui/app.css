@@ -63,22 +63,29 @@
   --placeholder: color-mix(in srgb, var(--fg-2) 86%, var(--bg));
   /* The outline of a box in a diagram: quieter than --fg-3, at 3:1. */
   --outline: color-mix(in srgb, var(--fg-2) 78%, var(--bg));
-  --border: var(--orca-border, var(--fb-border));
-  --border-strong: color-mix(in srgb, var(--fg) 15%, var(--bg));
+  /* The theme's own, a little stronger: it parts the layers. */
+  --border: color-mix(in srgb, var(--fg) 4%, var(--orca-border, var(--fb-border)));
+  --border-strong: color-mix(in srgb, var(--fg) 24%, var(--bg));
   --hover: color-mix(in srgb, var(--fg) 5%, transparent);
   --active: color-mix(in srgb, var(--fg) 9%, transparent);
-  --well: color-mix(in srgb, var(--fg) 3.2%, var(--bg));
-  /* A text field's box, and the fainter box of a card. */
-  --field: color-mix(in srgb, var(--fg) 7%, var(--bg));
-  --field-border: color-mix(in srgb, var(--fg) 26%, var(--bg));
-  --card: color-mix(in srgb, var(--fg) 4%, var(--bg));
-  --card-border: color-mix(in srgb, var(--fg) 14%, var(--bg));
+  --well: color-mix(in srgb, var(--fg) 6%, var(--bg));
+  /* The layers. The page is --bg. The frame holds what stays around it: headers, the file list,
+     footers, dialogs. A card lies on the page, with a band under its title. A text field is a hole
+     in any of them, down to the page's color. */
+  --field: var(--bg);
+  --field-border: color-mix(in srgb, var(--fg) 40%, var(--bg));
+  --card: color-mix(in srgb, var(--fg) 3%, var(--bg));
+  --card-border: color-mix(in srgb, var(--fg) 20%, var(--bg));
+  --frame: color-mix(in srgb, var(--fg) 4.5%, var(--bg));
+  --card-head: color-mix(in srgb, var(--fg) 8%, var(--bg));
+  /* How much of a tone goes into the fill of a tag, a notice, a reply or the flow's picker. */
+  --tint: 9%;
   --float: var(--bg);
   --float-hover: color-mix(in srgb, var(--fg) 6%, var(--bg));
   --float-border: color-mix(in srgb, var(--fg) 22%, var(--bg));
   --float-shadow: 0 1px 3px rgb(0 0 0 / 12%), 0 4px 14px rgb(0 0 0 / 16%);
   --menu: var(--bg);
-  --menu-border: color-mix(in srgb, var(--fg) 14%, var(--bg));
+  --menu-border: color-mix(in srgb, var(--fg) 22%, var(--bg));
   /* The focus ring, pulled toward the text so it reaches 3:1 even where the theme's ring is pale. */
   --ring: color-mix(in srgb, var(--orca-ring, var(--fb-ring)) 70%, var(--fg));
   --primary: var(--orca-primary, var(--fb-primary));
@@ -94,6 +101,8 @@
   --st-blocked: #d2443a;
   --st-done: #2e8a55;
   --st-archived: #868991;
+  /* A plain fact: changed, sent. */
+  --st-note: #2563c9;
   --danger: var(--st-blocked);
   /* A solid green button: dark enough for white text. */
   --success: color-mix(in srgb, var(--st-done) 88%, #000);
@@ -156,16 +165,24 @@ html.dark {
 
   --placeholder: color-mix(in srgb, var(--fg-2) 74%, var(--bg));
   --outline: color-mix(in srgb, var(--fg-2) 58%, var(--bg));
-  --border-strong: color-mix(in srgb, var(--fg) 14%, var(--bg));
+  --border-strong: color-mix(in srgb, var(--fg) 27%, var(--bg));
   --hover: color-mix(in srgb, var(--fg) 5.5%, transparent);
   --active: color-mix(in srgb, var(--fg) 9%, transparent);
-  --well: color-mix(in srgb, var(--fg) 4%, var(--bg));
+  --well: color-mix(in srgb, var(--fg) 9%, var(--bg));
+  --field: var(--bg);
+  --frame: color-mix(in srgb, var(--fg) 8%, var(--bg));
+  --card-head: color-mix(in srgb, var(--fg) 13%, var(--bg));
+  --border: color-mix(in srgb, var(--fg) 10%, var(--orca-border, var(--fb-border)));
+  --card: color-mix(in srgb, var(--fg) 6%, var(--bg));
+  --card-border: color-mix(in srgb, var(--fg) 21%, var(--bg));
+  --field-border: color-mix(in srgb, var(--fg) 36%, var(--bg));
+  --tint: 15%;
   --float: color-mix(in srgb, var(--fg) 13%, var(--bg));
   --float-hover: color-mix(in srgb, var(--fg) 20%, var(--bg));
   --float-border: color-mix(in srgb, var(--fg) 28%, var(--bg));
   --float-shadow: 0 2px 4px rgb(0 0 0 / 40%), 0 6px 18px rgb(0 0 0 / 50%);
-  --menu: color-mix(in srgb, var(--fg) 6%, var(--bg));
-  --menu-border: color-mix(in srgb, var(--fg) 15%, var(--bg));
+  --menu: color-mix(in srgb, var(--fg) 12%, var(--bg));
+  --menu-border: color-mix(in srgb, var(--fg) 28%, var(--bg));
 
   --st-pending: #8d97ad;
   --st-progress: #e2b341;
@@ -173,6 +190,7 @@ html.dark {
   --st-blocked: #f0695e;
   --st-done: #4fb57d;
   --st-archived: #646873;
+  --st-note: #6ba6ff;
   --success: color-mix(in srgb, var(--st-done) 70%, #000);
 
   --flow-1: #5ab0ff;
@@ -350,6 +368,14 @@ kbd {
   display: flex;
   align-items: center;
   gap: 4px;
+}
+
+/* Over a list the header is a band of its own, out to the edges. */
+.surface-sidebar .app:not(.has-review) > .head {
+  margin: -12px -12px 12px;
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--frame);
 }
 
 /* The picker: a menu button (frontends/orca/ui/menu.ts); its list opens in a .menu-pop. */
@@ -542,8 +568,12 @@ kbd {
   color: var(--fg);
 }
 
+.tab[aria-selected='true']:not(:focus-visible) {
+  box-shadow: inset 0 0 0 1px var(--card-border);
+}
+
 .tab[aria-selected='true'] {
-  background: var(--active);
+  background: var(--bg);
   color: var(--fg);
 }
 
@@ -890,6 +920,63 @@ kbd {
   opacity: 1;
 }
 
+/* What says something of its own, apart from the cards: a fill and an edge in its tone. */
+:where(.sent, .setup, .surface-sidebar .stale-in) {
+  --tone: var(--st-done);
+
+  border: 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: color-mix(in srgb, var(--tone) var(--tint), var(--bg));
+  box-shadow: inset 3px 0 0 var(--tone);
+}
+
+.sent.is-warn,
+.surface-sidebar .stale-in {
+  --tone: var(--st-progress);
+}
+
+.setup {
+  --tone: var(--st-review);
+}
+
+/* A tag, a badge or a state: its name in its tone, on a faint fill with an outline. */
+:is(.tag, .menu-badge, .rv-new, .agent-state) {
+  --tone: var(--fg-2);
+
+  background: color-mix(in srgb, var(--tone) var(--tint), var(--bg));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 45%, var(--bg));
+  color: color-mix(in srgb, var(--tone) 72%, var(--fg));
+}
+
+/* Done, or new in the code. */
+:is(.tag.is-new, .tag.is-fixed, .agent-state[data-state='finished']) {
+  --tone: var(--st-done);
+}
+
+/* A fact. */
+:is(.tag.is-changed, .tag.is-sent) {
+  --tone: var(--st-note);
+}
+
+/* It asks for a look. */
+:is(
+  .tag.is-outdated,
+  .tag.is-question,
+  .agent-state[data-state='working'],
+  .agent-state[data-state='starting']
+) {
+  --tone: var(--st-progress);
+}
+
+:is(.tag.is-removed, .agent-state[data-state='needs-you']) {
+  --tone: var(--st-blocked);
+}
+
+/* From an agent. */
+:is(.tag.is-replied, .menu-badge, .rv-new) {
+  --tone: var(--st-review);
+}
+
 /* The menu (frontends/orca/ui/menu.ts): a floating list under its button, like Orca's own menus. */
 .menu-pop {
   position: fixed;
@@ -999,6 +1086,15 @@ kbd {
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   gap: 4px 8px;
   padding: 8px;
+}
+
+/* Rows from edge to edge with a line between them, or their texts would run into one another. */
+.menu.is-wide .menu-item {
+  border-radius: 0;
+}
+
+.menu.is-wide .menu-item + .menu-item {
+  border-top: 1px solid var(--border);
 }
 
 .menu.is-wide .menu-text {
@@ -1161,8 +1257,6 @@ kbd {
   margin-left: 8px;
   padding: 0 8px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--fg) 8%, transparent);
-  color: var(--fg);
   font-size: 10.5px;
   font-weight: 550;
   line-height: 16px;
@@ -1194,7 +1288,7 @@ kbd {
   width: 26px;
   height: 16px;
   border-radius: 999px;
-  background: var(--active);
+  background: var(--bg);
   box-shadow: inset 0 0 0 1px var(--border-strong);
   transition:
     background-color 140ms,
@@ -1289,9 +1383,9 @@ html.dark .dialog-backdrop {
   width: min(480px, 100%);
   max-height: 100%;
   overflow: hidden;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--menu-border);
   border-radius: 12px;
-  background: var(--bg);
+  background: var(--frame);
   box-shadow:
     0 0 0 1px rgb(0 0 0 / 0.08),
     0 20px 56px rgb(0 0 0 / 0.4);
@@ -1430,6 +1524,7 @@ html.dark .dialog-backdrop {
   gap: 16px;
   margin: 0;
   padding: 12px 20px;
+  background: var(--frame);
 }
 
 .surface-tab .head-title {
@@ -1459,6 +1554,7 @@ main#reviews {
   align-items: center;
   height: 100vh;
   padding: 8px 0 0;
+  background: var(--frame);
 }
 
 .surface-sidebar:has(> .has-review) {
@@ -1501,7 +1597,6 @@ main#reviews {
 
 .undo {
   align-items: center;
-  border: 1px solid var(--border);
   margin-bottom: 12px;
 }
 
@@ -1547,7 +1642,11 @@ main#reviews {
   grid-row: 4;
   grid-column: 1 / -1;
   align-self: stretch;
-  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.has-review > .panel > .pane-head {
+  background: var(--frame);
 }
 
 /* The sidebar's header: the title takes what its buttons leave. */
@@ -1622,7 +1721,7 @@ main#reviews {
   height: 8px;
   border-radius: 999px;
   background: var(--st-review);
-  box-shadow: 0 0 0 1px var(--bg);
+  box-shadow: 0 0 0 1px var(--frame);
 }
 
 /* The list of reviews. */
@@ -1679,6 +1778,7 @@ main#reviews {
   gap: 8px;
   color: var(--fg-2);
   font-size: 12px;
+  background: var(--frame);
 }
 
 .rv-finished-name {
@@ -1700,9 +1800,21 @@ main#reviews {
   cursor: pointer;
 }
 
-.rv.is-review:hover,
-.rv-finished:hover {
+/* The corners of the box around it. */
+.rv-finished:last-child {
+  border-radius: 0 0 7px 7px;
+}
+
+.rv-finished:only-child {
+  border-radius: 7px;
+}
+
+.rv.is-review:hover {
   background: var(--hover);
+}
+
+.rv-finished:hover {
+  background: var(--card-head);
 }
 
 .rv-open:focus-visible,
@@ -1773,7 +1885,7 @@ main#reviews {
 }
 
 .rv-part.is-changed {
-  color: var(--fg);
+  color: color-mix(in srgb, var(--st-progress) 72%, var(--fg));
 }
 
 .rv-part.is-changed svg.i {
@@ -1784,8 +1896,6 @@ main#reviews {
   flex: none;
   padding: 0 8px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--st-review) 20%, var(--bg));
-  color: var(--fg);
   font-size: 10.5px;
   font-weight: 500;
   line-height: 20px;
@@ -1872,9 +1982,6 @@ main#reviews {
   display: grid;
   gap: 8px;
   padding: 12px;
-  border: 1px solid var(--card-border);
-  border-radius: 8px;
-  background: var(--card);
   color: var(--fg-2);
   font-size: 12px;
 }
@@ -1939,6 +2046,7 @@ main#reviews {
   color: var(--fg-2);
   font-size: 11px;
   line-height: 16px;
+  background: var(--frame);
 }
 
 .has-review > .foot {
@@ -2012,7 +2120,7 @@ main#reviews {
   gap: 8px 16px;
   padding: 8px 20px;
   border-top: 1px solid var(--border);
-  background: color-mix(in srgb, var(--st-review) 12%, var(--bg));
+  background: color-mix(in srgb, var(--st-progress) var(--tint), var(--bg));
   font-size: 12.5px;
 }
 
@@ -2047,9 +2155,8 @@ main#reviews {
 
 /* In the sidebar it is a box. */
 .surface-sidebar .stale-in {
-  padding: 8px;
   border-top: 0;
-  border-radius: 8px;
+  padding: 8px;
   margin-bottom: 8px;
 }
 
@@ -2176,7 +2283,7 @@ main#reviews {
   min-width: 0;
   min-height: 0;
   border-right: 1px solid var(--border);
-  background: var(--bg);
+  background: var(--frame);
 }
 
 .files .pane-head {
@@ -2221,7 +2328,11 @@ main#reviews {
 }
 
 .tr[aria-selected='true'] {
-  background: var(--active);
+  background: var(--bg);
+}
+
+.tr[aria-selected='true']:not(:focus-visible) {
+  box-shadow: inset 0 0 0 1px var(--card-border);
 }
 
 .tr.is-off .tr-name {
@@ -2307,6 +2418,8 @@ main#reviews {
   height: 40px;
   padding: 0 12px;
   border-bottom: 1px solid var(--border);
+  background: var(--frame);
+  box-shadow: inset 3px 0 0 var(--flow, transparent);
 }
 
 .walk .picker {
@@ -2684,6 +2797,7 @@ main#reviews {
   font: 11.5px/1 var(--font);
   cursor: pointer;
   user-select: none;
+  background: var(--frame);
 }
 
 .bar-in {
@@ -2726,7 +2840,6 @@ main#reviews {
 }
 
 .bar-fold {
-  border-block: 1px solid var(--border);
   background: var(--well);
 }
 
@@ -2849,6 +2962,8 @@ main#reviews {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
 }
 
 .stat {
@@ -2898,7 +3013,7 @@ main#reviews {
 
 .overview h2 {
   margin-bottom: 8px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -2907,6 +3022,7 @@ main#reviews {
   overflow-wrap: anywhere;
   color: var(--fg-2);
   font-weight: 400;
+  font-size: 13px;
 }
 
 .built-sum {
@@ -2947,6 +3063,7 @@ main#reviews {
   font-size: 11px;
   font-weight: 500;
   white-space: nowrap;
+  color: color-mix(in srgb, var(--mark) 72%, var(--fg));
 }
 
 .status svg.i {
@@ -2983,10 +3100,36 @@ main#reviews {
   border: 1px solid var(--card-border);
   border-radius: 8px;
   background: var(--card);
+  overflow: hidden;
 }
 
 .folds > * + * {
   border-top: 1px solid var(--card-border);
+}
+
+/* An open line: its title in a band, and the color of its status down the edge. */
+:is(.fold[aria-expanded='true'], .fold-body) {
+  box-shadow: inset 3px 0 0 var(--edge, transparent);
+}
+
+.fold-line:has(.is-covered),
+.fold-line:has(.is-covered) + .fold-body {
+  --edge: var(--st-done);
+}
+
+.fold-line:has(.is-partial),
+.fold-line:has(.is-partial) + .fold-body {
+  --edge: var(--st-progress);
+}
+
+.fold-line:has(.is-missing),
+.fold-line:has(.is-missing) + .fold-body {
+  --edge: var(--st-blocked);
+}
+
+.fold[aria-expanded='true'] {
+  border-radius: 0;
+  background: var(--card-head);
 }
 
 .fold-line {
@@ -3056,7 +3199,7 @@ button.fold:hover {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
-  padding: 0 12px 12px 36px;
+  padding: 12px 12px 12px 36px;
   font-size: 12.5px;
   overflow-wrap: anywhere;
 }
@@ -3214,14 +3357,14 @@ button.fold:hover {
   width: 100%;
   height: 32px;
   padding: 0 8px;
-  border: 1px solid var(--card-border);
+  border: 1px solid color-mix(in srgb, var(--flow, var(--fg)) 55%, var(--bg));
   border-radius: var(--radius);
-  background: var(--card);
+  background: color-mix(in srgb, var(--flow, var(--fg)) var(--tint), var(--bg));
   font-weight: 600;
 }
 
 .flow-picker:hover {
-  background: var(--float-hover);
+  background: color-mix(in srgb, var(--flow, var(--fg)) 22%, var(--bg));
 }
 
 .flow-picker:is(:focus-visible, [aria-expanded='true']) {
@@ -3608,9 +3751,9 @@ button.fold:hover {
 }
 
 .node > .node-new.is-outdated {
-  background: color-mix(in srgb, var(--st-review) 16%, var(--bg));
-  box-shadow: inset 0 0 0 1px var(--fg-3);
-  color: var(--fg);
+  background: color-mix(in srgb, var(--st-progress) var(--tint), var(--bg));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--st-progress) 45%, var(--bg));
+  color: color-mix(in srgb, var(--st-progress) 72%, var(--fg));
 }
 
 /* Between the picture and the details, on top of the card of the details. */
@@ -3663,6 +3806,8 @@ button.fold:hover {
   min-height: var(--least, 93px);
   max-height: 45%;
   background: var(--card);
+  /* The step has the color of its flow at its edge, as its lines in the code do. */
+  box-shadow: inset 3px 0 0 var(--flow, transparent);
 }
 
 .is-split > .step {
@@ -3696,6 +3841,7 @@ button.fold:hover {
   border-top: 1px solid var(--card-border);
   color: var(--fg-2);
   font-size: 11px;
+  background: var(--frame);
 }
 
 .step-kind {
@@ -3886,7 +4032,7 @@ button.fold:hover {
 }
 
 .class-change.is-changed {
-  --change: var(--st-progress);
+  --change: var(--st-note);
 }
 
 .class-change.is-removed {
@@ -4025,38 +4171,24 @@ button.fold:hover {
   gap: 8px;
   margin-top: 4px;
   font-size: 11px;
+  padding-top: 8px;
+  border-top: 1px solid var(--card-border);
 }
 
 .tag {
   padding: 0 4px;
   border-radius: 4px;
-  box-shadow: inset 0 0 0 1px var(--border-strong);
-  color: var(--fg);
   font-size: 10.5px;
   font-weight: 500;
   line-height: 16px;
 }
 
-.tag.is-new {
-  background: color-mix(in srgb, var(--st-done) 14%, var(--bg));
-}
-
-.tag.is-changed {
-  background: color-mix(in srgb, var(--st-progress) 14%, var(--bg));
-}
-
-.tag.is-removed {
-  background: color-mix(in srgb, var(--st-blocked) 14%, var(--bg));
-}
-
 .tag.is-outdated {
   flex: none;
-  background: color-mix(in srgb, var(--st-review) 16%, var(--bg));
 }
 
 .tag.is-sent {
   flex: none;
-  background: color-mix(in srgb, var(--st-done) 14%, var(--bg));
 }
 
 .step-title {
@@ -4166,9 +4298,8 @@ button.fold:hover {
 .note {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
   max-width: 720px;
-  padding: 8px;
+  overflow: hidden;
   border: 1px solid var(--card-border);
   border-radius: 8px;
   background: var(--card);
@@ -4183,6 +4314,9 @@ button.fold:hover {
   align-items: center;
   gap: 8px;
   min-height: 24px;
+  padding: 4px 8px 4px 12px;
+  border-bottom: 1px solid var(--card-border);
+  background: var(--card-head);
 }
 
 .note-where {
@@ -4232,12 +4366,27 @@ button.fold:hover {
   color: color-mix(in srgb, var(--danger) 70%, var(--fg));
 }
 
+.note > :is(.note-body, .field) {
+  margin: 12px;
+}
+
+.note > :is(.note-problem, .note-foot, .replies, .note-replies) {
+  margin: 0 12px 12px;
+}
+
+/* The code goes from edge to edge, under the band that says where it is. */
+.note > .snips {
+  border-width: 0 0 1px;
+  border-color: var(--card-border);
+  border-radius: 0;
+}
+
 .note-body {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
-/* What agents answered, under the comment or the failed test. */
+/* What agents answered, under the comment or the failed test: in the color of agents. */
 .replies {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -4252,8 +4401,10 @@ button.fold:hover {
   grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   min-width: 0;
-  padding-top: 8px;
-  border-top: 1px solid var(--card-border);
+  padding: 8px 12px;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: color-mix(in srgb, var(--st-review) var(--tint), var(--bg));
+  box-shadow: inset 3px 0 0 var(--st-review);
 }
 
 .reply-head {
@@ -4291,14 +4442,6 @@ button.fold:hover {
   font-size: 0.92em;
 }
 
-.tag.is-fixed {
-  background: color-mix(in srgb, var(--st-done) 14%, var(--bg));
-}
-
-.tag.is-question {
-  background: color-mix(in srgb, var(--st-progress) 16%, var(--bg));
-}
-
 :is(.note-replies, .test-replies):empty {
   display: none;
 }
@@ -4309,7 +4452,6 @@ button.fold:hover {
 
 /* The editor inside a comment of the list: the comment's own head and box hold it. */
 .note .note {
-  padding: 0;
   border: 0;
   background: none;
 }
@@ -4407,7 +4549,10 @@ button.fold:hover {
 }
 
 .overall .label {
-  margin-bottom: 4px;
+  margin-bottom: 8px;
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 /* The note grows with its text: the view scrolls, not the field. */
@@ -4454,8 +4599,8 @@ button.fold:hover {
   align-items: center;
   gap: 8px;
   min-width: 0;
-  margin-top: 8px;
-  font: 500 12px/1.45 var(--mono);
+  margin-top: 16px;
+  font: 600 13px/1.45 var(--mono);
 }
 
 .note-file span {
@@ -4498,6 +4643,7 @@ button.note-goto:hover .note-where {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   font: 11.5px/18px var(--mono);
+  background: var(--bg);
 }
 
 .snip {
@@ -4871,16 +5017,13 @@ button.note-goto:hover .note-where {
   height: 24px;
   padding: 0 8px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--agent) 12%, var(--bg));
-  color: var(--fg);
   font-size: 11px;
   font-weight: 500;
   white-space: nowrap;
-  --agent: var(--fg-3);
 }
 
 button.agent-state:hover {
-  background: color-mix(in srgb, var(--agent) 22%, var(--bg));
+  background: color-mix(in srgb, var(--tone) 22%, var(--bg));
 }
 
 .agent-dot {
@@ -4888,27 +5031,14 @@ button.agent-state:hover {
   width: 8px;
   height: 8px;
   border-radius: 999px;
-  background: var(--agent);
-}
-
-.agent-state[data-state='working'],
-.agent-state[data-state='starting'] {
-  --agent: var(--st-progress);
-}
-
-.agent-state[data-state='needs-you'] {
-  --agent: var(--danger);
-}
-
-.agent-state[data-state='finished'] {
-  --agent: var(--st-done);
+  background: var(--tone);
 }
 
 /* A ring, for an agent that is gone or not known. */
 .agent-state[data-state='closed'] .agent-dot,
 .agent-state[data-state='unknown'] .agent-dot {
   background: none;
-  box-shadow: inset 0 0 0 2px var(--agent);
+  box-shadow: inset 0 0 0 2px var(--tone);
 }
 
 /* A prompt from an HTML page has no agent to follow, and so no dot. */
@@ -4960,10 +5090,11 @@ button.agent-state:hover {
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 44px;
+  min-height: 46px;
   padding: 4px 8px;
   border-radius: var(--radius);
   background: var(--well);
+  border: 1px solid var(--card-border);
 }
 
 button.target:hover:not(:disabled),
@@ -5043,7 +5174,7 @@ button.target:hover:not(:disabled),
   overflow-y: auto;
   scrollbar-gutter: stable;
   border-radius: var(--radius);
-  background: var(--well);
+  background: var(--bg);
   color: var(--fg);
   font: 11.5px/1.55 var(--mono);
   white-space: pre-wrap;
@@ -5085,8 +5216,6 @@ button.target:hover:not(:disabled),
   align-items: flex-start;
   gap: 8px;
   padding: 8px;
-  border-radius: 8px;
-  background: var(--well);
   color: var(--fg-2);
   font-size: 12px;
 }

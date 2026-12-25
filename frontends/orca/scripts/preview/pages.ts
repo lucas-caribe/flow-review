@@ -91,6 +91,7 @@ const controls = () =>
     `<p><button id="focused" class="btn primary" type="button">${v.ICON.check}Primary</button> <button class="btn success" type="button">Success</button> <button class="btn ghost" type="button">Ghost</button> <button class="btn outline" type="button">Outline</button> <button class="link-btn" type="button">Link</button></p>`,
     `<p><button class="btn primary" type="button" disabled>Primary</button> <button class="btn success" type="button" disabled>Success</button> <button class="btn ghost" type="button" disabled>Ghost</button> <button class="btn outline" type="button" disabled><span class="spinner"></span>Outline</button></p>`,
     `<div>${iconButtons}</div>`,
+    `<p>${['New', 'Changed', 'Removed', 'Outdated', 'Sent', 'Replied', 'Fixed', 'Question'].map((t) => `<span class="tag is-${t.toLowerCase()}">${t}</span>`).join(' ')}</p>`,
     `<p>${(['no', 'part', 'yes'] as const).map((is) => v.checkHtml(is, `Check: ${is}`, '')).join(' ')}</p>`,
     `<label class="search">${v.ICON.search}<input type="search" placeholder="Search" aria-label="Search" /><kbd>/</kbd></label>`,
     `<label class="search">${v.ICON.search}<input type="search" value="Typed text" aria-label="Search" /></label>`,
@@ -142,7 +143,7 @@ export function renderPages(cssUrl: string): Page[] {
     {
       name: 'controls',
       width: 480,
-      height: 1840,
+      height: 1880,
       key: 'class="menu-pop"',
       html: swap(
         fill(blank, 'controls', controls()),
