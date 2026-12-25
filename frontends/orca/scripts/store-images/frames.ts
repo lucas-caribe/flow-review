@@ -1,6 +1,6 @@
 // One 1600x1000 HTML frame per store image: the headline and the mock chat are plain HTML and CSS
 // here, and each panel is a real page of the plugin over the demo review, shown in an iframe at its
-// own scale, so its text stays sharp. frames.test.ts keeps the frames and the manifest in step.
+// own scale, so its text stays sharp. tests/frames.test.ts keeps the frames and the manifest in step.
 import { readFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import type { Comment, Feedback, Reply, Target } from '../../src/protocol'

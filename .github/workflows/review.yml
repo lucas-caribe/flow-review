@@ -52,7 +52,7 @@ jobs:
             Read docs/store.md too when the change touches the store, the command or what reads them.
 
             Read the diff with `gh pr diff`, then the code around each change: its callers, the state
-            it touches and the tests beside it. Follow each changed path through its failure and retry
+            it touches and its tests. Follow each changed path through its failure and retry
             branches, the order of its async steps, its timeouts and what the pages show at each point.
             Look for:
             - bugs and regressions, with the input or sequence of events that triggers each one

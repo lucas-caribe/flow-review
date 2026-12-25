@@ -1,4 +1,4 @@
-// What the tests of sending share (frontends/orca/src/send.test.ts, frontends/orca/ui/send.test.ts): a stored review with feedback,
+// What the tests of sending share (frontends/orca/src/tests/send.test.ts, frontends/orca/ui/tests/send.test.ts): a stored review with feedback,
 // and the real worker over the stand-in Orca of tests/testorca.ts.
 import { CLI, Repo, temp } from './testenv'
 import { assert, mountWorker } from 'orca/testing'

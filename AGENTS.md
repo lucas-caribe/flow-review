@@ -38,7 +38,7 @@ linters leave `SKILL.md`, `README.md`, `example/`, `docs/` and `frontends/html/v
 | `frontends/orca/src/protocol.ts` | Types shared by the worker and the pages. |
 | `frontends/orca/ui/` | The sandboxed pages: the sidebar (`sidebar.html`, `sidebar.ts`) and the tab (`review.html`, `review.ts`), with `app.css`, `view.ts` (markup as strings, `esc`, the `ICON` set), `menu.ts` (the popover menu), `modal.ts` (a modal's keys, focus trap, backdrop and paging) and the fonts. |
 | `frontends/orca/ui/` (the review's parts) | `review.ts` wires the tab and `sidebar.ts` the sidebar, both with `page.ts` (shared page helpers) and `follow.ts` (keeps a page on the shared selection). `session.ts` follows the workspace's reviews, `model.ts` works out rows, flows and the lines in no flow, `feedback.ts` holds what the reviewer adds (stored, on its way and being typed), `comments.ts` places its comments in the review, `ranges.ts` works out what is reviewed of a step, a file and the review and shows a change of marks before it is stored, `stale.ts` asks whether the code has changed and runs Refresh, `update.ts` draws the strip that says so, with Update review and its agent's state, `sheets.ts` draws it, `replies.ts` what agents answered to it, `folds.ts` holds which requirements and which test are open in the sidebar, and `cards.ts` keeps its boxes on the page, `panes.ts` draws the panes, `diff.ts` the code, `highlight.ts` its colors, `layout.ts` places a chart's steps, `zoom.ts` works out where the chart or the class diagram sits in its box and how large, `chart.ts` drags, scrolls and zooms it there, `split.ts` works out how that picture and the step's details share their height, `divider.ts` moves the divider between them, `classes.ts` reads the class graph and draws the classes and files of a flow (what a step touches, what each box holds), `diagram.ts` places those boxes and the lines between them, `tree.ts` the file list, `typography.ts` follows the editor's font, `agents.ts` holds the sidebar's switch for the skill, `board.ts` the sidebar's list of reviews and the finished ones, `finish.ts` a review's menu, the Undo notice and the question before a deletion, `newreview.ts` what the dialog for a new review or an update holds, and `asking.ts` runs that dialog on both pages. `send.ts` holds what is new, the send dialog and the agent's state, `target.ts` its picker and receipt, which know nothing of reviews. All but `review.ts`, `sidebar.ts`, `page.ts`, `asking.ts`, `cards.ts`, `chart.ts` and `divider.ts` run in Node. |
-| `frontends/orca/scripts/store-images.sh`, `store-images/` | The generator of `images/`: `frames.ts` has one frame per image, with real pages over the demo review, `shoot.mjs` shoots them, `frames.test.ts` keeps them in step with the manifest and the README. |
+| `frontends/orca/scripts/store-images.sh`, `store-images/` | The generator of `images/`: `frames.ts` has one frame per image, with real pages over the demo review, `shoot.mjs` shoots them, `tests/frames.test.ts` keeps them in step with the manifest and the README. |
 | `images/` | The pictures of the README, which are also those of the plugin's page in Orca. Written by `npm run store-images`. |
 | `README.md`, `docs/orca-plugin.md`, `docs/cli.md`, `docs/html-page.md` | For users: the README is a short front page of the Orca plugin, and the details are in the others. |
 | `frontends/orca/icons/` | The tab icon. The panel icon is an SVG path in the manifest. |
@@ -54,7 +54,7 @@ linters leave `SKILL.md`, `README.md`, `example/`, `docs/` and `frontends/html/v
 | `tests/git/` | What depends on git itself: the changes git tells in odd ways, some tests of `tests/command/` run again over git, and the stand-in compared with git on repositories made by chance. |
 | `tests/support/` | What those two share: `case.py` runs the command and looks into a store, `reviewed.py` a review and what is asked of it, `standin.py` the stand-in for git, at `run_git` of `core/gitdiff.py`, `realgit.py` the same `Repo` over git, `oddcases.py` the odd changes, `player.py` the saved steps of the TypeScript tests. |
 | `tests/fixtures/` | Written by `npm run fixtures`, never by hand: `git/` what git answers in the odd changes, `command/` what the command answers in the tests in TypeScript. |
-| `frontends/orca/**/*.test.ts` | The plugin's tests, beside its code: the worker and the pages, over the command's saved answers and a stand-in for Orca. |
+| `frontends/orca/**/tests/*.test.ts` | The plugin's tests, in a `tests/` folder inside the folder of the code they test: the worker and the pages, over the command's saved answers and a stand-in for Orca. |
 | `tests/page-*.test.ts` | The HTML page: its script, run in Node (`tests/testpage.ts`) on the data the command writes. What the page hands back goes to the command as a part of the saved steps. |
 | `tests/layers.test.ts`, `tests/guard.test.ts` | Who imports whom, and that no test starts a program. |
 | `tests/test*.ts` | The helpers of the TypeScript tests: `testenv.ts` (temporary folders, fixed times and ids, the stand-in for programs, `test` and `Repo`), `testcommand.ts` (the saved answers), `testreview.ts` (the command and a small review), `testorca.ts` (Orca's tool and host), `testsend.ts` (a review with feedback and the worker over that Orca). |
@@ -204,7 +204,7 @@ temporary folder when trying things out. The command keeps its compiled Python i
 - The class diagram is the same for every step of a flow: a box lists all that any of its steps touches, and a step only
   changes what stands out. The view moves only for a box of the step that is out of sight.
 - No line of the class diagram runs behind a box: one that passes a row of boxes has a place between them
-  (`frontends/orca/ui/diagram.ts`). `diagram.test.ts` holds it to that on the flows of a real review.
+  (`frontends/orca/ui/diagram.ts`). `tests/diagram.test.ts` holds it to that on the flows of a real review.
 - A file has one mark in the class diagram, however many boxes it has: on its own box, or on a line that names the file
   (`markBoxes` in `frontends/orca/ui/classes.ts`).
 - A post reaches every open page of the plugin, so each one carries its root and a page ignores the others' roots.
@@ -332,7 +332,7 @@ over the parts of the Comments view. Controls: 12px buttons and labels, 12.5px
 tabs, fields and menu items. Secondary: 11px hints, menu headers and details; 10px to 10.5px keys and badges. Weights
 are 400 text, 500 controls, 600 titles.
 
-**Spacing** sits on a 4px grid (0, 2 for hairlines, or a multiple of 4), which `frontends/orca/ui/spacing.test.ts` checks. The content
+**Spacing** sits on a 4px grid (0, 2 for hairlines, or a multiple of 4), which `frontends/orca/ui/tests/spacing.test.ts` checks. The content
 edge is 12px in the sidebar and 20px in the tab. Bordered boxes pad their content 8px, comments 12px; an icon and its label are 8px
 apart, 4px in segmented controls and label counts. Controls are 28px high, 32px for fields and lone buttons, 24px for
 small icon buttons.
