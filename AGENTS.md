@@ -416,6 +416,12 @@ orca plugin logs local.flow-review
 
 The live clone runs commits only: commit a change before trying it in Orca.
 
+A finished change goes there before it merges, so the user can test it: once its pull request is open, run the branch in
+the live clone, reload, and tell the user that it is live and what to look at. When the clone holds commits that are not
+in `main`, another change is being tried: ask the user before replacing it. Once the change has merged, or the user has
+turned it down, move the clone back to `main` and reload. A branch that raises the store's format (`LAYOUT` in
+`store/storage.py`) never goes there: `main` could not read the store afterwards.
+
 Orca asks the user to approve the access first (fingerprints look like `ap1-...`). The manifest holds these grants:
 
 | Grant | Used for |
