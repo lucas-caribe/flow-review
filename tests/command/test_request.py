@@ -1,6 +1,8 @@
 """The command's part of a new review: the branches and files it offers, a request from its start to the
 review saved with it, and the mark of a review no page has shown."""
 
+import shlex
+
 from store import requests, storage
 from tests.support.case import Case, Repo, cli, inside, ref, review_of, temp
 
@@ -81,7 +83,7 @@ class Request(Case):
         guide = self.ok(self.store, ["guide", "--request", ID])
         self.assertRegex(guide, r"""changes --repo \S+ --base 'it'"'"'s'\n""")
         self.assertRegex(guide, rf"save review\.json .* --request {ID}\n")
-        self.assertIn(f"in the repository {self.repo.dir}, which need not be", guide)
+        self.assertIn(f"in the repository {shlex.quote(self.repo.dir)}, which need not be", guide)
         self.assertEqual(len(self.listed("requests")), 1)
         self.save(self.store, self.repo.dir, SMALL, "--request", ID)
         self.assertEqual(self.listed("requests"), [])

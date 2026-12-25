@@ -389,6 +389,8 @@ ROWS_BYTES = 8 * 1024 * 1024
 def cmd_show(args):
     if (args.flow or args.about) and not args.source:
         args.wrong("--flow and --about need --source")
+    if args.out is not None and not args.source:
+        args.wrong("--out needs --source")
     if args.rows:
         return show_open(args.id)
     if args.feedback:
@@ -396,7 +398,11 @@ def cmd_show(args):
         return 0
     review, files, answers = storage.read_whole(args.id)
     if args.source:
-        print(laid_out(source_of(review, args.flow, args.about), LINES))
+        source = laid_out(source_of(review, args.flow, args.about), LINES)
+        if args.out is None:
+            print(source)
+        else:
+            write_source(args.out, source)
         return 0
     if args.json:
         print_json({**review, "files": files, "feedback": storage.compact(answers)})
@@ -424,6 +430,16 @@ def cmd_show(args):
         f" {len(got['failedTests'])} failed"
     )
     return 0
+
+
+def write_source(out, source):
+    """Writes the file itself: a shell can write what it redirects in another encoding, as Windows
+    PowerShell does, and `save` reads UTF-8."""
+    path = os.path.abspath(out)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(f"{source}\n")
+    print(f"wrote {path}")
 
 
 def print_lines(lines):
@@ -864,6 +880,11 @@ def parser():
         "--about",
         action="store_true",
         help="with --source: print the title, summary, overview and tests, and only the flows --flow names",
+    )
+    p.add_argument(
+        "--out",
+        metavar="FILE",
+        help="with --source: write it to this file, as UTF-8, instead of printing it",
     )
     how.add_argument(
         "--json",

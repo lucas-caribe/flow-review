@@ -2,7 +2,7 @@
 
 Reviews live in one store outside the repositories. The `flow-review` command (`cli/flow-review`) reads and writes it; agents, the plugin's worker and the review tab go through the command. The standalone HTML page is written from it and read back by the same command. This page is the contract between them.
 
-The store is `~/.local/share/flow-review`, or the absolute path in `FLOW_REVIEW_HOME`. Its folder has mode 0700 and its files 0600, the database's journal included (the launcher is 0700).
+The store is `~/.local/share/flow-review`, or the absolute path in `FLOW_REVIEW_HOME`. Its folder has mode 0700 and its files 0600, the database's journal included (the launcher is 0700). Windows has no such modes: there the store is as private as the folder it is in, and the default one is in the user's profile, which other users cannot open.
 
 ## The review an agent writes
 
@@ -413,7 +413,7 @@ Every reader goes through the command:
 | `flow-review requests --repo <folder> --json` | The requests of a workspace's repositories that have nothing saved yet, newest first. Takes `--root` as `list` does. |
 | `flow-review branches --repo <folder>` | As JSON: `current` (null on a detached HEAD), `default` (what `origin/HEAD` names, else `main` or `master`) and `branches`, the default first, then by last commit: the local ones, and each remote one unless the local branch of its name is at the same commit, 500 at most. For the default, `origin/<name>` is picked over the local branch when that one is behind it, has diverged from it or does not exist. |
 | `flow-review compare --repo <folder> --base <base>` | As JSON: `files`, how many files a review against that base would hold. With `--head <ref>`, a review of the commits up to it. |
-| `flow-review show <id> --source` | The agent's fields alone, as `save` takes them, to edit and save with `--update`. Each step, requirement and test is on a line of its own. |
+| `flow-review show <id> --source` | The agent's fields alone, as `save` takes them, to edit and save with `--update`. Each step, requirement and test is on a line of its own. With `--out <file>` the command writes that file itself, in UTF-8, and prints its path, with `--flow` and `--about` too. |
 | `flow-review show <id> --source --flow <flow id>` | Only that flow, in the same form, to save with `--update` and `--part`. `--flow` can be repeated. `--about` prints the title, summary, overview and tests, without the flows that no `--flow` names. |
 | `flow-review show <id> --json` | The review, with `files` (its diff's file list) and `feedback`. |
 | `flow-review show <id> --feedback` | The feedback alone, with `steps`: the `diff` and `flows` of `flow-review ranges <id>`, read at the same moment. |

@@ -23,6 +23,11 @@ class UnknownGit(BaseException):
     """The command ran git in a way the stand-in does not know. No handler of the command takes it."""
 
 
+def slashed(folder):
+    """A folder as git prints it."""
+    return folder.replace(os.sep, "/")
+
+
 def temp():
     return os.path.realpath(tempfile.mkdtemp(prefix="flow-review-"))
 
@@ -145,7 +150,7 @@ class Repo:
         """(the files there are, as {path: (mode, bytes)}; the repositories inside, each ending in /)."""
         files, nested = {}, []
         for folder, below, names in os.walk(self.dir):
-            at = os.path.relpath(folder, self.dir)
+            at = slashed(os.path.relpath(folder, self.dir))
             shown = "" if at == "." else at + "/"
             if shown and os.path.exists(os.path.join(folder, ".git")):
                 nested.append(shown)
@@ -177,10 +182,12 @@ class Repo:
 
 def read(file):
     if os.path.islink(file):
-        return LINK, os.fsencode(os.readlink(file))
+        return LINK, os.fsencode(slashed(os.readlink(file)))
     with open(file, "rb") as f:
         raw = f.read()
-    return ("100755" if os.stat(file).st_mode & stat.S_IXUSR else "100644"), raw
+    # Windows tells a program by the end of its name, and git takes no mode from there.
+    runs = os.name != "nt" and os.stat(file).st_mode & stat.S_IXUSR
+    return ("100755" if runs else "100644"), raw
 
 
 def similar(a, b):
@@ -355,7 +362,7 @@ def tree_at(repo, ref):
 
 def rev_parse(repo, args, env, data):
     if args == ("--show-toplevel",):
-        return repo.dir + "\n"
+        return slashed(repo.dir) + "\n"
     if args[:1] == ("--git-path",) and len(args) == 2:
         return f".git/{args[1]}\n"
     if args[:2] == ("--quiet", "--verify") and args[2].endswith("^{commit}"):

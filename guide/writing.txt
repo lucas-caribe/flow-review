@@ -66,10 +66,11 @@ comments, test results and marks, which follow their code.{update}
    change again. When it prints a `head`, read the files with `git show <head>:<file>`. The other lines in
    no flow are only counted, and are no work.
 3. Read the parts of the review that this touches, and put them in a file in a temporary folder:
-   - `{cmd} show <id> --source --flow <flow id>` prints one flow. Repeat `--flow`
-     for more. `{cmd} show <id>` lists the flows with their ids.
-   - `{cmd} show <id> --source --about` prints the title, summary, overview and
-     tests. With `--flow` it prints those flows too.
+   - `{cmd} show <id> --source --flow <flow id> --out <file>` writes one flow to
+     the file. Repeat `--flow` for more. `{cmd} show <id>` lists the flows with their ids.
+   - `{cmd} show <id> --source --about --out <file>` writes the title, summary,
+     overview and tests. With `--flow` it writes those flows too.
+   - Without `--out` they print it. Do not redirect that to a file: some shells change its encoding.
 4. Edit the file. Keep the ids of the flows, steps, tests and requirements in it: the reviewer's marks and
    results are tied to them.
    - A ref with a `diff` is outdated: its code changed or is gone, and its lines are those of earlier code.
@@ -83,8 +84,9 @@ comments, test results and marks, which follow their code.{update}
    - When nothing had to be corrected, save a file that holds only `{}`: it says that the review fits the code.
    - It lists the new and edited lines still in no flow. Look at them now: a later save lists only what
      changed after this one.
-   - To remove a flow, requirement or test, edit the whole review, which `{cmd} show <id> --source`
-     prints, and save it without `--part`. A step goes with a part: save its flow without it.
+   - To remove a flow, requirement or test, edit the whole review, which
+     `{cmd} show <id> --source --out <file>` writes, and save it without `--part`.
+     A step goes with a part: save its flow without it.
 {updated}
 
 {comments}

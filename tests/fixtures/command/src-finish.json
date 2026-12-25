@@ -822,7 +822,7 @@
          "630c08791868aa03",
          "files/00001.json",
          156,
-         "78018b8e565250d2310442a5c49c828c4485fcbc54a5589d68255d251d239dbcd29c1c1da5a4d492448592f27cb0b8b61244d44847c9c935c4512124dc1f2e0734c9180895d2137373813a328a52e1669940cd4a49cd011a96965f5a84629a898e928bab0fd03837ffd020a8742c0061c12c8e"
+         "[[\" \",1,1,\"alpha one\"],[\"-\",2,null,\"beta two\"],[\"+\",null,2,\"BETA TWO two\"],[\" \",3,3,\"gamma three\"],[\"-\",4,null,\"delta four\"],[\"+\",null,4,\"DELTA FOUR four\"]]"
         ]
        ],
        "requests": []

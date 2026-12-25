@@ -27,12 +27,13 @@ from .standin import Repo, temp
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
 CLI = os.path.join(ROOT, "cli", "flow-review")
 
-# No test reads the user's own files: HOME is a temporary folder, and no variable of git or Orca is set.
+# No test reads the user's own files: the home folder is a temporary one, and no variable of git or Orca is
+# set. Windows takes the home folder from USERPROFILE.
 HOME = temp()
 for _name in list(os.environ):
     if _name.startswith(("GIT_", "ORCA_", "XDG_", "FLOW_REVIEW_", "CLAUDE_CODE_")):
         del os.environ[_name]
-os.environ["HOME"] = HOME
+os.environ["HOME"] = os.environ["USERPROFILE"] = HOME
 
 # Tests write often, and none looks at what a power cut leaves.
 DURABLE = storage.PRAGMAS
@@ -40,6 +41,14 @@ storage.PRAGMAS = ("synchronous = OFF",)
 
 # The parser is the same for every run, and takes longer to build than most runs take.
 main.parser = functools.lru_cache(maxsize=None)(main.parser)
+
+
+WINDOWS = os.name == "nt"
+no_modes = unittest.skipIf(WINDOWS, "Windows keeps no POSIX modes")
+names_command = unittest.skipIf(
+    WINDOWS,
+    "agents get a command to type from the launcher, a shell script that Windows cannot run",
+)
 
 
 class Ran(NamedTuple):
@@ -232,19 +241,31 @@ class StartedProgram(BaseException):
     """No handler of the command takes it."""
 
 
-STARTS = ("subprocess.Popen", "os.system", "os.exec", "os.fork", "os.forkpty", "os.posix_spawn")
+STARTS = (
+    "subprocess.Popen",
+    "os.system",
+    "os.exec",
+    "os.fork",
+    "os.forkpty",
+    "os.posix_spawn",
+    "os.spawn",
+    "os.startfile",
+)
 
 __all__ = [
     "CLI",
     "Case",
     "Ran",
     "Repo",
+    "WINDOWS",
     "cli",
     "close",
     "contents",
     "diffs_of",
     "fixed",
     "inside",
+    "names_command",
+    "no_modes",
     "numbered",
 ]
 __all__ += ["raises_on_start", "ref", "review_of", "rewrite", "temp", "text"]

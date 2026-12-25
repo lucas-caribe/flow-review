@@ -4,7 +4,7 @@ import json
 import os
 import re
 
-from tests.support.case import CLI, HOME, Case, Repo, cli, ref, review_of, temp
+from tests.support.case import CLI, HOME, Case, Repo, cli, names_command, ref, review_of, temp
 
 NAMED = {
     "orca": "changes feedback finish list refresh reopen reply save show todo",
@@ -21,6 +21,7 @@ def with_launcher(store):
 
 
 class Guide(Case):
+    @names_command
     def test_it_names_the_command_by_the_launcher_else_by_its_own_path_and_holds_the_format(self):
         store = temp()
         out = self.ok(store, ["guide"])
@@ -30,6 +31,7 @@ class Guide(Case):
         launcher = with_launcher(store)
         self.assertIn(f"`{launcher} save <file>`", self.ok(store, ["guide"]))
 
+    @names_command
     def test_it_shortens_the_home_folder_and_quotes_a_path_the_shell_would_split(self):
         store = os.path.join(HOME, "my store")
         with_launcher(store)
@@ -38,7 +40,7 @@ class Guide(Case):
     def test_every_command_and_option_it_names_exists(self):
         for frontend, commands in NAMED.items():
             out = self.ok(temp(), ["guide", "--for", frontend])
-            named = re.findall(r"`[^`\n]*/flow-review ([a-z]+)([^`]*)`", out)
+            named = re.findall(r"`[^`\n]*[/\\]flow-review'? ([a-z]+)([^`]*)`", out)
             self.assertEqual(sorted({command for command, _ in named}), commands.split())
             for command, rest in named:
                 usage = self.ok(temp(), [command, "-h"])
@@ -56,6 +58,7 @@ class Guide(Case):
         self.assertNotRegex(html, r"\{[a-z]+\}")
         self.assertEqual(cli(store, ["guide", "--for", "other"]).code, 2)
 
+    @names_command
     def test_the_one_for_the_page_names_the_command_by_its_own_path_whatever_launcher_there_is(
         self,
     ):
@@ -80,6 +83,34 @@ class Guide(Case):
         self.assertGreaterEqual(after.pop("updated"), before.pop("updated"))
         self.assertEqual(after, before)
         self.assertEqual(cli(store, ["show", review_id, "--source", "--json"]).code, 2)
+
+    def test_show_source_out_writes_what_it_prints_and_a_refusal_leaves_the_file_as_it_is(self):
+        store = temp()
+        repo = Repo().write("a.txt", "1\n")
+        repo.commit()
+        repo.write("a.txt", "2\n")
+        review = review_of([ref("a.txt", 1)], title="caf\u00e9 \u65e5\u672c\u8a9e \u2713")
+        review_id = self.save(store, repo.dir, review)
+        show = ["show", review_id, "--source"]
+        file = os.path.join(temp(), "new folder", "review.json")
+        for more in ([], ["--flow", "f"], ["--about"]):
+            said = self.ok(store, [*show, *more, "--out", file])
+            self.assertEqual(said, f"wrote {file}\n")
+            with open(file, "rb") as f:
+                self.assertEqual(f.read(), self.ok(store, [*show, *more]).encode())
+        with open(file, "rb") as f:
+            before = f.read()
+        self.refused('no flow "z"', store, [*show, "--flow", "z", "--out", file])
+        with open(file, "rb") as f:
+            self.assertEqual(f.read(), before)
+        # A name with no folder is of the current one.
+        folder = temp()
+        self.ok(store, [*show, "--out", "review.json"], cwd=folder)
+        before = self.show(store, review_id)
+        self.save(store, repo.dir, {}, "--update", review_id, "--part")
+        self.ok(store, ["save", "review.json", "--update", review_id], cwd=folder)
+        after = self.show(store, review_id)
+        self.assertEqual({**after, "updated": ""}, {**before, "updated": ""})
 
     def test_show_source_has_a_line_for_each_step_and_prints_the_parts_asked_for(self):
         store = temp()
@@ -108,5 +139,5 @@ class Guide(Case):
         both = self.data(store, [*show, "--about", "--flow", "g"])
         self.assertEqual(both, {**about, "flows": [whole["flows"][1]]})
         self.refused(r'no flow "z" \(it has f, g, h\)', store, [*show, "--flow", "z"])
-        for more in (["--about"], ["--flow", "f"]):
+        for more in (["--about"], ["--flow", "f"], ["--out", "x.json"]):
             self.assertEqual(cli(store, ["show", review_id, *more]).code, 2)

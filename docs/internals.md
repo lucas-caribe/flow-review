@@ -12,7 +12,7 @@ In the tables, a file named without its folder is in the folder the section name
 
 | File in `core/` | Does |
 |---|---|
-| `gitdiff.py` | Reads the change from git. `run_git` in it is the only place the command starts git. |
+| `gitdiff.py` | Reads the change from git. `run_git` in it is the only place the command starts git, taken from the absolute folders on PATH: a repository can hold a `git.exe`, and Windows looks in the current folder first. |
 | `repos.py` | Finds the repositories of a workspace |
 | `spec.py` | Checks the review an agent wrote |
 | `coverage.py` | Works out which changed lines the references reach |
@@ -43,6 +43,7 @@ In the tables, a file named without its folder is in the folder the section name
 
 - Only `store/storage.py` opens the database, and nothing but the launcher builds a path into the store (`tests/layers.test.ts`).
 - The command keeps its compiled Python in `~/.cache/flow-review`, or under `XDG_CACHE_HOME`, never in the plugin's folder.
+- On Windows the entry point sets both streams to what they are elsewhere: UTF-8, LF, and `BrokenPipeError` when the reader is gone (`set_streams`). A path in a repository has `/` on every system, so it is built with `posixpath`, never `os.path`.
 - `storage.changed` takes the kind of what a write changed: the reviews and requests, or the feedback. The pages follow the two apart ([Noticing a change](store.md#noticing-a-change)).
 - `next_review_id` in `store/storage.py` takes a review's number inside the write that stores the review. Ids are no order: `fr-10` sorts before `fr-9` as text. Two stores have the same ids, so what outlives a store, such as the browser storage of the HTML page, goes by the id and `created`.
 - A review has one update asked for at a time, and `save` takes its request only with `--update` and that review.

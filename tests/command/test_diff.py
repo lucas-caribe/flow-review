@@ -1,7 +1,22 @@
 """How the command reads a change from git: `changes`, and the diff `save` stores."""
 
+import os
+
 from core import gitdiff
-from tests.support.case import Case, Repo, contents, numbered, ref, review_of, temp, text
+from core.errors import Refused
+from core.gitdiff import run_git
+from tests.support.case import (
+    WINDOWS,
+    Case,
+    Repo,
+    contents,
+    inside,
+    numbered,
+    ref,
+    review_of,
+    temp,
+    text,
+)
 from tests.support.oddcases import Odd, Saved
 
 
@@ -12,6 +27,42 @@ class OddDiffs(Odd, Case):
         saved = Saved(name).load()
         self.patch(gitdiff, "run_git", saved.run_git)
         return saved.dir
+
+
+class Program(Case):
+    """Which git `run_git` starts."""
+
+    def folder_with_git(self):
+        folder = temp()
+        path = os.path.join(folder, "git.exe" if WINDOWS else "git")
+        with open(path, "w", encoding="utf-8"):
+            os.chmod(path, 0o755)
+        return folder, path
+
+    def started(self, *folders):
+        """The program that `run_git` starts with these folders on PATH, in a folder with a git of its own."""
+        ran = []
+        here, _ = self.folder_with_git()
+        self.patch(gitdiff.subprocess, "run", lambda args, **_: ran.append(args[0]))
+        with inside(temp(), {"PATH": os.pathsep.join(folders)}, here):
+            run_git(here, "status")
+        return ran
+
+    def test_it_is_the_first_on_path_by_its_whole_path(self):
+        (first, path), (second, _) = self.folder_with_git(), self.folder_with_git()
+        self.assertEqual(self.started(temp(), first, second), [path])
+
+    def test_one_in_the_current_folder_is_never_started(self):
+        folder, path = self.folder_with_git()
+        self.assertEqual(self.started("", ".", folder), [path])
+        for on_path in ((), ("",), (".", temp())):
+            with self.subTest(on_path), self.assertRaisesRegex(Refused, "^git is not on PATH$"):
+                self.started(*on_path)
+
+    def test_a_folder_named_git_is_passed_over(self):
+        (folder, path), other = self.folder_with_git(), temp()
+        os.mkdir(os.path.join(other, os.path.basename(path)))
+        self.assertEqual(self.started(other, folder), [path])
 
 
 class Diffs(Case):

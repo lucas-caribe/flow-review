@@ -13,19 +13,38 @@ import re
 import sys
 import traceback
 import types
+import zlib
 from unittest import mock
 
 from core import gitdiff
 from store import sends, storage
 
 from . import case, standin
-from .case import HOME, ROOT, cli, contents, fixed, inside, rewrite, temp
+from .case import HOME, ROOT, WINDOWS, cli, contents, fixed, inside, rewrite, temp
 
 FOLDER = re.compile(r"\{tmp\}/t\d+")
+# A value that is a path, with the option it is given to.
+PATH = re.compile(r"(--[a-z]+=|)\{(?:tmp|home|root)\}[^{}]*")
+# On Windows: what can part two names of a path, in a text or in JSON, what comes below a named folder, and
+# the quotes that a path gets there for its separators alone.
+PARTED = r"(?:/|\\\\?)"
+BELOW = rf"((?:{PARTED}(?:it's a store|[\w.-]+))*)"
+QUOTED = re.compile(r"'(\{(?:tmp|home|root)\}[\w./-]*)'")
 
 
 def raw_of(content):
     return base64.b64decode(content["base64"]) if isinstance(content, dict) else content
+
+
+def mapped(value, change):
+    """A value of JSON with `change` made to each text in it."""
+    if isinstance(value, str):
+        return change(value)
+    if isinstance(value, list):
+        return [mapped(v, change) for v in value]
+    if isinstance(value, dict):
+        return {change(k): mapped(v, change) for k, v in value.items()}
+    return value
 
 
 class Player:
@@ -53,17 +72,31 @@ class Player:
             self.stack.pop().__exit__(*error)
 
     def named(self, text):
-        return text.replace(self.tmp, "{tmp}").replace(HOME, "{home}").replace(ROOT, "{root}")
+        """`text` with the test's folders by name, each path spelled as it is on Linux."""
+        for folder, name in ((self.tmp, "{tmp}"), (HOME, "{home}"), (ROOT, "{root}")):
+            if WINDOWS:
+                spelled = PARTED.join(map(re.escape, folder.split(os.sep)))
+                text = re.sub(
+                    spelled + BELOW, lambda m: name + re.sub(PARTED, "/", m.group(1)), text
+                )
+            else:
+                text = text.replace(folder, name)
+        return QUOTED.sub(r"\1", text) if WINDOWS else text
 
     def run(self, request):
         """What a step answers. It is JSON, as the request is."""
-        text = json.dumps(request)
-        for folder in FOLDER.findall(text):
+        for folder in FOLDER.findall(json.dumps(request)):
             os.makedirs(folder.replace("{tmp}", self.tmp), exist_ok=True)
+        answer = self.answer(mapped(request, self.placed))
+        return mapped(json.loads(json.dumps(answer, ensure_ascii=False)), self.named)
+
+    def placed(self, text):
+        """`text` with the test's folders in place of their names."""
+        whole = PATH.fullmatch(text)
         for name, folder in (("{tmp}", self.tmp), ("{home}", HOME), ("{root}", ROOT)):
-            text = text.replace(name, folder)
-        asked = json.loads(text)
-        return json.loads(self.named(json.dumps(self.answer(asked), ensure_ascii=False)))
+            # Windows takes / too, which JSON in a text needs no escape for.
+            text = text.replace(name, standin.slashed(folder))
+        return whole[1] + os.path.normpath(text[len(whole[1]) :]) if whole else text
 
     def answer(self, asked):
         if "repo" in asked:
@@ -73,7 +106,8 @@ class Player:
             return self.command(store, asked)
         if "contents" in asked:
             rows = contents(store, asked["contents"])
-            return json.loads(json.dumps(rows, default=bytes.hex))
+            # Compressed rows as the text they hold: zlib has versions that write other bytes for it.
+            return json.loads(json.dumps(rows, default=lambda raw: zlib.decompress(raw).decode()))
         if "sql" in asked:
             with inside(store), storage.writing():
                 storage.execute(asked["sql"])
@@ -102,7 +136,7 @@ class Player:
         if what == "write":
             args = [args[0], raw_of(args[1])]
         if what == "link":
-            os.symlink(args[0], repo.path(args[1]))
+            os.symlink(os.path.normpath(args[0]), repo.path(args[1]))
             return None
         done = getattr(repo, what)(*args)
         return done if isinstance(done, str) else None

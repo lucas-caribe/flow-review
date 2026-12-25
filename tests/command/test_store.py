@@ -3,6 +3,7 @@ something changed. Files of the store are the user's alone."""
 
 import json
 import os
+import re
 import shutil
 import sqlite3
 import stat
@@ -20,6 +21,7 @@ from tests.support.case import (
     contents,
     fixed,
     inside,
+    no_modes,
     ref,
     review_of,
     temp,
@@ -213,7 +215,7 @@ class Store(Case):
             storage.connect().execute("PRAGMA user_version = 1")
         with open(path, "rb") as f:
             before = f.read()
-        said = f"^flow-review: {path} is from an earlier version .* Move or delete that file"
+        said = f"^flow-review: {re.escape(path)} is from an earlier version .* Move or delete that file"
         for args, given in commands:
             self.refused(said, self.store, args, given, self.repo.dir)
         with open(path, "rb") as f:
@@ -314,6 +316,7 @@ class Store(Case):
         with inside(self.store):
             self.assertEqual(storage.query("PRAGMA synchronous"), [(3,)])
 
+    @no_modes
     def test_the_files_of_the_store_are_the_users_alone(self):
         def modes(store):
             names = sorted(os.listdir(store))
