@@ -16,6 +16,7 @@ import types
 import zlib
 from unittest import mock
 
+import guide
 from core import gitdiff
 from store import sends, storage
 
@@ -26,10 +27,10 @@ FOLDER = re.compile(r"\{tmp\}/t\d+")
 # A value that is a path, with the option it is given to.
 PATH = re.compile(r"(--[a-z]+=|)\{(?:tmp|home|root)\}[^{}]*")
 # On Windows: what can part two names of a path, in a text or in JSON, what comes below a named folder, and
-# the quotes that a path gets there for its separators alone.
+# what the command starts with there.
 PARTED = r"(?:/|\\\\?)"
+STARTED = re.compile(r"\b(?:python|py|python3) -I (?=\{root\}/cli/flow-review\b)")
 BELOW = rf"((?:{PARTED}(?:it's a store|[\w.-]+))*)"
-QUOTED = re.compile(r"'(\{(?:tmp|home|root)\}[\w./-]*)'")
 
 
 def raw_of(content):
@@ -72,7 +73,7 @@ class Player:
             self.stack.pop().__exit__(*error)
 
     def named(self, text):
-        """`text` with the test's folders by name, each path spelled as it is on Linux."""
+        """`text` with the test's folders by name, spelled as it is on Linux."""
         for folder, name in ((self.tmp, "{tmp}"), (HOME, "{home}"), (ROOT, "{root}")):
             if WINDOWS:
                 spelled = PARTED.join(map(re.escape, folder.split(os.sep)))
@@ -81,7 +82,7 @@ class Player:
                 )
             else:
                 text = text.replace(folder, name)
-        return QUOTED.sub(r"\1", text) if WINDOWS else text
+        return STARTED.sub("", text).replace(guide.WINDOWS_COPY, guide.COPY) if WINDOWS else text
 
     def run(self, request):
         """What a step answers. It is JSON, as the request is."""

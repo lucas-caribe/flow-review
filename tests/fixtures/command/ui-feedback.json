@@ -5656,21 +5656,6 @@
        "out": 6,
        "err": 1
       }
-     ],
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 8,
-       "err": 1
-      }
      ]
     ]
    },
@@ -5697,21 +5682,6 @@
       {
        "code": 0,
        "out": 6,
-       "err": 1
-      }
-     ],
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 8,
        "err": 1
       }
      ]
@@ -5743,21 +5713,6 @@
       {
        "code": 0,
        "out": 6,
-       "err": 1
-      }
-     ],
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 8,
        "err": 1
       }
      ]

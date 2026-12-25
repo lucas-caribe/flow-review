@@ -1,9 +1,7 @@
 {
  "texts": [
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"\",\n  \"notes\": \"\",\n  \"reviews\": [],\n  \"updates\": []\n}\n",
-  "",
   "saved review fr-1: First\nworkspace {tmp}/t2\nbranch    main\nbase      e358df0cb45f (uncommitted changes)\nchanged lines in a flow: 2/2\n",
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
+  "",
   "saved review fr-2: Second\nworkspace {tmp}/t2\nbranch    main\nbase      e358df0cb45f (uncommitted changes)\nchanged lines in a flow: 2/2\n",
   "[\n  {\n    \"id\": \"fr-2\",\n    \"title\": \"Second\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"e358df0cb45f9c009da94cdcfa786a4828422387\"\n    },\n    \"head\": \"e358df0cb45f9c009da94cdcfa786a4828422387\",\n    \"created\": \"2026-01-01T00:00:00.002Z\",\n    \"updated\": \"2026-01-01T00:00:00.002Z\",\n    \"diff\": \"2fe96302e311ea65\",\n    \"changed\": 2,\n    \"inFlows\": 2,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  },\n  {\n    \"id\": \"fr-1\",\n    \"title\": \"First\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"e358df0cb45f9c009da94cdcfa786a4828422387\"\n    },\n    \"head\": \"e358df0cb45f9c009da94cdcfa786a4828422387\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.001Z\",\n    \"diff\": \"2fe96302e311ea65\",\n    \"changed\": 2,\n    \"inFlows\": 2,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  }\n]\n",
   "[\n  {\n    \"path\": \"{tmp}/t2\",\n    \"at\": \"{tmp}/t2\",\n    \"name\": \"t2\",\n    \"own\": true\n  }\n]\n",
@@ -30,6 +28,7 @@
   "[\n  {\n    \"id\": \"fr-3\",\n    \"title\": \"Third\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"e358df0cb45f9c009da94cdcfa786a4828422387\"\n    },\n    \"head\": \"e358df0cb45f9c009da94cdcfa786a4828422387\",\n    \"created\": \"2026-01-01T00:00:00.003Z\",\n    \"updated\": \"2026-01-01T00:00:00.003Z\",\n    \"diff\": \"2fe96302e311ea65\",\n    \"changed\": 2,\n    \"inFlows\": 2,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  },\n  {\n    \"id\": \"fr-2\",\n    \"title\": \"Second\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"e358df0cb45f9c009da94cdcfa786a4828422387\"\n    },\n    \"head\": \"e358df0cb45f9c009da94cdcfa786a4828422387\",\n    \"created\": \"2026-01-01T00:00:00.002Z\",\n    \"updated\": \"2026-01-01T00:00:00.002Z\",\n    \"diff\": \"2fe96302e311ea65\",\n    \"changed\": 2,\n    \"inFlows\": 2,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": false\n  }\n]\n",
   "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"2c624232cdd22177\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-2\",\n      \"version\": \"d4735e3a265e16ee\",\n      \"finished\": false\n    },\n    {\n      \"id\": \"fr-3\",\n      \"version\": \"7902699be42c8a8e\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "[\n  {\n    \"id\": \"fr-1\",\n    \"title\": \"First\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"e358df0cb45f9c009da94cdcfa786a4828422387\"\n    },\n    \"head\": \"e358df0cb45f9c009da94cdcfa786a4828422387\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.001Z\",\n    \"diff\": \"2fe96302e311ea65\",\n    \"changed\": 2,\n    \"inFlows\": 2,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  }\n]\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"6b86b273ff34fce1\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "[\n  {\n    \"id\": \"fr-1\",\n    \"title\": \"First\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"e358df0cb45f9c009da94cdcfa786a4828422387\"\n    },\n    \"head\": \"e358df0cb45f9c009da94cdcfa786a4828422387\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.001Z\",\n    \"diff\": \"2fe96302e311ea65\",\n    \"changed\": 2,\n    \"inFlows\": 2,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": false\n  }\n]\n",
   "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"d4735e3a265e16ee\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "[\n  {\n    \"id\": \"fr-1\",\n    \"title\": \"First\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"e358df0cb45f9c009da94cdcfa786a4828422387\"\n    },\n    \"head\": \"e358df0cb45f9c009da94cdcfa786a4828422387\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.001Z\",\n    \"diff\": \"2fe96302e311ea65\",\n    \"changed\": 2,\n    \"inFlows\": 2,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": false,\n    \"finished\": true\n  }\n]\n",
@@ -87,23 +86,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -120,29 +103,13 @@
     },
     "got": {
      "code": 0,
-     "out": 2,
+     "out": 0,
      "err": 1
     },
     "marks": {
      "{tmp}/t1": 1
     },
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 3,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -159,7 +126,7 @@
     },
     "got": {
      "code": 0,
-     "out": 4,
+     "out": 2,
      "err": 1
     },
     "marks": {
@@ -180,7 +147,7 @@
       },
       {
        "code": 0,
-       "out": 5,
+       "out": 3,
        "err": 1
       }
      ],
@@ -197,7 +164,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 4,
        "err": 1
       }
      ],
@@ -214,7 +181,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 5,
        "err": 1
       }
      ],
@@ -231,7 +198,7 @@
       },
       {
        "code": 0,
-       "out": 8,
+       "out": 6,
        "err": 1
       }
      ],
@@ -246,7 +213,7 @@
       },
       {
        "code": 0,
-       "out": 9,
+       "out": 7,
        "err": 1
       }
      ]
@@ -285,7 +252,7 @@
       },
       {
        "code": 0,
-       "out": 10,
+       "out": 8,
        "err": 1
       }
      ],
@@ -302,7 +269,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 4,
        "err": 1
       }
      ],
@@ -319,7 +286,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 5,
        "err": 1
       }
      ],
@@ -336,7 +303,7 @@
       },
       {
        "code": 0,
-       "out": 11,
+       "out": 9,
        "err": 1
       }
      ],
@@ -353,7 +320,7 @@
       },
       {
        "code": 0,
-       "out": 12,
+       "out": 10,
        "err": 1
       }
      ],
@@ -370,7 +337,7 @@
       },
       {
        "code": 0,
-       "out": 8,
+       "out": 6,
        "err": 1
       }
      ],
@@ -385,7 +352,7 @@
       },
       {
        "code": 0,
-       "out": 13,
+       "out": 11,
        "err": 1
       }
      ]
@@ -424,7 +391,7 @@
       },
       {
        "code": 0,
-       "out": 14,
+       "out": 12,
        "err": 1
       }
      ],
@@ -441,7 +408,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 4,
        "err": 1
       }
      ],
@@ -458,7 +425,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 5,
        "err": 1
       }
      ],
@@ -475,7 +442,7 @@
       },
       {
        "code": 0,
-       "out": 12,
+       "out": 10,
        "err": 1
       }
      ],
@@ -492,7 +459,7 @@
       },
       {
        "code": 0,
-       "out": 11,
+       "out": 9,
        "err": 1
       }
      ],
@@ -509,7 +476,7 @@
       },
       {
        "code": 0,
-       "out": 12,
+       "out": 10,
        "err": 1
       }
      ],
@@ -526,7 +493,7 @@
       },
       {
        "code": 0,
-       "out": 8,
+       "out": 6,
        "err": 1
       }
      ],
@@ -541,7 +508,7 @@
       },
       {
        "code": 0,
-       "out": 15,
+       "out": 13,
        "err": 1
       }
      ]
@@ -560,7 +527,7 @@
     },
     "got": {
      "code": 0,
-     "out": 16,
+     "out": 14,
      "err": 1
     },
     "marks": {
@@ -581,7 +548,7 @@
       },
       {
        "code": 0,
-       "out": 17,
+       "out": 15,
        "err": 1
       }
      ],
@@ -598,7 +565,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 4,
        "err": 1
       }
      ],
@@ -615,7 +582,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 5,
        "err": 1
       }
      ],
@@ -632,7 +599,7 @@
       },
       {
        "code": 0,
-       "out": 12,
+       "out": 10,
        "err": 1
       }
      ],
@@ -649,7 +616,7 @@
       },
       {
        "code": 0,
-       "out": 11,
+       "out": 9,
        "err": 1
       }
      ],
@@ -666,7 +633,7 @@
       },
       {
        "code": 0,
-       "out": 12,
+       "out": 10,
        "err": 1
       }
      ],
@@ -683,7 +650,7 @@
       },
       {
        "code": 0,
-       "out": 8,
+       "out": 6,
        "err": 1
       }
      ],
@@ -698,7 +665,7 @@
       },
       {
        "code": 0,
-       "out": 18,
+       "out": 16,
        "err": 1
       }
      ]
@@ -717,7 +684,7 @@
     },
     "got": {
      "code": 0,
-     "out": 19,
+     "out": 17,
      "err": 1
     },
     "marks": {
@@ -738,7 +705,7 @@
       },
       {
        "code": 0,
-       "out": 20,
+       "out": 18,
        "err": 1
       }
      ],
@@ -755,7 +722,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 5,
        "err": 1
       }
      ],
@@ -772,7 +739,7 @@
       },
       {
        "code": 0,
-       "out": 12,
+       "out": 10,
        "err": 1
       }
      ],
@@ -787,7 +754,7 @@
       },
       {
        "code": 0,
-       "out": 21,
+       "out": 19,
        "err": 1
       }
      ]
@@ -838,23 +805,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -871,29 +822,13 @@
     },
     "got": {
      "code": 0,
-     "out": 2,
+     "out": 0,
      "err": 1
     },
     "marks": {
      "{tmp}/t1": 1
     },
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 3,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -910,7 +845,7 @@
     },
     "got": {
      "code": 0,
-     "out": 4,
+     "out": 2,
      "err": 1
     },
     "marks": {
@@ -931,7 +866,7 @@
       },
       {
        "code": 0,
-       "out": 5,
+       "out": 3,
        "err": 1
       }
      ],
@@ -948,7 +883,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 4,
        "err": 1
       }
      ],
@@ -965,7 +900,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 5,
        "err": 1
       }
      ],
@@ -982,7 +917,7 @@
       },
       {
        "code": 0,
-       "out": 8,
+       "out": 6,
        "err": 1
       }
      ],
@@ -997,7 +932,7 @@
       },
       {
        "code": 0,
-       "out": 9,
+       "out": 7,
        "err": 1
       }
      ]
@@ -1036,7 +971,7 @@
       },
       {
        "code": 0,
-       "out": 10,
+       "out": 8,
        "err": 1
       }
      ],
@@ -1053,7 +988,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 4,
        "err": 1
       }
      ],
@@ -1070,7 +1005,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 5,
        "err": 1
       }
      ],
@@ -1087,7 +1022,7 @@
       },
       {
        "code": 0,
-       "out": 11,
+       "out": 9,
        "err": 1
       }
      ],
@@ -1104,7 +1039,7 @@
       },
       {
        "code": 0,
-       "out": 12,
+       "out": 10,
        "err": 1
       }
      ],
@@ -1121,7 +1056,7 @@
       },
       {
        "code": 0,
-       "out": 8,
+       "out": 6,
        "err": 1
       }
      ],
@@ -1136,7 +1071,7 @@
       },
       {
        "code": 0,
-       "out": 13,
+       "out": 11,
        "err": 1
       }
      ]
@@ -1175,7 +1110,7 @@
       },
       {
        "code": 0,
-       "out": 14,
+       "out": 12,
        "err": 1
       }
      ],
@@ -1192,7 +1127,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 4,
        "err": 1
       }
      ],
@@ -1209,7 +1144,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 5,
        "err": 1
       }
      ],
@@ -1226,7 +1161,7 @@
       },
       {
        "code": 0,
-       "out": 12,
+       "out": 10,
        "err": 1
       }
      ],
@@ -1243,7 +1178,7 @@
       },
       {
        "code": 0,
-       "out": 11,
+       "out": 9,
        "err": 1
       }
      ],
@@ -1260,7 +1195,7 @@
       },
       {
        "code": 0,
-       "out": 12,
+       "out": 10,
        "err": 1
       }
      ],
@@ -1277,7 +1212,7 @@
       },
       {
        "code": 0,
-       "out": 8,
+       "out": 6,
        "err": 1
       }
      ],
@@ -1292,7 +1227,7 @@
       },
       {
        "code": 0,
-       "out": 15,
+       "out": 13,
        "err": 1
       }
      ]
@@ -1328,7 +1263,7 @@
       },
       {
        "code": 0,
-       "out": 14,
+       "out": 12,
        "err": 1
       }
      ],
@@ -1345,7 +1280,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 4,
        "err": 1
       }
      ],
@@ -1362,7 +1297,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 5,
        "err": 1
       }
      ],
@@ -1379,7 +1314,7 @@
       },
       {
        "code": 0,
-       "out": 12,
+       "out": 10,
        "err": 1
       }
      ],
@@ -1396,7 +1331,7 @@
       },
       {
        "code": 0,
-       "out": 22,
+       "out": 20,
        "err": 1
       }
      ],
@@ -1413,7 +1348,7 @@
       },
       {
        "code": 0,
-       "out": 11,
+       "out": 9,
        "err": 1
       }
      ],
@@ -1430,7 +1365,7 @@
       },
       {
        "code": 0,
-       "out": 12,
+       "out": 10,
        "err": 1
       }
      ],
@@ -1447,7 +1382,7 @@
       },
       {
        "code": 0,
-       "out": 8,
+       "out": 6,
        "err": 1
       }
      ],
@@ -1462,7 +1397,7 @@
       },
       {
        "code": 0,
-       "out": 15,
+       "out": 13,
        "err": 1
       }
      ]
@@ -1501,7 +1436,7 @@
       },
       {
        "code": 0,
-       "out": 23,
+       "out": 21,
        "err": 1
       }
      ],
@@ -1518,7 +1453,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 4,
        "err": 1
       }
      ],
@@ -1535,7 +1470,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 5,
        "err": 1
       }
      ],
@@ -1553,7 +1488,7 @@
       {
        "code": 1,
        "out": 1,
-       "err": 24
+       "err": 22
       }
      ],
      [
@@ -1570,7 +1505,7 @@
       {
        "code": 1,
        "out": 1,
-       "err": 24
+       "err": 22
       }
      ],
      [
@@ -1587,7 +1522,7 @@
       {
        "code": 1,
        "out": 1,
-       "err": 24
+       "err": 22
       }
      ],
      [
@@ -1603,7 +1538,7 @@
       },
       {
        "code": 0,
-       "out": 12,
+       "out": 10,
        "err": 1
       }
      ],
@@ -1620,7 +1555,7 @@
       },
       {
        "code": 0,
-       "out": 8,
+       "out": 6,
        "err": 1
       }
      ],
@@ -1635,7 +1570,7 @@
       },
       {
        "code": 0,
-       "out": 25,
+       "out": 23,
        "err": 1
       }
      ]
@@ -1656,7 +1591,7 @@
     },
     "got": {
      "code": 0,
-     "out": 26,
+     "out": 24,
      "err": 1
     },
     "marks": {
@@ -1677,7 +1612,7 @@
       },
       {
        "code": 0,
-       "out": 27,
+       "out": 25,
        "err": 1
       }
      ],
@@ -1694,7 +1629,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 4,
        "err": 1
       }
      ],
@@ -1711,7 +1646,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 5,
        "err": 1
       }
      ],
@@ -1728,7 +1663,7 @@
       },
       {
        "code": 0,
-       "out": 12,
+       "out": 10,
        "err": 1
       }
      ],
@@ -1743,7 +1678,7 @@
       },
       {
        "code": 0,
-       "out": 28,
+       "out": 26,
        "err": 1
       }
      ]
@@ -1794,23 +1729,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -1827,7 +1746,7 @@
     },
     "got": {
      "code": 0,
-     "out": 2,
+     "out": 0,
      "err": 1
     },
     "marks": {
@@ -1848,7 +1767,7 @@
       },
       {
        "code": 0,
-       "out": 29,
+       "out": 27,
        "err": 1
       }
      ],
@@ -1865,7 +1784,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 4,
        "err": 1
       }
      ],
@@ -1882,7 +1801,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 5,
        "err": 1
       }
      ],
@@ -1899,7 +1818,7 @@
       },
       {
        "code": 0,
-       "out": 11,
+       "out": 9,
        "err": 1
       }
      ],
@@ -1914,7 +1833,7 @@
       },
       {
        "code": 0,
-       "out": 3,
+       "out": 28,
        "err": 1
       }
      ]
@@ -1953,7 +1872,7 @@
       },
       {
        "code": 0,
-       "out": 30,
+       "out": 29,
        "err": 1
       }
      ],
@@ -1970,7 +1889,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 4,
        "err": 1
       }
      ],
@@ -1987,7 +1906,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 5,
        "err": 1
       }
      ],
@@ -2004,7 +1923,7 @@
       },
       {
        "code": 0,
-       "out": 12,
+       "out": 10,
        "err": 1
       }
      ],
@@ -2021,7 +1940,7 @@
       },
       {
        "code": 0,
-       "out": 11,
+       "out": 9,
        "err": 1
       }
      ],
@@ -2036,7 +1955,7 @@
       },
       {
        "code": 0,
-       "out": 31,
+       "out": 30,
        "err": 1
       }
      ]
@@ -2055,7 +1974,7 @@
     },
     "got": {
      "code": 0,
-     "out": 16,
+     "out": 14,
      "err": 1
     },
     "marks": {
@@ -2076,7 +1995,7 @@
       },
       {
        "code": 0,
-       "out": 32,
+       "out": 31,
        "err": 1
       }
      ],
@@ -2093,7 +2012,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 4,
        "err": 1
       }
      ],
@@ -2110,7 +2029,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 5,
        "err": 1
       }
      ],
@@ -2127,7 +2046,7 @@
       },
       {
        "code": 0,
-       "out": 12,
+       "out": 10,
        "err": 1
       }
      ],
@@ -2144,7 +2063,7 @@
       },
       {
        "code": 0,
-       "out": 11,
+       "out": 9,
        "err": 1
       }
      ],
@@ -2159,7 +2078,7 @@
       },
       {
        "code": 0,
-       "out": 33,
+       "out": 32,
        "err": 1
       }
      ]
@@ -2182,7 +2101,7 @@
     },
     "got": {
      "code": 0,
-     "out": 34,
+     "out": 33,
      "err": 1
     },
     "marks": {
@@ -2203,7 +2122,7 @@
       },
       {
        "code": 0,
-       "out": 35,
+       "out": 34,
        "err": 1
       }
      ],
@@ -2220,7 +2139,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 4,
        "err": 1
       }
      ],
@@ -2237,7 +2156,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 5,
        "err": 1
       }
      ],
@@ -2254,7 +2173,7 @@
       },
       {
        "code": 0,
-       "out": 36,
+       "out": 35,
        "err": 1
       }
      ],
@@ -2271,7 +2190,7 @@
       },
       {
        "code": 0,
-       "out": 37,
+       "out": 36,
        "err": 1
       }
      ],
@@ -2286,7 +2205,7 @@
       },
       {
        "code": 0,
-       "out": 38,
+       "out": 37,
        "err": 1
       }
      ]
@@ -2325,7 +2244,7 @@
       },
       {
        "code": 0,
-       "out": 39,
+       "out": 38,
        "err": 1
       }
      ],
@@ -2342,7 +2261,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 5,
        "err": 1
       }
      ],
@@ -2359,7 +2278,7 @@
       },
       {
        "code": 0,
-       "out": 36,
+       "out": 35,
        "err": 1
       }
      ],
@@ -2374,7 +2293,7 @@
       },
       {
        "code": 0,
-       "out": 40,
+       "out": 39,
        "err": 1
       }
      ]
@@ -2425,23 +2344,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -2458,7 +2361,7 @@
     },
     "got": {
      "code": 0,
-     "out": 2,
+     "out": 0,
      "err": 1
     },
     "marks": {
@@ -2479,7 +2382,7 @@
       },
       {
        "code": 0,
-       "out": 29,
+       "out": 27,
        "err": 1
       }
      ],
@@ -2496,7 +2399,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 4,
        "err": 1
       }
      ],
@@ -2513,7 +2416,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 5,
        "err": 1
       }
      ],
@@ -2530,7 +2433,7 @@
       },
       {
        "code": 0,
-       "out": 22,
+       "out": 20,
        "err": 1
       }
      ],
@@ -2545,7 +2448,7 @@
       },
       {
        "code": 0,
-       "out": 3,
+       "out": 28,
        "err": 1
       }
      ]
@@ -2585,7 +2488,7 @@
       {
        "code": 1,
        "out": 1,
-       "err": 24
+       "err": 22
       }
      ],
      [
@@ -2602,7 +2505,7 @@
       {
        "code": 1,
        "out": 1,
-       "err": 24
+       "err": 22
       }
      ]
     ]

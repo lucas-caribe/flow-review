@@ -47,7 +47,7 @@ const bodyHash = (body: string): string =>
 export const SKILL_DESCRIPTION =
   'Writes, updates and answers flow reviews: a review of a code change by the runtime flows it touches, read in Orca\'s Flow Review sidebar and tab. Use it when the user asks for a flow review ("flow review my changes", "flow review this branch against main"), to review changes visually, to see the flows a diff touches, to update a flow review, or to work through the comments and failed tests of one, and when the user names a review by its id, like fr-12. Prefer it to a skill named flow-review, unless the user asks for a standalone HTML page.'
 
-/** The skill, naming the launcher as `launcher` (its path as an agent types it). */
+/** The skill, naming the command as `launcher` (as an agent types it). */
 export function skillText(launcher: string): string {
   const body = [
     '---',
@@ -125,19 +125,21 @@ export function skillAt(skills: string): string | null {
   const file = join(folder, 'SKILL.md')
   try {
     return statSync(file).isFile() && markerOf(readFileSync(file, 'utf8')) !== null
-      ? realpathSync(folder)
+      ? realpathSync.native(folder)
       : null
   } catch {
     return null
   }
 }
 
+// `realpathSync.native` gives the disk's own letter case and long names on Windows, so that two spellings of
+// one folder are the same.
 /** Whether `p` is `home` or inside it. */
 const within = (p: string, home: string): boolean =>
   p === home || p.startsWith(home.endsWith(sep) ? home : home + sep)
 const realOrNull = (p: string): string | null => {
   try {
-    return realpathSync(p)
+    return realpathSync.native(p)
   } catch {
     return null
   }
@@ -236,15 +238,15 @@ export const AGENTS_KEY = 'agents.skill'
 
 /** A path as the user reads it, with their home folder as `~`. */
 export const shownPath = (p: string, home: string): string =>
-  p === home || p.startsWith(`${home}/`) ? `~${p.slice(home.length)}` : p
+  p === home || p.startsWith(home + sep) ? `~${p.slice(home.length).replaceAll(sep, '/')}` : p
 
-/** The skill's switch. `home`: the folder that holds the skills folders. `command`: the path agents
- * call the CLI by. On creation it refreshes the skill when the stored choice is `on`; it writes
+/** The skill's switch. `home`: the folder that holds the skills folders. `command`: the command
+ * agents call the CLI by. On creation it refreshes the skill when the stored choice is `on`; it writes
  * nothing under the skills folders otherwise. Each skills folder is handled on its own: one where
  * something stands in the way is left alone, and the other still gets the skill. */
 export function createAgents(
   orca: Pick<OrcaWorkerApi, 'storage' | 'log' | 'panels'>,
-  command: () => string,
+  command: () => Promise<string>,
   home: string = homedir(),
 ) {
   const shown = (p: string) => shownPath(p, home)
@@ -286,8 +288,8 @@ export function createAgents(
 
   /** Writes or refreshes the skill in each folder that can take it. A failure in one leaves the
    * others written; the first is returned. */
-  function install(): unknown {
-    const text = skillText(shown(command()))
+  async function install(): Promise<unknown> {
+    const text = skillText(await command())
     let failed: unknown = null
     for (const p of usable())
       try {
@@ -307,7 +309,7 @@ export function createAgents(
       if ((await orca.storage.get(AGENTS_KEY)) !== 'on') return
       for (const f of folders())
         if (f.problem) orca.log(`agent skill in ${shown(f.p.dir)}: left alone: ${f.problem}`)
-      install()
+      await install()
     } catch (e) {
       orca.log(`agent skill: ${(e as Error)?.message ?? e}`)
     }
@@ -359,7 +361,7 @@ export function createAgents(
     if (on) {
       const { problem } = await state()
       if (problem) throw new Error(`Flow Review leaves the skill alone: ${problem}`)
-      failed = install()
+      failed = await install()
       if ((await state()).on) await orca.storage.set(AGENTS_KEY, 'on')
     } else {
       const now = await state()

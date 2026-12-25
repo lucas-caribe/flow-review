@@ -14,11 +14,13 @@ const MAY: Record<string, string[]> = {
   cli: ['core', 'frontends', 'guide', 'store'],
 }
 
+const slashed = (path: string): string => path.replaceAll('\\', '/')
+
 /** The files under `folder` whose text, comments and docstrings aside, matches `pattern`. */
 function reaching(folder: string, pattern: RegExp): string[] {
   return readdirSync(join(ROOT, folder), { recursive: true, encoding: 'utf8' })
     .filter((f) => /(\.(py|txt|ts|mjs|sh|html|css)|flow-review)$/.test(f))
-    .map((f) => join(folder, f))
+    .map((f) => slashed(join(folder, f)))
     .filter((f) =>
       pattern.test(
         readFileSync(join(ROOT, f), 'utf8').replace(/"""[\s\S]*?"""|^\s*(#|\/\/).*$/gm, ''),
@@ -52,8 +54,10 @@ for (const [name, may] of Object.entries(MAY))
 test('only the store module opens the database, and the launcher is all else that has a path there', () => {
   const files = ['cli', 'core', 'frontends', 'guide', 'store'].flatMap((folder) =>
     readdirSync(join(ROOT, folder), { recursive: true, encoding: 'utf8' })
-      .filter((f) => /(\.(py|ts|mjs|sh)|flow-review)$/.test(f) && !/\.test\.ts$|(^|\/)test/.test(f))
-      .map((f) => join(folder, f)),
+      .filter(
+        (f) => /(\.(py|ts|mjs|sh)|flow-review)$/.test(f) && !/\.test\.ts$|(^|[\\/])test/.test(f),
+      )
+      .map((f) => slashed(join(folder, f))),
   )
   const having = (pattern: RegExp) =>
     files.filter((f) => pattern.test(readFileSync(join(ROOT, f), 'utf8'))).sort()

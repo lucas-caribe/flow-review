@@ -1,6 +1,6 @@
 // The requests that read reviews (frontends/orca/src/reviews.ts), through the worker and on what the command
 // answers, read back the way the tab does (frontends/orca/ui/session.ts).
-import { CLI, Repo, temp, test } from '../../../../tests/testenv'
+import { CLI, Repo, temp, test, WINDOWS } from '../../../../tests/testenv'
 import type { ExecFileOptions } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -203,8 +203,13 @@ test('the command runs isolated, with its input, a limit of time and no session 
     return Object.assign(said, { child: { stdin } })
   }) as never
   const change = { do: 'overall', text: 'Fine.' }
-  await createReads(CLI).answer(ID, change)
+  const python = Promise.resolve({ name: 'python3', bin: 'python3' })
+  await createReads(CLI, python).answer(ID, change)
   PROGRAMS.run = was
+  await assert.rejects(
+    createReads(CLI, Promise.resolve(null)).answer(ID, change),
+    /needs Python 3\.9 or later/,
+  )
   delete process.env.ORCA_AGENT_SESSION_ID
   const args = ['-I', CLI, 'answer', ID]
   const given = JSON.stringify(change)
@@ -216,7 +221,7 @@ test('what a command that failed says reaches the page, and so does a missing py
   const was = PROGRAMS.run
   for (const [error, said] of [
     [{ code: 1, stderr: Buffer.from('flow-review: no such review\n') }, /^Error: no such review$/],
-    [{ code: 'ENOENT' }, /needs python3 on PATH/],
+    [{ code: 'ENOENT' }, WINDOWS ? /needs Python 3\.9 or later on PATH/ : /needs python3 on PATH/],
     [{ killed: true }, /took too long/],
     [{ code: 1 }, /flow-review failed/],
   ] as [object, RegExp][]) {

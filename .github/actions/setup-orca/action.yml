@@ -5,13 +5,18 @@ runs:
   using: composite
   steps:
     # The Orca release that provides the `orca plugin` commands. The plugin needs Orca >= 1.4.291.
-    # The checksum is the SHA-256 of orca-ide_<version>_amd64.deb: update both together.
+    # The checksums are the SHA-256 of orca-ide_<version>_amd64.deb and of that release's
+    # orca-windows-setup.exe: update all three together.
     - name: Pin the Orca release
       shell: bash
       run: |
         {
           echo "ORCA_VERSION=1.4.317"
-          echo "ORCA_DEB_SHA256=1d743594f01f3e361a110608698890490f829454a81e0dd21f119cf6c7afa9d2"
+          if [ "$RUNNER_OS" = Windows ]; then
+            echo "ORCA_SHA256=ff0ca29b8a2c65c0f2bd5150f3586e7ec7979b104652269346e611e9a92565e8"
+          else
+            echo "ORCA_SHA256=1d743594f01f3e361a110608698890490f829454a81e0dd21f119cf6c7afa9d2"
+          fi
         } >> "$GITHUB_ENV"
 
     # The plugin commands and the plugin test runtime ship in the desktop package, not in the
@@ -21,22 +26,40 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/orca
-        key: orca-${{ runner.os }}-${{ env.ORCA_VERSION }}-${{ env.ORCA_DEB_SHA256 }}
+        key: orca-${{ runner.os }}-${{ env.ORCA_VERSION }}-${{ env.ORCA_SHA256 }}
 
     - name: Download Orca
-      if: steps.orca-cache.outputs.cache-hit != 'true'
+      if: runner.os != 'Windows' && steps.orca-cache.outputs.cache-hit != 'true'
       shell: bash
       run: |
         curl -fsSL --retry 3 -o "$RUNNER_TEMP/orca.deb" \
           "https://github.com/stablyai/orca/releases/download/v${ORCA_VERSION}/orca-ide_${ORCA_VERSION}_amd64.deb"
-        echo "${ORCA_DEB_SHA256}  $RUNNER_TEMP/orca.deb" | sha256sum --check
+        echo "${ORCA_SHA256}  $RUNNER_TEMP/orca.deb" | sha256sum --check
         mkdir -p "$HOME/orca"
         dpkg-deb -x "$RUNNER_TEMP/orca.deb" "$HOME/orca"
         rm "$RUNNER_TEMP/orca.deb"
 
+    # The installer is unpacked, never run: the app is an archive inside it.
+    - name: Download Orca for Windows
+      if: runner.os == 'Windows' && steps.orca-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        cd "$RUNNER_TEMP"
+        curl -fsSL --retry 3 -o orca-setup.exe \
+          "https://github.com/stablyai/orca/releases/download/v${ORCA_VERSION}/orca-windows-setup.exe"
+        echo "${ORCA_SHA256}  orca-setup.exe" | sha256sum --check
+        7z e orca-setup.exe '$PLUGINSDIR/app-64.7z'
+        7z x app-64.7z "-o$(cygpath -w "$HOME/orca")"
+        rm orca-setup.exe app-64.7z
+
     - name: Point the checks at Orca
       shell: bash
-      run: echo "ORCA_CLI=$HOME/orca/opt/Orca/resources/bin/orca-ide" >> "$GITHUB_ENV"
+      run: |
+        if [ "$RUNNER_OS" = Windows ]; then
+          echo "ORCA_CLI=$HOME/orca/resources/bin/orca.exe" >> "$GITHUB_ENV"
+        else
+          echo "ORCA_CLI=$HOME/orca/opt/Orca/resources/bin/orca-ide" >> "$GITHUB_ENV"
+        fi
 
     - name: Show the Orca version
       shell: bash

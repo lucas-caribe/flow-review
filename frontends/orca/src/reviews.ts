@@ -22,6 +22,7 @@ import type {
   SendDocument,
   Session,
 } from './protocol'
+import { NO_PYTHON, type Python } from './python'
 import { PROGRAMS } from './run'
 
 /** The bytes one answer carries: as base64, 960 KiB of the 1 MiB an answer may have. */
@@ -96,8 +97,8 @@ async function markOf(path: string): Promise<string | null> {
   }
 }
 
-/** `cli` is the bundled command. */
-export function createReads(cli: string) {
+/** `cli` is the bundled command, and `python` what runs it, null when there is none. */
+export function createReads(cli: string, python: Promise<Python | null>) {
   const kept = new Map<string, Buffer>()
   const looking = new Map<string, Promise<boolean>>()
   /** The last reviews read, each with its version, and each workspace's last listing with the reviews
@@ -122,8 +123,10 @@ export function createReads(cli: string) {
     args: string[],
     input?: string,
   ): Promise<{ stdout: Buffer; stderr: Buffer }> {
+    const found = await python
+    if (!found) throw new Error(NO_PYTHON)
     try {
-      const running = PROGRAMS.run('python3', ['-I', cli, ...args], {
+      const running = PROGRAMS.run(found.bin, ['-I', cli, ...args], {
         env: withoutSession(),
         timeout: CLI_TIMEOUT_MS,
         maxBuffer: 512 * 1024 * 1024,
@@ -137,7 +140,10 @@ export function createReads(cli: string) {
       return await running
     } catch (raw) {
       const e = raw as Error & { code?: unknown; stderr?: Buffer; killed?: boolean }
-      if (e.code === 'ENOENT') throw new Error('Flow Review needs python3 on PATH', { cause: raw })
+      if (e.code === 'ENOENT') {
+        const missing = found.name === 'python3' ? 'Flow Review needs python3 on PATH' : NO_PYTHON
+        throw new Error(missing, { cause: raw })
+      }
       const said = String(e.stderr ?? '')
         .trim()
         .replace(/^flow-review: /, '')

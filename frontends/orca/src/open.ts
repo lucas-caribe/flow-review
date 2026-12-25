@@ -24,8 +24,8 @@ export function workingFile(review: Pick<Review, 'root' | 'files'>, path: unknow
   let real: string
   let root: string
   try {
-    root = realpathSync(review.root)
-    real = realpathSync(file)
+    root = realpathSync.native(review.root)
+    real = realpathSync.native(file)
   } catch (cause) {
     throw new Error(`${path} is not in the working tree now`, { cause })
   }

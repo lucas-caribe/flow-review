@@ -10,25 +10,38 @@ import { syncBuiltinESMExports } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { test as nodeTest } from 'orca/testing'
+import { mountWorker as mount, test as nodeTest } from 'orca/testing'
 import { PROGRAMS } from '../frontends/orca/src/run'
 import { begin, finish, record, take } from './testcommand'
 
-export const ROOT = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '')
+export const WINDOWS = process.platform === 'win32'
+/** Why a test is skipped on Windows, and false elsewhere. */
+export const NO_MODES = WINDOWS && 'Windows keeps no POSIX modes'
+
+/** The folder tests make theirs in. Windows can name it in its short form (RUNNER~1), which the command never
+ * prints. */
+const TMP = realpathSync.native(tmpdir())
+export const ROOT = fileURLToPath(new URL('..', import.meta.url)).replace(/[\\/]$/, '')
 export const CLI = join(ROOT, 'cli', 'flow-review')
-const freshFolder = () => realpathSync(mkdtempSync(join(tmpdir(), 'flow-review-')))
+const freshFolder = () => mkdtempSync(join(TMP, 'flow-review-'))
 export const TEST_HOME = freshFolder()
 export const TEST_STORE = join(TEST_HOME, 'store')
 
 for (const name of Object.keys(process.env))
   if (/^(GIT_|ORCA_|CLAUDE_CODE_SESSION_ID$)/.test(name)) delete process.env[name]
 Object.assign(process.env, {
-  HOME: TEST_HOME,
   XDG_CONFIG_HOME: join(TEST_HOME, '.config'),
   XDG_CACHE_HOME: join(TEST_HOME, '.cache'),
   XDG_DATA_HOME: join(TEST_HOME, '.local', 'share'),
   FLOW_REVIEW_HOME: TEST_STORE,
 })
+/** Makes `home` the home folder. */
+export function setHome(home: string): void {
+  process.env.HOME = home
+  // Where Windows has it.
+  if (WINDOWS) process.env.USERPROFILE = home
+}
+setHome(TEST_HOME)
 
 export type Told = { code: number; out: string; err: string; data?: string }
 type Said = { stdout: Buffer | string; stderr: Buffer | string }
@@ -50,8 +63,23 @@ const SESSION = [
   'ORCA_WORKSPACE_ID',
 ]
 
+/** What the worker starts for Python: on Windows a file it finds on the PATH. */
+export const PYTHON = WINDOWS ? join(TEST_HOME, 'bin', 'python.exe') : 'python3'
+if (WINDOWS) {
+  mkdirSync(dirname(PYTHON))
+  writeFileSync(PYTHON, '')
+  process.env.PATH = dirname(PYTHON)
+}
+/** The command that agents are given while the launcher is at `path`, a plain one outside the home folder. */
+export const typed = (path: string): string =>
+  WINDOWS ? `python -I ${path.replaceAll('\\', '/')}` : path
+
 /** The `flow-review` command as the worker runs it, from its saved answers. */
-answerFor('python3', ([isolated, cli, ...args], { env }) => {
+answerFor(PYTHON, ([isolated, cli, ...args], { env }) => {
+  if (WINDOWS && cli === '-c') {
+    const stdout = JSON.stringify([[3, 9], PYTHON])
+    return Object.assign(Promise.resolve({ stdout, stderr: '' }), {})
+  }
   if (isolated !== '-I' || cli !== CLI) throw new Error(`a test runs python3 ${isolated} ${cli}`)
   let given = ''
   const run = async () => {
@@ -69,6 +97,8 @@ answerFor('python3', ([isolated, cli, ...args], { env }) => {
   return Object.assign(run(), { child: { stdin } })
 })
 
+/** How the worker starts a program, for the test that looks at it (tests/guard.test.ts). */
+export const start = PROGRAMS.run
 PROGRAMS.run = ((file: string, args: string[], options: Parameters<StandIn>[1]) => {
   const standIn = programs.get(file)
   if (!standIn) throw new Error(`a test starts a program: ${file} ${args.join(' ')}`)
@@ -83,6 +113,13 @@ if (!record) {
   // Every other way to start one ends in `spawn`.
   Object.assign(childProcess.ChildProcess.prototype, { spawn: refuse })
   Object.assign(childProcess, { spawnSync: refuse, execFileSync: refuse, execSync: refuse })
+}
+
+/** Mounts the worker and waits for its launcher, which on Windows is written once Python is found. */
+export const mountWorker: typeof mount = async (...given) => {
+  const worker = await mount(...given)
+  await new Promise((done) => setImmediate(done))
+  return worker
 }
 
 let made = 0
@@ -118,16 +155,26 @@ export function temp(): string {
   return dir
 }
 
-/** A test with folders, times and random values of its own, and the answers saved for it. */
-export const test = (name: string, body: () => unknown): Promise<void> =>
-  nodeTest(name, async () => {
-    folder = freshFolder()
-    folders = made = 0
-    started = real()
-    begin(name, { '{tmp}': folder, '{home}': TEST_HOME, '{root}': ROOT })
-    await body()
-    finish()
-  })
+/** A test with folders, times and random values of its own, and the answers saved for it. `skipped` is why it
+ * does not run here. */
+export const test = (
+  name: string,
+  body: () => unknown,
+  skipped: string | false = false,
+): Promise<void> =>
+  // Node's own `test`, which takes options too.
+  (nodeTest as (name: string, options: object, body: () => unknown) => Promise<void>)(
+    name,
+    { skip: skipped },
+    async () => {
+      folder = freshFolder()
+      folders = made = 0
+      started = real()
+      begin(name, { '{tmp}': folder, '{home}': TEST_HOME, '{root}': ROOT })
+      await body()
+      finish()
+    },
+  )
 
 /** A git repository, by default in a new temporary folder. Its files are there; what git would hold of it is
  * in the test's saved steps. */

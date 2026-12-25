@@ -1,8 +1,7 @@
 {
  "texts": [
-  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"\",\n  \"notes\": \"\",\n  \"reviews\": [],\n  \"updates\": []\n}\n",
-  "",
   "saved review fr-1: First\nworkspace {tmp}/t2\nbranch    main\nbase      c9800528543f (uncommitted changes)\nchanged lines in a flow: 4/4\n",
+  "",
   "[\n  {\n    \"id\": \"fr-1\",\n    \"title\": \"First\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c9800528543f1e301fe78ba495546764df578981\"\n    },\n    \"head\": \"c9800528543f1e301fe78ba495546764df578981\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.001Z\",\n    \"diff\": \"69b9f2e74794708b\",\n    \"changed\": 4,\n    \"inFlows\": 4,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  }\n]\n",
   "[\n  {\n    \"path\": \"{tmp}/t2\",\n    \"at\": \"{tmp}/t2\",\n    \"name\": \"t2\",\n    \"own\": true\n  }\n]\n",
   "[]\n",
@@ -30,6 +29,7 @@
   "[\n  {\n    \"path\": \"{tmp}/t3\",\n    \"at\": \"{tmp}/t3\",\n    \"name\": \"t3\",\n    \"own\": true\n  }\n]\n",
   "{\"version\":\"5feceb66ffc86f38\",\"review\":{\"format\":1,\"id\":\"fr-1\",\"created\":\"2026-01-01T00:00:00.001Z\",\"updated\":\"2026-01-01T00:00:00.001Z\",\"diff\":\"69b9f2e74794708b\",\"written\":\"69b9f2e74794708b\",\"root\":\"{tmp}/t2\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"c9800528543f1e301fe78ba495546764df578981\"},\"head\":\"c9800528543f1e301fe78ba495546764df578981\",\"coverage\":{\"changed\":4,\"inFlows\":4,\"leftOut\":[]},\"title\":\"One\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]}],\"edges\":[]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]}],\"edges\":[]}],\"tests\":[],\"files\":[{\"path\":\"a.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":2,\"rows\":\"files/00001.json\"},{\"path\":\"b.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":2,\"rows\":\"files/00002.json\"}]},\"rows\":[\"files/00001.json\",\"files/00002.json\"]}\n[[\"-\",1,null,\"one\"],[\"+\",null,1,\"two\"]]\n[[\"-\",1,null,\"one\"],[\"+\",null,1,\"two\"]]\n",
   "{\"version\":\"d4735e3a265e16ee\",\"review\":{\"format\":1,\"id\":\"fr-2\",\"created\":\"2026-01-01T00:00:00.002Z\",\"updated\":\"2026-01-01T00:00:00.002Z\",\"diff\":\"69b9f2e74794708b\",\"written\":\"69b9f2e74794708b\",\"root\":\"{tmp}/t3\",\"branch\":\"main\",\"base\":{\"ref\":\"HEAD\",\"commit\":\"c9800528543f1e301fe78ba495546764df578981\"},\"head\":\"c9800528543f1e301fe78ba495546764df578981\",\"coverage\":{\"changed\":4,\"inFlows\":4,\"leftOut\":[]},\"title\":\"Two\",\"overview\":{\"built\":[],\"requirements\":[]},\"flows\":[{\"id\":\"f\",\"name\":\"Flow f\",\"steps\":[{\"id\":\"s\",\"label\":\"s\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]},{\"id\":\"t\",\"label\":\"t\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]},{\"id\":\"u\",\"label\":\"u\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]}],\"edges\":[]},{\"id\":\"g\",\"name\":\"Flow g\",\"steps\":[{\"id\":\"x\",\"label\":\"x\",\"kind\":\"step\",\"change\":\"changed\",\"refs\":[{\"file\":\"a.txt\",\"side\":\"new\",\"lines\":[1,1]},{\"file\":\"b.txt\",\"side\":\"new\",\"lines\":[1,1]}]}],\"edges\":[]}],\"tests\":[],\"files\":[{\"path\":\"a.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":2,\"rows\":\"files/00001.json\"},{\"path\":\"b.txt\",\"old\":null,\"status\":\"modified\",\"oldMode\":\"100644\",\"newMode\":\"100644\",\"binary\":false,\"noFinalNewline\":[],\"added\":1,\"removed\":1,\"rowCount\":2,\"rows\":\"files/00002.json\"}]},\"rows\":[\"files/00001.json\",\"files/00002.json\"]}\n[[\"-\",1,null,\"one\"],[\"+\",null,1,\"two\"]]\n[[\"-\",1,null,\"one\"],[\"+\",null,1,\"two\"]]\n",
+  "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"\",\n  \"notes\": \"\",\n  \"reviews\": [],\n  \"updates\": []\n}\n",
   "[\n  {\n    \"id\": \"fr-2\",\n    \"title\": \"Second\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c9800528543f1e301fe78ba495546764df578981\"\n    },\n    \"head\": \"c9800528543f1e301fe78ba495546764df578981\",\n    \"created\": \"2026-01-01T00:00:00.002Z\",\n    \"updated\": \"2026-01-01T00:00:00.002Z\",\n    \"diff\": \"69b9f2e74794708b\",\n    \"changed\": 4,\n    \"inFlows\": 4,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": false\n  },\n  {\n    \"id\": \"fr-1\",\n    \"title\": \"First\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c9800528543f1e301fe78ba495546764df578981\"\n    },\n    \"head\": \"c9800528543f1e301fe78ba495546764df578981\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.001Z\",\n    \"diff\": \"69b9f2e74794708b\",\n    \"changed\": 4,\n    \"inFlows\": 4,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": true\n  }\n]\n",
   "{\n  \"database\": \"{tmp}/t1/reviews.db\",\n  \"stamp\": \"4b227777d4dd1fc6\",\n  \"notes\": \"\",\n  \"reviews\": [\n    {\n      \"id\": \"fr-1\",\n      \"version\": \"5feceb66ffc86f38\",\n      \"finished\": false\n    },\n    {\n      \"id\": \"fr-2\",\n      \"version\": \"d4735e3a265e16ee\",\n      \"finished\": false\n    }\n  ],\n  \"updates\": []\n}\n",
   "[\n  {\n    \"id\": \"fr-1\",\n    \"title\": \"First\",\n    \"root\": \"{tmp}/t2\",\n    \"branch\": \"main\",\n    \"base\": {\n      \"ref\": \"HEAD\",\n      \"commit\": \"c9800528543f1e301fe78ba495546764df578981\"\n    },\n    \"head\": \"c9800528543f1e301fe78ba495546764df578981\",\n    \"created\": \"2026-01-01T00:00:00.001Z\",\n    \"updated\": \"2026-01-01T00:00:00.001Z\",\n    \"diff\": \"69b9f2e74794708b\",\n    \"changed\": 4,\n    \"inFlows\": 4,\n    \"comments\": 0,\n    \"failedTests\": 0,\n    \"new\": false\n  }\n]\n",
@@ -40,23 +40,7 @@
  "tests": {
   "each page follows what the other chooses, and nothing echoes": [
    {
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -65,23 +49,7 @@
      "args": []
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -93,23 +61,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -121,23 +73,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -146,23 +82,7 @@
      "args": []
     },
     "got": "c9800528543f1e301fe78ba495546764df578981",
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -174,23 +94,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -202,23 +106,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -235,7 +123,7 @@
     },
     "got": {
      "code": 0,
-     "out": 2,
+     "out": 0,
      "err": 1
     },
     "marks": {
@@ -256,7 +144,7 @@
       },
       {
        "code": 0,
-       "out": 3,
+       "out": 2,
        "err": 1
       }
      ],
@@ -273,7 +161,7 @@
       },
       {
        "code": 0,
-       "out": 4,
+       "out": 3,
        "err": 1
       }
      ],
@@ -290,7 +178,7 @@
       },
       {
        "code": 0,
-       "out": 5,
+       "out": 4,
        "err": 1
       }
      ],
@@ -307,7 +195,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 5,
        "err": 1
       }
      ],
@@ -324,7 +212,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 6,
        "err": 1
       }
      ],
@@ -339,7 +227,7 @@
       },
       {
        "code": 0,
-       "out": 8,
+       "out": 7,
        "err": 1
       }
      ]
@@ -348,23 +236,7 @@
   ],
   "a line of a file goes to the other page, and one of another diff goes nowhere": [
    {
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -373,23 +245,7 @@
      "args": []
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -401,23 +257,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -429,23 +269,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -454,23 +278,7 @@
      "args": []
     },
     "got": "c9800528543f1e301fe78ba495546764df578981",
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -482,23 +290,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -510,23 +302,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -543,7 +319,7 @@
     },
     "got": {
      "code": 0,
-     "out": 2,
+     "out": 0,
      "err": 1
     },
     "marks": {
@@ -564,7 +340,7 @@
       },
       {
        "code": 0,
-       "out": 3,
+       "out": 2,
        "err": 1
       }
      ],
@@ -581,7 +357,7 @@
       },
       {
        "code": 0,
-       "out": 4,
+       "out": 3,
        "err": 1
       }
      ],
@@ -598,7 +374,7 @@
       },
       {
        "code": 0,
-       "out": 5,
+       "out": 4,
        "err": 1
       }
      ],
@@ -615,7 +391,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 5,
        "err": 1
       }
      ],
@@ -632,7 +408,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 6,
        "err": 1
       }
      ],
@@ -647,7 +423,7 @@
       },
       {
        "code": 0,
-       "out": 8,
+       "out": 7,
        "err": 1
       }
      ]
@@ -656,23 +432,7 @@
   ],
   "of two choices at once the last one the worker heard shows on both": [
    {
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -681,23 +441,7 @@
      "args": []
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -709,23 +453,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -737,23 +465,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -762,23 +474,7 @@
      "args": []
     },
     "got": "c9800528543f1e301fe78ba495546764df578981",
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -790,23 +486,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -818,23 +498,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -851,7 +515,7 @@
     },
     "got": {
      "code": 0,
-     "out": 2,
+     "out": 0,
      "err": 1
     },
     "marks": {
@@ -872,7 +536,7 @@
       },
       {
        "code": 0,
-       "out": 3,
+       "out": 2,
        "err": 1
       }
      ],
@@ -889,7 +553,7 @@
       },
       {
        "code": 0,
-       "out": 4,
+       "out": 3,
        "err": 1
       }
      ],
@@ -906,7 +570,7 @@
       },
       {
        "code": 0,
-       "out": 5,
+       "out": 4,
        "err": 1
       }
      ],
@@ -923,7 +587,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 5,
        "err": 1
       }
      ],
@@ -940,7 +604,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 6,
        "err": 1
       }
      ],
@@ -955,7 +619,7 @@
       },
       {
        "code": 0,
-       "out": 8,
+       "out": 7,
        "err": 1
       }
      ]
@@ -964,23 +628,7 @@
   ],
   "a page that opens late, and one that outlives the worker, show the same": [
    {
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -989,23 +637,7 @@
      "args": []
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -1017,23 +649,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -1045,23 +661,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -1070,23 +670,7 @@
      "args": []
     },
     "got": "c9800528543f1e301fe78ba495546764df578981",
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -1098,23 +682,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -1126,23 +694,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -1159,29 +711,13 @@
     },
     "got": {
      "code": 0,
-     "out": 2,
+     "out": 0,
      "err": 1
     },
     "marks": {
      "{tmp}/t1": 1
     },
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 8,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -1198,7 +734,7 @@
     },
     "got": {
      "code": 0,
-     "out": 9,
+     "out": 8,
      "err": 1
     },
     "marks": {
@@ -1219,7 +755,7 @@
       },
       {
        "code": 0,
-       "out": 10,
+       "out": 9,
        "err": 1
       }
      ],
@@ -1236,7 +772,7 @@
       },
       {
        "code": 0,
-       "out": 4,
+       "out": 3,
        "err": 1
       }
      ],
@@ -1253,6 +789,23 @@
       },
       {
        "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "fr-1",
+        "--feedback"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
        "out": 5,
        "err": 1
       }
@@ -1263,41 +816,7 @@
        "args": [
         "show",
         "fr-1",
-        "--feedback"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 6,
-       "err": 1
-      }
-     ],
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "show",
-        "fr-1",
         "--rows"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 7,
-       "err": 1
-      }
-     ],
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "show",
-        "fr-2",
-        "--feedback"
        ],
        "given": "",
        "env": {}
@@ -1314,7 +833,39 @@
        "args": [
         "show",
         "fr-2",
+        "--feedback"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "fr-2",
         "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 10,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
        ],
        "given": "",
        "env": {}
@@ -1324,44 +875,13 @@
        "out": 11,
        "err": 1
       }
-     ],
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 12,
-       "err": 1
-      }
      ]
     ]
    }
   ],
   "a save shows on both, with the place kept, whichever page hears of it first": [
    {
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -1370,23 +890,7 @@
      "args": []
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -1398,23 +902,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -1426,23 +914,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -1451,23 +923,7 @@
      "args": []
     },
     "got": "c9800528543f1e301fe78ba495546764df578981",
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -1479,23 +935,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -1507,23 +947,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -1540,7 +964,7 @@
     },
     "got": {
      "code": 0,
-     "out": 2,
+     "out": 0,
      "err": 1
     },
     "marks": {
@@ -1561,7 +985,7 @@
       },
       {
        "code": 0,
-       "out": 3,
+       "out": 2,
        "err": 1
       }
      ],
@@ -1578,7 +1002,7 @@
       },
       {
        "code": 0,
-       "out": 4,
+       "out": 3,
        "err": 1
       }
      ],
@@ -1595,7 +1019,7 @@
       },
       {
        "code": 0,
-       "out": 5,
+       "out": 4,
        "err": 1
       }
      ],
@@ -1612,7 +1036,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 5,
        "err": 1
       }
      ],
@@ -1629,7 +1053,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 6,
        "err": 1
       }
      ],
@@ -1644,7 +1068,7 @@
       },
       {
        "code": 0,
-       "out": 8,
+       "out": 7,
        "err": 1
       }
      ]
@@ -1667,7 +1091,7 @@
     },
     "got": {
      "code": 0,
-     "out": 13,
+     "out": 12,
      "err": 1
     },
     "marks": {
@@ -1688,7 +1112,7 @@
       },
       {
        "code": 0,
-       "out": 14,
+       "out": 13,
        "err": 1
       }
      ],
@@ -1705,7 +1129,7 @@
       },
       {
        "code": 0,
-       "out": 4,
+       "out": 3,
        "err": 1
       }
      ],
@@ -1722,7 +1146,7 @@
       },
       {
        "code": 0,
-       "out": 5,
+       "out": 4,
        "err": 1
       }
      ],
@@ -1739,7 +1163,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 5,
        "err": 1
       }
      ],
@@ -1756,7 +1180,7 @@
       },
       {
        "code": 0,
-       "out": 15,
+       "out": 14,
        "err": 1
       }
      ],
@@ -1771,7 +1195,7 @@
       },
       {
        "code": 0,
-       "out": 16,
+       "out": 15,
        "err": 1
       }
      ]
@@ -1792,7 +1216,7 @@
     },
     "got": {
      "code": 0,
-     "out": 9,
+     "out": 8,
      "err": 1
     },
     "marks": {
@@ -1813,7 +1237,7 @@
       },
       {
        "code": 0,
-       "out": 17,
+       "out": 16,
        "err": 1
       }
      ],
@@ -1830,7 +1254,7 @@
       },
       {
        "code": 0,
-       "out": 4,
+       "out": 3,
        "err": 1
       }
      ],
@@ -1847,7 +1271,7 @@
       },
       {
        "code": 0,
-       "out": 5,
+       "out": 4,
        "err": 1
       }
      ],
@@ -1864,7 +1288,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 5,
        "err": 1
       }
      ],
@@ -1875,6 +1299,21 @@
         "show",
         "fr-2",
         "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 17,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "state"
        ],
        "given": "",
        "env": {}
@@ -1884,44 +1323,13 @@
        "out": 18,
        "err": 1
       }
-     ],
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 19,
-       "err": 1
-      }
      ]
     ]
    }
   ],
   "after a restart, a page that opens before the others ask again does not undo the choice": [
    {
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -1930,23 +1338,7 @@
      "args": []
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -1958,23 +1350,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -1986,23 +1362,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -2011,23 +1371,7 @@
      "args": []
     },
     "got": "c9800528543f1e301fe78ba495546764df578981",
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -2039,23 +1383,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -2067,23 +1395,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -2100,29 +1412,13 @@
     },
     "got": {
      "code": 0,
-     "out": 2,
+     "out": 0,
      "err": 1
     },
     "marks": {
      "{tmp}/t1": 1
     },
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 8,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -2139,7 +1435,7 @@
     },
     "got": {
      "code": 0,
-     "out": 9,
+     "out": 8,
      "err": 1
     },
     "marks": {
@@ -2160,7 +1456,7 @@
       },
       {
        "code": 0,
-       "out": 10,
+       "out": 9,
        "err": 1
       }
      ],
@@ -2177,7 +1473,7 @@
       },
       {
        "code": 0,
-       "out": 4,
+       "out": 3,
        "err": 1
       }
      ],
@@ -2194,6 +1490,23 @@
       },
       {
        "code": 0,
+       "out": 4,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "fr-1",
+        "--feedback"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
        "out": 5,
        "err": 1
       }
@@ -2204,41 +1517,7 @@
        "args": [
         "show",
         "fr-1",
-        "--feedback"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 6,
-       "err": 1
-      }
-     ],
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "show",
-        "fr-1",
         "--rows"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 7,
-       "err": 1
-      }
-     ],
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "show",
-        "fr-2",
-        "--feedback"
        ],
        "given": "",
        "env": {}
@@ -2255,6 +1534,23 @@
        "args": [
         "show",
         "fr-2",
+        "--feedback"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "fr-2",
         "--rows"
        ],
        "given": "",
@@ -2262,7 +1558,7 @@
       },
       {
        "code": 0,
-       "out": 11,
+       "out": 10,
        "err": 1
       }
      ],
@@ -2277,7 +1573,7 @@
       },
       {
        "code": 0,
-       "out": 12,
+       "out": 11,
        "err": 1
       }
      ]
@@ -2286,23 +1582,7 @@
   ],
   "a review being picked is not lost to a newer one the other page brings in": [
    {
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -2311,23 +1591,7 @@
      "args": []
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -2339,23 +1603,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -2367,23 +1615,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -2392,23 +1624,7 @@
      "args": []
     },
     "got": "c9800528543f1e301fe78ba495546764df578981",
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -2420,23 +1636,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -2448,23 +1648,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -2481,29 +1665,13 @@
     },
     "got": {
      "code": 0,
-     "out": 2,
+     "out": 0,
      "err": 1
     },
     "marks": {
      "{tmp}/t1": 1
     },
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 8,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -2520,7 +1688,7 @@
     },
     "got": {
      "code": 0,
-     "out": 9,
+     "out": 8,
      "err": 1
     },
     "marks": {
@@ -2541,7 +1709,7 @@
       },
       {
        "code": 0,
-       "out": 10,
+       "out": 9,
        "err": 1
       }
      ],
@@ -2558,7 +1726,7 @@
       },
       {
        "code": 0,
-       "out": 4,
+       "out": 3,
        "err": 1
       }
      ],
@@ -2575,7 +1743,7 @@
       },
       {
        "code": 0,
-       "out": 5,
+       "out": 4,
        "err": 1
       }
      ],
@@ -2592,7 +1760,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 5,
        "err": 1
       }
      ],
@@ -2609,7 +1777,7 @@
       },
       {
        "code": 0,
-       "out": 11,
+       "out": 10,
        "err": 1
       }
      ],
@@ -2624,7 +1792,7 @@
       },
       {
        "code": 0,
-       "out": 12,
+       "out": 11,
        "err": 1
       }
      ]
@@ -2645,7 +1813,7 @@
     },
     "got": {
      "code": 0,
-     "out": 20,
+     "out": 19,
      "err": 1
     },
     "marks": {
@@ -2667,7 +1835,7 @@
       },
       {
        "code": 0,
-       "out": 21,
+       "out": 20,
        "err": 1
       }
      ],
@@ -2685,7 +1853,7 @@
       },
       {
        "code": 0,
-       "out": 21,
+       "out": 20,
        "err": 1
       }
      ],
@@ -2702,7 +1870,7 @@
       },
       {
        "code": 0,
-       "out": 4,
+       "out": 3,
        "err": 1
       }
      ],
@@ -2719,7 +1887,7 @@
       },
       {
        "code": 0,
-       "out": 5,
+       "out": 4,
        "err": 1
       }
      ],
@@ -2736,7 +1904,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 5,
        "err": 1
       }
      ],
@@ -2753,7 +1921,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 6,
        "err": 1
       }
      ],
@@ -2768,7 +1936,7 @@
       },
       {
        "code": 0,
-       "out": 22,
+       "out": 21,
        "err": 1
       }
      ]
@@ -2777,23 +1945,7 @@
   ],
   "two workspaces do not affect each other": [
    {
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -2802,23 +1954,7 @@
      "args": []
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -2830,23 +1966,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -2858,23 +1978,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -2883,23 +1987,7 @@
      "args": []
     },
     "got": "c9800528543f1e301fe78ba495546764df578981",
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -2911,23 +1999,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -2939,23 +2011,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -2964,23 +2020,7 @@
      "args": []
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -2992,23 +2032,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -3020,23 +2044,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -3045,23 +2053,7 @@
      "args": []
     },
     "got": "c9800528543f1e301fe78ba495546764df578981",
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -3073,23 +2065,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -3101,23 +2077,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -3134,29 +2094,13 @@
     },
     "got": {
      "code": 0,
-     "out": 23,
+     "out": 22,
      "err": 1
     },
     "marks": {
      "{tmp}/t1": 1
     },
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 8,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -3173,7 +2117,7 @@
     },
     "got": {
      "code": 0,
-     "out": 24,
+     "out": 23,
      "err": 1
     },
     "marks": {
@@ -3194,7 +2138,7 @@
       },
       {
        "code": 0,
-       "out": 25,
+       "out": 24,
        "err": 1
       }
      ],
@@ -3212,7 +2156,7 @@
       },
       {
        "code": 0,
-       "out": 26,
+       "out": 25,
        "err": 1
       }
      ],
@@ -3229,7 +2173,7 @@
       },
       {
        "code": 0,
-       "out": 4,
+       "out": 3,
        "err": 1
       }
      ],
@@ -3246,7 +2190,7 @@
       },
       {
        "code": 0,
-       "out": 27,
+       "out": 26,
        "err": 1
       }
      ],
@@ -3263,7 +2207,7 @@
       },
       {
        "code": 0,
-       "out": 5,
+       "out": 4,
        "err": 1
       }
      ],
@@ -3280,7 +2224,7 @@
       },
       {
        "code": 0,
-       "out": 5,
+       "out": 4,
        "err": 1
       }
      ],
@@ -3297,7 +2241,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 5,
        "err": 1
       }
      ],
@@ -3307,6 +2251,40 @@
        "args": [
         "show",
         "fr-1",
+        "--rows"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 27,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "fr-2",
+        "--feedback"
+       ],
+       "given": "",
+       "env": {}
+      },
+      {
+       "code": 0,
+       "out": 5,
+       "err": 1
+      }
+     ],
+     [
+      {
+       "store": "{tmp}/t1",
+       "args": [
+        "show",
+        "fr-2",
         "--rows"
        ],
        "given": "",
@@ -3322,40 +2300,6 @@
       {
        "store": "{tmp}/t1",
        "args": [
-        "show",
-        "fr-2",
-        "--feedback"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 6,
-       "err": 1
-      }
-     ],
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "show",
-        "fr-2",
-        "--rows"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 29,
-       "err": 1
-      }
-     ],
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
         "state"
        ],
        "given": "",
@@ -3363,7 +2307,7 @@
       },
       {
        "code": 0,
-       "out": 12,
+       "out": 11,
        "err": 1
       }
      ]
@@ -3372,23 +2316,7 @@
   ],
   "a page knows whether the review panel is in view": [
    {
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -3397,23 +2325,7 @@
      "args": []
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -3425,23 +2337,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -3453,23 +2349,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -3478,23 +2358,7 @@
      "args": []
     },
     "got": "c9800528543f1e301fe78ba495546764df578981",
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -3506,23 +2370,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -3549,7 +2397,7 @@
       },
       {
        "code": 0,
-       "out": 5,
+       "out": 4,
        "err": 1
       }
      ],
@@ -3566,7 +2414,7 @@
       },
       {
        "code": 0,
-       "out": 4,
+       "out": 3,
        "err": 1
       }
      ],
@@ -3583,7 +2431,7 @@
       },
       {
        "code": 0,
-       "out": 5,
+       "out": 4,
        "err": 1
       }
      ],
@@ -3598,7 +2446,7 @@
       },
       {
        "code": 0,
-       "out": 0,
+       "out": 29,
        "err": 1
       }
      ]
@@ -3607,23 +2455,7 @@
   ],
   "a sidebar on its list chooses nothing, and only a review in view stops being new": [
    {
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -3632,23 +2464,7 @@
      "args": []
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -3660,23 +2476,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -3688,23 +2488,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -3713,23 +2497,7 @@
      "args": []
     },
     "got": "c9800528543f1e301fe78ba495546764df578981",
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -3741,23 +2509,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -3769,23 +2521,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -3802,7 +2538,7 @@
     },
     "got": {
      "code": 0,
-     "out": 2,
+     "out": 0,
      "err": 1
     },
     "marks": {
@@ -3823,7 +2559,7 @@
       },
       {
        "code": 0,
-       "out": 3,
+       "out": 2,
        "err": 1
       }
      ],
@@ -3840,7 +2576,7 @@
       },
       {
        "code": 0,
-       "out": 4,
+       "out": 3,
        "err": 1
       }
      ],
@@ -3857,7 +2593,7 @@
       },
       {
        "code": 0,
-       "out": 5,
+       "out": 4,
        "err": 1
       }
      ],
@@ -3874,7 +2610,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 5,
        "err": 1
       }
      ],
@@ -3891,7 +2627,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 6,
        "err": 1
       }
      ],
@@ -3906,7 +2642,7 @@
       },
       {
        "code": 0,
-       "out": 8,
+       "out": 7,
        "err": 1
       }
      ]
@@ -3927,7 +2663,7 @@
     },
     "got": {
      "code": 0,
-     "out": 9,
+     "out": 8,
      "err": 1
     },
     "marks": {
@@ -3948,7 +2684,7 @@
       },
       {
        "code": 0,
-       "out": 10,
+       "out": 9,
        "err": 1
       }
      ],
@@ -3965,7 +2701,7 @@
       },
       {
        "code": 0,
-       "out": 4,
+       "out": 3,
        "err": 1
       }
      ],
@@ -3982,7 +2718,7 @@
       },
       {
        "code": 0,
-       "out": 5,
+       "out": 4,
        "err": 1
       }
      ],
@@ -3999,7 +2735,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 5,
        "err": 1
       }
      ],
@@ -4016,7 +2752,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 6,
        "err": 1
       }
      ],
@@ -4033,7 +2769,7 @@
       },
       {
        "code": 0,
-       "out": 11,
+       "out": 10,
        "err": 1
       }
      ],
@@ -4048,7 +2784,7 @@
       },
       {
        "code": 0,
-       "out": 12,
+       "out": 11,
        "err": 1
       }
      ]
@@ -4104,7 +2840,7 @@
       },
       {
        "code": 0,
-       "out": 5,
+       "out": 4,
        "err": 1
       }
      ],
@@ -4121,7 +2857,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 5,
        "err": 1
       }
      ],
@@ -4145,23 +2881,7 @@
   ],
   "a pick on the list of the review it has loaded reaches a tab that opens later": [
    {
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -4170,23 +2890,7 @@
      "args": []
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -4198,23 +2902,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -4226,23 +2914,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -4251,23 +2923,7 @@
      "args": []
     },
     "got": "c9800528543f1e301fe78ba495546764df578981",
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -4279,23 +2935,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -4307,23 +2947,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -4340,7 +2964,7 @@
     },
     "got": {
      "code": 0,
-     "out": 2,
+     "out": 0,
      "err": 1
     },
     "marks": {
@@ -4361,7 +2985,7 @@
       },
       {
        "code": 0,
-       "out": 3,
+       "out": 2,
        "err": 1
       }
      ],
@@ -4378,7 +3002,7 @@
       },
       {
        "code": 0,
-       "out": 4,
+       "out": 3,
        "err": 1
       }
      ],
@@ -4395,7 +3019,7 @@
       },
       {
        "code": 0,
-       "out": 5,
+       "out": 4,
        "err": 1
       }
      ],
@@ -4412,7 +3036,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 5,
        "err": 1
       }
      ],
@@ -4429,7 +3053,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 6,
        "err": 1
       }
      ],
@@ -4444,7 +3068,7 @@
       },
       {
        "code": 0,
-       "out": 8,
+       "out": 7,
        "err": 1
       }
      ]
@@ -4465,7 +3089,7 @@
     },
     "got": {
      "code": 0,
-     "out": 9,
+     "out": 8,
      "err": 1
     },
     "marks": {
@@ -4486,7 +3110,7 @@
       },
       {
        "code": 0,
-       "out": 10,
+       "out": 9,
        "err": 1
       }
      ],
@@ -4503,7 +3127,7 @@
       },
       {
        "code": 0,
-       "out": 4,
+       "out": 3,
        "err": 1
       }
      ],
@@ -4520,7 +3144,7 @@
       },
       {
        "code": 0,
-       "out": 5,
+       "out": 4,
        "err": 1
       }
      ],
@@ -4537,7 +3161,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 5,
        "err": 1
       }
      ],
@@ -4554,7 +3178,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 6,
        "err": 1
       }
      ],
@@ -4569,7 +3193,7 @@
       },
       {
        "code": 0,
-       "out": 12,
+       "out": 11,
        "err": 1
       }
      ]
@@ -4607,7 +3231,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 5,
        "err": 1
       }
      ]
@@ -4616,23 +3240,7 @@
   ],
   "a sidebar whose page loads again comes back to the review it was on": [
    {
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -4641,23 +3249,7 @@
      "args": []
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -4669,23 +3261,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -4697,23 +3273,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -4722,23 +3282,7 @@
      "args": []
     },
     "got": "c9800528543f1e301fe78ba495546764df578981",
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -4750,23 +3294,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -4778,23 +3306,7 @@
      ]
     },
     "got": null,
-    "reads": [
-     [
-      {
-       "store": "{tmp}/t1",
-       "args": [
-        "state"
-       ],
-       "given": "",
-       "env": {}
-      },
-      {
-       "code": 0,
-       "out": 0,
-       "err": 1
-      }
-     ]
-    ]
+    "reads": []
    },
    {
     "do": {
@@ -4811,7 +3323,7 @@
     },
     "got": {
      "code": 0,
-     "out": 2,
+     "out": 0,
      "err": 1
     },
     "marks": {
@@ -4832,7 +3344,7 @@
       },
       {
        "code": 0,
-       "out": 3,
+       "out": 2,
        "err": 1
       }
      ],
@@ -4849,7 +3361,7 @@
       },
       {
        "code": 0,
-       "out": 4,
+       "out": 3,
        "err": 1
       }
      ],
@@ -4866,7 +3378,7 @@
       },
       {
        "code": 0,
-       "out": 5,
+       "out": 4,
        "err": 1
       }
      ],
@@ -4883,7 +3395,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 6,
        "err": 1
       }
      ],
@@ -4898,7 +3410,7 @@
       },
       {
        "code": 0,
-       "out": 8,
+       "out": 7,
        "err": 1
       }
      ]
@@ -4954,7 +3466,7 @@
       },
       {
        "code": 0,
-       "out": 4,
+       "out": 3,
        "err": 1
       }
      ],
@@ -4971,7 +3483,7 @@
       },
       {
        "code": 0,
-       "out": 5,
+       "out": 4,
        "err": 1
       }
      ],
@@ -4988,7 +3500,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 5,
        "err": 1
       }
      ],
@@ -5005,7 +3517,7 @@
       },
       {
        "code": 0,
-       "out": 7,
+       "out": 6,
        "err": 1
       }
      ],
@@ -5041,7 +3553,7 @@
     },
     "got": {
      "code": 0,
-     "out": 9,
+     "out": 8,
      "err": 1
     },
     "marks": {
@@ -5079,7 +3591,7 @@
       },
       {
        "code": 0,
-       "out": 4,
+       "out": 3,
        "err": 1
       }
      ],
@@ -5096,7 +3608,7 @@
       },
       {
        "code": 0,
-       "out": 5,
+       "out": 4,
        "err": 1
       }
      ],
@@ -5113,7 +3625,7 @@
       },
       {
        "code": 0,
-       "out": 6,
+       "out": 5,
        "err": 1
       }
      ],

@@ -1,6 +1,6 @@
 // What the standalone HTML page shows of a stored review, and that no text of it becomes markup. What the command
 // writes into the page is tested in tests/command/test_export.py.
-import { Repo, temp, test } from './testenv'
+import { Repo, temp, test, WINDOWS } from './testenv'
 import { assert } from 'orca/testing'
 import { dataOf, exported, open, scriptOf } from './testpage'
 import { cli, reviewOf, save, text } from './testreview'
@@ -60,48 +60,53 @@ test('the prompt of a commit range names its ends', () => {
   assert.ok(prompt.includes(`from \`${base}\` to \`${head}\``))
 })
 
+const NO_NAME = WINDOWS && 'Windows takes no file with such a name'
 const HOSTILE = '</script><script>window.X=1</script><!-- <img src=x onerror=alert(1)>'
 
-test('text of the code, the review and the reviewer never ends the script or becomes markup', () => {
-  const store = temp()
-  const path = '<img src=x onerror=alert(2)>&\'"/__proto__'
-  const repo = new Repo().write(path, 'old\n').write('constructor', 'old\n')
-  repo.commit()
-  repo.write(path, `${HOSTILE}\n`).write('constructor', 'new\n')
-  const refs = [
-    { file: path, lines: [1, 1] },
-    { file: 'constructor', lines: [1, 1] },
-  ]
-  const steps = [{ id: 's', label: HOSTILE, note: HOSTILE, refs }]
-  const review = {
-    title: HOSTILE,
-    summary: HOSTILE,
-    flows: [{ id: 'f', name: HOSTILE, why: HOSTILE, emoji: '<i>x', steps }],
-    tests: [{ id: 't', title: HOSTILE, steps: [HOSTILE], expect: HOSTILE, flow: 'f' }],
-  }
-  const id = save(store, repo.dir, review)
-  const html = exported(store, id)
-  assert.equal(html.match(/<\/script/gi)?.length, 1)
-  assert.equal(html.match(/<script/gi)?.length, 1)
-  assert.ok(!html.includes('<img src=x'))
-  assert.ok(scriptOf(html).trim().length > 1000)
-  assert.equal(dataOf(html).title, HOSTILE)
-  const page = open(html)
-  page.comment(path, 'window.X', HOSTILE)
-  page.test('t', 'fail', HOSTILE)
-  page.run('renderAllButCode(); renderCode(0); renderOverview(); renderTests(); renderReview()')
-  const drawn = ['cards', 'svgw', 'ins', 'ov', 'tests', 'review', 'code', 'files', 'title'].map(
-    page.html,
-  )
-  assert.ok(drawn.join('').includes('&lt;/script'))
-  for (const part of drawn) assert.ok(!/<img|<script|<i>x/i.test(part), part.slice(0, 300))
-  // The same after it went to the store and came back.
-  const done = cli(store, ['paste', '-'], page.submit())
-  assert.equal(done.code, 0, done.err)
-  const next = exported(store, id)
-  assert.equal(next.match(/<\/?script/gi)?.length, 2)
-  assert.equal(open(next).answered()[0][1], HOSTILE)
-})
+test(
+  'text of the code, the review and the reviewer never ends the script or becomes markup',
+  () => {
+    const store = temp()
+    const path = '<img src=x onerror=alert(2)>&\'"/__proto__'
+    const repo = new Repo().write(path, 'old\n').write('constructor', 'old\n')
+    repo.commit()
+    repo.write(path, `${HOSTILE}\n`).write('constructor', 'new\n')
+    const refs = [
+      { file: path, lines: [1, 1] },
+      { file: 'constructor', lines: [1, 1] },
+    ]
+    const steps = [{ id: 's', label: HOSTILE, note: HOSTILE, refs }]
+    const review = {
+      title: HOSTILE,
+      summary: HOSTILE,
+      flows: [{ id: 'f', name: HOSTILE, why: HOSTILE, emoji: '<i>x', steps }],
+      tests: [{ id: 't', title: HOSTILE, steps: [HOSTILE], expect: HOSTILE, flow: 'f' }],
+    }
+    const id = save(store, repo.dir, review)
+    const html = exported(store, id)
+    assert.equal(html.match(/<\/script/gi)?.length, 1)
+    assert.equal(html.match(/<script/gi)?.length, 1)
+    assert.ok(!html.includes('<img src=x'))
+    assert.ok(scriptOf(html).trim().length > 1000)
+    assert.equal(dataOf(html).title, HOSTILE)
+    const page = open(html)
+    page.comment(path, 'window.X', HOSTILE)
+    page.test('t', 'fail', HOSTILE)
+    page.run('renderAllButCode(); renderCode(0); renderOverview(); renderTests(); renderReview()')
+    const drawn = ['cards', 'svgw', 'ins', 'ov', 'tests', 'review', 'code', 'files', 'title'].map(
+      page.html,
+    )
+    assert.ok(drawn.join('').includes('&lt;/script'))
+    for (const part of drawn) assert.ok(!/<img|<script|<i>x/i.test(part), part.slice(0, 300))
+    // The same after it went to the store and came back.
+    const done = cli(store, ['paste', '-'], page.submit())
+    assert.equal(done.code, 0, done.err)
+    const next = exported(store, id)
+    assert.equal(next.match(/<\/?script/gi)?.length, 2)
+    assert.equal(open(next).answered()[0][1], HOSTILE)
+  },
+  NO_NAME,
+)
 
 test('the script tag keeps out of Rocket Loader', () => {
   const store = temp()

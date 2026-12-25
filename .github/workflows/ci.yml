@@ -124,3 +124,27 @@ jobs:
 
       - name: Tests over git itself
         run: python -B -m unittest discover -v -s tests/git -t .
+
+  # The plugin's own tests on Windows. They start no program, so they need no Python and no npm package.
+  windows-plugin:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Set up Orca
+        uses: ./.github/actions/setup-orca
+
+      # The output names each skipped test with its reason.
+      - name: Tests of the plugin
+        shell: bash
+        run: '"$ORCA_CLI" plugin test .'

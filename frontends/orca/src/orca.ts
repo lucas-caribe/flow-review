@@ -3,7 +3,7 @@
 // argument array, never a shell.
 import { accessSync, constants, statSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { isAbsolute, join } from 'node:path'
+import { posix, win32 } from 'node:path'
 import { orcaEnv } from './env'
 import { PROGRAMS } from './run'
 
@@ -18,23 +18,35 @@ function executable(p: string): boolean {
 }
 
 /** Orca's command-line tool, found where Orca installs it and never on the PATH: on Linux
- * `/usr/bin/orca` is the GNOME screen reader. */
+ * `/usr/bin/orca` is the GNOME screen reader. On Windows it is beside the running Orca.exe (`execPath`), and
+ * never the `orca.cmd` there, which Node does not start without a shell. */
 export function findOrcaCli(
   env: Record<string, string | undefined> = process.env,
   home: string = homedir(),
   platform: string = process.platform,
   usable: (p: string) => boolean = executable,
+  execPath: string = process.execPath,
 ): string | null {
+  const windows = platform === 'win32'
+  const { dirname, isAbsolute, join } = windows ? win32 : posix
   const candidates = [
     env.ORCA_CLI_COMMAND,
-    env.ORCA_CLI_BIN_DIR && join(env.ORCA_CLI_BIN_DIR, 'orca'),
+    env.ORCA_CLI_BIN_DIR && join(env.ORCA_CLI_BIN_DIR, windows ? 'orca.exe' : 'orca'),
+    windows && join(dirname(execPath), 'resources', 'bin', 'orca.exe'),
     platform === 'linux' &&
       env.ORCA_USER_DATA_PATH &&
       join(env.ORCA_USER_DATA_PATH, 'linux-orca-cli-shim', 'orca'),
     platform === 'linux' && join(home, '.config', 'orca', 'linux-orca-cli-shim', 'orca'),
   ]
   for (const c of candidates)
-    if (c && isAbsolute(c) && !SCREEN_READERS.includes(c) && usable(c)) return c
+    if (
+      c &&
+      isAbsolute(c) &&
+      (!windows || /\.exe$/i.test(c)) &&
+      !SCREEN_READERS.includes(c) &&
+      usable(c)
+    )
+      return c
   return null
 }
 

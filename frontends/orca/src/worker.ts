@@ -17,7 +17,7 @@ import { homedir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { OrcaWorkerApi } from 'orca/worker'
-import { createAgents } from './agents'
+import { createAgents, shownPath } from './agents'
 import { createDelivery } from './deliver'
 import { launcherPath, writeLauncher } from './launcher'
 import { lineNumber, openInWorkspace, openPanel, workingFile } from './open'
@@ -42,8 +42,9 @@ import type {
   SetSurfaceResult,
   StampResult,
 } from './protocol'
+import { findPython, NO_PYTHON, type Python } from './python'
 import { createReads, refuse, reviewId } from './reviews'
-import { promptPath } from './send'
+import { promptPath, windowsCommand } from './send'
 import { createSends } from './sends'
 import { createRequests } from './requests'
 import { createShown, rootOf } from './shown'
@@ -65,10 +66,11 @@ const lstatOrNull = (p: string) => {
   }
 }
 
-/** The path with symlinks resolved; the path itself when it does not exist. */
+/** The path with symlinks resolved, as the command stores it: on Windows also in the disk's own letter case
+ * and long names. The path itself when it does not exist. */
 const real = (p: string): string => {
   try {
-    return realpathSync(p)
+    return realpathSync.native(p)
   } catch {
     return p
   }
@@ -78,13 +80,15 @@ const real = (p: string): string => {
  * root, and the folder's .gitignore (`*`) when missing; answers the placeholder's path. */
 export function writePlaceholder(folder: string, root: string): string {
   // No write follows a symlink: the folder must be a real one, the .gitignore is created only when
-  // nothing has its name (O_EXCL), and the placeholder replaces whatever has its name by a rename.
+  // nothing has its name (O_EXCL, which on Windows goes through a link that leads nowhere), and the
+  // placeholder replaces whatever has its name by a rename.
   const dir = join(folder, PLACEHOLDER_DIR)
   if (lstatOrNull(dir)?.isSymbolicLink())
     throw new Error(`${dir} is a symlink: remove it and try again`)
   mkdirSync(dir, { recursive: true })
+  const ignore = join(dir, '.gitignore')
   try {
-    writeFileSync(join(dir, '.gitignore'), '*\n', { flag: 'wx' })
+    if (!lstatOrNull(ignore)) writeFileSync(ignore, '*\n', { flag: 'wx' })
   } catch (e) {
     if ((e as NodeJS.ErrnoException)?.code !== 'EEXIST') throw e
   }
@@ -126,6 +130,8 @@ type Entry = { id: string; name: string; path: string; hostId: string | null }
 const isLocal = (w: Entry): boolean => w.hostId === null || w.hostId === 'local'
 const NOT_LOCAL = 'Reviews are local only: this workspace is on another host'
 
+const WINDOWS = process.platform === 'win32'
+
 let watching: Watcher | null = null
 
 export function deactivate(): void {
@@ -140,12 +146,37 @@ export default function activate(
   cli: string = findCli(),
   orcaCli: () => string | null = findOrcaCli,
 ): void {
-  // Written on every start, so the launcher runs this copy of the CLI. The tab works without it.
-  try {
-    const store = storeFolder()
-    writeLauncher(store, cli, store === storeFolder({}))
-  } catch (e) {
-    orca.log(`launcher: ${(e as Error)?.message ?? e}`)
+  /** What runs the CLI. Only Windows has to look for it. */
+  const python: Promise<Python | null> = WINDOWS
+    ? findPython()
+    : Promise.resolve({ name: 'python3', bin: 'python3' })
+  /** Written on every start, so the launcher runs this copy of the CLI. The tab works without it. */
+  async function startLauncher(): Promise<void> {
+    try {
+      const store = storeFolder()
+      // Elsewhere nothing is waited for, so the launcher is there when activate returns.
+      const name = WINDOWS ? await foundPython() : undefined
+      writeLauncher(store, cli, store === storeFolder({}), name)
+    } catch (e) {
+      orca.log(`launcher: ${(e as Error)?.message ?? e}`)
+    }
+  }
+  /** On Windows, the name agents run Python by. */
+  async function foundPython(): Promise<string> {
+    const found = await python
+    if (!found) throw new Error(NO_PYTHON)
+    return found.name
+  }
+  const launched = startLauncher()
+  if (WINDOWS) {
+    const shown = (p: string) => shownPath(p, homedir())
+    void python.then((p) => p && orca.log(`Python: ${p.name}, at ${shown(p.bin)}`))
+    const tool = orcaCli()
+    orca.log(
+      tool
+        ? `Orca's command-line tool: ${shown(tool)}`
+        : `Orca's command-line tool was not found; Orca runs from ${shown(process.execPath)}`,
+    )
   }
 
   /** The CLI as agents call it: the launcher once it is written, else this plugin's own copy. */
@@ -157,7 +188,21 @@ export default function activate(
       return cli
     }
   }
-  const agents = createAgents(orca, command)
+  /** The command as agents type it on Windows. Only the launcher can tell the CLI of a store other than the
+   * default there. */
+  async function typedOnWindows(): Promise<string> {
+    await launched
+    const name = await foundPython()
+    const path = command()
+    if (path === cli && storeFolder() !== storeFolder({}))
+      throw new Error(
+        `The launcher ${launcherPath(storeFolder())} could not be written: restart Orca to try again`,
+      )
+    return windowsCommand(name, path)
+  }
+  const agents = createAgents(orca, async () =>
+    WINDOWS ? typedOnWindows() : shownPath(command(), homedir()),
+  )
   orca.panels.handle('review.agents', () => agents.state())
   orca.panels.handle('review.setAgents', (input) => agents.set(input))
 
@@ -215,7 +260,7 @@ export default function activate(
     const root = real(workspace.path)
     return { root, ...shown.viewOf(root) }
   })
-  const reads = createReads(cli)
+  const reads = createReads(cli, python)
   const shown = createShown(
     (event, payload) => orca.panels.post(event, payload),
     queueTab,
@@ -275,7 +320,8 @@ export default function activate(
 
   const delivery = createDelivery(orca, orcaCli)
   /** The command as a prompt names it: the launcher knows its store, the plugin's own copy is told. */
-  const promptCommand = (): string => {
+  const promptCommand = async (): Promise<string> => {
+    if (WINDOWS) return typedOnWindows()
     const path = command()
     const store = storeFolder()
     const named = path === cli && store !== storeFolder({})

@@ -1,7 +1,8 @@
 """What the reviewer added to a review, as data and as the prompt an agent works through."""
 
 import re
-import shlex
+
+from . import shell
 
 LANGUAGES = {
     "php": "php",
@@ -99,7 +100,7 @@ def update_note(review, cmd):
     """How the review is brought up to date, and its repository, which need not be the folder the reader
     is in."""
     return (
-        f"\nThe repository of this review is {shlex.quote(review['root'])}, which need not be your current "
+        f"\nThe repository of this review is {shell.path_word(review['root'])}, which need not be your current "
         f"folder. When you changed code, update review {review['id']}: `{cmd} guide --update` says how, and "
         "only the parts the changed code touches are read and saved.\n"
     )

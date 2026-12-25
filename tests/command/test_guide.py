@@ -3,8 +3,23 @@
 import json
 import os
 import re
+from unittest import mock
 
-from tests.support.case import CLI, HOME, Case, Repo, cli, names_command, ref, review_of, temp
+import guide
+from store import launcher
+from tests.support.case import (
+    CLI,
+    HOME,
+    LAUNCHER,
+    WINDOWS,
+    Case,
+    Repo,
+    cli,
+    ref,
+    review_of,
+    temp,
+    typed,
+)
 
 NAMED = {
     "orca": "changes feedback finish list refresh reopen reply save show todo",
@@ -12,35 +27,64 @@ NAMED = {
 }
 
 
-def with_launcher(store):
+def with_launcher(store, text=""):
     """A store that has the launcher the plugin writes. Answers its path."""
-    file = os.path.join(store, "bin", "flow-review")
+    file = os.path.join(store, "bin", LAUNCHER)
     os.makedirs(os.path.dirname(file))
-    with open(file, "w", encoding="utf-8"):
-        return file
+    with open(file, "w", encoding="utf-8") as f:
+        f.write(text)
+    return file
 
 
 class Guide(Case):
-    @names_command
     def test_it_names_the_command_by_the_launcher_else_by_its_own_path_and_holds_the_format(self):
         store = temp()
         out = self.ok(store, ["guide"])
-        self.assertIn(f"`{CLI} save <file>`", out)
+        self.assertIn(f"`{typed(CLI)} save <file>`", out)
         self.assertIn('"requirements"', out)
         self.assertNotRegex(out, r"\{(cmd|format)\}")
-        launcher = with_launcher(store)
-        self.assertIn(f"`{launcher} save <file>`", self.ok(store, ["guide"]))
+        file = with_launcher(store)
+        self.assertIn(f"`{typed(file)} save <file>`", self.ok(store, ["guide"]))
 
-    @names_command
     def test_it_shortens_the_home_folder_and_quotes_a_path_the_shell_would_split(self):
         store = os.path.join(HOME, "my store")
         with_launcher(store)
-        self.assertIn("`~/'my store/bin/flow-review' save <file>`", self.ok(store, ["guide"]))
+        named = "~/'my store/bin/flow-review'"
+        if WINDOWS:
+            # Only a Unix shell takes a home folder written as ~.
+            named = f'python -I "{HOME}/my store/bin/flow-review.py"'.replace("\\", "/")
+        self.assertIn(f"`{named} save <file>`", self.ok(store, ["guide"]))
+
+    def test_on_windows_python_goes_by_the_name_in_the_launcher_else_by_the_first_on_the_path(self):
+        store, folders = temp(), [temp(), temp()]
+        for folder, name, text in (
+            (folders[0], "python.exe", ""),  # the Microsoft Store's stub is an empty file
+            (folders[1], "py.exe", "x"),
+            (folders[1], "python3.exe", "x"),
+        ):
+            with open(os.path.join(folder, name), "w", encoding="utf-8") as f:
+                f.write(text)
+        self.patch(launcher.shell, "WINDOWS", True)
+        env = {"FLOW_REVIEW_HOME": store, "PATH": os.pathsep.join(["bin", *folders])}
+        with mock.patch.dict(os.environ, env):
+            self.assertEqual(launcher.python_name(), "py")
+            os.makedirs(os.path.join(store, "bin"))
+            for said, name in (("python3", "python3"), ("python", "python"), ("evil", "py")):
+                with open(launcher.launcher_path(), "w", encoding="utf-8") as f:
+                    f.write(f'import sys\n\nPYTHON = "{said}"\nCLI = "x"\n')
+                self.assertEqual(launcher.python_name(), name)
+
+    def test_the_guide_for_windows_has_no_pipe_between_two_programs(self):
+        for frontend in guide.FRONTENDS:
+            plain, windows = (guide.text(frontend, "", "c", None, on) for on in (False, True))
+            self.assertIn("`git archive <head> | tar -x -C <folder>`", plain)
+            self.assertNotRegex(windows, r"`[^`\n]* \| [^`\n]*`")
+            self.assertIn("`git archive -o <folder>/code.tar <head>`", windows)
 
     def test_every_command_and_option_it_names_exists(self):
         for frontend, commands in NAMED.items():
             out = self.ok(temp(), ["guide", "--for", frontend])
-            named = re.findall(r"`[^`\n]*[/\\]flow-review'? ([a-z]+)([^`]*)`", out)
+            named = re.findall(r"`[^`\n]*[/\\]flow-review['\"]? ([a-z]+)([^`]*)`", out)
             self.assertEqual(sorted({command for command, _ in named}), commands.split())
             for command, rest in named:
                 usage = self.ok(temp(), [command, "-h"])
@@ -58,15 +102,14 @@ class Guide(Case):
         self.assertNotRegex(html, r"\{[a-z]+\}")
         self.assertEqual(cli(store, ["guide", "--for", "other"]).code, 2)
 
-    @names_command
     def test_the_one_for_the_page_names_the_command_by_its_own_path_whatever_launcher_there_is(
         self,
     ):
         store = temp()
-        launcher = with_launcher(store)
+        file = with_launcher(store)
         out = self.ok(store, ["guide", "--for", "html"])
-        self.assertIn(f"`{CLI} save <file>`", out)
-        self.assertNotIn(launcher, out)
+        self.assertIn(f"`{typed(CLI)} save <file>`", out)
+        self.assertNotIn(typed(file), out)
 
     def test_show_source_answers_what_save_takes_and_saving_it_changes_nothing(self):
         store = temp()

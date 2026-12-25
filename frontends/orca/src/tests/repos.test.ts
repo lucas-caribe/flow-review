@@ -1,7 +1,7 @@
 // A workspace that holds several repositories: the worker and a new review's dialog over the stand-in Orca.
-import { CLI, Repo, temp, test } from '../../../../tests/testenv'
+import { CLI, mountWorker, Repo, temp, test, WINDOWS } from '../../../../tests/testenv'
 import { join } from 'node:path'
-import { assert, mountWorker } from 'orca/testing'
+import { assert } from 'orca/testing'
 import {
   canRequest,
   countText,
@@ -134,7 +134,9 @@ test('a review of a linked repository, asked for from the workspace and followed
   assert.equal(t.orca.prompts().length, 1)
   const [sent] = show(store, review).feedback.sends
   const text = cli(store, ['feedback', review, '--send', sent.id], undefined, dir).out
-  assert.match(text, new RegExp(`The repository of this review is ${linked.dir},`))
+  // A command names a folder with forward slashes on Windows.
+  const named = WINDOWS ? linked.dir.replaceAll('\\', '/') : linked.dir
+  assert.ok(text.includes(`The repository of this review is ${named},`), text)
   assert.match(text, /guide --update`/)
 
   // The code changes: the review is told, refreshed, and a place of the earlier diff is found.

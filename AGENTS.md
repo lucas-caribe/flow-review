@@ -140,10 +140,11 @@ package. A branch ruleset can require its jobs by name, so the names stay:
 | `check` | `npm run check`, `npm run test:git` and `orca plugin validate .`, on a current Python. |
 | `test-oldest-python` | `npm run test` and `npm run test:git` on Python 3.9, the lowest version the command supports. |
 | `windows-oldest-python`, `windows-current-python` | The Python tests, `tests/command` and `tests/git`, on Windows, with Python 3.9 and with a current one. They need no Orca and no Node. |
+| `windows-plugin` | The TypeScript tests, `orca plugin test .`, on Windows. |
 
 The command's tests run on the `python3` that comes first on PATH. `.github/actions/setup-orca/action.yml` pins Orca's
-version with the SHA-256 of its package, and `ci.yml` the versions of ruff and shellcheck: Dependabot does not update
-those. It does update the npm packages and the actions, each week.
+version with the SHA-256 of its Linux package and of its Windows installer, and `ci.yml` the versions of ruff and
+shellcheck: Dependabot does not update those. It does update the npm packages and the actions, each week.
 
 CodeQL (`codeql.yml`) scans the workflows, the TypeScript and JavaScript, and the Python on pull requests, on pushes to
 `main` and each week.

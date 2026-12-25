@@ -54,7 +54,9 @@ export function tree(dir: string): Record<string, string> {
   for (const e of readdirSync(dir, { withFileTypes: true, recursive: true })) {
     const p = join(e.parentPath, e.name)
     const mode = (statSync(p).mode & 0o777).toString(8)
-    out[p.slice(dir.length + 1)] = e.isFile() ? `${mode} ${readFileSync(p, 'utf8')}` : mode
+    out[p.slice(dir.length + 1).replaceAll('\\', '/')] = e.isFile()
+      ? `${mode} ${readFileSync(p, 'utf8')}`
+      : mode
   }
   return out
 }

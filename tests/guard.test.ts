@@ -1,9 +1,9 @@
 // No test starts a program: what tests/testenv.ts stops, and that every test which reaches the code that starts
 // them runs under it.
-import { ROOT, test } from './testenv'
+import { ROOT, start, test } from './testenv'
 import * as childProcess from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { dirname, join, relative } from 'node:path'
+import { join, posix } from 'node:path'
 import { assert } from 'orca/testing'
 import { PROGRAMS } from '../frontends/orca/src/run'
 import { record } from './testcommand'
@@ -25,10 +25,27 @@ test('every way to start a program is refused in a test', async () => {
   await assert.rejects(runOrca('/usr/bin/true', [], 1000), /a test starts a program/)
 })
 
+test('the worker starts a program with no console window', async () => {
+  const { ChildProcess } = childProcess
+  const { spawn } = ChildProcess.prototype as unknown as { spawn: unknown }
+  let given: { file?: string; windowsHide?: boolean } = {}
+  const note = (options: typeof given) => {
+    given = options
+    throw new Error('noted')
+  }
+  Object.assign(ChildProcess.prototype, { spawn: note })
+  try {
+    await (async () => start('a program', [], { timeout: 1 }))().catch(() => {})
+  } finally {
+    Object.assign(ChildProcess.prototype, { spawn })
+  }
+  assert.deepEqual([given.file, given.windowsHide], ['a program', true])
+})
+
 const sources = (folder: string): string[] =>
   readdirSync(join(ROOT, folder), { recursive: true, encoding: 'utf8' })
     .filter((f) => /\.(ts|mjs)$/.test(f))
-    .map((f) => join(folder, f))
+    .map((f) => join(folder, f).replaceAll('\\', '/'))
 const all = [...sources('frontends'), ...sources('tests')]
 const read = (file: string) => readFileSync(join(ROOT, file), 'utf8')
 
@@ -52,7 +69,7 @@ test('a test that reaches the worker runs with the stand-ins', () => {
     for (const [, path] of read(file).matchAll(
       /^(?:import(?! type)|export)[^'"]*['"](\.[^'"]+)/gm,
     )) {
-      const next = relative(ROOT, `${join(ROOT, dirname(file), path)}.ts`)
+      const next = posix.join(posix.dirname(file), `${path}.ts`)
       if (existsSync(join(ROOT, next))) loaded(next, seen)
     }
     return seen

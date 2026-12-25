@@ -57,7 +57,7 @@ export function createRequests(
   watcher: Watcher,
   host: {
     entryAt: (root: string) => Promise<Ws>
-    command: () => string
+    command: () => Promise<string>
     stateOf: (to: SentTo, age: number) => Promise<AgentState>
     reviewAt: SendsApi['reviewAt']
   },
@@ -123,7 +123,7 @@ export function createRequests(
   /** What a request asks for, once it is checked: its prompt and the fields of its `start`, and for an
    * update the review. */
   async function askedFor(root: string, id: string, input: unknown) {
-    const command = host.command()
+    const command = await host.command()
     if (field(input, 'update') !== undefined) {
       const update = reviewId(field(input, 'update'))
       await host.reviewAt({ root, id: update })
@@ -148,14 +148,14 @@ export function createRequests(
         const { review } = await host.reviewAt({ root, id: field(input, 'update') })
         const repos = (await reads.repos(root)).filter((r) => r.path === review.root)
         const none = { current: null, default: null, branches: [] }
-        const prompt = updatePrompt(host.command(), request)
+        const prompt = updatePrompt(await host.command(), request)
         return { request, prompt, repos, repo: review.root, ...none }
       }
       const repos = await reads.repos(root, true)
       if (!repos.length) throw new Error('This workspace holds no git repository')
       return {
         request,
-        prompt: requestPrompt(host.command(), request),
+        prompt: requestPrompt(await host.command(), request),
         repos,
         repo: repos[0].path,
         ...(await reads.branches(repos[0].path)),

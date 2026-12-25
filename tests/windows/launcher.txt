@@ -1,0 +1,13 @@
+# The CLI of the Flow Review plugin loaded in Orca. Flow Review writes this file each time it starts.
+import os
+import runpy
+import sys
+
+PYTHON = "{python}"
+CLI = "{cli}"
+if not os.path.isfile(CLI):
+    sys.stderr.reconfigure(encoding="utf-8", newline="\n")
+    sys.exit(f"Flow Review's CLI is missing at {CLI}; open Orca to restore it")
+if not os.environ.get("FLOW_REVIEW_HOME"):
+    os.environ["FLOW_REVIEW_HOME"] = "{store}"
+runpy.run_path(CLI, run_name="__main__")

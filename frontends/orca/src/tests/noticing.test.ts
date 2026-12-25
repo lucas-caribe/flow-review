@@ -1,9 +1,9 @@
 // How the worker notices that the store changed (docs/store.md, "Noticing a change"): what tells the pages, and
 // that nothing is asked while it does not.
-import { Repo, temp, test } from '../../../../tests/testenv'
+import { mountWorker, Repo, temp, test } from '../../../../tests/testenv'
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { assert, mockHost, mountWorker } from 'orca/testing'
+import { assert, mockHost } from 'orca/testing'
 import type { StampResult } from '../protocol'
 import { mark } from '../../../../tests/testcommand'
 import { cli, reviewOf, save, show } from '../../../../tests/testreview'
@@ -115,6 +115,8 @@ test('while nothing changes the command is not run, and what was read is not rea
     await ask('review.show', { id: t.id, part: 0 })
     await ask('review.rows', { id: t.id, diff: t.diff, rows: 'files/00001.json', part: 0 })
   }
+  // On Windows the start of the worker runs Python once.
+  asked()
   for (let i = 0; i < 3; i++) await poll()
   assert.ok(asked().length <= 3)
   await open()
@@ -139,7 +141,9 @@ test('a change is seen when the count of commits comes back to one that was seen
   const file = join(store, 'reviews.db')
   const was = PROGRAMS.run
   const said = { stamp: 'a', notes: 'a' }
-  PROGRAMS.run = (async () => {
+  PROGRAMS.run = (async (program: string, args: string[], options: never) => {
+    // The question which Python this is, on Windows.
+    if (args[1] === '-c') return was(program, args, options)
     const state = { database: file, reviews: [], ...said }
     return { stdout: Buffer.from(JSON.stringify(state)), stderr: Buffer.of() }
   }) as never

@@ -21,6 +21,7 @@ In the tables, a file named without its folder is in the folder the section name
 | `placing.py` | Finds comments, references and marks in a later diff |
 | `classes.py` | The classes and functions of a change and how they connect |
 | `feedback.py` | Turns the reviewer's part into a prompt |
+| `shell.py` | Writes a path or a name as one word of a command an agent types |
 | `errors.py` | `Refused`, the error a command ends with when it says no |
 
 `store/` holds what is kept, and each change to it:
@@ -37,7 +38,7 @@ In the tables, a file named without its folder is in the folder the section name
 | `rounds.py` | Stores what comes back from an HTML page |
 | `requests.py` | The requests for new reviews and updates |
 | `todo.py` | Lists what an update has to look at, and tells which lines in no flow are new or edited |
-| `launcher.py` | Names the command as an agent types it |
+| `launcher.py` | Names the command as an agent types it: the launcher, and on Windows the Python before it |
 
 `cli/` is the command over those: the entry point `flow-review`, `main.py` with the commands, and `session.py`, the Orca session it runs in.
 
@@ -68,6 +69,9 @@ In the tables, a file named without its folder is in the folder the section name
 - After a change to the guide or the skill, ask a fresh agent for a flow review of a demo repository, with a temporary store.
 - `guide --update`, and `guide --request` of an update, print only the sections in `UPDATING` (`guide/__init__.py`). Those sections name no other one.
 - A command printed for an agent names the repository with `--repo`: the agent works in the workspace's folder.
+- On Windows a printed command is one line that PowerShell, CMD and Git Bash read alike, `python -I <store>/bin/flow-review.py ...`. It has no pipe, no variable and no line continuation, and a word that ends in text of the guide's own, like `<head>:<file>`, is quoted as a whole: PowerShell ends a word at its closing quote.
+- A path, a branch or any other value goes into a printed command only through `core/shell.py`. On Windows letters, digits and `._/+~-` go bare, a space and `'(),#@` put the word in double quotes, and any other character is refused, quoted or not: CMD expands `%`, PowerShell `$` and the backtick, inside quotes too. Paths go with forward slashes.
+- `tests/windows/words.json` has what each value becomes. `windowsPath` in `frontends/orca/src/send.ts` follows the same rule for the launcher's path, and is tested on the same file.
 
 ## The HTML page
 
@@ -91,10 +95,11 @@ In the tables, a file named without its folder is in the folder the section name
 | `watch.ts` | What the worker follows with no page in view: saved reviews, saved updates that were asked for, and the agents that hold a send or a request. Shows the notifications |
 | `deliver.ts` | Hands a prompt to an open chat or a new agent, whatever it is about, and lists who can take one in a workspace |
 | `send.ts`, `live.ts` | The pure parts of that: targets, arguments and what Orca's answers mean; the state of a chat and of a terminal agent |
-| `orca.ts`, `env.ts`, `run.ts` | Finds and runs Orca's command-line tool; the environment its runs and the command's get, with no agent session in it; the one place that starts a program |
+| `orca.ts`, `env.ts`, `run.ts` | Finds and runs Orca's command-line tool; the environment its runs and the command's get, with no agent session in it; the one place that starts a program, with no console window on Windows |
+| `python.ts` | What runs the command: `python3`, and on Windows the first of `python`, `py` and `python3` on PATH that is 3.9 or later |
 | `open.ts` | Opens a file of a review at a line, and shows the sidebar panel, through Orca's tool |
 | `agents.ts` | [The skill for agents](#what-agents-are-told) |
-| `launcher.ts` | The launcher `<store>/bin/flow-review`, the path agents call the command by |
+| `launcher.ts` | The launcher agents call the command by: `<store>/bin/flow-review`, a shell script, or on Windows `<store>/bin/flow-review.py`, which Python runs |
 | `protocol.ts` | The types of requests, answers and posts, shared with the pages |
 
 ### Requests of the pages
@@ -122,6 +127,7 @@ In the tables, a file named without its folder is in the folder the section name
 - The worker reads the mark of the database file before the state it vouches for, never after (`look` in `reviews.ts`).
 - A post reaches every open page of the plugin, so each one carries its root, and a page ignores the others' roots.
 - Orca does not tell the worker the plugin's key. `pluginKey` in `open.ts` reads it from the folder the copy runs from: `<publisher>.<id>` for an installed copy, `local.<id>` for a development one.
+- On Windows a program is started by the full path of an `.exe`, never by its name or through a shell: Windows looks in the current folder first, and a batch file reads its arguments again. The worker logs which Python and which tool of Orca it found.
 - Orca's tool is polled by the worker only while a chat holds a send or a request (`watch.ts`), and by a page only for what is in view.
 
 ### Repositories of a workspace

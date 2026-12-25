@@ -40,6 +40,26 @@ export function promptPath(path: string, home: string = homedir()): string {
   return shown
 }
 
+/** A full Windows path, with forward slashes, that PowerShell, CMD and Git Bash read as one word: bare, or in
+ * double quotes with one of WINDOWS_QUOTED. The rest is refused, quoted or not: some agents' launchers are
+ * batch files, which read an argument again without its quotes, and PowerShell takes curly quotes as quotes.
+ * (`windows_path` in core/shell.py has the same rule.) */
+const WINDOWS_PATH = /^(?:[A-Za-z]:|\/)\/[\p{L}\p{Nd}._/+~\- '(),#@]*$/u
+const WINDOWS_QUOTED = /[ '(),#@]/
+
+export function windowsPath(path: string): string {
+  const slashed = path.replaceAll('\\', '/')
+  if (!WINDOWS_PATH.test(slashed))
+    throw new Error(
+      `${path} cannot go in a command on Windows, where a shell could split or run it. Set FLOW_REVIEW_HOME to a folder with a plain name, for Orca and its agents, and restart Orca`,
+    )
+  return WINDOWS_QUOTED.test(slashed) ? `"${slashed}"` : slashed
+}
+
+/** The command as agents type it on Windows: the launcher at `path`, under the Python of that `name`. */
+export const windowsCommand = (name: string, path: string): string =>
+  `${name} -I ${windowsPath(path)}`
+
 export type Ws = { id: string; name: string; path: string }
 const folderOf = (ws: Ws) => basename(ws.path.replace(/\/+$/, ''))
 /** A workspace as a person tells it apart: its folder, and Orca's name for it when that differs. */
@@ -126,12 +146,17 @@ export const chatTakes = (a: ListedAgent): boolean =>
   (a.hostId === 'local' || a.hostId === null)
 
 /** Whether `worktreeId`, as Orca's tool names a workspace, is `ws` of the host API: the same id, or a
- * `<repo uuid>::<path>` on its path. */
-export function inWorkspace(worktreeId: string | null, ws: Ws): boolean {
+ * `<repo uuid>::<path>` on its path. Windows reads `\` and `/`, and any letter case, as the same path. */
+export function inWorkspace(
+  worktreeId: string | null,
+  ws: Ws,
+  platform: string = process.platform,
+): boolean {
   if (!worktreeId) return false
   if (worktreeId === ws.id) return true
   const at = worktreeId.indexOf('::')
-  const trim = (p: string) => p.replace(/\/+$/, '') || '/'
+  const trim = (p: string) =>
+    (platform === 'win32' ? p.replaceAll('\\', '/').toLowerCase() : p).replace(/\/+$/, '') || '/'
   return at > 0 && trim(worktreeId.slice(at + 2)) === trim(ws.path)
 }
 
@@ -179,7 +204,7 @@ export const parseSurface = (v: unknown): Surface | null =>
 export function worktreeSelector(id: string): string {
   if (!/\p{Cc}/u.test(id) && id === id.trim()) {
     if (/^(identity|folder):\S+$/.test(id)) return id
-    if (/^[A-Za-z0-9-]+::\/\S.*$/.test(id)) return `id:${id}`
+    if (/^[A-Za-z0-9-]+::(?:[A-Za-z]:)?[\\/]\S.*$/.test(id)) return `id:${id}`
   }
   throw new Error(
     `Orca's command line cannot name workspace ${oneLine(id)}, so it cannot start a chat there`,
