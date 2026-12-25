@@ -1,7 +1,7 @@
 """`flow-review send` and `feedback --send`: what a send holds, what it is kept as, and what counts as
 sent. And the session `save` records, by which the chat that wrote a review is found."""
 
-from core import shell
+from core import feedback, shell
 from tests.support.case import (
     CLI,
     Case,
@@ -63,6 +63,15 @@ class Send(Case):
 
     def sends(self):
         return self.show(self.store, self.review_id)["feedback"]["sends"]
+
+    def test_comments_on_a_repository_no_windows_command_can_name_still_print(self):
+        self.patch(shell, "WINDOWS", True)
+        for root, named in (
+            (r"C:\work\my app", '"C:/work/my app"'),
+            (r"C:\work\Projects [old]\app", r"`C:\work\Projects [old]\app`"),
+        ):
+            note = feedback.update_note({"id": "fr-1", "root": root}, "flow-review")
+            self.assertIn(f"The repository of this review is {named}, which", note)
 
     def test_a_send_prints_what_its_preview_held_whatever_changed_since(self):
         self.comment("c1", [1, 2], "Why $(touch /tmp/x) upper case?")

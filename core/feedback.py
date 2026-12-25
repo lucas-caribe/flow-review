@@ -3,6 +3,7 @@
 import re
 
 from . import shell
+from .errors import Refused
 
 LANGUAGES = {
     "php": "php",
@@ -99,8 +100,12 @@ def total(found):
 def update_note(review, cmd):
     """How the review is brought up to date, and its repository, which need not be the folder the reader
     is in."""
+    try:
+        root = shell.path_word(review["root"])
+    except Refused:  # no command here holds it, so the comments still reach the agent
+        root = f"`{review['root']}`"
     return (
-        f"\nThe repository of this review is {shell.path_word(review['root'])}, which need not be your current "
+        f"\nThe repository of this review is {root}, which need not be your current "
         f"folder. When you changed code, update review {review['id']}: `{cmd} guide --update` says how, and "
         "only the parts the changed code touches are read and saved.\n"
     )
