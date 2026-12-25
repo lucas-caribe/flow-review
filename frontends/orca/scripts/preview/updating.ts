@@ -8,7 +8,7 @@ import type { Stale } from '../../ui/stale'
 import * as target from '../../ui/target'
 import type { Strip } from '../../ui/update'
 import { esc } from '../../ui/view'
-import { fill, swap, type TabState } from './tab'
+import { fill, opened, swap, type TabState } from './tab'
 
 type Size = { width: number; height: number }
 /** What a page of a review shows of it: the strip, whose review the page adds. */
@@ -51,7 +51,11 @@ export function askDialog(html: string, s: newreview.Asking, menu = false): stri
   if (!menu) return html
   const spec = target.pickerMenu(s.picker!, { pick: () => {}, surface: () => {} })
   const pop = `<div class="menu-pop" style="left:50%;top:210px;width:min(400px, 90vw);translate:-50%">${menuListHtml('request-target', spec, 1)}${menuFooterHtml(spec.footer!)}${menuNoteHtml(spec.note)}</div>`
-  return swap(html, '<div class="menu-sr" id="said"', `${pop}<div class="menu-sr" id="said"`)
+  return swap(
+    opened(html, 'request-target'),
+    '<div class="menu-sr" id="said"',
+    `${pop}<div class="menu-sr" id="said"`,
+  )
 }
 
 const at = { workspaceId: 'w', workspace: 'shop' }
