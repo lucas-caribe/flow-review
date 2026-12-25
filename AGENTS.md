@@ -133,12 +133,13 @@ Breaking one of these loses a review, opens a hole or misleads an agent:
 ## Checks on GitHub
 
 CI (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main` and version tags, against Orca's desktop
-package. It has two jobs, and a branch ruleset can require them by name, so the names stay:
+package. A branch ruleset can require its jobs by name, so the names stay:
 
 | Job | What it runs |
 |---|---|
 | `check` | `npm run check`, `npm run test:git` and `orca plugin validate .`, on a current Python. |
 | `test-oldest-python` | `npm run test` and `npm run test:git` on Python 3.9, the lowest version the command supports. |
+| `windows` | The Python tests, `tests/command` and `tests/git`, on Windows, with Python 3.9 and a current one. It needs no Orca and no Node. |
 
 The command's tests run on the `python3` that comes first on PATH. `.github/actions/setup-orca/action.yml` pins Orca's
 version with the SHA-256 of its package, and `ci.yml` the versions of ruff and shellcheck: Dependabot does not update

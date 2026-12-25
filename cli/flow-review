@@ -2,7 +2,10 @@
 """The Flow Review CLI: the entry point. The commands live in main.py beside this file, over the
 packages core, store, guide and frontends; `flow-review -h` prints the usage."""
 
+import errno
+import io
 import os
+import stat
 import sys
 
 PACKAGES = ("cli", "core", "frontends", "guide", "store")
@@ -11,6 +14,29 @@ PACKAGES = ("cli", "core", "frontends", "guide", "store")
 def silence_stdout():
     """Points stdout at /dev/null so the flush at interpreter shutdown cannot raise again."""
     os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+
+
+class PipeOut(io.FileIO):
+    """Stdout to a pipe on Windows, where a write after the reader closed fails with EINVAL: it
+    raises BrokenPipeError, as elsewhere."""
+
+    def write(self, data):
+        try:
+            return super().write(data)
+        except OSError as e:
+            if e.errno != errno.EINVAL:
+                raise
+            raise BrokenPipeError(errno.EPIPE, os.strerror(errno.EPIPE)) from e
+
+
+def set_streams():
+    """Has both streams write UTF-8 and LF. Reviews hold any text, whatever the locale's encoding is,
+    and Windows would end the lines in CRLF."""
+    if os.name == "nt" and stat.S_ISFIFO(os.fstat(sys.stdout.fileno()).st_mode):
+        out = PipeOut(sys.stdout.fileno(), "w", closefd=False)
+        sys.stdout = io.TextIOWrapper(io.BufferedWriter(out))
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="backslashreplace", newline="\n")
 
 
 def cache_modules():
@@ -47,13 +73,14 @@ def run():
     finally:
         os.umask(mask)
 
-    # Reviews hold any text, whatever the locale's encoding is.
-    for stream in (sys.stdout, sys.stderr):
-        stream.reconfigure(encoding="utf-8", errors="backslashreplace")
+    set_streams()
     try:
-        code = main(sys.argv[1:])
-        # Flush here so a reader that closed the pipe fails inside this try.
-        sys.stdout.flush()
+        try:
+            code = main(sys.argv[1:])
+        finally:
+            # Flush here, also when -h ends the command, so a reader that closed the pipe fails inside
+            # this try.
+            sys.stdout.flush()
     except BrokenPipeError:
         silence_stdout()
         sys.exit(1)

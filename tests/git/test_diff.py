@@ -7,13 +7,23 @@ import os
 from core import gitdiff
 from tests.command import test_diff
 from tests.support import oddcases
+from tests.support.case import WINDOWS, ref, review_of, temp
 from tests.support.realgit import RealGit, Repo, run_git
+from tests.support.standin import slashed
+
+# The cases that cannot be built there. tests/command reads them on Windows too, from git's saved answers.
+NOT_ON_WINDOWS = {
+    "every_kind": "Windows keeps no executable bit for git to find",
+    "odd_names": "Windows takes no \" or tab in a file's name",
+}
 
 
 class OddDiffs(oddcases.Odd, RealGit):
     modules = ()
 
     def built(self, name):
+        if WINDOWS and name in NOT_ON_WINDOWS:
+            self.skipTest(NOT_ON_WINDOWS[name])
         repo, saved = Repo(), oddcases.Saved(name)
         oddcases.BUILT[name](repo)
         before = repo.git("status", "--porcelain")
@@ -21,7 +31,8 @@ class OddDiffs(oddcases.Odd, RealGit):
         def noted(folder, *args, env=None, data=b""):
             done = run_git(folder, *args, env=env, data=data)
             told = [
-                os.fsdecode(raw).replace(repo.dir, "{root}") for raw in (done.stdout, done.stderr)
+                os.fsdecode(raw).replace(slashed(repo.dir), "{root}")
+                for raw in (done.stdout, done.stderr)
             ]
             saved.answers[oddcases.key_of(args, data)] = [done.returncode, *told]
             return done
@@ -43,6 +54,28 @@ class OddDiffs(oddcases.Odd, RealGit):
 
 class Diffs(RealGit, test_diff.Diffs):
     modules = (test_diff,)
+
+
+class Names(RealGit):
+    modules = ()
+
+    def test_a_renamed_file_whose_name_is_not_utf_8_is_listed_and_has_its_text_where_git_takes_the_name(
+        self,
+    ):
+        repo = Repo()
+        who = b"committer t <t@example.com> 1700000000 +0000\ndata 0\n"
+        given = [b"commit refs/heads/main\n", who, b"M 100644 inline \xe9.txt\ndata 4\none\n\n"]
+        given += [b"commit refs/heads/next\n", who, b"from refs/heads/main\nR \xe9.txt \xe8.txt\n"]
+        done = run_git(repo.dir, "fast-import", "--quiet", data=b"".join(given))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        ends, store = ("--repo", repo.dir, "--base", "main", "--head", "next"), temp()
+        listed = r"\xe8.txt [renamed from \xe9.txt, no changed lines]"
+        self.assertIn(listed, self.ok(store, ["changes", *ends]))
+        review = review_of([ref(r"\xe8.txt", 1)])
+        if WINDOWS:
+            self.refused(r"xe8\.txt", store, ["save", "-", *ends], review)
+        else:
+            self.ok(store, ["save", "-", *ends], review)
 
 
 class Programs(RealGit):

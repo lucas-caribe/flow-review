@@ -9,7 +9,7 @@ import tempfile
 
 from frontends.html import page
 from store import storage
-from tests.support.case import Case, Repo, numbered, ref, review_of, temp, text
+from tests.support.case import Case, Repo, no_modes, numbered, ref, review_of, temp, text
 
 # The attribute keeps the script out of Rocket Loader.
 SCRIPT = '<script data-cfasync="false">'
@@ -147,17 +147,25 @@ class Export(Case):
         self.ok(self.store, ["export", self.review_id, "--out", place])
         self.assertTrue(os.path.exists(place))
 
-    def test_with_no_place_given_a_page_goes_to_a_new_folder_that_only_the_user_can_open(self):
+    def folders(self):
+        """The new folders that two pages went to with no place given."""
         self.written(long())
-        top, folders = temp(), set()
+        top, folders = temp(), []
         self.patch(tempfile, "tempdir", top)
         for _ in range(2):
             out = self.ok(self.store, ["export", self.review_id])
             folder = os.path.dirname(re.match(r"wrote (.+) \(\d+ KB\)\n", out).group(1))
-            self.assertEqual(stat.S_IMODE(os.stat(folder).st_mode), 0o700)
             self.assertEqual(os.path.dirname(folder), top)
-            folders.add(folder)
-        self.assertEqual(len(folders), 2)
+            folders.append(folder)
+        return folders
+
+    def test_with_no_place_given_each_page_goes_to_a_new_folder(self):
+        self.assertEqual(len(set(self.folders())), 2)
+
+    @no_modes
+    def test_the_new_folder_of_a_page_is_one_that_only_the_user_can_open(self):
+        for folder in self.folders():
+            self.assertEqual(stat.S_IMODE(os.stat(folder).st_mode), 0o700)
 
     def test_the_class_diagram_which_runs_git_is_worked_out_while_others_can_write(self):
         self.written(long())

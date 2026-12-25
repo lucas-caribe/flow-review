@@ -60,11 +60,13 @@ A reply's `status` is `fixed`, `replied` or `question`.
 | `cli/flow-review refresh <id> --check` | Says whether the code differs from the review's, and changes nothing |
 | `cli/flow-review refresh <id>` | Loads the present code into the review |
 | `cli/flow-review todo <id>` | Lists what the changed code needs in the review |
-| `cli/flow-review show <id> --source --flow <flow id> > flow.json` | Writes one flow to a file, to edit it |
-| `cli/flow-review show <id> --source --about > about.json` | Writes the title, summary, overview and tests to a file |
+| `cli/flow-review show <id> --source --flow <flow id> --out flow.json` | Writes one flow to a file, to edit it |
+| `cli/flow-review show <id> --source --about --out about.json` | Writes the title, summary, overview and tests to a file |
 | `cli/flow-review save flow.json --update <id> --part` | Replaces only what the file holds |
-| `cli/flow-review show <id> --source > review.json` | Writes the whole review to a file, as `save` takes it |
+| `cli/flow-review show <id> --source --out review.json` | Writes the whole review to a file, as `save` takes it |
 | `cli/flow-review save review.json --update <id>` | Replaces the whole review, which can also remove parts of it |
+
+`--out` writes the file as UTF-8 in any shell. A redirect (`>`) in Windows PowerShell does not, and garbles letters such as `é`.
 
 An update keeps your comments, test results and marks.
 

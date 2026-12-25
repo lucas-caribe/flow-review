@@ -1,6 +1,7 @@
 """The repositories of a workspace, and the commands that name the one a review is of."""
 
 import os
+import shlex
 
 from tests.support.case import Case, Repo, temp
 
@@ -56,14 +57,15 @@ class Repos(Case):
         """The agent works in the workspace's folder."""
         name, to = "r-0123456789abcdef", {"kind": "chat", "chat": "c"}
         root = self.linked.dir
+        typed = shlex.quote(root)
         asked = {"do": "start", "id": name, "root": root, "base": "HEAD", "to": to}
         self.ok(self.store, ["request"], asked)
         guide = self.ok(self.store, ["guide", "--request", name], cwd=self.dir)
-        self.assertIn(f"in the repository {root}, which need not be", guide)
+        self.assertIn(f"in the repository {typed}, which need not be", guide)
         commands = [
-            line.split()
+            shlex.split(line)
             for line in guide.split("\n")
-            if line.startswith("    ") and f"--repo {root} " in line
+            if line.startswith("    ") and f"--repo {typed} " in line
         ]
         self.assertEqual([words[1] for words in commands[:2]], ["changes", "save"])
         changes, save = (words[1:] for words in commands[:2])
@@ -80,5 +82,5 @@ class Repos(Case):
         self.assertEqual(self.data(self.store, ["requests", "--repo", self.dir, "--json"]), [])
         self.ok(self.store, ["answer", listed["id"]], {"do": "overall", "text": "Fine."})
         said = self.ok(self.store, ["feedback", listed["id"]], cwd=self.dir)
-        self.assertIn(f"The repository of this review is {root},", said)
+        self.assertIn(f"The repository of this review is {typed},", said)
         self.assertIn(f"update review {listed['id']}: `", said)

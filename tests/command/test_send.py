@@ -1,8 +1,11 @@
 """`flow-review send` and `feedback --send`: what a send holds, what it is kept as, and what counts as
 sent. And the session `save` records, by which the chat that wrote a review is found."""
 
+import shlex
+
 from tests.support.case import CLI, Case, Repo, contents, ref, review_of, rewrite, temp
 
+TYPED = shlex.quote(CLI)
 A = "s-aaaaaaaa"
 B = "s-bbbbbbbb"
 CODE = "alpha one\nBETA TWO two\ngamma three\n"
@@ -61,10 +64,10 @@ class Send(Case):
         self.assertEqual(held(seen["all"]), (2, 1, True))
         self.assertEqual(seen["new"], seen["all"])
         text = seen["all"]["text"]
-        self.assertIn(f"{CLI} reply {self.review_id} <file> --send {A}`", text)
+        self.assertIn(f"{TYPED} reply {self.review_id} <file> --send {A}`", text)
         self.assertIn("Why $(touch /tmp/x) upper case?", text)
-        self.assertIn(f"The repository of this review is {self.repo.dir},", text)
-        self.assertIn(f"update review {self.review_id}: `{CLI} guide --update`", text)
+        self.assertIn(f"The repository of this review is {shlex.quote(self.repo.dir)},", text)
+        self.assertIn(f"update review {self.review_id}: `{TYPED} guide --update`", text)
         self.assertEqual(self.start(A, "new", seen["new"]["key"]), "saved\n")
         self.finish(A, "delivered")
 
@@ -80,7 +83,7 @@ class Send(Case):
         self.fail_test("Nothing happened")
         plain, named = self.preview()["all"], self.preview("--send", A)["all"]
         self.assertEqual(plain["text"], self.on("feedback"))
-        self.assertIn(f"{CLI} reply {self.review_id} <file>`", plain["text"])
+        self.assertIn(f"{TYPED} reply {self.review_id} <file>`", plain["text"])
         self.assertNotIn("--send", plain["text"])
         self.assertEqual(plain["key"], named["key"])
         self.answer(do="test-remove", test="t1")

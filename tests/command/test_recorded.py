@@ -3,8 +3,9 @@ answers."""
 
 import json
 import os
+import re
 
-from tests.support.case import ROOT, Case
+from tests.support.case import ROOT, WINDOWS, Case
 from tests.support.player import Player
 
 FOLDER = os.path.join(ROOT, "tests", "fixtures", "command")
@@ -15,6 +16,12 @@ def whole(told, texts):
     if isinstance(told, dict) and "code" in told:
         return {k: v if k == "code" else texts[v] for k, v in told.items()}
     return told
+
+
+def is_refused(step):
+    """Whether a step writes a file whose name Windows does not take."""
+    asked = step.get("do", {})
+    return asked.get("do") == "write" and re.search(r'[<>:"|?*\\\0-\x1f]', asked["args"][0])
 
 
 class Recorded(Case):
@@ -28,6 +35,8 @@ class Recorded(Case):
 
     def follow(self, player, steps, texts):
         marks = {}
+        if WINDOWS and any(map(is_refused, steps)):
+            self.skipTest("Windows takes no file with such a name")
         for step in steps:
             if "do" in step:
                 got = player.run(step["do"])

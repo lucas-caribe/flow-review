@@ -96,7 +96,7 @@ def connect(create=False):
             return None
         os.makedirs(store(), mode=0o700, exist_ok=True)
         # SQLite gives the files it keeps beside the database the mode of the database.
-        os.close(os.open(path, os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600))
+        os.close(os.open(path, os.O_RDWR | os.O_CREAT, 0o600))
     db = None
     try:
         db = sqlite3.connect(path, timeout=LOCK_WAIT, isolation_level=None)

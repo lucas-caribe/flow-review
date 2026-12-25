@@ -7,6 +7,7 @@ code refers to."""
 
 import json
 import os
+import posixpath
 import re
 
 from . import gitdiff
@@ -557,7 +558,9 @@ class Source:
     def exists(self, path):
         if self.head is None:
             full = os.path.join(self.root, path)
-            inside = os.path.realpath(full).startswith(os.path.realpath(self.root) + os.sep)
+            inside = os.path.realpath(full).startswith(
+                os.path.join(os.path.realpath(self.root), "")
+            )
             return inside and os.path.isfile(full)
         if self._names is None:
             listed = gitdiff.git(self.root, "ls-tree", "-r", "-z", "--name-only", self.head)
@@ -612,11 +615,11 @@ def composer_psr4(source):
             data = json.loads("\n".join(source.lines(cj) or []))
         except ValueError:
             continue
-        root = os.path.dirname(cj)
+        root = posixpath.dirname(cj)
         for sect in ("autoload", "autoload-dev"):
             for prefix, dirs in ((data.get(sect) or {}).get("psr-4") or {}).items():
                 for d in dirs if isinstance(dirs, list) else [dirs]:
-                    out.append((prefix.rstrip("\\"), os.path.normpath(os.path.join(root, d))))
+                    out.append((prefix.rstrip("\\"), posixpath.normpath(posixpath.join(root, d))))
     return sorted(out, key=lambda x: -len(x[0]))
 
 
@@ -703,7 +706,7 @@ def build(root, files, head=None):
             for prefix, d in psr4:
                 if fqn.startswith(prefix + "\\"):
                     cands.append(
-                        os.path.join(d, fqn[len(prefix) + 1 :].replace("\\", "/") + ".php")
+                        posixpath.join(d, fqn[len(prefix) + 1 :].replace("\\", "/") + ".php")
                     )
             # grep only for global (non-namespaced) legacy classes; a namespaced one is autoloaded or vendor code
             cands = [c for c in cands if source.exists(c)]

@@ -51,10 +51,21 @@ def git_env(extra=None):
     return env
 
 
+def git_program():
+    """The git to run. Only the absolute folders on PATH count, never the current folder, where a
+    repository could have put a program of its own: Windows looks there first for a bare name."""
+    name = "git.exe" if os.name == "nt" else "git"
+    for folder in filter(os.path.isabs, os.get_exec_path()):
+        path = os.path.join(folder, name)
+        if os.path.isfile(path) and os.access(path, os.X_OK):
+            return path
+    raise Refused("git is not on PATH")
+
+
 def run_git(folder, *args, env=None, data=b""):
     try:
         return subprocess.run(
-            ["git", "-C", folder, *NO_PROGRAMS, *args],
+            [git_program(), "-C", folder, *NO_PROGRAMS, *args],
             input=data,
             capture_output=True,
             env=env or git_env(),
@@ -353,7 +364,11 @@ def fill_unchanged(root, commit, f):
     git, never from the disk, so no link is followed and no ignored file is read."""
     if f["rows"] or f["binary"] or f["source"] is None or commit is None:
         return
-    done = run_git(root, "cat-file", "blob", os.fsencode(commit) + b":" + f["source"])
+    try:
+        name = os.fsdecode(os.fsencode(commit) + b":" + f["source"])
+    except UnicodeDecodeError:  # Windows gives a program no name that is not UTF-8
+        return
+    done = run_git(root, "cat-file", "blob", name)
     if done.returncode:
         return
     if b"\0" in done.stdout[:8000]:
