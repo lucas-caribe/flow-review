@@ -96,12 +96,17 @@ jobs:
 
   # The command alone, on Windows. Its tests need no npm package and no Orca.
   windows:
+    name: windows-${{ matrix.name }}
     runs-on: windows-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        python: ['3.9', '3.14']
+        include:
+          - name: oldest-python
+            python: '3.9'
+          - name: current-python
+            python: '3.14'
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
