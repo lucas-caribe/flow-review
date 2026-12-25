@@ -260,13 +260,17 @@ test('a copy agents still read out of reach is named, and left alone', async () 
   assert.equal(readFileSync(copy, 'utf8'), older(s.text))
   await worker.deactivate()
 
-  // A link to the copy the plugin keeps is no such copy.
-  const linked = sandbox()
-  mkdirSync(dirname(dirname(linked.claude)))
-  symlinkSync(dirname(linked.shared), dirname(linked.claude))
-  const b = await start('on')
-  assert.deepEqual(b.first, ON)
-  await b.worker.deactivate()
+  // A link to the copy the plugin keeps is no such copy. Windows has two kinds of link to a folder, and
+  // would make one to a file here, since the folder is not there yet.
+  for (const kind of ['dir', 'junction'] as const) {
+    const linked = sandbox()
+    mkdirSync(dirname(dirname(linked.claude)))
+    symlinkSync(dirname(linked.shared), dirname(linked.claude), kind)
+    const b = await start('on')
+    assert.deepEqual(b.first, ON, kind)
+    assert.equal(readFileSync(linked.claude, 'utf8'), linked.text, kind)
+    await b.worker.deactivate()
+  }
 })
 
 test('with no folder to write in, turning on is refused and nothing is stored', async () => {

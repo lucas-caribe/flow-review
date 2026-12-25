@@ -1,7 +1,7 @@
 // Opening a review's file in Orca (frontends/orca/src/open.ts), with a stand-in for Orca's command-line tool.
 import { answerFor, CLI, Repo, temp, test, WINDOWS } from '../../../../tests/testenv'
 import { rmSync, symlinkSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { assert, mockHost, mountWorker } from 'orca/testing'
 import activate from '../worker'
 import { pluginKey } from '../open'
@@ -31,8 +31,9 @@ async function opening(fails = '') {
   repo.write('removed later.txt', 'y\n')
   repo.remove('gone.txt').link('/etc/hostname', 'link').link('dir/with space.txt', 'inside')
   if (WINDOWS) {
-    // It has no such file, and a link to nothing leads nowhere.
-    const secret = join(temp(), 'secret')
+    // It has no such file, and a link to nothing leads nowhere. A folder of its own would give those made
+    // after it other names than the saved answers have.
+    const secret = join(dirname(bin), 'secret')
     writeFileSync(secret, '')
     rmSync(join(repo.dir, 'link'))
     symlinkSync(secret, join(repo.dir, 'link'))
