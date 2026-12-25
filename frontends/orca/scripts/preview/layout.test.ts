@@ -1,6 +1,13 @@
 // The preview's layout rules (frontends/orca/scripts/preview/layout.ts), on hand-made measurements.
 import { assert, test } from 'orca/testing'
-import { layoutProblems, type Box, type Measurements } from './layout'
+import {
+  iconProblems,
+  layoutProblems,
+  OFF_CENTER,
+  type Box,
+  type IconBeside,
+  type Measurements,
+} from './layout'
 
 const box = (over: Partial<Box> = {}): Box => ({
   name: 'div.x',
@@ -109,4 +116,43 @@ test('a sideways scroller by design is not checked for even insets', () => {
   ])
   assert.deepEqual(layoutProblems(page([box({ ...both, scroller: true })])), [])
   assert.deepEqual(layoutProblems(page([box({ ...both, fullWidth: true })])), [])
+})
+
+const icon = (over: Partial<IconBeside> = {}): IconBeside => ({
+  name: 'button.btn > svg.i',
+  text: 'Send',
+  offset: 0,
+  wraps: false,
+  alone: false,
+  matches: [],
+  ...over,
+})
+
+test('an icon within half a pixel of the middle of the capitals is fine', () => {
+  assert.deepEqual(iconProblems([icon(), icon({ offset: 0.5 }), icon({ offset: -0.5 })]), [])
+})
+
+test('an icon further off is reported, with its side and distance', () => {
+  assert.deepEqual(iconProblems([icon({ offset: 0.923 }), icon({ offset: -1.31 })]), [
+    'button.btn > svg.i: 0.92px below the middle of the capitals of \u201cSend\u201d',
+    'button.btn > svg.i: 1.31px above the middle of the capitals of \u201cSend\u201d',
+  ])
+})
+
+test('an exception excuses only an icon it matches, while its condition holds', () => {
+  for (const { selector, when } of OFF_CENTER) {
+    const off = { offset: 8, matches: [selector] }
+    const holds = when ? { [when]: true } : {}
+    assert.deepEqual(iconProblems([icon({ ...off, ...holds })]), [])
+    assert.equal(iconProblems([icon(off)]).length, when ? 1 : 0)
+    assert.equal(iconProblems([icon({ offset: 8, ...holds })]).length, 1)
+  }
+})
+
+test('an icon with no text beside it is reported against the middle of its control', () => {
+  const lone = { name: 'button.icon-btn > svg.i', text: '', alone: true }
+  assert.deepEqual(iconProblems([icon({ ...lone, offset: 0.5 })]), [])
+  assert.deepEqual(iconProblems([icon({ ...lone, offset: -1.04 })]), [
+    'button.icon-btn > svg.i: 1.04px above the middle of its control',
+  ])
 })

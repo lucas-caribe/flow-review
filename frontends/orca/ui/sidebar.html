@@ -80,7 +80,7 @@
               aria-controls="overview"
               aria-selected="true"
             >
-              Overview
+              <span>Overview</span>
             </button>
             <button
               class="tab"
@@ -91,7 +91,7 @@
               aria-selected="false"
               tabindex="-1"
             >
-              Flows<span class="n" id="flow-total"></span>
+              <span>Flows</span><span class="n" id="flow-total"></span>
             </button>
             <button
               class="tab"
@@ -102,7 +102,7 @@
               aria-selected="false"
               tabindex="-1"
             >
-              Tests<span class="n" id="test-total"></span>
+              <span>Tests</span><span class="n" id="test-total"></span>
             </button>
           </div>
         </div>
@@ -256,8 +256,10 @@
         <div class="dlg-body" id="delete-body" aria-live="polite"></div>
         <div class="dlg-foot">
           <span class="dlg-actions">
-            <button class="btn ghost" type="button" id="delete-cancel">Cancel</button>
-            <button class="btn outline is-danger" type="button" id="delete-confirm">Delete</button>
+            <button class="btn ghost" type="button" id="delete-cancel"><span>Cancel</span></button>
+            <button class="btn outline is-danger" type="button" id="delete-confirm">
+              <span>Delete</span>
+            </button>
           </span>
         </div>
       </div>

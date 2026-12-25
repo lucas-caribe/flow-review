@@ -520,7 +520,7 @@ export function noClassesHtml(graph: ClassGraph, d: Pick<Drawing, 'flow'>): stri
     return emptyHtml(
       'This flow points only at tests',
       '',
-      '<button class="btn outline" type="button" data-tests>Show tests</button>',
+      '<button class="btn outline" type="button" data-tests><span>Show tests</span></button>',
     )
   return emptyHtml('No classes in this flow', 'Its steps point at no class, function or code file.')
 }

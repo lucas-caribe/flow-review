@@ -71,7 +71,7 @@ export const testCount = ([done, total]: [number, number]): string =>
 /** The tabs that switch the whole review tab. */
 function viewTabsHtml({ on, comments }: ViewTabs): string {
   const tab = (view: TabView, name: string, n: string) =>
-    `<button class="tab" type="button" role="tab" id="view-${view}" data-view="${view}" aria-controls="${view === 'code' ? 'review' : `${view}-view`}" aria-selected="${view === on}" tabindex="${view === on ? 0 : -1}">${name}${n ? `<span class="n">${n}</span>` : ''}</button>`
+    `<button class="tab" type="button" role="tab" id="view-${view}" data-view="${view}" aria-controls="${view === 'code' ? 'review' : `${view}-view`}" aria-selected="${view === on}" tabindex="${view === on ? 0 : -1}"><span>${name}</span>${n ? `<span class="n">${n}</span>` : ''}</button>`
   return `<div class="tabs views" role="tablist" aria-label="View">${tab('code', 'Code', '')}${tab('comments', 'Comments', String(comments))}</div>`
 }
 
@@ -125,7 +125,7 @@ export function walkHtml(
     ? `<span class="walk-step" title="${esc(step.label)}">${v.leftOut ? '' : `${i + 1}. `}${esc(step.label)}</span>`
     : '<span class="walk-step muted">This flow has no steps</span>'
   const outdated = step && isOutdated(step) ? outdatedTag(STEP_OUTDATED) : ''
-  return `<button class="picker" type="button" data-menu="flows" aria-haspopup="listbox" aria-expanded="false" title="${esc(v.name)}">${numHtml(views, v)}<span class="picker-label">${esc(v.name)}</span>${ICON.chevron}</button>${moveHtml('prev', v)}${moveHtml('next', v)}${named}${outdated}${step ? `<span class="walk-at">${v.leftOut ? 'File' : 'Step'} ${i + 1} of ${v.steps.length}</span>` : ''}${step && mark && !v.leftOut ? `<span class="walk-mark">${markHtml(mark, ranges)}</span>` : ''}${panel ? `<button class="btn outline walk-panel" type="button" data-action="panel" title="Show the overview and the flows in the sidebar">${ICON.panel}Show flows</button>` : ''}`
+  return `<button class="picker" type="button" data-menu="flows" aria-haspopup="listbox" aria-expanded="false" title="${esc(v.name)}">${numHtml(views, v)}<span class="picker-label">${esc(v.name)}</span>${ICON.chevron}</button>${moveHtml('prev', v)}${moveHtml('next', v)}${named}${outdated}${step ? `<span class="walk-at">${v.leftOut ? 'File' : 'Step'} ${i + 1} of ${v.steps.length}</span>` : ''}${step && mark && !v.leftOut ? `<span class="walk-mark">${markHtml(mark, ranges)}</span>` : ''}${panel ? `<button class="btn outline walk-panel" type="button" data-action="panel" title="Show the overview and the flows in the sidebar">${ICON.panel}<span>Show flows</span></button>` : ''}`
 }
 const MOVES = {
   prev: ['Previous step', ICON.chevronLeft, 'left arrow or k'],
@@ -217,7 +217,7 @@ export function overviewHtml(
     .filter(([, n]) => n)
     .map(
       ([s, n]) =>
-        `<span class="status is-${s}">${STATUS[s].icon}${n} ${STATUS[s].name.toLowerCase()}</span>`,
+        `<span class="status is-${s}">${STATUS[s].icon}<span>${n} ${STATUS[s].name.toLowerCase()}</span></span>`,
     )
     .join('')
   return `${from}<dl class="stats">${stat(number(t.files), t.files === 1 ? 'file' : 'files')}${stat(`+${number(t.added)}`, 'added', 'is-add')}${stat(`-${number(t.removed)}`, 'removed', 'is-del')}${stat(number(flows), flows === 1 ? 'flow' : 'flows')}${stat(`${t.covered}%`, 'in a flow')}</dl>${left}<section><h2>What was built</h2>${
@@ -261,7 +261,7 @@ export function progress(
 /** The corner of the chart: how to open a step's code, or that it is opening. */
 export const chartHintHtml = (opening = false): string =>
   opening
-    ? '<span class="spinner"></span>Opening the code'
+    ? '<span class="spinner"></span><span>Opening the code</span>'
     : '<span class="by-pointer">Double-click to see code</span><span class="by-key">Enter to see code</span>'
 
 /** How much of a flow is reviewed, or how long it is while that is not known: in words, and as it shows. */
@@ -270,10 +270,13 @@ function doneIn(v: View, done?: Done): { said: string; html: string } {
   const read = done?.get(v.id)?.size
   if (v.leftOut || read === undefined) {
     const n = count(all, v.leftOut ? 'file' : 'step')
-    return { said: n, html: n }
+    return { said: n, html: `<span>${n}</span>` }
   }
   const check = read && read === all ? ICON.checkCircle : ''
-  return { said: `${read} of ${count(all, 'step')} reviewed`, html: `${check}${read}/${all}` }
+  return {
+    said: `${read} of ${count(all, 'step')} reviewed`,
+    html: `${check}<span>${read}/${all}</span>`,
+  }
 }
 
 /** The selected flow, on the button that opens the menu of them all. */
@@ -324,7 +327,7 @@ export function pictureHtml(on: Picture, tests: boolean | null): string {
   const pick = (picture: Picture, name: string) =>
     `<button class="menu-seg-opt" type="button" data-picture="${picture}" aria-pressed="${picture === on}">${name}</button>`
   const none = tests === null
-  const toggle = `<label class="toggle"${none ? ' title="No tests in this flow"' : ''}><input type="checkbox" data-tests${tests ? ' checked' : ''}${none ? ' disabled' : ''} /><span class="toggle-track" aria-hidden="true"></span>Tests</label>`
+  const toggle = `<label class="toggle"${none ? ' title="No tests in this flow"' : ''}><input type="checkbox" data-tests${tests ? ' checked' : ''}${none ? ' disabled' : ''} /><span class="toggle-track" aria-hidden="true"></span><span class="toggle-name">Tests</span></label>`
   return `<span class="menu-seg" role="group" aria-label="Show this flow as">${pick('steps', 'Steps')}${pick('classes', 'Classes')}</span>${on === 'classes' ? toggle : ''}`
 }
 
@@ -455,8 +458,8 @@ export function stepHtml(
   const code = codeHtml(step, files, current, ranges)
   const at = `${v.leftOut ? 'File' : 'Step'} ${i + 1} of ${v.steps.length}`
   const kind = v.leftOut
-    ? `<span class="step-kind">${ICON.warn}Not in any flow</span>`
-    : `<span class="step-kind">${KIND[step.kind].icon}${KIND[step.kind].name}</span><span class="tag is-${step.change}">${CHANGE[step.change]}</span>${isOutdated(step) ? outdatedTag(STEP_OUTDATED) : ''}`
+    ? `<span class="step-kind">${ICON.warn}<span>Not in any flow</span></span>`
+    : `<span class="step-kind">${KIND[step.kind].icon}<span>${KIND[step.kind].name}</span></span><span class="tag is-${step.change}">${CHANGE[step.change]}</span>${isOutdated(step) ? outdatedTag(STEP_OUTDATED) : ''}`
   return `<div class="step-body"><div class="step-text"><h3 class="step-title">${esc(step.label)}</h3>${step.note ? `<p>${richHtml(step.note)}</p>` : ''}</div>${exampleHtml(step.example)}${step.check ? `<p class="check"><span class="check-label">Check</span>${richHtml(step.check)}</p>` : ''}<div class="step-foot">${kind}${code ? '' : '<span class="muted">This step points at no code.</span>'}</div><div class="step-code" id="step-code">${code}</div></div><div class="step-bar"><span>${at}</span>${moveHtml('prev', v)}${moveHtml('next', v)}${v.leftOut ? '' : `<div class="step-mark" id="step-mark">${mark ? markHtml(mark, ranges) : ''}</div>`}</div>`
 }
 
@@ -526,7 +529,7 @@ export function treeHtml(rows: readonly TreeRow[], m: TreeMarks): string {
 export function fileHeadHtml(file: FileEntry, outdated = 0, mark?: FileMark): string {
   const cut = file.path.lastIndexOf('/') + 1
   const notes = fileNotes(file)
-  return `<h2 class="file-name" title="${esc(file.path)}">${cut ? `<span class="file-folder">${esc(file.path.slice(0, cut))}</span>` : ''}<span class="file-base">${esc(file.path.slice(cut))}</span></h2><span class="file-counts"><span class="is-add">+${number(file.added)}</span> <span class="is-del">-${number(file.removed)}</span></span>${notes.length ? `<span class="file-notes" title="${esc(notes.join(', '))}">${esc(notes.join(', '))}</span>` : ''}${outdated ? `<button class="btn outline file-outdated" type="button" data-action="outdated" aria-haspopup="dialog" title="Comments whose code changed since they were made">${ICON.chat}${count(outdated, 'outdated', 'outdated')}</button>` : ''}${mark ? fileMarkHtml(mark) : ''}`
+  return `<h2 class="file-name" title="${esc(file.path)}">${cut ? `<span class="file-folder">${esc(file.path.slice(0, cut))}</span>` : ''}<span class="file-base">${esc(file.path.slice(cut))}</span></h2><span class="file-counts"><span class="is-add">+${number(file.added)}</span> <span class="is-del">-${number(file.removed)}</span></span>${notes.length ? `<span class="file-notes" title="${esc(notes.join(', '))}">${esc(notes.join(', '))}</span>` : ''}${outdated ? `<button class="btn outline file-outdated" type="button" data-action="outdated" aria-haspopup="dialog" title="Comments whose code changed since they were made">${ICON.chat}<span>${count(outdated, 'outdated', 'outdated')}</span></button>` : ''}${mark ? fileMarkHtml(mark) : ''}`
 }
 function fileMarkHtml(m: FileMark): string {
   const all = m.ranges.length

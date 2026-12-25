@@ -507,6 +507,8 @@ kbd {
 }
 
 .search input {
+  /* An even space over and under the letters, which a field does not let be cut. */
+  line-height: 19px;
   flex: 1;
   min-width: 0;
   height: 100%;
@@ -588,7 +590,7 @@ kbd {
   text-align: center;
 }
 
-.empty svg.i {
+.empty > svg.i {
   width: 22px;
   height: 22px;
   margin-bottom: 4px;
@@ -683,7 +685,6 @@ kbd {
 .error svg.i {
   width: 14px;
   height: 14px;
-  translate: 0 2px;
 }
 
 .error-text {
@@ -695,7 +696,7 @@ kbd {
 
 .error .icon-btn,
 .error .link-btn {
-  margin: -4px -4px -4px 0;
+  margin: calc((1lh - 24px) / 2) -4px calc((1lh - 24px) / 2) 0;
   color: inherit;
 }
 
@@ -1119,8 +1120,9 @@ kbd {
 }
 
 .menu-tail {
+  display: grid;
+  align-items: center;
   color: var(--fg-2);
-  font-size: 11px;
 }
 
 .menu.is-wide .menu-icon,
@@ -1630,10 +1632,6 @@ main#reviews {
   color: var(--st-done);
 }
 
-.sent.undo > svg.i {
-  translate: none;
-}
-
 .sent.is-finished {
   margin-bottom: 8px;
 }
@@ -1942,6 +1940,8 @@ main#reviews {
 }
 
 .range .ref-field .input {
+  /* An even space over and under the letters, which a field does not let be cut. */
+  line-height: 19px;
   flex: 1;
   min-width: 0;
   height: 32px;
@@ -1974,7 +1974,6 @@ main#reviews {
   flex: none;
   width: 14px;
   height: 14px;
-  translate: 0 2px;
 }
 
 /* The card that offers the skill for agents, until the user chooses. */
@@ -2076,7 +2075,6 @@ main#reviews {
 .foot-agents .i {
   width: 12px;
   height: 12px;
-  margin-top: 2px;
   color: var(--st-done);
 }
 
@@ -3267,6 +3265,7 @@ button.fold:hover {
     position: absolute;
     width: 1px;
     height: 1px;
+    padding: 0;
     overflow: hidden;
     clip-path: inset(50%);
   }
@@ -3285,7 +3284,6 @@ button.fold:hover {
   width: 14px;
   height: 14px;
   color: color-mix(in srgb, var(--st-progress) 85%, var(--fg));
-  translate: 0 2px;
 }
 
 .example {
@@ -4041,7 +4039,8 @@ button.fold:hover {
 
 .class-node > .tick {
   position: absolute;
-  top: 2px;
+  /* The middle of the check is that of the name's line. */
+  top: 3px;
   right: 2px;
 }
 
@@ -5224,7 +5223,6 @@ button.target:hover:not(:disabled),
   width: 14px;
   height: 14px;
   color: var(--st-done);
-  translate: 0 2px;
 }
 
 .sent.is-warn > svg.i {
@@ -5341,4 +5339,84 @@ button.target:hover:not(:disabled),
 .from-repo b {
   color: var(--fg);
   font-weight: 500;
+}
+
+/* The letters of a label beside an icon sit in the middle of its box. The space of its line is not
+   even around them (Chromium rounds what is over them down), so the box is cut to the capitals of
+   the first line and the baseline of the last, and takes the same space back on both sides. */
+:where(
+  .btn > span:not(.spinner, .open-icon),
+  .toggle > .toggle-name,
+  .picker-label,
+  .head-change > span,
+  .agent-name,
+  .copy-id > span,
+  .rv-part > span,
+  .rv-finished-name,
+  .menu-label,
+  .flow-name,
+  .flow-done > span,
+  .step-kind > span,
+  .status > span,
+  .step-bar > span,
+  .walk-step,
+  .walk-at,
+  .file-folder,
+  .file-base,
+  .file-counts,
+  .note-context,
+  .tab > span,
+  .fold-title,
+  .tr-name,
+  .class-name,
+  .class-wait > span,
+  .chart-hint > span,
+  .note-where,
+  .note-file > span,
+  .earlier > span,
+  .save-state > span:not(.save-failed),
+  .save-failed > span,
+  .new-count > span,
+  .from-repo > span,
+  .left-out > span,
+  .target-name,
+  .req-note > span,
+  .sent:not(.undo) > .sent-text,
+  .undo .sent-text > span,
+  .undo > .link-btn > span,
+  .error-text
+) {
+  padding-block: calc((1lh - 1cap) / 2);
+  text-box: trim-both cap alphabetic;
+}
+
+/* An icon beside a text that can wrap is as high as a line, and drawn in the middle of it. */
+:is(.sent, .error, .req-note, .new-count, .from-repo, .note-file, .save-failed, .foot-agents)
+  > svg.i,
+:is(.left-out, .target) > svg.i:first-child,
+:is(.menu-item:has(.menu-detail), .menu.is-wide .menu-item)
+  > :is(.menu-icon, .menu-check, .menu-tail) {
+  align-self: flex-start;
+  height: 1lh;
+}
+
+/* The line of a row that is higher than its text stays in the middle of the row. */
+.left-out,
+.target {
+  flex-wrap: wrap;
+  align-content: center;
+}
+
+/* In the middle of the command's first line, which has 4px over it. */
+.cmd > .icon-btn {
+  margin-top: calc(4px + (1lh - 24px) / 2);
+}
+
+/* A title is as high as the button that closes the dialog, so their middles are the same. */
+.is-wide .dlg-head > .dlg-title:has(+ .icon-btn) {
+  padding-block: calc((24px - 1lh) / 2);
+}
+
+.undo > .link-btn > span {
+  display: block;
 }

@@ -38,7 +38,7 @@ export const moreHtml = (id: string, title: string): string =>
 
 /** The notice after a review was finished. */
 export const undoHtml = (title: string): string =>
-  `<div class="sent undo">${ICON.checkCircle}<span class="sent-text" title="${esc(title)}">Finished <span class="sent-name">${esc(title)}</span></span><button class="link-btn" type="button" data-action="undo">Undo</button><button class="icon-btn sm" type="button" data-action="dismiss-undo" aria-label="Dismiss" title="Dismiss">${ICON.close}</button></div>`
+  `<div class="sent undo">${ICON.checkCircle}<span class="sent-text" title="${esc(title)}"><span>Finished</span> <span class="sent-name">${esc(title)}</span></span><button class="link-btn" type="button" data-action="undo"><span>Undo</span></button><button class="icon-btn sm" type="button" data-action="dismiss-undo" aria-label="Dismiss" title="Dismiss">${ICON.close}</button></div>`
 
 /** What an open review says while it is finished. */
 export const finishedNoteHtml = (): string =>

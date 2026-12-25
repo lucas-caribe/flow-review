@@ -138,7 +138,7 @@ export const finishedHtml = (state: Pick<State, 'finished'>, now = new Date()): 
 
 /** What stands in for the reviews of a list that has none. */
 export const noneHtml = (finished = 0): string =>
-  `<div class="empty">${ICON.inbox}<p class="empty-title">${finished ? 'Every review is finished' : 'No reviews yet'}</p><p class="empty-sub">An agent reads your change and writes a review of the flows it touches. Start one here, or ask an agent in a chat for a flow review.</p><button class="btn primary" type="button" data-action="new">${ICON.plus}New review</button></div>`
+  `<div class="empty">${ICON.inbox}<p class="empty-title">${finished ? 'Every review is finished' : 'No reviews yet'}</p><p class="empty-sub">An agent reads your change and writes a review of the flows it touches. Start one here, or ask an agent in a chat for a flow review.</p><button class="btn primary" type="button" data-action="new">${ICON.plus}<span>New review</span></button></div>`
 
 /** The least share of the time between two looks at the code of one review that the look itself may
  * take, as in frontends/orca/ui/stale.ts. */

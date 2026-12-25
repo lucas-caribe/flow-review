@@ -42,7 +42,7 @@ linters leave `SKILL.md`, `README.md`, `example/`, `docs/` and `frontends/html/v
 | `images/` | The pictures of the README, which are also those of the plugin's page in Orca. Written by `npm run store-images`. |
 | `README.md`, `docs/orca-plugin.md`, `docs/cli.md`, `docs/html-page.md` | For users: the README is a short front page of the Orca plugin, and the details are in the others. |
 | `frontends/orca/icons/` | The tab icon. The panel icon is an SVG path in the manifest. |
-| `frontends/orca/scripts/` | `preview.sh` and `preview/`: every page state rendered, screenshotted and checked for layout and contrast (`pages.ts` builds them, `tab.ts` the review's from the stored review in `demo.json`, `classes.ts` those with the classes of a flow from the demo's class graph in `classes.json` and flows of a real review in `flows.json`, `updating.ts` those of an update, `shoot.mjs` shoots them with Playwright core, `layout.ts` and `contrast.ts` measure); `chrome.sh`, the Chromium lookup. |
+| `frontends/orca/scripts/` | `preview.sh` and `preview/`: every page state rendered, screenshotted and checked for layout, icon alignment and contrast (`pages.ts` builds them, `tab.ts` the review's from the stored review in `demo.json`, `classes.ts` those with the classes of a flow from the demo's class graph in `classes.json` and flows of a real review in `flows.json`, `updating.ts` those of an update, `shoot.mjs` shoots them with Playwright core, `layout.ts`, for layout and icons, and `contrast.ts` measure); `chrome.sh`, the Chromium lookup. |
 | `.github/` | What runs on GitHub: the workflows, `actions/setup-orca/` (the pinned Orca the checks run on) and Dependabot's settings. |
 | `.orca/`, `node_modules/` | Generated (`orca plugin types .`, `npm install`) and ignored. Dev tools only: the plugin needs neither at runtime. |
 
@@ -89,7 +89,8 @@ orca plugin validate . && orca plugin check .
 
 `npm run preview` shoots each state in dark and light (`-light`) with one Chromium (`PREVIEW_CHROME`, then Playwright's
 headless shell, then `chromium` or Chrome on PATH). Below each shot's path it prints the layout problems (sideways
-scrolling, elements past the window's edge, uneven insets around a vertical scroller) and the contrast problems (text by
+scrolling, elements past the window's edge, uneven insets around a vertical scroller, an icon whose middle is more than
+0.5px from the middle of the capitals of the text beside it, or of its button when it is alone in one) and the contrast problems (text by
 axe-core; icons, switches, pressed options, the focus ring and placeholders by measure). It exits 1 when there is any.
 The exceptions are listed, each with its reason, in `frontends/orca/scripts/preview/layout.ts` and `contrast.ts`. The states are the
 sidebar (`sidebar-*`: empty, loading, errors, the list of reviews with New, changed code, each agent state, requests being written or ended and long texts, the New review dialog with its branch and repository menus and receipts, the repository's name in the list and on an open review, the back arrow's dot, a review's menu, the Undo notice, the finished reviews, a finished one and the question before a deletion with and without its warning, the range of commits in that dialog (`sidebar-new-commits*`: empty, counted, counting, nothing in it, a wrong ref, long names, its menus), overview with its requirements folded and open, flows and long content at 280, 440 and 600px, in short windows too, lines in no flow,
@@ -350,6 +351,13 @@ around it (`.search`, `.field`) takes the ring.
 controls fade and stay legible.
 
 **Icons** are line icons on a 16px grid, stroke 1.4, in the current text color (`ICON` in `frontends/orca/ui/view.ts`). No emoji.
+
+A row centers its icon and its label with `align-items: center`. Nothing nudges an icon. The letters are what a line box
+holds off its middle: Chromium rounds the space over them down, so the rest lies under them. One rule of `app.css` cuts
+a label's box to its capitals (`text-box`) and gives it the same space over and under them, with no change of its
+height. A label beside an icon has an element of its own, since loose text in a flex row cannot be cut, and its selector
+is in that rule. An icon beside a text that can wrap is as high as a line (`1lh`) and starts with the first one. The
+exceptions are `OFF_CENTER` in `frontends/orca/scripts/preview/layout.ts`, each with its reason.
 
 **Contrast** meets WCAG 2.2 AA in both themes: 4.5:1 for text (3:1 at 24px, or 18.66px bold), 3:1 for icons that carry
 meaning, marks that show a state and focus rings. Placeholders stay lighter than typed text, at 3:1 or more on

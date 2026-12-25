@@ -21,7 +21,7 @@
           <h2 class="pane-title">Files</h2>
           <label class="toggle" title="Show only the files of the selected flow"
             ><input type="checkbox" id="only" /><span class="toggle-track" aria-hidden="true"></span
-            >In flow</label
+            ><span class="toggle-name">In flow</span></label
           >
         </div>
         <div class="tree" id="tree" role="tree" aria-label="Changed files"></div>
@@ -66,7 +66,7 @@
                 class="toggle-track"
                 aria-hidden="true"
               ></span
-              >Focus</label
+              ><span class="toggle-name">Focus</span></label
             >
           </div>
         </div>
@@ -81,7 +81,8 @@
           </div>
           <div class="code-none" id="code-none" hidden></div>
           <button class="btn outline pick-button" type="button" id="pick-button" hidden>
-            <span data-icon="chat"></span>Comment
+            <span data-icon="chat"></span>
+            <span>Comment</span>
           </button>
           <div class="ruler" id="ruler" aria-hidden="true">
             <div id="ruler-file"></div>

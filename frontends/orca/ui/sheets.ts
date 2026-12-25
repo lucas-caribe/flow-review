@@ -17,7 +17,7 @@ export const OUTDATED_ROWS = 20
  * text, the error, whether it can be saved and the replies are set on the page. A box already on the page takes
  * its `where` there too, so that its text field stays when the lines move. */
 export function editorHtml(draft: string, save: string, where = ''): string {
-  return `<div class="note is-editing"><div class="note-head"><span class="note-where">${esc(where)}</span></div><div class="field"><textarea class="input note-input" data-draft="${esc(draft)}" rows="2" aria-label="${esc(`Comment, ${where}`)}" placeholder="Leave a comment"></textarea></div><p class="note-problem" role="alert" hidden></p><div class="note-foot"><span class="hint"><span class="nw"><kbd>Ctrl</kbd><kbd>Enter</kbd> to save<span class="sep" aria-hidden="true">·</span></span><span class="nw"><kbd>Esc</kbd> to cancel</span></span><span class="note-buttons"><button class="btn ghost" type="button" data-act="cancel">Cancel</button><button class="btn primary" type="button" data-act="save">${save}</button></span></div><div class="note-replies"></div></div>`
+  return `<div class="note is-editing"><div class="note-head"><span class="note-where">${esc(where)}</span></div><div class="field"><textarea class="input note-input" data-draft="${esc(draft)}" rows="2" aria-label="${esc(`Comment, ${where}`)}" placeholder="Leave a comment"></textarea></div><p class="note-problem" role="alert" hidden></p><div class="note-foot"><span class="hint"><span class="nw"><kbd>Ctrl</kbd><kbd>Enter</kbd> to save<span class="sep" aria-hidden="true">·</span></span><span class="nw"><kbd>Esc</kbd> to cancel</span></span><span class="note-buttons"><button class="btn ghost" type="button" data-act="cancel"><span>Cancel</span></button><button class="btn primary" type="button" data-act="save"><span>${save}</span></button></span></div><div class="note-replies"></div></div>`
 }
 
 export type CommentMarks = {
@@ -33,7 +33,7 @@ export const sentTag = (): string =>
   '<span class="tag is-sent" title="Sent to an agent as it is now">Sent</span>'
 function actionsHtml(c: Comment, m: CommentMarks): string {
   if (m.confirming)
-    return `<span class="note-confirm"><span>Delete this comment?</span><button class="btn ghost" type="button" data-act="keep">Keep</button><button class="btn outline is-danger" type="button" data-act="delete">Delete</button></span>`
+    return `<span class="note-confirm"><span>Delete this comment?</span><button class="btn ghost" type="button" data-act="keep"><span>Keep</span></button><button class="btn outline is-danger" type="button" data-act="delete"><span>Delete</span></button></span>`
   const where = `${c.file} ${linesLabel(c.code)}`
   const button = (act: string, name: string, icon: string) =>
     `<button class="icon-btn sm" type="button" data-act="${act}" aria-label="${esc(`${name}: ${where}`)}" title="${name}">${icon}</button>`
@@ -151,12 +151,12 @@ export function testHtml(
     : ''
   const part = (label: string, html: string) =>
     html ? `<div class="test-part"><h4>${label}</h4>${html}</div>` : ''
-  return `<div class="test">${testLine(String(n), t.title)}<div class="fold-body" hidden>${part('Setup', t.setup ? textHtml(t.setup) : '')}${part('Steps', t.steps.length ? `<ol>${t.steps.map((s) => `<li>${blocksHtml(s) ?? richHtml(s)}</li>`).join('')}</ol>` : '')}${part('Expect', t.expect ? textHtml(t.expect) : '')}${part('Example', t.example ? textHtml(t.example, 'example') : '')}${part('Covers', covers ? `<ul class="test-covers">${covers}</ul>` : '')}<div class="test-act"><button class="btn outline result is-pass" type="button" data-act="pass" aria-pressed="false">${ICON.check}Pass</button><button class="btn outline result is-fail" type="button" data-act="fail" aria-pressed="false">${ICON.close}Fail</button><span class="earlier" hidden>${ICON.later}<span>Set on an earlier version</span></span>${link}</div>${noteHtml(t.id)}</div></div>`
+  return `<div class="test">${testLine(String(n), t.title)}<div class="fold-body" hidden>${part('Setup', t.setup ? textHtml(t.setup) : '')}${part('Steps', t.steps.length ? `<ol>${t.steps.map((s) => `<li>${blocksHtml(s) ?? richHtml(s)}</li>`).join('')}</ol>` : '')}${part('Expect', t.expect ? textHtml(t.expect) : '')}${part('Example', t.example ? textHtml(t.example, 'example') : '')}${part('Covers', covers ? `<ul class="test-covers">${covers}</ul>` : '')}<div class="test-act"><button class="btn outline result is-pass" type="button" data-act="pass" aria-pressed="false">${ICON.check}<span>Pass</span></button><button class="btn outline result is-fail" type="button" data-act="fail" aria-pressed="false">${ICON.close}<span>Fail</span></button><span class="earlier" hidden>${ICON.later}<span>Set on an earlier version</span></span>${link}</div>${noteHtml(t.id)}</div></div>`
 }
 
 /** A result of a test the review no longer has. */
 export const goneTestHtml = (id: string, entry: TestEntry): string =>
-  `<div class="test is-gone">${testLine('', entry.title || id)}<div class="fold-body" hidden><p class="muted">This test is not in the review any more.</p>${noteHtml(id)}<div class="test-act"><button class="btn outline" type="button" data-act="remove">${ICON.trash}Remove result</button></div></div></div>`
+  `<div class="test is-gone">${testLine('', entry.title || id)}<div class="fold-body" hidden><p class="muted">This test is not in the review any more.</p>${noteHtml(id)}<div class="test-act"><button class="btn outline" type="button" data-act="remove">${ICON.trash}<span>Remove result</span></button></div></div></div>`
 
 /** Whether a field's text is saved, in words. */
 export function statusHtml(field: Pick<Field, 'status' | 'error'>): string {
@@ -166,7 +166,7 @@ export function statusHtml(field: Pick<Field, 'status' | 'error'>): string {
     case 'unsaved':
       return 'Not saved yet'
     case 'saved':
-      return `${ICON.check}Saved`
+      return `${ICON.check}<span>Saved</span>`
     case 'failed':
       return `<span class="save-failed">${ICON.warn}<span>Not saved: ${esc(field.error)}</span></span><button class="link-btn" type="button" data-act="retry-save">Retry</button>`
     default:

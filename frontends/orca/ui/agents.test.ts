@@ -34,7 +34,10 @@ function mounted(...answers: (AgentsState | Error)[]) {
 }
 
 test('the card shows until the user chooses; the footer always has the switch', () => {
-  assert.match(cardHtml(shown(UNASKED)), /data-agents="on">Turn on.*data-agents="later">Not now/)
+  assert.match(
+    cardHtml(shown(UNASKED)),
+    /data-agents="on"><span>Turn on.*data-agents="later"><span>Not now/,
+  )
   assert.match(footHtml(shown(UNASKED)), /aria-checked="false"/)
   for (const state of [null, ON, OFF]) assert.equal(cardHtml(shown(state)), '')
   assert.match(footHtml(shown(ON)), /aria-checked="true".*data-agents="off"/)
