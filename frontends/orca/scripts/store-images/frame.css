@@ -70,6 +70,22 @@ h1 {
   stroke-linejoin: round;
 }
 
+.icon {
+  background: linear-gradient(#2d2e34, #131417);
+}
+
+.icon svg {
+  display: block;
+  width: 192px;
+  height: 192px;
+  margin: 32px;
+  fill: none;
+  stroke: #5aa9ff;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .title {
   position: absolute;
   font-size: 96px;

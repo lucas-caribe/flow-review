@@ -1,6 +1,6 @@
 // The manifest's images and the frames stay in step, and every frame draws with demo data only.
 import { test } from '../../../../../tests/testenv'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { assert } from 'orca/testing'
 import { FRAMES } from '../frames'
 
@@ -16,6 +16,11 @@ test('every image of the manifest has a frame, and every frame an image', () => 
       .map((name) => `images/${name}.webp`)
       .sort(),
   )
+})
+
+test('the manifest names an icon that is there', () => {
+  assert.equal(manifest.icon, 'images/icon.png')
+  assert.ok(existsSync(new URL('../../../../../images/icon.png', import.meta.url)))
 })
 
 test('the README shows every image, with the words of the manifest', () => {

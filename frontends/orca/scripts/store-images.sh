@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Draws the pictures of the README and of the plugin's page in Orca (images/<name>.webp, 1600x1000)
+# and the plugin's icon (images/icon.png, 256x256)
 # from the plugin's real pages: one HTML frame per picture (frontends/orca/scripts/store-images/frames.ts)
 # holds the headline and shows the pages over the demo review of frontends/orca/scripts/preview.
 # Usage: frontends/orca/scripts/store-images.sh [name-filter]   (npm run store-images [name-filter])
@@ -40,6 +41,11 @@ TZ=UTC node --experimental-strip-types --no-warnings --import ./frontends/orca/s
 # The shots are twice the size: scaled down, the text of the pages stays sharp.
 for shot in "$work"/*.png; do
   name=$(basename "$shot" .png)
+  if [[ $name == icon ]]; then
+    convert "$shot" -filter Lanczos -resize 256x256 -strip "$repo/images/icon.png"
+    echo "$repo/images/icon.png"
+    continue
+  fi
   convert "$shot" -filter Lanczos -resize 1600x1000 -define webp:method=6 -quality 85 "$repo/images/$name.webp"
   echo "$repo/images/$name.webp"
 done
