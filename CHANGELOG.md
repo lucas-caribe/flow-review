@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/lucas-caribe/flow-review/compare/v0.2.1...v0.2.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* Show the plugin's icon on its page in Orca ([#36](https://github.com/lucas-caribe/flow-review/issues/36)) ([5f9e9b7](https://github.com/lucas-caribe/flow-review/commit/5f9e9b74b60dc24a01748fabbcb6c5733e882452))
+
 ## [0.2.1](https://github.com/lucas-caribe/flow-review/compare/v0.2.0...v0.2.1) (2026-12-25)
 
 
