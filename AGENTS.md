@@ -416,6 +416,21 @@ orca plugin logs local.flow-review
 
 The live clone runs commits only: commit a change before trying it in Orca.
 
+A finished change goes there before it merges, so the user can test it: once its pull request is open, run the branch in
+the live clone, reload, and tell the user that it is live and what to look at. When the clone holds commits that are not
+in GitHub's `main`, another change is being tried: ask the user before replacing it. Once the change has merged, or the
+user has turned it down, move the clone back to GitHub's `main` and reload. The clone's own `main` branch is never used,
+since nothing updates it.
+
+```sh
+git -C <live> fetch https://github.com/lucas-caribe/flow-review main   # GitHub's main, as FETCH_HEAD
+git -C <live> log --oneline FETCH_HEAD..HEAD                           # commits being tried: none when it prints nothing
+git -C <live> switch --detach FETCH_HEAD                               # back to main
+```
+
+A squashed change stays in that list after its merge, so look at whether its pull request has merged. A branch that raises
+the store's format (`LAYOUT` in `store/storage.py`) never goes there: `main` could not read the store afterwards.
+
 Orca asks the user to approve the access first (fingerprints look like `ap1-...`). The manifest holds these grants:
 
 | Grant | Used for |
