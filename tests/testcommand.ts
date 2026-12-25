@@ -3,9 +3,17 @@
 // repository or of the store, in their order. Between two of them, what is only read has one answer.
 // `npm run fixtures` writes them anew, with the command running.
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const record = !!process.env.RECORD_FIXTURES
@@ -17,7 +25,9 @@ type Saved = { texts: string[]; tests: Record<string, Step[]> }
 const HERE = fileURLToPath(new URL('.', import.meta.url))
 /** The test file that runs: Node gives each a process of its own. */
 const RUNS = process.argv[1] ?? ''
-const NAME = [basename(dirname(RUNS)), basename(RUNS).replace(/\.test\.ts$/, '')].join('-')
+/** The folder of the code it tests, whose `tests` folder it is in, or this folder, `tests` itself. */
+const OF = realpathSync(dirname(RUNS)) === resolve(HERE) ? dirname(RUNS) : dirname(dirname(RUNS))
+const NAME = [basename(OF), basename(RUNS).replace(/\.test\.ts$/, '')].join('-')
 const FILE = join(HERE, 'fixtures', 'command', `${NAME}.json`)
 const saved: Saved =
   record || !existsSync(FILE) ? { texts: [], tests: {} } : JSON.parse(readFileSync(FILE, 'utf8'))

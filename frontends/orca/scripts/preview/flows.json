@@ -67,7 +67,9 @@
           "label": "Tests of the folds",
           "kind": "test",
           "change": "new",
-          "refs": [{ "file": "frontends/orca/ui/folds.test.ts", "side": "new", "lines": [1, 111] }]
+          "refs": [
+            { "file": "frontends/orca/ui/tests/folds.test.ts", "side": "new", "lines": [1, 111] }
+          ]
         }
       ]
     },
@@ -161,8 +163,8 @@
           "kind": "test",
           "change": "new",
           "refs": [
-            { "file": "frontends/orca/ui/zoom.test.ts", "side": "new", "lines": [1, 142] },
-            { "file": "frontends/orca/src/shown.test.ts", "side": "new", "lines": [117, 138] }
+            { "file": "frontends/orca/ui/tests/zoom.test.ts", "side": "new", "lines": [1, 142] },
+            { "file": "frontends/orca/src/tests/shown.test.ts", "side": "new", "lines": [117, 138] }
           ]
         }
       ]
@@ -338,7 +340,7 @@
             { "file": "tests/command/test_update.py", "side": "new", "lines": [1, 429] },
             { "file": "tests/command/test_guide.py", "side": "new", "lines": [83, 112] },
             { "file": "tests/command/test_store.py", "side": "new", "lines": [150, 189] },
-            { "file": "frontends/orca/src/update.test.ts", "side": "new", "lines": [1, 178] }
+            { "file": "frontends/orca/src/tests/update.test.ts", "side": "new", "lines": [1, 178] }
           ]
         }
       ]
@@ -350,22 +352,42 @@
     { "path": "core/spec.py", "status": "modified", "added": 41, "removed": 0 },
     { "path": "frontends/html/pasted.py", "status": "modified", "added": 4, "removed": 1 },
     { "path": "frontends/orca/src/requests.ts", "status": "modified", "added": 64, "removed": 20 },
-    { "path": "frontends/orca/src/shown.test.ts", "status": "modified", "added": 24, "removed": 1 },
+    {
+      "path": "frontends/orca/src/tests/shown.test.ts",
+      "status": "modified",
+      "added": 24,
+      "removed": 1
+    },
     { "path": "frontends/orca/src/shown.ts", "status": "modified", "added": 42, "removed": 3 },
-    { "path": "frontends/orca/src/update.test.ts", "status": "added", "added": 178, "removed": 0 },
+    {
+      "path": "frontends/orca/src/tests/update.test.ts",
+      "status": "added",
+      "added": 178,
+      "removed": 0
+    },
     { "path": "frontends/orca/src/worker.ts", "status": "modified", "added": 8, "removed": 2 },
     { "path": "frontends/orca/ui/app.css", "status": "modified", "added": 537, "removed": 135 },
     { "path": "frontends/orca/ui/asking.ts", "status": "added", "added": 173, "removed": 0 },
     { "path": "frontends/orca/ui/board.ts", "status": "modified", "added": 22, "removed": 7 },
     { "path": "frontends/orca/ui/chart.ts", "status": "added", "added": 176, "removed": 0 },
-    { "path": "frontends/orca/ui/folds.test.ts", "status": "added", "added": 111, "removed": 0 },
+    {
+      "path": "frontends/orca/ui/tests/folds.test.ts",
+      "status": "added",
+      "added": 111,
+      "removed": 0
+    },
     { "path": "frontends/orca/ui/folds.ts", "status": "added", "added": 66, "removed": 0 },
     { "path": "frontends/orca/ui/newreview.ts", "status": "modified", "added": 36, "removed": 17 },
     { "path": "frontends/orca/ui/page.ts", "status": "modified", "added": 26, "removed": 0 },
     { "path": "frontends/orca/ui/panes.ts", "status": "modified", "added": 74, "removed": 26 },
     { "path": "frontends/orca/ui/sidebar.ts", "status": "modified", "added": 281, "removed": 238 },
     { "path": "frontends/orca/ui/update.ts", "status": "added", "added": 76, "removed": 0 },
-    { "path": "frontends/orca/ui/zoom.test.ts", "status": "added", "added": 142, "removed": 0 },
+    {
+      "path": "frontends/orca/ui/tests/zoom.test.ts",
+      "status": "added",
+      "added": 142,
+      "removed": 0
+    },
     { "path": "frontends/orca/ui/zoom.ts", "status": "added", "added": 177, "removed": 0 },
     { "path": "guide/__init__.py", "status": "modified", "added": 24, "removed": 3 },
     { "path": "guide/html.txt", "status": "modified", "added": 15, "removed": 26 },
@@ -570,7 +592,7 @@
         ]
       },
       {
-        "file": "frontends/orca/src/shown.test.ts",
+        "file": "frontends/orca/src/tests/shown.test.ts",
         "name": "shown.test.ts",
         "kind": "module",
         "line": 7,
@@ -601,7 +623,7 @@
         ]
       },
       {
-        "file": "frontends/orca/src/update.test.ts",
+        "file": "frontends/orca/src/tests/update.test.ts",
         "name": "update.test.ts",
         "kind": "module",
         "line": 23,
@@ -676,7 +698,7 @@
         "members": [["createChartBox", "function", "+", 28, 176, "new"]]
       },
       {
-        "file": "frontends/orca/ui/folds.test.ts",
+        "file": "frontends/orca/ui/tests/folds.test.ts",
         "name": "folds.test.ts",
         "kind": "module",
         "line": 6,
@@ -844,7 +866,7 @@
         ]
       },
       {
-        "file": "frontends/orca/ui/zoom.test.ts",
+        "file": "frontends/orca/ui/tests/zoom.test.ts",
         "name": "zoom.test.ts",
         "kind": "module",
         "line": 22,
