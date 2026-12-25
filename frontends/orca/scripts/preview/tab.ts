@@ -1937,12 +1937,17 @@ function finishStates(shell: string, state: SidebarState): TabState[] {
     }
     html = swap(html, /id="delete" hidden(="")?/, 'id="delete"')
     html = fill(html, 'delete-body', finish.deletingHtml(s))
-    if (s.busy) html = swap(html, 'id="delete-cancel">Cancel', 'id="delete-cancel" disabled>Cancel')
+    if (s.busy)
+      html = swap(
+        html,
+        'id="delete-cancel"><span>Cancel</span>',
+        'id="delete-cancel" disabled><span>Cancel</span>',
+      )
     if (s.busy || !s.what)
       html = swap(
         html,
-        'id="delete-confirm">Delete',
-        `id="delete-confirm" disabled>${s.busy ? '<span class="spinner"></span>Deleting' : 'Delete'}`,
+        'id="delete-confirm">\n              <span>Delete</span>',
+        `id="delete-confirm" disabled>${s.busy ? '<span class="spinner"></span><span>Deleting</span>' : '<span>Delete</span>'}`,
       )
     return html
   }

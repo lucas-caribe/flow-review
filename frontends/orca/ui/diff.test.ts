@@ -362,7 +362,10 @@ test('the menu of the flows holds the progress of the review, and what each flow
   assert.ok(menu.top!.includes('width:75%'))
   const [[a, b], [rest]] = menu.groups.map((g) => g.items)
   assert.equal(a.text, 'Runs <code>pay</code> &lt;b&gt;')
-  assert.ok(a.tail!.includes(`${ICON.checkCircle}2/2`) && a.describe === '2 of 2 steps reviewed')
+  assert.ok(
+    a.tail!.includes(`${ICON.checkCircle}<span>2/2</span>`) &&
+      a.describe === '2 of 2 steps reviewed',
+  )
   assert.ok(b.tail!.includes('>1/2<') && b.text === undefined)
   assert.ok(rest.icon!.includes(ICON.warn) && rest.tail!.includes('>2 files<'))
   const html = menuListHtml('flows', menu, 1)

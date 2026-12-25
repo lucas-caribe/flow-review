@@ -65,13 +65,13 @@ export function staleHtml(stale: Stale, on: Strip = {}): string {
   const buttons = [
     running && agent ? agentState(agent as AgentState) : '',
     ended || (running && agent === 'unknown')
-      ? `<button class="btn ghost" type="button" data-dismiss="${esc(request.id)}">Dismiss</button>`
+      ? `<button class="btn ghost" type="button" data-dismiss="${esc(request.id)}"><span>Dismiss</span></button>`
       : '',
     changed && refresh
-      ? `<button class="btn outline" type="button" data-action="refresh"${busy ? ' disabled' : ''}>${busy ? '<span class="spinner"></span>Refreshing' : `${ICON.refresh}Refresh`}</button>`
+      ? `<button class="btn outline" type="button" data-action="refresh"${busy ? ' disabled' : ''}>${busy ? '<span class="spinner"></span><span>Refreshing</span>' : `${ICON.refresh}<span>Refresh</span>`}</button>`
       : '',
     review && !running && (changed || behind)
-      ? `<button class="btn outline" type="button" data-action="update" aria-haspopup="dialog"${busy ? ' disabled' : ''}>${ICON.send}Update review</button>`
+      ? `<button class="btn outline" type="button" data-action="update" aria-haspopup="dialog"${busy ? ' disabled' : ''}>${ICON.send}<span>Update review</span></button>`
       : '',
   ].join('')
   return `<div class="stale-in"><span class="stale-text"><span>${esc(said)}</span>${more}</span>${buttons && `<span class="stale-acts">${buttons}</span>`}</div>`

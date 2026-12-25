@@ -148,3 +148,11 @@ test('an exception excuses only an icon it matches, while its condition holds', 
     assert.equal(iconProblems([icon({ offset: 8, ...holds })]).length, 1)
   }
 })
+
+test('an icon with no text beside it is reported against the middle of its control', () => {
+  const lone = { name: 'button.icon-btn > svg.i', text: '', alone: true }
+  assert.deepEqual(iconProblems([icon({ ...lone, offset: 0.5 })]), [])
+  assert.deepEqual(iconProblems([icon({ ...lone, offset: -1.04 })]), [
+    'button.icon-btn > svg.i: 1.04px above the middle of its control',
+  ])
+})

@@ -90,7 +90,7 @@ orca plugin validate . && orca plugin check .
 `npm run preview` shoots each state in dark and light (`-light`) with one Chromium (`PREVIEW_CHROME`, then Playwright's
 headless shell, then `chromium` or Chrome on PATH). Below each shot's path it prints the layout problems (sideways
 scrolling, elements past the window's edge, uneven insets around a vertical scroller, an icon whose middle is more than
-0.5px from the middle of the capitals of the text beside it) and the contrast problems (text by
+0.5px from the middle of the capitals of the text beside it, or of its button when it is alone in one) and the contrast problems (text by
 axe-core; icons, switches, pressed options, the focus ring and placeholders by measure). It exits 1 when there is any.
 The exceptions are listed, each with its reason, in `frontends/orca/scripts/preview/layout.ts` and `contrast.ts`. The states are the
 sidebar (`sidebar-*`: empty, loading, errors, the list of reviews with New, changed code, each agent state, requests being written or ended and long texts, the New review dialog with its branch and repository menus and receipts, the repository's name in the list and on an open review, the back arrow's dot, a review's menu, the Undo notice, the finished reviews, a finished one and the question before a deletion with and without its warning, the range of commits in that dialog (`sidebar-new-commits*`: empty, counted, counting, nothing in it, a wrong ref, long names, its menus), overview with its requirements folded and open, flows and long content at 280, 440 and 600px, in short windows too, lines in no flow,
@@ -352,12 +352,12 @@ controls fade and stay legible.
 
 **Icons** are line icons on a 16px grid, stroke 1.4, in the current text color (`ICON` in `frontends/orca/ui/view.ts`). No emoji.
 
-An icon beside a text is centered on the text's capitals, on its first line when it has several, and no place nudges one.
-One rule of `app.css` shifts every `svg.i`, spinner, check and switch by what Chromium's rounding of Geist's ascent,
-descent and leading leaves between the capitals and the middle of the line. It goes by the icon's own font size and line
-height, so an icon whose font is not that of the text beside it is given the text's. An icon beside a text that can wrap
-joins the rule that puts it on the first line. A number badge beside a flow's name takes the shift of the name's font
-(`--on-caps`). The exceptions are `OFF_CENTER` in `frontends/orca/scripts/preview/layout.ts`, each with its reason.
+A row centers its icon and its label with `align-items: center`. Nothing nudges an icon. The letters are what a line box
+holds off its middle: Chromium rounds the space over them down, so the rest lies under them. One rule of `app.css` cuts
+a label's box to its capitals (`text-box`) and gives it the same space over and under them, with no change of its
+height. A label beside an icon has an element of its own, since loose text in a flex row cannot be cut, and its selector
+is in that rule. An icon beside a text that can wrap is as high as a line (`1lh`) and starts with the first one. The
+exceptions are `OFF_CENTER` in `frontends/orca/scripts/preview/layout.ts`, each with its reason.
 
 **Contrast** meets WCAG 2.2 AA in both themes: 4.5:1 for text (3:1 at 24px, or 18.66px bold), 3:1 for icons that carry
 meaning, marks that show a state and focus rings. Placeholders stay lighter than typed text, at 3:1 or more on

@@ -258,7 +258,7 @@ function drawClasses(): void {
   setHtml(
     $('class-none'),
     now.is === 'loading'
-      ? '<p class="class-wait"><span class="spinner"></span>Reading the classes</p>'
+      ? '<p class="class-wait"><span class="spinner"></span><span>Reading the classes</span></p>'
       : now.is === 'error'
         ? errorHtml(now.error, 'retry')
         : html
@@ -1159,7 +1159,10 @@ function drawDelete(): void {
   setHtml($('delete-body'), s ? deletingHtml(s) : '')
   $<HTMLButtonElement>('delete-cancel').disabled = !!s?.busy
   $<HTMLButtonElement>('delete-confirm').disabled = !s?.what || s.busy
-  setHtml($('delete-confirm'), s?.busy ? '<span class="spinner"></span>Deleting' : 'Delete')
+  setHtml(
+    $('delete-confirm'),
+    s?.busy ? '<span class="spinner"></span><span>Deleting</span>' : '<span>Delete</span>',
+  )
 }
 function askDelete(id: string): void {
   const row = here && rowOf(here.state, id)

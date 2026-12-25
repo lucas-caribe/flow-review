@@ -81,9 +81,9 @@ export function cardHtml(s: Shown): string {
   const off = s.busy ? ' disabled' : ''
   const turnOn = s.agents.problem
     ? `<p class="setup-problem">${esc(s.agents.problem)}</p>`
-    : `<button class="btn primary" type="button" data-agents="on"${off}>Turn on</button>`
+    : `<button class="btn primary" type="button" data-agents="on"${off}><span>Turn on</span></button>`
   const failed = s.error ? `<p class="setup-error" role="alert">${esc(s.error)}</p>` : ''
-  return `<section class="setup" aria-labelledby="setup-title"><h2 class="setup-title" id="setup-title">Let agents write reviews</h2><p class="setup-text">Ask an agent for a flow review of your changes, and it shows here. Turning this on writes one skill, <code>orca-flow-review</code>, in <code>${DIRS[0]}</code> and <code>${DIRS[1]}</code>. The switch at the bottom removes it.</p>${failed}<div class="setup-actions">${turnOn}<button class="btn ghost" type="button" data-agents="later"${off}>Not now</button></div></section>`
+  return `<section class="setup" aria-labelledby="setup-title"><h2 class="setup-title" id="setup-title">Let agents write reviews</h2><p class="setup-text">Ask an agent for a flow review of your changes, and it shows here. Turning this on writes one skill, <code>orca-flow-review</code>, in <code>${DIRS[0]}</code> and <code>${DIRS[1]}</code>. The switch at the bottom removes it.</p>${failed}<div class="setup-actions">${turnOn}<button class="btn ghost" type="button" data-agents="later"${off}><span>Not now</span></button></div></section>`
 }
 
 /** The footer: whether agents can write reviews, with the switch, then each copy the switch cannot
@@ -121,5 +121,5 @@ export function askHtml({ agents, asking, busy }: Shown): string {
   if (!asking) return ''
   const off = busy ? ' disabled' : ''
   const where = (agents?.edited ?? []).map((d) => `<code>${esc(d)}</code>`).join(' and ')
-  return `<div class="dlg-head"><h2 class="dlg-title" id="dialog-title">Turn off the agent skill?</h2></div><div class="dlg-body"><p class="dlg-text">You edited the skill in ${where}. Turning it off deletes your changes.</p></div><div class="dlg-foot"><span class="dlg-actions"><button class="btn ghost" type="button" data-agents="keep"${off}>Cancel</button><button class="btn primary" type="button" data-agents="discard"${off}>Turn off</button></span></div>`
+  return `<div class="dlg-head"><h2 class="dlg-title" id="dialog-title">Turn off the agent skill?</h2></div><div class="dlg-body"><p class="dlg-text">You edited the skill in ${where}. Turning it off deletes your changes.</p></div><div class="dlg-foot"><span class="dlg-actions"><button class="btn ghost" type="button" data-agents="keep"${off}><span>Cancel</span></button><button class="btn primary" type="button" data-agents="discard"${off}><span>Turn off</span></button></span></div>`
 }

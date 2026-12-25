@@ -463,7 +463,7 @@ test('an empty diagram says why, and offers what would fill it', () => {
     return noClassesHtml(graph, d)
   }
   assert.ok(said(TESTS).includes('This flow points only at tests'))
-  assert.ok(said(TESTS).includes('data-tests>Show tests'))
+  assert.ok(said(TESTS).includes('data-tests><span>Show tests'))
   assert.ok(said(stepOf('4', ref('app.css', 1, 1))).includes('No classes in this flow'))
   assert.ok(noClassesHtml(graphOf([]), { flow: new Map() }).includes('No classes in this change'))
 })

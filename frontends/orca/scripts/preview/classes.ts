@@ -103,7 +103,7 @@ export function classPicture(
     return fill(
       html,
       'class-none',
-      '<p class="class-wait"><span class="spinner"></span>Reading the classes</p>',
+      '<p class="class-wait"><span class="spinner"></span><span>Reading the classes</span></p>',
     )
   if (now.is === 'error') return fill(html, 'class-none', errorHtml(now.error, 'retry'))
   const chart = classesHtml(graph!, d!).replace(

@@ -124,10 +124,10 @@ export const extraHtml = (): string =>
 
 /** The foot of the dialog. `ready`: there is something to send and someone to take it. */
 export const footHtml = (mod: string, ready: boolean, busy: boolean): string =>
-  `<span class="hint"><span class="nw"><kbd>${esc(mod)}</kbd><kbd>Enter</kbd> to send</span></span><span class="dlg-actions"><button class="btn ghost" type="button" data-act="cancel"${busy ? ' disabled' : ''}>Cancel</button><button class="btn primary" type="button" data-act="send"${ready && !busy ? '' : ' disabled'}>${busy ? '<span class="spinner"></span>Sending' : `${ICON.send}Send`}</button></span>`
+  `<span class="hint"><span class="nw"><kbd>${esc(mod)}</kbd><kbd>Enter</kbd> to send</span></span><span class="dlg-actions"><button class="btn ghost" type="button" data-act="cancel"${busy ? ' disabled' : ''}><span>Cancel</span></button><button class="btn primary" type="button" data-act="send"${ready && !busy ? '' : ' disabled'}>${busy ? '<span class="spinner"></span><span>Sending</span>' : `${ICON.send}<span>Send</span>`}</button></span>`
 
 export const receiptFootHtml = (): string =>
-  '<span class="dlg-actions"><button class="btn primary" type="button" data-act="cancel">Close</button></span>'
+  '<span class="dlg-actions"><button class="btn primary" type="button" data-act="cancel"><span>Close</span></button></span>'
 
 /** Whether the prompt may not have arrived, or there is more to read than that it did. */
 export const needsReading = (s: Sent): boolean =>

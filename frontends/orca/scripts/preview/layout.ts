@@ -177,21 +177,17 @@ export const OFF_CENTER: readonly { selector: string; when?: 'wraps' | 'alone'; 
     when: 'alone',
     why: 'the same, for the button that opens the tab once its name gives way to the title',
   },
-  {
-    selector: '.walk-mark .btn.mark > svg.i',
-    when: 'alone',
-    why: 'without its name, in a narrow tab, the button is a control of its own among the buttons of the line, not the icon of the text next to it',
-  },
 ]
 
-/** One icon beside a text. */
+/** One icon beside a text, or alone in a control. */
 export type IconBeside = {
   /** A short selector: the element that holds the icon, then the icon. */
   name: string
-  /** The start of the text it is measured against. */
+  /** The start of the text it is measured against, empty for an icon with no text beside it. */
   text: string
-  /** Pixels from the middle of the capitals of the text's first line down to the middle of the
-   * icon's box: its 16px grid, around which the shapes are drawn. */
+  /** Pixels down to the middle of the icon's box, its 16px grid around which the shapes are drawn:
+   * from the middle of the capitals of the text's first line, or for an icon with no text beside it
+   * from the middle of its control's box. */
   offset: number
   /** The text beside it has several lines. */
   wraps: boolean
@@ -204,7 +200,9 @@ export type IconBeside = {
 /** Measures each icon that has a text beside it. The row of an icon is the closest element that
  * holds it and a visible text, at most three above the icon's parent. The text beside it is the one
  * there closest to it sideways, of those that share at least half the height of the icon or of
- * their first line with it. Runs in the page: it must not use anything outside its body. */
+ * their first line with it. An icon with no text beside it, or drawn inside another icon, is
+ * measured in the closest button, other control or badge that holds it; one that is a control itself
+ * or is in none is left out. Runs in the page: it must not use anything outside its body. */
 export function collectIcons(by: { icons: string; exceptions: readonly string[] }): IconBeside[] {
   const num = (s: string) => Number.parseFloat(s) || 0
   const nameOf = (el: Element) => {
@@ -329,13 +327,19 @@ export function collectIcons(by: { icons: string; exceptions: readonly string[] 
     }
     return runs
   }
+  const CONTROLS =
+    'button, a[href], summary, label, [role="button"], [role="option"], [role="tab"], .node-done, .flow-num, .node-num'
   const out: IconBeside[] = []
   for (const icon of document.body.querySelectorAll(by.icons)) {
-    if (icon.parentElement!.closest(by.icons)) continue
     const box = icon.getBoundingClientRect()
     if (!box.width || !box.height || !seen(icon)) continue
+    const name = `${nameOf(icon.parentElement!)} > ${nameOf(icon)}`
+    const matches = by.exceptions.filter((s) => icon.matches(s))
+    // One drawn inside another icon goes by that one's box, not by a text.
+    const nested = icon.parentElement!.closest(by.icons) !== null
     let child: Element = icon
-    for (let up = 0; up < 4; up++) {
+    let beside = false
+    for (let up = 0; !nested && up < 4; up++) {
       // What lies over its parent is beside nothing outside of it.
       const position = getComputedStyle(child).position
       const within = child.parentElement
@@ -374,26 +378,39 @@ export function collectIcons(by: { icons: string; exceptions: readonly string[] 
             r.right > left &&
             oneBlock(r.holder, holder),
         )
+        beside = true
         out.push({
-          name: `${nameOf(icon.parentElement!)} > ${nameOf(icon)}`,
+          name,
           text: best.run.text.slice(0, 30),
           offset: box.top + box.height / 2 - best.run.mid,
           wraps: best.run.wraps || under,
           alone: !runsIn(icon.closest('button') ?? icon, icon).length,
-          matches: by.exceptions.filter((s) => icon.matches(s)),
+          matches,
         })
       }
       // The row of the icon is the first element that holds a text: nothing further out is beside it.
       if (runs.length) break
     }
+    const control = beside || icon.matches(CONTROLS) ? null : icon.parentElement!.closest(CONTROLS)
+    if (control) {
+      const around = control.getBoundingClientRect()
+      out.push({
+        name,
+        text: '',
+        offset: box.top + box.height / 2 - (around.top + around.height / 2),
+        wraps: false,
+        alone: true,
+        matches,
+      })
+    }
   }
   return out
 }
 
-/** How far the middle of an icon may be from the middle of the capitals. */
+/** How far the middle of an icon may be from where it belongs. */
 const OFF_BY = 0.5
 
-/** The icons that are off the middle of their text, one line each. */
+/** The icons that are off the middle of their text or of their control, one line each. */
 export function iconProblems(icons: IconBeside[]): string[] {
   const meant = (i: IconBeside) =>
     OFF_CENTER.some((e) => (!e.when || i[e.when]) && i.matches.includes(e.selector))
@@ -401,6 +418,6 @@ export function iconProblems(icons: IconBeside[]): string[] {
     .filter((i) => Math.abs(i.offset) > OFF_BY && !meant(i))
     .map(
       (i) =>
-        `${i.name}: ${px2(Math.abs(i.offset))} ${i.offset > 0 ? 'below' : 'above'} the middle of the capitals of \u201c${i.text}\u201d`,
+        `${i.name}: ${px2(Math.abs(i.offset))} ${i.offset > 0 ? 'below' : 'above'} the middle of ${i.text ? `the capitals of \u201c${i.text}\u201d` : 'its control'}`,
     )
 }
