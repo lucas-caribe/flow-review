@@ -103,6 +103,12 @@ export function swap(html: string, from: string | RegExp, to: string): string {
   return html.replace(from, () => to)
 }
 
+/** The button that opened the menu `menu`, as frontends/orca/ui/menu.ts marks it. */
+export const opened = (html: string, menu: string): string => {
+  const button = `data-menu="${menu}" aria-haspopup="listbox" aria-expanded=`
+  return swap(html, `${button}"false"`, `${button}"true"`)
+}
+
 /** The skill's switch in one state: on, unless told otherwise. */
 type Skill = {
   [K in keyof agents.Shown]?: K extends 'agents' ? Partial<AgentsState> : agents.Shown[K]
@@ -1095,7 +1101,11 @@ function sendDialog(shell: string, s: send.Sending, fb: Feedback, open: boolean)
   if (!open || !s.picker) return html
   const menu = target.pickerMenu(s.picker, { pick: () => {}, surface: () => {} })
   const pop = `<div class="menu-pop" style="left:50%;top:210px;width:440px;translate:-50%">${menuListHtml('target', menu, 1)}${menu.footer ? menuFooterHtml(menu.footer) : ''}${menuNoteHtml(menu.note)}</div>`
-  return swap(html, '<div class="menu-sr" id="said"', `${pop}<div class="menu-sr" id="said"`)
+  return swap(
+    opened(html, 'target'),
+    '<div class="menu-sr" id="said"',
+    `${pop}<div class="menu-sr" id="said"`,
+  )
 }
 
 /** The tab's states of sending: the button, the dialog, the agent and what was sent. */
@@ -2068,7 +2078,7 @@ function newStates(shell: string): TabState[] {
     return {
       ...state,
       html: swap(
-        state.html,
+        opened(state.html, 'branch'),
         '<div class="menu-sr" id="said"',
         `${pop}<div class="menu-sr" id="said"`,
       ),
@@ -2107,7 +2117,7 @@ function newStates(shell: string): TabState[] {
     return {
       ...state,
       html: swap(
-        state.html,
+        opened(state.html, 'repo'),
         '<div class="menu-sr" id="said"',
         `${pop}<div class="menu-sr" id="said"`,
       ),
