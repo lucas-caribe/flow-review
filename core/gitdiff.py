@@ -22,6 +22,9 @@ DIFF_CONFIG = (
     "diff.autoRefreshIndex=true",
     "diff.suppressBlankEmpty=false",
 )
+# A repository's own config can name programs that git starts as it reads the files: a file monitor and
+# hooks. Its clean filters stay on, since the diff is wrong without them (Git LFS is one).
+NO_PROGRAMS = ("-c", "core.fsmonitor=false", "-c", f"core.hooksPath={os.devnull}")
 DIFF_FLAGS = (
     "--raw",
     "-p",
@@ -51,7 +54,10 @@ def git_env(extra=None):
 def run_git(folder, *args, env=None, data=b""):
     try:
         return subprocess.run(
-            ["git", "-C", folder, *args], input=data, capture_output=True, env=env or git_env()
+            ["git", "-C", folder, *NO_PROGRAMS, *args],
+            input=data,
+            capture_output=True,
+            env=env or git_env(),
         )
     except FileNotFoundError:
         raise Refused("git is not on PATH") from None
