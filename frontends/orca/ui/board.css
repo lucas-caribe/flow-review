@@ -1,0 +1,231 @@
+/* The list of reviews, on both pages, with the finished ones and the notice that undoes a finish. */
+
+/* What was finished last, in view however far the list is scrolled. */
+#undo {
+  position: sticky;
+  top: var(--space-2);
+  z-index: 5;
+}
+
+.undo {
+  margin-bottom: var(--space-3);
+}
+
+/* Its parts are the labels, not the line that holds them. */
+.undo .sent-text {
+  padding-block: 0;
+  text-box: normal;
+  display: flex;
+  gap: var(--space-1);
+}
+
+.undo .sent-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.undo > .link-btn,
+.undo > .icon-btn {
+  flex: none;
+  margin: calc(-1 * var(--space-1)) 0;
+}
+
+.undo > .icon-btn {
+  margin-right: calc(-1 * var(--space-1));
+  margin-left: calc(-1 * var(--space-2));
+}
+
+.sent.undo > svg.i,
+.sent.is-finished > svg.i {
+  flex: none;
+  color: var(--st-done);
+}
+
+.sent.is-finished {
+  margin-bottom: var(--space-2);
+}
+
+.undo > .link-btn > span {
+  display: block;
+}
+
+/* The list of reviews. */
+.rows {
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.rv {
+  display: grid;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+}
+
+.rv + .rv {
+  border-top: 1px solid var(--card-border);
+}
+
+/* A review's row holds two buttons: the row itself, and the one of its menu over the row's corner. */
+.rv.is-review {
+  position: relative;
+  padding: 0;
+}
+
+.rv-open {
+  display: grid;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+}
+
+/* The title line ends before the menu's button. */
+.rv-open .rv-line {
+  /* The button is 24px wide, and 8px from the edge. */
+  padding-right: 32px;
+}
+
+.rv-more {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+}
+
+.rv-finished {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--fg-2);
+  font-size: var(--text-control);
+  background: var(--frame);
+}
+
+.rv-finished-name {
+  flex: 1;
+}
+
+.rv-finished svg.i {
+  width: 14px;
+  height: 14px;
+  color: var(--fg-3);
+}
+
+.rv-finished svg.i:first-child {
+  color: var(--st-done);
+}
+
+.rv-open,
+.rv-finished {
+  cursor: pointer;
+}
+
+/* The corners of the box around it. */
+.rv-finished:last-child {
+  border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px);
+}
+
+.rv-finished:only-child {
+  border-radius: calc(var(--radius-lg) - 1px);
+}
+
+.rv.is-review:hover {
+  background: var(--hover);
+}
+
+.rv-finished:hover {
+  background: var(--card-head);
+}
+
+.rv-open:focus-visible,
+.rv-finished:focus-visible {
+  border-radius: var(--radius);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+.rv-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 24px;
+}
+
+.rv-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg);
+  font-size: var(--text-body);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rv-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+  color: var(--fg-2);
+  font-size: var(--text-hint);
+}
+
+.rv-part {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.rv-id {
+  flex: none;
+  color: var(--fg);
+  font-family: var(--mono);
+}
+
+/* A long name beside the id ends in dots, and leaves the id its line. */
+.rv-id + .rv-part {
+  max-width: calc(100% - 64px);
+}
+
+.rv-part > span {
+  padding-right: var(--space-hair);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rv-part svg.i {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+.rv-part.is-changed {
+  color: color-mix(in srgb, var(--st-progress) 72%, var(--fg));
+}
+
+.rv-part.is-changed svg.i {
+  color: var(--st-progress);
+}
+
+.rv-new {
+  flex: none;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: var(--text-badge);
+  font-weight: 500;
+  line-height: 20px;
+}

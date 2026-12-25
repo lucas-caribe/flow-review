@@ -1,0 +1,811 @@
+/* The sidebar: its frame and footer, the overview, the picker of a flow, the selected step and the
+   tests. */
+
+.app {
+  padding: var(--space-3) var(--space-3) var(--space-4);
+}
+
+/* Over a list the header is a band of its own, out to the edges. */
+.surface-sidebar .app:not(.has-review) > .head {
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) var(--space-3);
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--border);
+  background: var(--frame);
+}
+
+/* At the top of the sidebar, so it adds no height under a page as tall as the window. */
+.surface-sidebar > .menu-sr {
+  top: 0;
+}
+
+/* The sidebar's one action, the full width of the panel. */
+.surface-sidebar .app > .btn {
+  width: 100%;
+  height: 32px;
+}
+
+/* With a review the sidebar is as tall as its panel: the title and the way to the tab, then the
+   panel, whose parts scroll on their own, and the footer. */
+.app.has-review {
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  height: 100vh;
+  padding: var(--space-2) 0 0;
+  background: var(--frame);
+}
+
+.surface-sidebar:has(> .has-review) {
+  height: 100vh;
+  overflow: hidden;
+}
+
+.has-review > .head {
+  margin: 0 0 var(--space-2);
+  padding: 0 var(--space-3);
+}
+
+/* In a narrow sidebar the title needs the room of the button's name. */
+@media (max-width: 360px) {
+  .has-review #open-name {
+    display: none;
+  }
+
+  .has-review #open-tab {
+    padding: 0 var(--space-2);
+  }
+}
+
+.has-review > .notice {
+  grid-column: 1 / -1;
+  padding: 0 var(--space-3);
+}
+
+.has-review > #reviews,
+.has-review > #undo {
+  display: none;
+}
+
+.has-review > .panel {
+  grid-row: 4;
+  grid-column: 1 / -1;
+  align-self: stretch;
+  background: var(--bg);
+}
+
+.has-review > .panel > .pane-head {
+  background: var(--frame);
+}
+
+/* The sidebar's header: the title takes what its buttons leave. */
+.head-name {
+  display: grid;
+  flex: 1 1 0;
+  justify-items: start;
+  min-width: 0;
+  margin-left: calc(-1 * var(--space-2));
+}
+
+.surface-sidebar .head-title {
+  max-width: 100%;
+  margin-left: 0;
+}
+
+/* With a review, its id sits close under the title. */
+.has-review .head-title {
+  height: 20px;
+}
+
+.copy-id {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 16px;
+  margin-left: var(--space-1);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  color: var(--fg-2);
+  font-size: var(--text-hint);
+}
+
+/* The hit area is taller than the text. */
+.copy-id::after {
+  position: absolute;
+  inset: calc(-1 * var(--space-1));
+  content: '';
+}
+
+.copy-id .rv-id {
+  color: inherit;
+}
+
+.copy-id:hover {
+  color: var(--fg);
+}
+
+.copy-id svg.i {
+  width: 12px;
+  height: 12px;
+}
+
+.surface-sidebar .head-actions {
+  flex: none;
+  gap: var(--space-2);
+}
+
+.back {
+  position: relative;
+  flex: none;
+  margin-left: calc(-1 * var(--space-2));
+}
+
+/* On the corner of the arrow, ringed with the page's color so it reads over its stroke. */
+.back-dot {
+  position: absolute;
+  /* From the middle of the button to the tip of the arrow. */
+  top: calc(50% - 11px);
+  left: calc(50% + 1px);
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--st-review);
+  box-shadow: 0 0 0 1px var(--frame);
+}
+
+.surface-sidebar .app:not(.has-review) .setup {
+  margin-top: var(--space-3);
+}
+
+.has-review > #setup {
+  grid-row: 3;
+  grid-column: 1 / -1;
+  padding: 0 var(--space-3);
+}
+
+.has-review .setup {
+  margin-bottom: var(--space-3);
+}
+
+/* The sidebar's footer: at its bottom edge, whatever is above it. */
+.surface-sidebar .app:not(.has-review) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding-bottom: 0;
+}
+
+.foot {
+  margin: auto calc(-1 * var(--space-3)) 0;
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--border);
+  color: var(--fg-2);
+  font-size: var(--text-hint);
+  line-height: 16px;
+  background: var(--frame);
+}
+
+.has-review > .foot {
+  grid-row: 5;
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.foot:empty {
+  display: none;
+}
+
+/* The switch's 16px track sets the row's line, so a text that wraps starts level with the icon. */
+.foot-agents {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--text-control);
+}
+
+.foot-agents-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.foot-agents .i {
+  width: 12px;
+  height: 12px;
+  color: var(--st-done);
+}
+
+.foot-agents.is-off .i {
+  color: var(--fg-3);
+}
+
+.foot-gap {
+  margin: var(--space-1) 0 0 var(--space-5);
+  overflow-wrap: anywhere;
+}
+
+.foot-error {
+  margin-top: var(--space-1);
+  color: color-mix(in srgb, var(--danger) 75%, var(--fg));
+  overflow-wrap: anywhere;
+}
+
+/* The review panel in the sidebar. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.panel p {
+  overflow-wrap: anywhere;
+}
+
+.overview,
+.step-body,
+.tests {
+  padding: var(--space-3) calc(var(--space-3) - var(--scrollbar)) var(--space-4) var(--space-3);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  align-content: start;
+  gap: var(--space-6);
+  min-height: 0;
+}
+
+.tests {
+  flex: 1;
+  min-height: 0;
+}
+
+.panel b {
+  font-weight: 600;
+}
+
+/* The repository of a review that is not the workspace's own, above its overview. */
+.from-repo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0 0 var(--space-4);
+  color: var(--fg-2);
+  font-size: var(--text-control);
+}
+
+.from-repo svg.i {
+  flex: none;
+  color: var(--fg-3);
+}
+
+.from-repo > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.from-repo b {
+  color: var(--fg);
+  font-weight: 500;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+}
+
+.stat dd {
+  /* A figure, the one text larger than a heading. */
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.stat dt {
+  color: var(--fg-2);
+  font-size: var(--text-hint);
+}
+
+.left-out {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: max-content;
+  min-height: 32px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--st-progress) 45%, var(--bg));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--st-progress) 8%, var(--bg));
+  font-size: var(--text-control);
+  font-weight: 500;
+}
+
+.left-out:hover {
+  background: color-mix(in srgb, var(--st-progress) 14%, var(--bg));
+}
+
+.left-out span {
+  flex: 1;
+}
+
+.left-out svg.i {
+  width: 14px;
+  height: 14px;
+  color: color-mix(in srgb, var(--st-progress) 75%, var(--fg));
+}
+
+.overview h2 {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-title);
+  font-weight: 600;
+}
+
+.source {
+  margin-left: var(--space-2);
+  overflow-wrap: anywhere;
+  color: var(--fg-2);
+  font-weight: 400;
+  font-size: var(--text-body);
+}
+
+.built-sum {
+  overflow-wrap: anywhere;
+}
+
+.built-sum + .built {
+  margin-top: var(--space-2);
+}
+
+.built {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.built li {
+  position: relative;
+  padding-left: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.built li::before {
+  content: '';
+  position: absolute;
+  top: 0.65em;
+  left: 0;
+  width: 4px;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--fg-3);
+}
+
+.req-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.req-note {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.req-note svg.i {
+  width: 14px;
+  height: 14px;
+  color: color-mix(in srgb, var(--st-progress) 85%, var(--fg));
+}
+
+.example {
+  color: var(--fg-2);
+  font-size: var(--text-control);
+}
+
+.example-label,
+.check-label {
+  margin-right: var(--space-2);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+/* A flow: which one it is, its picture, and the selected step. */
+
+/* In a window too short for the least height of all its parts it scrolls under the last two. */
+.flows {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* The selected flow, on the button that opens the menu of them all. */
+.flow-pick {
+  flex: none;
+  padding: var(--space-3) var(--space-3) 0;
+}
+
+.flow-pick:empty {
+  display: none;
+}
+
+.flow-picker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  height: 32px;
+  padding: 0 var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--flow, var(--fg)) 55%, var(--bg));
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--flow, var(--fg)) var(--tint), var(--bg));
+  font-weight: 600;
+}
+
+.flow-picker:hover {
+  background: color-mix(in srgb, var(--flow, var(--fg)) 22%, var(--bg));
+}
+
+.flow-picker:is(:focus-visible, [aria-expanded='true']) {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+.flow-picker > svg.i {
+  width: 14px;
+  height: 14px;
+  color: var(--fg-3);
+}
+
+/* How much of the review is reviewed, over the menu of its flows. */
+.progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--fg-2);
+  font-size: var(--text-control);
+}
+
+.progress span {
+  white-space: nowrap;
+}
+
+.progress b {
+  color: var(--fg);
+  font-weight: 500;
+}
+
+/* Which picture of the flow shows, over it. */
+.picture-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3) 0;
+}
+
+.picture-bar:empty {
+  display: none;
+}
+
+/* Between the picture and the details, on top of the card of the details. */
+.divider {
+  position: sticky;
+  /* Over the least height of the step. */
+  bottom: var(--least, 93px);
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 12px;
+  border-top: 1px solid var(--card-border);
+  background: var(--card);
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.divider i {
+  width: 36px;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--fg-3);
+}
+
+.divider:is(:hover, .is-dragging) {
+  background: var(--float-hover);
+}
+
+.divider:is(:hover, .is-dragging) i {
+  background: var(--fg);
+}
+
+.divider:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+
+.divider:has(+ .step:empty) {
+  display: none;
+}
+
+/* On a card, apart from the chart over it and the footer under it. It takes what it needs, up to a
+   limit, until the reader drags the divider: then its height is set on it. */
+.step {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex: 0 100 auto;
+  flex-direction: column;
+  min-height: var(--least, 93px);
+  max-height: 45%;
+  background: var(--card);
+  /* The step has the color of its flow at its edge, as its lines in the code do. */
+  box-shadow: inset 3px 0 0 var(--flow, transparent);
+}
+
+.is-split > .step {
+  flex: none;
+  max-height: none;
+}
+
+.step:empty {
+  display: none;
+}
+
+.step-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1 1 auto;
+  align-content: start;
+  gap: var(--space-2);
+  /* A title of two lines, or one with a line of the text. */
+  min-height: 48px;
+  padding-top: var(--space-1);
+}
+
+/* Under the text, which scrolls: its buttons stay in place from step to step. */
+.step-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--card-border);
+  color: var(--fg-2);
+  font-size: var(--text-hint);
+  background: var(--frame);
+}
+
+.step-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.step-kind svg.i {
+  width: 14px;
+  height: 14px;
+  color: var(--flow);
+}
+
+.step-bar .icon-btn + .icon-btn {
+  margin-left: calc(-1 * var(--space-1));
+}
+
+.step-text {
+  display: grid;
+  gap: var(--space-1);
+}
+
+@media (max-width: 380px) {
+  /* The bar gets a line of its own over the numbers. */
+  .progress {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+  }
+
+  .progress .bar-done {
+    flex-basis: 100%;
+  }
+
+  /* The button stays on the line of the step's number. */
+  .step-bar {
+    gap: var(--space-1);
+  }
+
+  .step-mark .btn {
+    gap: var(--space-1);
+    padding: 0 var(--space-2);
+  }
+}
+
+/* What the step is and its code. */
+.step-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  font-size: var(--text-hint);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--card-border);
+}
+
+.step-title {
+  font-size: var(--text-body);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.step p {
+  font-size: var(--text-item);
+}
+
+/* The button ends the line, and a mark of an earlier version takes the one above. */
+.step-mark {
+  display: contents;
+}
+
+.step-mark .btn {
+  margin-left: auto;
+}
+
+.step-mark .earlier {
+  order: -1;
+  flex: 0 0 100%;
+}
+
+/* The code of the selected step in the sidebar: a line for each range, then what has none. */
+.step-code {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.step-code:empty {
+  display: none;
+}
+
+.ranges-head {
+  margin: 0;
+  font-size: var(--text-hint);
+  font-weight: 500;
+}
+
+.ranges-head span {
+  margin-left: var(--space-1);
+  color: var(--fg-2);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.ranges {
+  display: grid;
+  margin-left: calc(-1 * var(--space-1));
+}
+
+.ranges .ref-code {
+  box-shadow: none;
+}
+
+.ranges .ref-code[aria-current='true'] {
+  background: none;
+}
+
+.ranges .ref-code[aria-current='true'] .ref-file {
+  font-weight: 600;
+}
+
+.ranges .ref-code:hover {
+  background: var(--hover);
+}
+
+.ranges .ref-code:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+.test-num {
+  min-width: 16px;
+  color: var(--fg-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.is-gone .fold-title {
+  color: var(--fg-2);
+}
+
+.test-covers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.test-covers .req-id {
+  max-width: none;
+}
+
+.test-part {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.test-part h4 {
+  margin: 0;
+  color: var(--fg-2);
+  font-size: var(--text-hint);
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.test-part ol {
+  padding-left: var(--space-4);
+}
+
+.test code {
+  font-family: var(--mono);
+  font-size: 0.92em;
+}
+
+:is(.test-text, .test-part li) > * + * {
+  margin-top: var(--space-2);
+}
+
+.test-note .input {
+  field-sizing: content;
+  min-height: 52px;
+}
+
+.test-note .label {
+  margin-bottom: var(--space-1);
+}
+
+.test-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.test-act .flow-link {
+  margin-left: auto;
+  max-width: 100%;
+}
+
+.btn.result[aria-pressed='true'],
+.btn.result[aria-pressed='true']:hover {
+  background: var(--active);
+  color: var(--fg);
+}
+
+.btn.result.is-pass[aria-pressed='true'] {
+  border-color: var(--st-done);
+}
+
+.btn.result.is-fail[aria-pressed='true'] {
+  border-color: var(--danger);
+}
+
+.btn.result.is-pass[aria-pressed='true'] svg.i {
+  color: var(--st-done);
+}
+
+.btn.result.is-fail[aria-pressed='true'] svg.i {
+  color: var(--danger);
+}

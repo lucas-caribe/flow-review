@@ -1,6 +1,6 @@
 # The page preview
 
-`npm run preview [name]` builds every state of the sidebar and the tab from the real markup and stylesheet, shoots each one in the dark and the light theme (`-light`), and checks its layout, its icons and its contrast. The optional argument keeps the states whose name contains it.
+`npm run preview [name]` builds every state of the sidebar and the tab from the real markup and stylesheets, shoots each one in the dark and the light theme (`-light`), and checks its layout, its icons and its contrast. The optional argument keeps the states whose name contains it.
 
 The shots go to `.preview/`, which git ignores. [AGENTS.md](../../../../AGENTS.md#rules-for-every-change) says when to run it.
 
@@ -60,7 +60,7 @@ Most states of the sidebar are shot at 280, 440 and 600px wide, and those of the
 | `*-mark*`, `*-ranges-*` | Reviewed marks, and the checks of ranges: none, some and all done, a save that failed, the focus, many ranges and long paths, a finished review, an outdated step |
 | `*-update-*` | Asking for an update on both pages: the strip in each state, the dialog and its picker |
 | `code-colors` | Every syntax color on every fill of a row |
-| `controls` | Every control of `app.css` |
+| `controls` | Every control of `theme.css` and `controls.css` |
 
 ## The images of the README
 

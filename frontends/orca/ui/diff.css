@@ -1,0 +1,360 @@
+/* The code: its rows, bars and ruler. */
+
+.code-wrap {
+  --ruler: 12px;
+
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.code {
+  --gutter: calc(9ch + 76px);
+
+  position: absolute;
+  inset: 0 var(--ruler) 0 0;
+  overflow: auto;
+  outline: none;
+  font-family: var(--code-font);
+  font-size: var(--code-size);
+  font-weight: var(--code-weight);
+  font-variant-ligatures: var(--code-ligatures);
+  font-feature-settings: var(--code-features);
+  line-height: var(--code-line);
+  letter-spacing: 0;
+  /* The page keeps the reader's place itself when a box above changes its height. */
+  overflow-anchor: none;
+}
+
+/* The ring of a pane that fills its place is drawn inside it, over what it holds. */
+.code:focus-visible {
+  box-shadow: none;
+}
+
+.code-wrap:has(.code:focus-visible)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  box-shadow: inset 0 0 0 2px var(--ring);
+  pointer-events: none;
+}
+
+.code-space {
+  position: relative;
+}
+
+.code-rows {
+  position: absolute;
+  right: 0;
+  left: 0;
+}
+
+.row {
+  --fill: var(--bg);
+  --edge: var(--bg);
+
+  display: flex;
+  height: var(--code-line);
+  background: var(--fill);
+  white-space: pre;
+  tab-size: 4;
+}
+
+.row.add {
+  --fill: var(--diff-add-fill);
+  --edge: var(--diff-add-gutter);
+}
+
+.row.del {
+  --fill: var(--diff-del-fill);
+  --edge: var(--diff-del-gutter);
+}
+
+.row.chosen {
+  background: color-mix(in srgb, var(--flow) var(--step-tint), var(--fill));
+}
+
+.row.held {
+  cursor: pointer;
+}
+
+/* Selected for a comment, or under the one being written. */
+.row.picked {
+  background: color-mix(in srgb, var(--fg) 9%, var(--fill));
+}
+
+.code .row.picked .gut {
+  box-shadow: inset 4px 0 0 var(--fg);
+  color: var(--fg);
+}
+
+/* The gutter stays in view when the code scrolls sideways. The bar on its left marks a line of the
+   flow, a wide one a line of the selected step. */
+.gut {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  width: calc(var(--gutter) - 8px);
+  margin-right: var(--space-2);
+  background: var(--edge);
+  color: var(--fg-2);
+  user-select: none;
+}
+
+.row.add .gut,
+.row.del .gut {
+  color: color-mix(in srgb, var(--fg-2) 50%, var(--fg));
+}
+
+.row.held .gut {
+  box-shadow: inset 2px 0 0 var(--flow);
+}
+
+.row.chosen .gut {
+  box-shadow: inset 4px 0 0 var(--flow);
+}
+
+.row-act {
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: 48px;
+  padding-left: var(--space-1);
+}
+
+.row-open,
+.row-add {
+  display: grid;
+  flex: none;
+  visibility: hidden;
+  place-items: center;
+  width: 20px;
+  height: min(20px, var(--code-line));
+  border-radius: var(--radius-sm);
+  color: var(--fg);
+}
+
+.row-add {
+  touch-action: none;
+}
+
+.row-open svg.i,
+.row-add svg.i {
+  width: 14px;
+  height: 14px;
+}
+
+.row:hover :is(.row-open, .row-add),
+.code:focus .row.is-active :is(.row-open, .row-add) {
+  visibility: visible;
+}
+
+.row-open:hover,
+.row-add:hover {
+  background: var(--active);
+}
+
+.ln {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.sign {
+  flex: none;
+  width: calc(1ch + 12px);
+  text-align: center;
+}
+
+.row.add .sign {
+  color: color-mix(in srgb, var(--diff-add) 60%, var(--fg));
+}
+
+.row.del .sign {
+  color: color-mix(in srgb, var(--diff-del) 60%, var(--fg));
+}
+
+.tx {
+  flex: none;
+}
+
+.tk-k {
+  color: var(--code-keyword);
+}
+
+.tk-s {
+  color: var(--code-string);
+}
+
+.tk-c {
+  color: var(--code-comment);
+}
+
+.tk-v {
+  color: var(--code-variable);
+}
+
+.tk-n {
+  color: var(--code-number);
+}
+
+.tk-t {
+  color: var(--code-type);
+}
+
+.tk-f {
+  color: var(--code-function);
+}
+
+/* A character that would not show, by its name. */
+.ctl {
+  margin: 0 var(--space-hair);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 1px var(--fg-3);
+  color: var(--fg);
+  font-size: 0.8em;
+}
+
+.is-focused .row.other .tx,
+.is-focused .row.other .tx span {
+  color: var(--code-dim);
+}
+
+.row-note {
+  margin-left: var(--space-3);
+  color: var(--fg-2);
+  font: var(--text-hint)/1 var(--font);
+  user-select: none;
+}
+
+/* The line the keyboard is on, or the one a class of the sidebar led to. */
+.code:focus-visible :is(.row, .bar).is-active,
+.code.is-led .row.is-active {
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  height: var(--bar-line);
+  color: var(--fg-2);
+  font: var(--text-option)/1 var(--font);
+  cursor: pointer;
+  user-select: none;
+  background: var(--frame);
+}
+
+.bar-in {
+  position: sticky;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  /* The width of the gutter, less the 24px of a check. */
+  padding-left: calc(9ch + 52px);
+  white-space: nowrap;
+}
+
+.bar-in > svg.i {
+  width: 14px;
+  height: 14px;
+}
+
+.bar b {
+  color: var(--fg);
+  font-weight: 500;
+}
+
+.bar-step .bar-in > svg.i {
+  color: var(--flow);
+}
+
+.bar-note {
+  font-size: var(--text-hint);
+}
+
+.bar-lines {
+  margin-left: calc(-1 * var(--space-1));
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.bar-step > .bar-in > .tick {
+  margin-left: calc(-1 * var(--space-2));
+}
+
+.bar-fold {
+  background: var(--well);
+}
+
+.bar:hover,
+.bar:hover b {
+  color: var(--fg);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.bar-step.is-chosen,
+.bar-step.is-chosen b {
+  cursor: default;
+  text-decoration: none;
+}
+
+.code-none {
+  position: absolute;
+  inset: 0;
+  padding: var(--space-3);
+  overflow: hidden;
+}
+
+.code-wait {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-2);
+}
+
+/* What the whole file holds, beside the scrollbar: the flow's lines on the left, the changes on
+   the right. */
+.ruler {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--ruler);
+  border-left: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.ruler i {
+  position: absolute;
+  min-height: 2px;
+}
+
+.tick-held {
+  left: 0;
+  width: 2px;
+  background: var(--flow);
+}
+
+.tick-chosen {
+  left: 0;
+  width: 5px;
+  background: var(--flow);
+}
+
+.tick-add,
+.tick-del {
+  right: 0;
+  width: 4px;
+  background: var(--diff-add);
+}
+
+.tick-del {
+  background: var(--diff-del);
+}

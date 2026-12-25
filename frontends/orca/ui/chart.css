@@ -1,0 +1,279 @@
+/* The chart of a flow. Its frame and its buttons are those of the class diagram too. */
+
+.chart-frame {
+  position: relative;
+  /* In a short window the texts around it give way first, down to their least height. */
+  flex: 1 1 200px;
+  min-height: 112px;
+}
+
+/* It is dragged, and clips what it does not show: with no scroll of its own, a focus never moves it. */
+.chart {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.chart.is-dragging,
+.chart.is-dragging .node {
+  cursor: grabbing;
+}
+
+.chart-in {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.chart-in.is-gliding {
+  transition: transform 200ms;
+}
+
+/* The buttons over the chart. */
+.zoom {
+  display: flex;
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  gap: var(--space-2);
+}
+
+/* How to open a step's code, while a step is pointed at or has the keyboard's focus. */
+.chart-hint {
+  display: flex;
+  position: absolute;
+  bottom: var(--space-3);
+  left: var(--space-3);
+  align-items: center;
+  gap: var(--space-2);
+  height: 28px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--float-border);
+  border-radius: var(--radius);
+  background: var(--float);
+  box-shadow: var(--float-shadow);
+  color: var(--fg);
+  font-size: var(--text-hint);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.chart-frame:not(.is-known):has(.node:is(:hover, :focus-visible)) .chart-hint,
+.chart-frame.is-opening .chart-hint {
+  visibility: visible;
+}
+
+.chart-frame:not(:has(.node:focus-visible)) .by-key,
+.chart-frame:has(.node:focus-visible) .by-pointer {
+  display: none;
+}
+
+.chart-frame:not(:has(.node, .class-node)) .zoom {
+  display: none;
+}
+
+.edges {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.edge {
+  fill: none;
+  stroke: var(--fg-3);
+  stroke-width: 1.4;
+}
+
+.edge.is-hot {
+  stroke: var(--flow);
+  stroke-width: 2;
+}
+
+.edge-label {
+  position: absolute;
+  max-width: 120px;
+  padding: 0 var(--space-1);
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--fg-2);
+  font-size: var(--text-hint);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  translate: -50% -50%;
+}
+
+/* A label right of its line: its width is set on it, and it wraps. */
+.edge-label.is-side {
+  display: -webkit-box;
+  box-sizing: border-box;
+  max-width: none;
+  line-height: 14px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  translate: 0 -50%;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.node {
+  --node: color-mix(in srgb, var(--flow) 10%, var(--bg));
+  --line: var(--flow);
+
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 56px;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border-radius: var(--radius-lg);
+}
+
+.node.is-same {
+  --node: var(--bg);
+  --line: var(--fg-3);
+
+  color: var(--fg-2);
+}
+
+.node:hover {
+  --node: color-mix(in srgb, var(--flow) 18%, var(--bg));
+}
+
+.node[aria-pressed='true'] {
+  --node: color-mix(in srgb, var(--flow) 24%, var(--bg));
+}
+
+/* Muted text is too faint on those fills. */
+.node.is-same:is(:hover, [aria-pressed='true']) {
+  color: var(--fg);
+}
+
+.node:is(.kind-entry, .kind-output) {
+  border-radius: var(--radius-full);
+}
+
+/* The label's own fill stays off the hexagon's slanted edge. */
+.node.kind-decision {
+  padding-right: var(--space-4);
+}
+
+.node-shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 56px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.shape {
+  fill: var(--node);
+  stroke: var(--line);
+  stroke-width: 1.4;
+}
+
+.shape-line {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.4;
+}
+
+.kind-test .shape {
+  stroke-dasharray: 5 3;
+}
+
+.node[aria-pressed='true'] .shape,
+.node[aria-pressed='true'] .shape-line {
+  stroke-width: 2.5;
+}
+
+.node > :not(.node-shape) {
+  position: relative;
+}
+
+.node.is-same .node-num {
+  background: var(--fg-2);
+}
+
+/* On the fill of the shape under it, so the text is measured on the color it is read on. */
+.node-label {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--node);
+  font-size: var(--text-option);
+  font-weight: 500;
+  line-height: 14px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.node-kind {
+  display: grid;
+  flex: none;
+  color: var(--fg-2);
+}
+
+.node-kind:empty {
+  display: none;
+}
+
+.node-kind svg.i {
+  width: 12px;
+  height: 12px;
+}
+
+.node > .node-new {
+  position: absolute;
+  top: calc(-1 * var(--space-2));
+  right: var(--space-3);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--flow);
+  color: var(--bg);
+  font-size: var(--text-key);
+  font-weight: 600;
+  line-height: 14px;
+}
+
+.node > .node-new.is-outdated {
+  background: color-mix(in srgb, var(--st-progress) var(--tint), var(--bg));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--st-progress) 45%, var(--bg));
+  color: color-mix(in srgb, var(--st-progress) 72%, var(--fg));
+}
+
+.node > .node-done {
+  position: absolute;
+  top: calc(-1 * var(--space-2));
+  left: calc(-1 * var(--space-1));
+  display: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--radius-full);
+  background: var(--success);
+  color: #fff;
+}
+
+.node.is-done > .node-done {
+  display: grid;
+}
+
+.node-done svg.i {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart-in {
+    transition: none !important;
+  }
+}

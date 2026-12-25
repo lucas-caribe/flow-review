@@ -1,0 +1,391 @@
+/* The reviewer's comments, under their lines, in the Comments view and in the dialog of the outdated
+   ones: the boxes, the replies of agents and the quoted code. */
+
+/* A box under its lines. It spans the code's whole width, and what it holds stays in view when the
+   code scrolls sideways. */
+.code-note {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 2;
+}
+
+.code-note > .note-in {
+  position: sticky;
+  left: 0;
+  width: var(--view-width, 100%);
+  padding: var(--space-1) var(--space-2) var(--space-2);
+}
+
+.note {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 720px;
+  overflow: hidden;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--fg);
+  font: var(--text-item)/1.45 var(--font);
+  font-variant-ligatures: normal;
+  white-space: normal;
+}
+
+.note-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 24px;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--card-border);
+  background: var(--card-head);
+}
+
+.note-where {
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--text-control);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.is-editing .note-where {
+  flex: 0 1 auto;
+}
+
+.note-context {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg-2);
+  font-size: var(--text-hint);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.note-actions,
+.note-buttons,
+.note-confirm {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.note-confirm {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  color: var(--fg);
+  font-size: var(--text-control);
+}
+
+.note > :is(.note-body, .field) {
+  margin: var(--space-3);
+}
+
+.note > :is(.note-problem, .note-foot, .replies, .note-replies) {
+  margin: 0 var(--space-3) var(--space-3);
+}
+
+/* The code goes from edge to edge, under the band that says where it is. */
+.note > .snips {
+  border-width: 0 0 1px;
+  border-color: var(--card-border);
+  border-radius: 0;
+}
+
+.note-body {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* What agents answered, under the comment or the failed test: in the color of agents. */
+.replies {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reply {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: color-mix(in srgb, var(--st-review) var(--tint), var(--bg));
+  box-shadow: inset 3px 0 0 var(--st-review);
+}
+
+.reply-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.reply-head .tag {
+  flex: none;
+}
+
+.reply-who {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-control);
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.reply-time {
+  flex: none;
+  color: var(--fg-2);
+  font-size: var(--text-hint);
+}
+
+.reply-text {
+  overflow-wrap: anywhere;
+}
+
+.reply-text code {
+  font-family: var(--mono);
+  font-size: 0.92em;
+}
+
+:is(.note-replies, .test-replies):empty {
+  display: none;
+}
+
+.note-foot .sep {
+  margin: 0 var(--space-1);
+}
+
+/* The editor inside a comment of the list: the comment's own head and box hold it. */
+.note .note {
+  border: 0;
+  background: none;
+}
+
+.note .note > .note-head {
+  display: none;
+}
+
+.note-input {
+  field-sizing: content;
+  min-height: 52px;
+  max-height: 240px;
+}
+
+.note-problem {
+  color: color-mix(in srgb, var(--danger) 70%, var(--fg));
+  font-size: var(--text-control);
+  overflow-wrap: anywhere;
+}
+
+.note-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* The drafts whose lines are not on screen, over the code. */
+.drafts {
+  display: grid;
+  flex: none;
+  gap: var(--space-2);
+  max-height: 45%;
+  overflow-y: auto;
+}
+
+.drafts:empty {
+  display: none;
+}
+
+.drafts .note-in {
+  padding: var(--space-2) var(--space-3) 0;
+}
+
+.drafts > :last-child .note-in {
+  padding-bottom: var(--space-2);
+}
+
+.pick-button {
+  position: absolute;
+  z-index: 4;
+  background: var(--float);
+  border-color: var(--float-border);
+  box-shadow: var(--float-shadow);
+  color: var(--fg);
+}
+
+.btn.outline.pick-button:hover {
+  background: var(--float-hover);
+  color: var(--fg);
+}
+
+/* The Comments view: one column of boxes, in the middle of the tab. */
+.sheet {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-4) calc(var(--space-5) - var(--scrollbar)) var(--space-6) var(--space-5);
+  overflow-y: auto;
+  border-top: 1px solid var(--border);
+  scrollbar-gutter: stable;
+}
+
+.sheet-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-3);
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.notes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.notes:empty {
+  display: none;
+}
+
+.notes .note {
+  max-width: none;
+}
+
+/* In a dialog, whose body scrolls. */
+.is-wide .notes {
+  flex: none;
+}
+
+.overall .label {
+  margin-bottom: var(--space-2);
+  color: var(--fg);
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+/* The note grows with its text: the view scrolls, not the field. */
+.overall .input {
+  field-sizing: content;
+  min-height: 76px;
+}
+
+.save-state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 20px;
+  margin-top: var(--space-1);
+  color: var(--fg-2);
+  font-size: var(--text-hint);
+}
+
+.save-state .link-btn {
+  flex: none;
+}
+
+.save-state svg.i {
+  width: 14px;
+  height: 14px;
+}
+
+.save-failed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  color: color-mix(in srgb, var(--danger) 70%, var(--fg));
+  overflow-wrap: anywhere;
+}
+
+.note-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin-top: var(--space-4);
+  font: 600 var(--text-body)/1.45 var(--mono);
+}
+
+.note-file span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.note-goto {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 24px;
+  border-radius: var(--radius-sm);
+}
+
+button.note-goto:hover .note-where {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.snips {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font: var(--text-option)/18px var(--mono);
+  background: var(--bg);
+}
+
+.snip {
+  display: flex;
+  white-space: pre;
+}
+
+.snip.add {
+  background: var(--diff-add-fill);
+}
+
+.snip.del {
+  background: var(--diff-del-fill);
+}
+
+.snip-no {
+  flex: none;
+  width: 6ch;
+  text-align: right;
+}
+
+.snip-no,
+.snip-more {
+  color: color-mix(in srgb, var(--fg-2) 50%, var(--fg));
+}
+
+.snip-sign {
+  flex: none;
+  width: 3ch;
+  text-align: center;
+}
+
+.snip-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  tab-size: 4;
+}
+
+.snip-more {
+  display: block;
+  padding-left: 9ch;
+}

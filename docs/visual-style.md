@@ -1,14 +1,47 @@
 # Visual style
 
-How the sidebar and the review tab look. They follow Orca's own interface. All styles are in
-`frontends/orca/ui/app.css`; `frontends/html/viewer.html` is not a reference for looks.
+How the sidebar and the review tab look. They follow Orca's own interface. The styles are in
+`frontends/orca/ui/`; `frontends/html/viewer.html` is not a reference for looks.
 `npm run preview` measures the layout, the icons and the contrast
 ([what it checks](../frontends/orca/scripts/preview/README.md)).
+
+## The stylesheets
+
+Both pages link every stylesheet, in this order. Of two rules that weigh the same the later one wins, so a rule that
+overrides another goes in a stylesheet after it, and moving one can change the look with no error.
+
+| File | Holds |
+|---|---|
+| `theme.css` | The look that the plugins share: the variables, the fonts, the resets, the common controls |
+| `page.css` | The colors that only this plugin has, and what both pages have: the header, the bar over a pane, the strip of changed code |
+| `controls.css` | This plugin's own controls and small parts |
+| `board.css` | The list of reviews |
+| `sidebar.css` | The sidebar: its frame and footer, the overview, the selected step, the tests |
+| `chart.css` | The chart of a flow |
+| `classes.css` | The class diagram |
+| `review.css` | The review tab: its frame and header, the file list, the line of the step, the head of a file |
+| `diff.css` | The code |
+| `comments.css` | Comments, replies and quoted code |
+| `dialogs.css` | What the dialogs hold, and the agent's state |
+| `labels.css` | How a label and the icon beside it line up. It overrides the height that an icon has elsewhere, so it is last. |
+
+## The theme
+
+`theme.css` is one file in two repositories: this one, and Agent Kanban's as `ui/theme.css`, byte for byte the same.
+
+- It holds what both plugins need, and names neither. What one of them has goes in its own stylesheets, `--card` too:
+  each plugin defines its own.
+- A change to it takes a pull request in each repository. `npm run theme:drift` compares it with the copy on the other
+  one's `main`, and `npm run theme:drift -- <path>` with a local file. It fails with 1 when they differ, 2 when the other
+  side has no copy, and 3 when one cannot be read. It is not part of `npm run check` or CI, since the first of the two
+  pull requests always differs. The script, `frontends/orca/scripts/theme-drift.mjs`, is the same in both
+  repositories: `package.json` gives it the two files.
 
 ## Variables
 
 Colors come from Orca's theme variables (`--orca-*`), with light and dark fallbacks (`--fb-*`). Orca sets the
-`light` or `dark` class on `<html>`. Rules use these variables, never a literal theme color.
+`light` or `dark` class on `<html>`. Rules use these variables, never a literal theme color, and `theme.css` and `page.css`
+have their values.
 
 | Variables | Use |
 |---|---|
@@ -31,7 +64,8 @@ Colors come from Orca's theme variables (`--orca-*`), with light and dark fallba
 | `--step-tint` | How much of the flow's color goes over the fill of the selected step's rows. |
 | `--code-keyword`, `--code-string`, `--code-comment`, `--code-variable`, `--code-number`, `--code-type`, `--code-function`, `--code-dim` | Syntax colors; the code outside the selected step. Each reaches 4.5:1 on every row fill and flow tint. |
 | `--code-font`, `--code-size`, `--code-weight`, `--code-line`, `--code-ligatures`, `--code-features`, `--bar-line` | The code's font and row height, from the editor's settings; the height of a heading or fold between rows. |
-| `--ring`, `--radius`, `--scrollbar`, `--font`, `--mono` | Focus ring, corner radius, scrollbar width, fonts. |
+| `--text-*`, `--space-*`, `--radius*` | Font sizes, by role; spacing, where `--space-<n>` is n steps of 4px; corners. |
+| `--ring`, `--scrollbar`, `--font`, `--mono` | Focus ring, scrollbar width, fonts. |
 
 ## Separation
 
@@ -64,26 +98,40 @@ A color has a meaning, always beside a text, an icon or a shape that says the sa
 | Gray blue, `--st-pending` | Not meant for this change | A requirement marked Later. |
 | The flow's, `--flow` | Belongs to this flow | Its picker, the edge of the step and of the line of the step, its lines in the code. |
 
-A tag, a badge or a state sets only `--tone`: one rule in `app.css` draws its fill, outline and text from it. A status
+A tag, a badge or a state sets only `--tone`: one rule in `controls.css` draws its fill, outline and text from it. A status
 (`.status`) colors its icon and its name, and the edge of an open requirement or test.
 
 ## Type
 
-The font is Geist, and Geist Mono (`--mono`) for code and paths, both from `frontends/orca/ui/fonts/`. The body is 13px/1.45. Titles:
-14px/600 in the sidebar header and over the sections of the overview, 15px/600 in the tab header and dialogs, 13px/600
-over the parts of the Comments view. Controls: 12px buttons and labels, 12.5px
-tabs, fields and menu items. Secondary: 11px hints, menu headers and details; 10px to 10.5px keys and badges. Weights
-are 400 text, 500 controls, 600 titles.
+The font is Geist, and Geist Mono (`--mono`) for code and paths, both from `frontends/orca/ui/fonts/`. Each size is a variable
+of the theme, named by its role:
+
+| Variable | Use |
+|---|---|
+| `--text-body` | The body, and titles over the parts of the Comments view. |
+| `--text-title` | Titles in the sidebar header and over the sections of the overview. |
+| `--text-heading` | Titles of the tab header and of dialogs. |
+| `--text-control`, `--text-item` | Buttons, labels and notices; tabs, fields and menu items. |
+| `--text-option` | The options of a segmented control, quoted code. |
+| `--text-hint` | Hints, menu headers, details. |
+| `--text-badge`, `--text-key` | Badges and tags; keys. |
+
+Weights are 400 text, 500 controls, 600 titles.
 
 ## Spacing and corners
 
-Spacing sits on a 4px grid (0, 2 for hairlines, or a multiple of 4), which `frontends/orca/ui/tests/spacing.test.ts` checks. The content
-edge is 12px in the sidebar and 20px in the tab. Bordered boxes pad their content 8px, comments 12px; an icon and its label are 8px
-apart, 4px in segmented controls and label counts. Controls are 28px high, 32px for fields and lone buttons, 24px for
-small icon buttons.
+Spacing sits on a 4px grid: 0, `--space-hair`, or steps of 4px, `--space-<n>`. The content edge is `--space-3` in the
+sidebar and `--space-5` in the tab. Bordered boxes pad their content `--space-2`, comments `--space-3`; an icon and its
+label are `--space-2` apart, `--space-1` in segmented controls and label counts. Controls are 28px high, 32px for fields
+and lone buttons, 24px for small icon buttons.
 
-The corner radius is `--radius` (6px) on controls, 4px on keys, small links and segmented options, 5px on menu items,
-8px on cards, menus, field boxes and error boxes, 12px on dialogs, and fully round on switches and badges.
+The corner radius is `--radius` on controls, `--radius-sm` on keys, small links and segmented options, `--radius-md` on
+menu items, `--radius-lg` on cards, menus, field boxes and error boxes, `--radius-xl` on dialogs, and `--radius-full` on
+switches and badges.
+
+Every font size, spacing, inset and corner takes its variable. A plain number, such as a width that has to match another
+part, has its reason in a comment right before it. `frontends/orca/ui/tests/spacing.test.ts` checks this in every
+stylesheet.
 
 ## Controls
 
@@ -102,10 +150,10 @@ controls fade and stay legible.
 Icons are line icons on a 16px grid, stroke 1.4, in the current text color (`ICON` in `frontends/orca/ui/view.ts`). No emoji.
 
 A row centers its icon and its label with `align-items: center`. Nothing nudges an icon. The letters are what a line box
-holds off its middle: Chromium rounds the space over them down, so the rest lies under them. One rule of `app.css` cuts
+holds off its middle: Chromium rounds the space over them down, so the rest lies under them. One rule cuts
 a label's box to its capitals (`text-box`) and gives it the same space over and under them, with no change of its
 height. A label beside an icon has an element of its own, since loose text in a flex row cannot be cut, and its selector
-is in that rule. An icon beside a text that can wrap is as high as a line (`1lh`) and starts with the first one. The
+is in that rule: in `theme.css` for the common controls, in `labels.css` for the rest. An icon beside a text that can wrap is as high as a line (`1lh`) and starts with the first one. The
 exceptions are `OFF_CENTER` in `frontends/orca/scripts/preview/layout.ts`, each with its reason.
 
 ## Contrast

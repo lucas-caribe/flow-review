@@ -1,5 +1,5 @@
 // Colors code by its words, one line at a time: a comment or string that spans lines is colored on
-// its first line only. The classes are the syntax colors of frontends/orca/ui/app.css.
+// its first line only. The classes are the syntax colors of frontends/orca/ui/page.css.
 import { esc } from './view'
 
 const KEYWORDS = new Set(

@@ -3,7 +3,7 @@
 import { assert, test } from 'orca/testing'
 import { renderPages } from '../pages'
 
-const pages = renderPages('file:///app.css')
+const pages = renderPages('file:///ui')
 
 test('each state has a dark and a light page, with distinct names', () => {
   assert.equal(new Set(pages.map((p) => p.name)).size, pages.length)
