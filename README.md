@@ -30,7 +30,7 @@ orca plugin install lucas-caribe/flow-review
 
 In other terminals on Linux the command is `orca-ide`. Orca lists the access the plugin asks for and prints the command that approves it. Approving lets the plugin run with your user's access, so it can read your diffs, keep your reviews and hand them to your agents. It needs Orca 1.4.291 or later with plugins turned on (**Settings → Plugins**), `git`, and Python 3.9 or later on your `PATH` as `python3`. It works on local workspaces, not on a remote host.
 
-To update the plugin, run `orca plugin update lucas-caribe.flow-review`. To remove it, turn [the skill](#get-started) off first, then run `orca plugin uninstall lucas-caribe.flow-review`. Your reviews stay either way. To delete them too, run `rm -r ~/.local/share/flow-review` after uninstalling.
+To update the plugin, run `orca plugin update lucas-caribe.flow-review`. To remove it, turn [the skill](#get-started) off first, then run `orca plugin uninstall lucas-caribe.flow-review`. Your reviews stay either way. To delete them too, run `rm -r ~/.local/share/flow-review ~/.cache/flow-review` after uninstalling.
 
 ## Get started
 
@@ -43,6 +43,8 @@ To update the plugin, run `orca plugin update lucas-caribe.flow-review`. To remo
 ## Your data
 
 Reviews live in `~/.local/share/flow-review`, outside your repos. A workspace gets only a small `.flow-review` folder that keeps itself out of git.
+
+The command keeps its compiled Python, and nothing of a review, in `~/.cache/flow-review`. The skill is written to your agents' folders only once you turn it on.
 
 ## Learn more
 
