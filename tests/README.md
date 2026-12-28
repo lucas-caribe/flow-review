@@ -22,6 +22,10 @@ The helpers of the TypeScript tests:
 | `testorca.ts` | Orca's tool and host |
 | `testsend.ts` | A review with feedback, and the worker over that Orca |
 
+## Temporary files
+
+The Python tests make their files in one folder, `flow-review-tests-*` in the system's temporary folder, and remove it when they end. `KEEP_TEST_TMP=1 npm run test:command` keeps the folder and prints where it is. Orca does the same for the TypeScript tests, in a folder of its own that it removes after the run.
+
 ## Writing a test
 
 - No test of `npm run test` starts a program: `tests/command/__init__.py` and `tests/testenv.ts` make that an error. The worker starts programs through `PROGRAMS` in `frontends/orca/src/run.ts` only, and the command starts git through `run_git` in `core/gitdiff.py` only, where the tests put their stand-ins.
