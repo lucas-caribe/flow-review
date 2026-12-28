@@ -36,6 +36,14 @@ TEST_TMP = tempfile.mkdtemp(prefix="flow-review-tests-")
 tempfile.tempdir = os.environ["TMPDIR"] = os.environ["TEMP"] = os.environ["TMP"] = TEST_TMP
 
 
+def remove_read_only(remove, path, _):
+    """Removes what Windows refuses to while it is read-only, as git's object files are."""
+    if os.name != "nt":
+        raise  # the error that rmtree is handling
+    os.chmod(path, stat.S_IWRITE)
+    remove(path)
+
+
 @atexit.register
 def remove_test_tmp():
     """Removes the folder when the process ends. KEEP_TEST_TMP=1 keeps it and prints where it is."""
@@ -43,7 +51,7 @@ def remove_test_tmp():
         print(f"test files kept in {TEST_TMP}", file=sys.stderr)
         return
     try:
-        shutil.rmtree(TEST_TMP)
+        shutil.rmtree(TEST_TMP, onerror=remove_read_only)
     except OSError as e:
         print(f"cannot remove the test files in {TEST_TMP}: {e}", file=sys.stderr)
 
