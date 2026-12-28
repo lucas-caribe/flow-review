@@ -2,13 +2,16 @@
 are data here. `run_git` takes the place of the one in core/gitdiff.py and answers in git's own output
 format, so all that reads that output is under test. tests/git compares it with git itself."""
 
+import atexit
 import difflib
 import fnmatch
 import hashlib
 import os
 import re
+import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 from collections import Counter
 
@@ -26,6 +29,23 @@ class UnknownGit(BaseException):
 def slashed(folder):
     """A folder as git prints it."""
     return folder.replace(os.sep, "/")
+
+
+# Everything the test process and the programs it starts make in the temporary folder goes in this one.
+TEST_TMP = tempfile.mkdtemp(prefix="flow-review-tests-")
+tempfile.tempdir = os.environ["TMPDIR"] = os.environ["TEMP"] = os.environ["TMP"] = TEST_TMP
+
+
+@atexit.register
+def remove_test_tmp():
+    """Removes the folder when the process ends. KEEP_TEST_TMP=1 keeps it and prints where it is."""
+    if os.environ.get("KEEP_TEST_TMP"):
+        print(f"test files kept in {TEST_TMP}", file=sys.stderr)
+        return
+    try:
+        shutil.rmtree(TEST_TMP)
+    except OSError as e:
+        print(f"cannot remove the test files in {TEST_TMP}: {e}", file=sys.stderr)
 
 
 def temp():
